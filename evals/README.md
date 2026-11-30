@@ -186,7 +186,10 @@ $E baseline --tier deliverability --config /private/wrappers.json --output /priv
   The proofs run fake direct CLIs offline (`tests/paid_baseline.rs`). The
   authenticated six-model smoke remains the operator's.
 
-## MCP client matrix (#392, proposed 0140)
+## MCP client matrix (#392, accepted 0140)
+
+**Update, 2026-11-30:** the runner has now recorded a real Inspector 2.13.0,
+six of six steps green (`docs/evals/clients/2026-11-30-mcp-inspector.json`).
 
 **Status, 2026-11-24: the runner is proven only with an offline stand-in;
 no client receipt exists.** `client-matrix run` drives an installed MCP

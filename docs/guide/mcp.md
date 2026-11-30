@@ -117,6 +117,11 @@ is claimed. On 2026-11-24 the MCP Inspector gained a headless CLI route,
 `swarmail-evals client-matrix run` (proposed
 [0140](../decisions/0140-inspector-cli-evidence.md)). It has been proven only
 with an offline stand-in, so all four receipts remain owed.
+**Update, 2026-11-30:** the MCP Inspector receipt is recorded and green
+([`2026-11-30-mcp-inspector.json`](../evals/clients/2026-11-30-mcp-inspector.json):
+Inspector 2.13.0, headless CLI route under accepted 0140, six of six steps at
+revision `2025-11-25`). Claude Code, Codex and Claude Desktop receipts remain
+owed, so no four-client compatibility is claimed.
 The negotiation change merged (#288, `42f04f2`) before the #151 baseline;
 that baseline now exists ([`docs/evals/baseline-2026-11-01.md`](../evals/baseline-2026-11-01.md))
 and measured main `a4f552d`, which already carries it.
