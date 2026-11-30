@@ -1,0 +1,7 @@
+{
+  "extends": "chief-architect",
+  "models": [
+    "qwen-max"
+  ],
+  "efforts": {}
+}

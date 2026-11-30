@@ -119,6 +119,7 @@ fn every_recipe_stands_on_the_brokkr_folder_shelf() {
         "codex-fast",
         "mixed-opus-terra",
         "claude-careful",
+        "claude-dashscope",
         "eval",
     ] {
         assert!(shelf.join(name).is_dir(), "{name}: missing from the shelf");
@@ -1653,11 +1654,18 @@ fn claude_careful_routes_every_model_seat_without_codex() {
 
 /// An overridden seat's `./` command resolves against the layer that wrote
 /// it, and the exec box binds only that layer: claude-careful's design check
-/// runs its own pinned copy, which must stay byte-identical to self's.
+/// runs its own pinned copy, which must stay byte-identical to self's. So
+/// does claude-dashscope's, which redefines the same design seat (0141).
 #[test]
 fn claude_careful_design_check_is_self_validator_byte_for_byte() {
+    for name in ["claude-careful", "claude-dashscope"] {
+        claude_leaf_carries_self_validator(name);
+    }
+}
+
+fn claude_leaf_carries_self_validator(name: &str) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let leaf = root.join(".brokkr/recipes/claude-careful");
+    let leaf = root.join(format!(".brokkr/recipes/{name}"));
     let mut files = Vec::new();
     let mut pending = vec![leaf.clone()];
     while let Some(dir) = pending.pop() {
@@ -1684,7 +1692,7 @@ fn claude_careful_design_check_is_self_validator_byte_for_byte() {
             "scripts/speckit/check-prerequisites.sh",
             "scripts/speckit/common.sh",
         ],
-        "the leaf carries only its seats and the design validator"
+        "{name}: the leaf carries only its seats and the design validator"
     );
     for script in &files[1..] {
         assert_eq!(
@@ -1694,14 +1702,146 @@ fn claude_careful_design_check_is_self_validator_byte_for_byte() {
                     .join(script.trim_start_matches("scripts/"))
             )
             .unwrap(),
-            "{script} drifted from self's pinned copy"
+            "{name}: {script} drifted from self's pinned copy"
         );
     }
-    let recipe = read_json(".brokkr/recipes/claude-careful/bundle.json");
+    let recipe = read_json(&format!(".brokkr/recipes/{name}/bundle.json"));
     let base = read_json(".brokkr/recipes/self/bundle.json");
     assert_eq!(
         recipe["seats"]["design"]["sequence"][2], base["seats"]["design"]["sequence"][2],
-        "the model-free validator step is self's, field for field"
+        "{name}: the model-free validator step is self's, field for field"
+    );
+}
+
+/// Proposed 0141 (operator, 2026-11-30): `claude-dashscope` is claude-careful
+/// with the design chief on DashScope Qwen 4.0 Max through dsh. `Err` names
+/// the first defect, so the mutants below can show each one is caught.
+fn claude_dashscope_defect(
+    recipe: &Value,
+    careful: &Value,
+    office: &dyn Fn(&str) -> Value,
+    dsh: &Value,
+) -> Result<(), String> {
+    let expect = |ok: bool, what: &str| if ok { Ok(()) } else { Err(what.to_string()) };
+    expect(recipe["name"] == "claude-dashscope", "name")?;
+    expect(
+        recipe["extends"] == "claude-careful",
+        "extends claude-careful",
+    )?;
+    expect(
+        recipe["override"] == json!({"bundle": ["description"], "seats": ["design"]}),
+        "overrides only the description and the design seat",
+    )?;
+    for forbidden in ["policy", "protected_phase", "remove"] {
+        expect(recipe.get(forbidden).is_none(), forbidden)?;
+    }
+    let seats = recipe["seats"].as_object().ok_or("seats")?;
+    expect(
+        seats.keys().map(String::as_str).collect::<Vec<_>>() == ["design"],
+        "only the design seat",
+    )?;
+    let mut design = careful["seats"]["design"].clone();
+    for step in design["sequence"].as_array_mut().ok_or("careful design")? {
+        if step["name"] == "chief" {
+            step["agent"] = json!("dsh-chief-architect");
+        }
+    }
+    expect(
+        seats["design"] == design,
+        "claude-careful's design seat but for the chief's office",
+    )?;
+    let chief = office("dsh-chief-architect");
+    expect(
+        chief["extends"] == "chief-architect",
+        "chief extends chief-architect",
+    )?;
+    expect(
+        chief["models"] == json!(["qwen-max"]),
+        "single-model Qwen chief",
+    )?;
+    expect(
+        chief["efforts"] == json!({}),
+        "DashScope keeps provider-default effort",
+    )?;
+    expect(
+        chief.get("hands").is_none() && chief.get("charter").is_none(),
+        "no hands (dsh declares none) and the base office's charter",
+    )?;
+    expect(
+        dsh["models"]["qwen-max"] == "dashscope/qwen4-max",
+        "qwen-max is Qwen 4.0 Max",
+    )?;
+    expect(
+        dsh["routes"]["dashscope"] == "uncontracted",
+        "DashScope route",
+    )?;
+    Ok(())
+}
+
+#[test]
+fn claude_dashscope_moves_only_the_design_chief_to_qwen() {
+    let recipe = read_json(".brokkr/recipes/claude-dashscope/bundle.json");
+    let careful = read_json(".brokkr/recipes/claude-careful/bundle.json");
+    let dsh = read_json(".brokkr/adapters/dsh.json");
+    let on_disk = |name: &str| office(name);
+    assert_eq!(
+        claude_dashscope_defect(&recipe, &careful, &on_disk, &dsh),
+        Ok(())
+    );
+    type Drift = fn(&mut Value);
+    let recipe_drifts: [(&str, Drift); 6] = [
+        ("Fable chief", |r| {
+            r["seats"]["design"]["sequence"][1]["agent"] = json!("claude-chief-architect")
+        }),
+        ("Codex position", |r| {
+            r["seats"]["design"]["sequence"][0]["panel"]["simplicity"]["agent"] =
+                json!("codex-position-simplicity")
+        }),
+        ("candidate design check", |r| {
+            r["seats"]["design"]["sequence"][2]["driver"]["command"][5] =
+                json!("scripts/design-check.sh")
+        }),
+        ("review override", |r| {
+            r["override"]["seats"] = json!(["design", "review"])
+        }),
+        ("copied policy", |r| r["policy"] = json!("policy.json")),
+        ("other parent", |r| r["extends"] = json!("codex-careful")),
+    ];
+    for (mutant, drift) in recipe_drifts {
+        let mut bad = recipe.clone();
+        drift(&mut bad);
+        assert!(
+            claude_dashscope_defect(&bad, &careful, &on_disk, &dsh).is_err(),
+            "{mutant} accepted"
+        );
+    }
+    let office_drifts: [(&str, Drift); 4] = [
+        ("fallback", |o| o["models"] = json!(["qwen-max", "fable"])),
+        ("effort", |o| o["efforts"] = json!({"qwen-max": "high"})),
+        (
+            "hands",
+            |o| o["hands"] = json!({"kind": "workspace", "network": true, "binds": []}),
+        ),
+        ("GLM chief", |o| o["models"] = json!(["glm53"])),
+    ];
+    for (mutant, drift) in office_drifts {
+        let drifted = |name: &str| {
+            let mut value = office(name);
+            if name == "dsh-chief-architect" {
+                drift(&mut value);
+            }
+            value
+        };
+        assert!(
+            claude_dashscope_defect(&recipe, &careful, &drifted, &dsh).is_err(),
+            "office {mutant} accepted"
+        );
+    }
+    let mut old_qwen = dsh.clone();
+    old_qwen["models"]["qwen-max"] = json!("dashscope/qwen3.8-max");
+    assert!(
+        claude_dashscope_defect(&recipe, &careful, &on_disk, &old_qwen).is_err(),
+        "Qwen 3.8 accepted"
     );
 }
 

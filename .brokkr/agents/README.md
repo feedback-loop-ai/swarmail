@@ -73,6 +73,12 @@ Fable at medium (operator, 2026-11-16). Claude work offices take
 careful intake's boxed workspace hands; the recipe reuses the Fable
 correctness, Flash security and guarantees, and GLM tests offices unchanged.
 
+Proposed [0141](../../docs/decisions/0141-claude-dashscope-recipe.md) adds
+`dsh-chief-architect` for `claude-dashscope`: an overlay of
+`chief-architect` with its charter, the single-model chain `qwen-max` (Qwen
+4.0 Max on DashScope through dsh), an empty effort map (the DashScope route
+has no reasoning control) and no hands, as dsh declares none.
+
 `codex-fast` adds `codex-triage`, `codex-fast-implementer` and
 `codex-bug-reviewer`: triage uses Claude Opus 5.5 (`opus`) at medium effort
 with no fallback and records scope; implementation stays on Codex Luna at

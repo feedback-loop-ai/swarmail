@@ -298,6 +298,9 @@ Accepted [0099](decisions/0099-claude-careful-recipe.md) records the
 Haiku 5.5 intake, an Opus 5.5 / official Flash / Fable 5.2 design council,
 Sonnet 5.5 implementation, and Fable correctness, Flash security and
 guarantees, GLM tests and Opus independent review, with careful's gates.
+Proposed [0141](decisions/0141-claude-dashscope-recipe.md) adds
+`claude-dashscope`, the same lane with its design chief on DashScope Qwen
+4.0 Max through dsh (operator, 2026-11-30).
 DeepSeek Pro is forbidden; other reviewers
 have no fallback. Every lane retains all shell gates, protected review and the
 hard security hold. The `self` bundle
