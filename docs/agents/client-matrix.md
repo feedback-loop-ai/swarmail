@@ -20,6 +20,11 @@ never reports compatibility. **Update, 2026-11-24:** the MCP Inspector also
 has a headless CLI route, recorded by `swarmail-evals client-matrix run`
 ([below](#headless-the-inspector-cli-through-the-runner)). It has been proven
 only with an offline stand-in client, so there are still no receipts.
+**Update, 2026-11-30:** the first receipt is recorded. A real MCP Inspector
+2.13.0, driven headless through its CLI by the runner (accepted 0140), passed
+all six steps at revision `2025-11-25`:
+[`2026-11-30-mcp-inspector.json`](../evals/clients/2026-11-30-mcp-inspector.json).
+The other three clients have no receipt yet.
 
 ## Routes at a glance
 
@@ -246,7 +251,7 @@ The UI route needs a person and keeps the one-session rule of § 2.
 
 #### Headless: the Inspector CLI through the runner
 
-The Inspector's CLI mode runs one method per launch. Proposed decision
+The Inspector's CLI mode runs one method per launch. Accepted decision
 [0140](../decisions/0140-inspector-cli-evidence.md) lets one set span five
 launches against one fresh server and one delivery, each launch with its
 own `initialize`. A receipt made this way (`"mode": "headless"`) shows that
@@ -303,7 +308,9 @@ never overwrites an existing file. Review the draft, copy it into
 A red draft is published as red, with its failing step.
 
 **Status, 2026-11-24:** this route has run only against the offline
-stand-in of `evals/tests/client_matrix.rs`, not a real Inspector. The
+stand-in of `evals/tests/client_matrix.rs`, not a real Inspector. (On
+2026-11-30 it ran against a real Inspector 2.13.0, installed locally and
+launched by its executable path; all six steps passed.) The
 printed-result check expects the CLI to print the method's result as JSON.
 If a real Inspector prints something else, its steps fail with "the client
 printed no JSON result". That is a fault of this route to report, never a

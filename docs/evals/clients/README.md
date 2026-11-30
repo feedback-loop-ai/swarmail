@@ -23,3 +23,10 @@ recorded as red.
 recorded result, so the compatibility exit criterion of epic #164 is not met.
 On 2026-11-24 the Inspector runner landed, proven only with an offline
 stand-in; there are still no receipts.
+
+**Update, 2026-11-30:** the first receipt is recorded. A real MCP Inspector
+2.13.0, driven headless through its CLI by the runner (accepted 0140), passed
+all six steps at revision `2025-11-25`:
+[`2026-11-30-mcp-inspector.json`](2026-11-30-mcp-inspector.json), recorded by
+the dispatcher on the operator's approval. Claude Code, Codex and Claude
+Desktop have no receipt yet, so the criterion is still not met.

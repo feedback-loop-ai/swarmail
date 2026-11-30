@@ -1,6 +1,7 @@
 # 0140 — Record Inspector CLI observations across method invocations
 
-- **Status:** proposed
+- **Status:** accepted (operator, 2026-11-30 — "1. yes" to "Accept 0140 and
+  let me record the Inspector receipt", given in chat).
 - **Date:** 2026-11-24
 - **Scope:** Part of #392. Evidence collected with a locally installed MCP Inspector CLI. [Client matrix specification](../../specs/mcp-client-matrix/spec.md)
 
