@@ -1713,7 +1713,7 @@ fn claude_leaf_carries_self_validator(name: &str) {
     );
 }
 
-/// Proposed 0141 (operator, 2026-11-30): `claude-dashscope` is claude-careful
+/// Accepted 0141 (operator, 2026-11-30): `claude-dashscope` is claude-careful
 /// with the design chief on DashScope Qwen 4.0 Max through dsh. `Err` names
 /// the first defect, so the mutants below can show each one is caught.
 fn claude_dashscope_defect(

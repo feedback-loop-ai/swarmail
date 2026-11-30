@@ -106,7 +106,7 @@ def resolved_matrix(engine, out):
     expected['claude-careful']['review:correctness'] = ('claude', ['fable'])
     expected['claude-careful']['review:independent'] = ('claude', ['opus'])
     expected['claude-careful']['intake'] = ('claude', ['haiku55'])
-    # Proposed 0141: claude-careful with a DashScope Qwen chief; same intake,
+    # Accepted 0141: claude-careful with a DashScope Qwen chief; same intake,
     # implementation and review panel.
     expected['claude-dashscope'] = dict(expected['claude-careful'])
     expected['codex']['intake'] = ('codex', ['sol'])
@@ -614,7 +614,7 @@ def claude_careful_route(engine, out, manifests):
          presence='unknown: resolution is not a provider invocation', providers_called=False))
 
 
-# Operator-directed DashScope chief (proposed 0141, 2026-11-30): the design
+# Operator-directed DashScope chief (accepted 0141, 2026-11-30): the design
 # chief is Qwen 4.0 Max on DashScope through dsh; every other seat, gate and
 # file is claude-careful's.
 DASHSCOPE_CHIEF = dict(agent='dsh-chief-architect', site_office='dsh-chief-architect',

@@ -156,7 +156,7 @@ any drift. The dsh robustness position has no hands (dsh declares none);
 it writes its run-local position file through its own tools, under its
 charter. GLM serves only the tests member, so each run uses one Spark seat.
 
-`claude-dashscope` (proposed
+`claude-dashscope` (accepted
 [0141](../../docs/decisions/0141-claude-dashscope-recipe.md)) extends
 `claude-careful` and changes one office: the design chief is
 `dsh-chief-architect`, Qwen 4.0 Max on DashScope through dsh (`qwen-max` →

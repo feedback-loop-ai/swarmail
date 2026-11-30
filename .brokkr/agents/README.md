@@ -73,7 +73,7 @@ Fable at medium (operator, 2026-11-16). Claude work offices take
 careful intake's boxed workspace hands; the recipe reuses the Fable
 correctness, Flash security and guarantees, and GLM tests offices unchanged.
 
-Proposed [0141](../../docs/decisions/0141-claude-dashscope-recipe.md) adds
+Accepted [0141](../../docs/decisions/0141-claude-dashscope-recipe.md) adds
 `dsh-chief-architect` for `claude-dashscope`: an overlay of
 `chief-architect` with its charter, the single-model chain `qwen-max` (Qwen
 4.0 Max on DashScope through dsh), an empty effort map (the DashScope route

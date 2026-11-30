@@ -1,6 +1,7 @@
 # 0141 — `claude-dashscope`: claude-careful with a DashScope Qwen chief
 
-- **Status:** proposed
+- **Status:** accepted (operator, 2026-11-30 — "accept 0141 and merge #415",
+  given in chat).
 - **Date:** 2026-11-30 (operator direction given 2026-11-30)
 - **Scope:** one additional recipe and one office, under
   [0057](0057-codex-delivery-recipes.md) and accepted
@@ -10,7 +11,7 @@
 - **Source:** operator directions to the operator's assistant, 2026-11-30:
   a Claude recipe that brings DashScope in, with the Spark GLM tests seat
   left where it is (“don't move the spark seat!”), then “chief is qwen
-  4.0-max” “on dashscope”. This record accepts no decision.
+  4.0-max” “on dashscope”.
 
 ## Context
 
@@ -70,6 +71,4 @@ journal records dsh chiefs on GLM-5.3-Flash.
   plan; nothing else in the lane changes cost.
 - Use it explicitly with `brokkr run --recipe claude-dashscope`; a plain
   `brokkr run` stays on `claude-careful`.
-- The recipe preserves every accepted ruling, so it may land while this
-  record is proposed (house rules, accepted 0045 §8); every shelf directory
-  compiles in CI either way.
+- Every shelf directory, this one included, compiles in CI.
