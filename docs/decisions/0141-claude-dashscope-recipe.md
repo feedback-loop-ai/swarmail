@@ -62,7 +62,7 @@ journal records dsh chiefs on GLM-5.3-Flash.
    and boundary, pins that row (office, dsh, `qwen-max`,
    `dashscope/qwen4-max`, `dashscope` uncontracted, no effort, no hands) and
    refuses fifteen one-fault mutants. `tests/delivery_recipes.rs` checks the
-   recipe and office source with sixteen mutants. Neither calls a provider.
+   recipe and office source with eleven mutants. Neither calls a provider.
 
 ## Consequences
 
