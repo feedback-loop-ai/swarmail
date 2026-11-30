@@ -106,6 +106,9 @@ def resolved_matrix(engine, out):
     expected['claude-careful']['review:correctness'] = ('claude', ['fable'])
     expected['claude-careful']['review:independent'] = ('claude', ['opus'])
     expected['claude-careful']['intake'] = ('claude', ['haiku55'])
+    # Accepted 0141: claude-careful with a DashScope Qwen chief; same intake,
+    # implementation and review panel.
+    expected['claude-dashscope'] = dict(expected['claude-careful'])
     expected['codex']['intake'] = ('codex', ['sol'])
     expected['codex-careful']['intake'] = ('codex', ['sol'])
     expected['mixed-opus-terra']['intake'] = ('codex', ['terra61'])
@@ -129,7 +132,8 @@ def resolved_matrix(engine, out):
             if recipe != 'self' and key.startswith('implement'):
                 work = {'codex-fast': ('codex', ['luna']),
                         'mixed-opus-terra': ('claude', ['opus']),
-                        'claude-careful': ('claude', ['sonnet'])}.get(recipe, ('codex', ['sol']))
+                        'claude-careful': ('claude', ['sonnet']),
+                        'claude-dashscope': ('claude', ['sonnet'])}.get(recipe, ('codex', ['sol']))
                 assert (agent['provider'], agent['chain']) == work, (recipe, key, agent)
         if recipe != 'self':
             keys = (['review:design:tests', 'review:engine:tests']
@@ -226,7 +230,7 @@ def resolved_matrix(engine, out):
             if recipe == 'mixed-opus-terra':
                 # Terra 6.1 keeps high; Opus runs at medium (2026-11-16).
                 model, effort = ('terra61', 'high') if key == 'intake' else ('opus', 'medium')
-            if recipe == 'claude-careful':
+            if recipe in ['claude-careful', 'claude-dashscope']:
                 model, effort = ('haiku55' if key == 'intake' else 'sonnet'), 'high'
             assert office['models'] == [model] and office['efforts'] == {model: effort}
         if recipe == 'codex-fast':
@@ -283,14 +287,16 @@ def resolved_matrix(engine, out):
     shared_design = {k: v for k, v in base['agents'].items() if k.startswith('design:')}
     for recipe, manifest in manifests.items():
         design = {k: v for k, v in manifest['agents'].items() if k.startswith('design:')}
-        # claude-careful replaces the design crew; its route is pinned below.
-        assert (design != shared_design) == (recipe == 'claude-careful'), recipe
+        # claude-careful and claude-dashscope replace the design crew; their
+        # routes are pinned below.
+        assert (design != shared_design) == (recipe in ['claude-careful', 'claude-dashscope']), recipe
         for key in ['design:check', 'verify', 'ship']:
             assert manifest['drivers'][key] == base['drivers'][key], (recipe, key)
             assert manifest['hands'][key] == base['hands'][key], (recipe, key)
             assert manifest['boundary'][key] == base['boundary'][key], (recipe, key)
     mixed_route(engine, out, manifests)
     claude_careful_route(engine, out, manifests)
+    claude_dashscope_route(engine, out, manifests)
     print('resolved triage/intake, work/review matrices and negative controls passed', flush=True)
 
 
@@ -605,6 +611,119 @@ def claude_careful_route(engine, out, manifests):
             bad['review:extra'] = copy.deepcopy(bad['review:tests'])
         rejected.append(refuses(assert_claude_careful, bad, ('claude-careful', mutation)))
     dump(out / 'claude-careful-route-matrix.json', dict(actual=observed, rejected=rejected,
+         presence='unknown: resolution is not a provider invocation', providers_called=False))
+
+
+# Operator-directed DashScope chief (accepted 0141, 2026-11-30): the design
+# chief is Qwen 4.0 Max on DashScope through dsh; every other seat, gate and
+# file is claude-careful's.
+DASHSCOPE_CHIEF = dict(agent='dsh-chief-architect', site_office='dsh-chief-architect',
+    provider='dsh', chain=['qwen-max'], model='qwen-max', chosen_index=0, skipped=[],
+    effort=None, models=['qwen-max'], efforts={},
+    resolution=[('qwen-max', 'dsh', 'ok')],
+    chosen={'index': 0, 'model': 'qwen-max', 'provider': 'dsh'},
+    concrete=['dashscope/qwen4-max'], route=[('dashscope', 'uncontracted')],
+    charter='charters/chief-architect.md', hands=None, boundary=None)
+
+
+def claude_dashscope_route(engine, out, manifests):
+    cd, cc = manifests['claude-dashscope'], manifests['claude-careful']
+    dsh = json.loads((ROOT / '.brokkr/adapters/dsh.json').read_text())
+    source = json.loads((ROOT / '.brokkr/recipes/claude-dashscope/bundle.json').read_text())
+    key = 'design:chief'
+    selected = cd['agents'][key]
+    result = call([engine, 'agents', 'show', selected['agent']], ROOT,
+                  out / 'claude-dashscope-design-chief-office')
+    assert result.returncode == 0, result.stderr
+    office = json.loads(result.stdout)
+    site = cd['capabilities']['sites'][key]
+    pins = [p for c in site['candidates'] for p in c['model_pins']['read']]
+    sites = cd['capabilities']['sites'].values()
+    observed = dict(chief=dict(agent=selected['agent'], site_office=site['office'],
+            provider=selected['provider'], chain=selected['chain'], model=selected['model'],
+            chosen_index=selected['chosen_index'], skipped=selected['skipped'],
+            effort=selected.get('effort'), models=office['models'], efforts=office['efforts'],
+            resolution=[(c['model'], c['provider'], c['status'])
+                        for c in office['resolution']['chain']],
+            chosen=office['resolution']['chosen'], concrete=[p['id'] for p in pins],
+            route=[(p['route'], dsh['routes'][p['route']]) for p in pins if 'route' in p],
+            charter=office['charter'], hands=cd['hands'].get(key),
+            boundary=cd['boundary'].get(key)),
+        providers=sorted({a['provider'] for a in cd['agents'].values()}
+                         | {c['provider'] for s in sites for c in s['candidates']}),
+        source=dict(extends=source['extends'], override=source['override'],
+                    seats=sorted(source['seats'])),
+        validator={k: v for k, v in cd['files'].items() if k.startswith('scripts/')},
+        alias=dsh['models']['qwen-max'])
+    # The design seat is claude-careful's but for the chief's office.
+    design = copy.deepcopy(json.loads(
+        (ROOT / '.brokkr/recipes/claude-careful/bundle.json').read_text())['seats']['design'])
+    for step in design['sequence']:
+        if step.get('name') == 'chief':
+            step['agent'] = 'dsh-chief-architect'
+    wanted = dict(chief=DASHSCOPE_CHIEF, providers=['claude', 'dsh', 'exec'],
+        source=dict(extends='claude-careful', seats=['design'],
+                    override={'bundle': ['description'], 'seats': ['design']}),
+        validator={k: manifests['self']['files'][k] for k in VALIDATOR},
+        alias='dashscope/qwen4-max')
+    assert source['seats']['design'] == design
+
+    def assert_claude_dashscope(matrix):
+        assert matrix == wanted, matrix
+        # Everything else is claude-careful's, field for field.
+        for section in set(cd) | set(cc):
+            if section in ['agents', 'capabilities', 'files', 'bundle_name', 'hands', 'boundary']:
+                continue
+            assert cd[section] == cc[section], section
+        for section in ['agents', 'hands', 'boundary']:
+            rest = lambda m: {k: v for k, v in m[section].items() if k != key}
+            assert rest(cd) == rest(cc), section
+        assert set(cd['agents']) == set(cc['agents'])
+        assert {k: v for k, v in cd['capabilities']['sites'].items() if k != key} == \
+            {k: v for k, v in cc['capabilities']['sites'].items() if k != key}
+        assert {k: v for k, v in cd['capabilities'].items() if k != 'sites'} == \
+            {k: v for k, v in cc['capabilities'].items() if k != 'sites'}
+    assert_claude_dashscope(observed)
+    rejected = []
+    for mutation in ['fable', 'provider', 'concrete', 'route', 'effort', 'compiled-effort',
+                     'status', 'fallback', 'replaced', 'hands', 'boundary', 'codex-provider',
+                     'override', 'validator', 'alias']:
+        bad = copy.deepcopy(observed)
+        row = bad['chief']
+        if mutation == 'fable':
+            row.update(agent='claude-chief-architect', site_office='claude-chief-architect',
+                       provider='claude', chain=['fable'], model='fable', models=['fable'],
+                       efforts={'fable': 'medium'}, concrete=['claude-fable-5-2'], route=[])
+        elif mutation == 'provider':
+            row['provider'] = 'claude'
+        elif mutation == 'concrete':
+            row['concrete'] = ['dashscope/qwen3.8-max']
+        elif mutation == 'route':
+            row['route'] = [('spark-glm', 'local')]
+        elif mutation == 'effort':
+            row['efforts'] = {'qwen-max': 'high'}
+        elif mutation == 'compiled-effort':
+            row['effort'] = 'high'
+        elif mutation == 'status':
+            row['resolution'] = [('qwen-max', 'dsh', 'blocked')]
+        elif mutation == 'fallback':
+            row['chain'].append('fable')
+        elif mutation == 'replaced':
+            row['agent'] = 'chief-architect'
+        elif mutation == 'hands':
+            row['hands'] = {'kind': 'workspace', 'network': True, 'binds': []}
+        elif mutation == 'boundary':
+            row['boundary'] = 'namespace'
+        elif mutation == 'codex-provider':
+            bad['providers'] = sorted(bad['providers'] + ['codex'])
+        elif mutation == 'override':
+            bad['source']['override']['seats'].append('review')
+        elif mutation == 'validator':
+            bad['validator']['scripts/design-check.sh'] = '0' * 64
+        else:
+            bad['alias'] = 'dashscope/qwen3.8-max'
+        rejected.append(refuses(assert_claude_dashscope, bad, ('claude-dashscope', mutation)))
+    dump(out / 'claude-dashscope-route-matrix.json', dict(actual=observed, rejected=rejected,
          presence='unknown: resolution is not a provider invocation', providers_called=False))
 
 

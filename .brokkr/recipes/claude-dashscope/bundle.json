@@ -1,0 +1,67 @@
+{
+  "name": "claude-dashscope",
+  "description": "claude-careful with the design chief on DashScope: Qwen 4.0 Max through dsh (provider-default effort) synthesizes the Opus 5.5 simplicity and official DeepSeek Flash robustness positions. Every other seat is claude-careful's: Claude Haiku 5.5 intake, Sonnet 5.5 implementation and the five required reviewers (Fable 5.2 correctness, official Flash security and guarantees, Spark GLM-5.3-Flash tests, independent Opus 5.5) under a 4-hour deadline; the design check runs a byte-identical copy of self's pinned validator.",
+  "extends": "claude-careful",
+  "override": {
+    "bundle": [
+      "description"
+    ],
+    "seats": [
+      "design"
+    ]
+  },
+  "seats": {
+    "design": {
+      "results": [
+        "designed",
+        "drafted",
+        "fail"
+      ],
+      "limits": {
+        "max_attempts": 3,
+        "timeout_seconds": 14400
+      },
+      "sequence": [
+        {
+          "name": "positions",
+          "aggregate": "unanimous-pass",
+          "panel": {
+            "simplicity": {
+              "agent": "claude-position-simplicity"
+            },
+            "robustness": {
+              "agent": "dsh-position-robustness"
+            }
+          }
+        },
+        {
+          "name": "chief",
+          "agent": "dsh-chief-architect",
+          "results": [
+            "drafted"
+          ]
+        },
+        {
+          "name": "check",
+          "class": "gate",
+          "driver": {
+            "command": [
+              "{brokkr}",
+              "driver",
+              "exec",
+              "--",
+              "bash",
+              "./scripts/design-check.sh",
+              "{prompt_file}"
+            ]
+          },
+          "hands": {
+            "binds": [],
+            "kind": "workspace",
+            "network": false
+          }
+        }
+      ]
+    }
+  }
+}

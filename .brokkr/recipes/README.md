@@ -156,6 +156,17 @@ any drift. The dsh robustness position has no hands (dsh declares none);
 it writes its run-local position file through its own tools, under its
 charter. GLM serves only the tests member, so each run uses one Spark seat.
 
+`claude-dashscope` (accepted
+[0141](../../docs/decisions/0141-claude-dashscope-recipe.md)) extends
+`claude-careful` and changes one office: the design chief is
+`dsh-chief-architect`, Qwen 4.0 Max on DashScope through dsh (`qwen-max` →
+`dashscope/qwen4-max`), with provider-default effort, no hands and no
+fallback. It restates claude-careful's design seat with only that office
+changed, so its leaf carries the same byte-identical validator copies; every
+other seat, including the Spark GLM tests reviewer, is claude-careful's.
+Select it with `--recipe claude-dashscope`; the folder's default stays
+`claude-careful`.
+
 Codex work offices inherit the original intake, design and implementation
 charters. Their declared workspace hands put writes through the engine's
 boxed workspace tool under the realm's namespace boundary; the native Codex
