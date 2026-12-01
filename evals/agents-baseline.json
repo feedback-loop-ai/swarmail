@@ -33,7 +33,7 @@
     ],
     "model": "gpt-6.1-sol",
     "public_argv": false,
-    "wrapper_profile": "codex_0_166_0"
+    "wrapper_profile": "codex_0_172_0"
   },
   {
     "label": "codex-luna",
@@ -45,7 +45,7 @@
     ],
     "model": "gpt-6-luna",
     "public_argv": false,
-    "wrapper_profile": "codex_0_166_0"
+    "wrapper_profile": "codex_0_172_0"
   },
   {
     "label": "glm-dashscope",

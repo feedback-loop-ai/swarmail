@@ -1949,8 +1949,9 @@ pub const WORKDIR_INIT_FAILED: &str = "driver_workdir_init_failed";
 
 /// Make a nested Codex trial's private work directory a fresh, empty Git
 /// worktree before the driver starts (#404). brokkr v0.15.2's Codex driver
-/// does not pass `--skip-git-repo-check`, and Codex 0.166.0 refuses to
-/// start outside a repository even when the project is trusted. `.git` is
+/// does not pass `--skip-git-repo-check`, so the pinned codex-cli 0.172.0
+/// starts inside a repository; 0.166.0 refused to start outside one even
+/// when the project was trusted, and 0.172.0 ran in an empty one. `.git` is
 /// reserved exclusively: anything already there (directory, file or
 /// symlink) is a collision, never reused, followed or removed. Every
 /// failure is the one typed refusal before the driver, so the launch is
@@ -2827,6 +2828,9 @@ mod paid_tests {
         use crate::provenance::WrapperProfile::*;
         assert_eq!(version_banner(Claude2_1_310), "2.1.310 (Claude Code)");
         assert_eq!(version_banner(Codex0_164_0), "codex-cli 0.164.0");
+        assert_eq!(version_banner(Codex0_166_0), "codex-cli 0.166.0");
+        assert_eq!(version_banner(Codex0_172_0), "codex-cli 0.172.0");
+        assert_eq!(version_banner(Codex0_172_0ViaBrokkr), "codex-cli 0.172.0");
         assert_eq!(version_banner(Dsh0_1_5Rc1), "0.1.5-rc.1");
         assert_eq!(auth_shape("claude"), "claude_oauth_v1");
         assert_eq!(auth_shape("codex"), "codex_chatgpt_v1");

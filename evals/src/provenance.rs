@@ -283,11 +283,15 @@ pub struct CommandIdentity {
 }
 /// Declared recipe, never an observed tool inventory or binary attestation.
 ///
-/// The approved set is accepted 0137's 2026-11-23 amendment: Claude Code
-/// 2.1.329, codex-cli 0.166.0 and dsh 0.2.2-rc.1, each direct or through a
-/// brokkr driver. The superseded selectors (2.1.310, 0.164.0, 0.1.5-rc.1)
-/// stay decodable so published rows keep their exact bytes, and refuse
-/// everywhere a run selects a CLI ([`WrapperProfile::approved`]).
+/// The approved set is accepted 0137's 2026-11-23 amendment with its
+/// 2026-12-01 addendum: Claude Code 2.1.329, codex-cli 0.172.0 and dsh
+/// 0.2.2-rc.1, each direct or through a brokkr driver. The superseded
+/// selectors (2.1.310, 0.164.0, 0.1.5-rc.1) stay decodable so published rows
+/// keep their exact bytes, and refuse everywhere a run selects a CLI
+/// ([`WrapperProfile::approved`]). The retired codex-cli 0.166.0 pair
+/// ([`WrapperProfile::retired`], proposed 0142) refuses launch the same way
+/// but keeps the evidence rules it was written under
+/// ([`WrapperProfile::amended`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, clap::ValueEnum)]
 #[serde(rename_all = "snake_case")]
 #[value(rename_all = "snake_case")]
@@ -331,14 +335,25 @@ pub enum WrapperProfile {
     #[serde(rename = "dsh_0_2_2_rc_1_via_brokkr")]
     #[value(name = "dsh_0_2_2_rc_1_via_brokkr")]
     Dsh0_2_2Rc1ViaBrokkr,
+    #[serde(rename = "codex_0_172_0")]
+    #[value(name = "codex_0_172_0")]
+    Codex0_172_0,
+    #[serde(rename = "codex_0_172_0_via_brokkr")]
+    #[value(name = "codex_0_172_0_via_brokkr")]
+    Codex0_172_0ViaBrokkr,
 }
 impl WrapperProfile {
-    /// The approved direct selectors (accepted 0137, 2026-11-23 amendment).
-    pub const APPROVED: [Self; 3] = [Self::Claude2_1_329, Self::Codex0_166_0, Self::Dsh0_2_2Rc1];
+    /// The approved direct selectors (accepted 0137, 2026-11-23 amendment and
+    /// its 2026-12-01 addendum).
+    pub const APPROVED: [Self; 3] = [Self::Claude2_1_329, Self::Codex0_172_0, Self::Dsh0_2_2Rc1];
+    /// The direct selectors a run no longer launches whose rows keep the
+    /// amended evidence contract (proposed 0142): codex-cli 0.166.0, replaced
+    /// by 0.172.0 on 2026-12-01.
+    pub const RETIRED: [Self; 1] = [Self::Codex0_166_0];
     pub fn family(self) -> &'static str {
         match self.direct() {
             Self::Claude2_1_310 | Self::Claude2_1_329 => "claude",
-            Self::Codex0_164_0 | Self::Codex0_166_0 => "codex",
+            Self::Codex0_164_0 | Self::Codex0_166_0 | Self::Codex0_172_0 => "codex",
             _ => "dsh",
         }
     }
@@ -356,6 +371,8 @@ impl WrapperProfile {
             Self::Claude2_1_329ViaBrokkr => "claude_2_1_329_via_brokkr",
             Self::Codex0_166_0ViaBrokkr => "codex_0_166_0_via_brokkr",
             Self::Dsh0_2_2Rc1ViaBrokkr => "dsh_0_2_2_rc_1_via_brokkr",
+            Self::Codex0_172_0 => "codex_0_172_0",
+            Self::Codex0_172_0ViaBrokkr => "codex_0_172_0_via_brokkr",
         }
     }
     /// True for the selectors that declare a launch through a brokkr driver.
@@ -372,6 +389,7 @@ impl WrapperProfile {
             Self::Claude2_1_329 => Self::Claude2_1_329ViaBrokkr,
             Self::Codex0_166_0 => Self::Codex0_166_0ViaBrokkr,
             Self::Dsh0_2_2Rc1 => Self::Dsh0_2_2Rc1ViaBrokkr,
+            Self::Codex0_172_0 => Self::Codex0_172_0ViaBrokkr,
             other => other,
         }
     }
@@ -384,14 +402,30 @@ impl WrapperProfile {
             Self::Claude2_1_329ViaBrokkr => Self::Claude2_1_329,
             Self::Codex0_166_0ViaBrokkr => Self::Codex0_166_0,
             Self::Dsh0_2_2Rc1ViaBrokkr => Self::Dsh0_2_2Rc1,
+            Self::Codex0_172_0ViaBrokkr => Self::Codex0_172_0,
             other => other,
         }
     }
     /// Whether a run may still select this profile's CLI: only the three
-    /// amended versions, direct or through the driver. A superseded selector
-    /// decodes (published rows) and refuses as `profile_superseded`.
+    /// approved versions, direct or through the driver. A superseded or
+    /// retired selector decodes (published rows) and refuses as
+    /// `profile_superseded`.
     pub fn approved(self) -> bool {
         Self::APPROVED.contains(&self.direct())
+    }
+    /// Whether this is the retired codex-cli 0.166.0 pair: never launched
+    /// again, its rows read under the contract they were written with.
+    pub fn retired(self) -> bool {
+        Self::RETIRED.contains(&self.direct())
+    }
+    /// Whether rows under this profile follow the amended evidence contract
+    /// (accepted 0137's 2026-11-23 amendment): an approved or retired
+    /// profile. This, never [`Self::approved`], rules reading — the CLI
+    /// binding, the driver's declared surface and the nested usage
+    /// companion — so retiring a pin never changes what a committed row
+    /// means (proposed 0142). Earlier selectors keep their earlier rules.
+    pub fn amended(self) -> bool {
+        self.approved() || self.retired()
     }
     pub fn validate_model(self, model: Option<&str>) -> Result<(), String> {
         crate::wrappers::validate_model(self.family(), model.ok_or("wrapper_model_missing")?)
@@ -404,6 +438,7 @@ impl WrapperProfile {
             Self::Dsh0_1_5Rc1 => "0.1.5-rc.1",
             Self::Claude2_1_329 => "2.1.329",
             Self::Codex0_166_0 => "0.166.0",
+            Self::Codex0_172_0 => "0.172.0",
             _ => "0.2.2-rc.1",
         }
     }
@@ -494,7 +529,7 @@ impl ToolSurface {
             // (`driver_contract_unknown`); its published rows keep the
             // descriptor they were written with.
             match profile.family() {
-                _ if !profile.approved() => {}
+                _ if !profile.amended() => {}
                 "claude" => {
                     restrictions = vec![
                         "permission mode acceptEdits".into(),
@@ -548,7 +583,7 @@ impl ToolSurface {
     /// Whether this is a surface the profile can declare: under the driver,
     /// Codex's with one of the admitted classes or an unread one.
     fn admitted(&self, profile: WrapperProfile) -> bool {
-        if profile.via_brokkr() && profile.approved() && profile.family() == "codex" {
+        if profile.via_brokkr() && profile.amended() && profile.family() == "codex" {
             CODEX_CLASSES
                 .iter()
                 .map(|c| Some(*c))
@@ -607,7 +642,7 @@ impl CliIdentity {
         match surface {
             ToolSurface::Wrapper { profile, .. }
                 if *profile == self.profile
-                    && profile.approved()
+                    && profile.amended()
                     && self.version == profile.cli_version()
                     && is_hash(&self.sha256) =>
             {
@@ -855,47 +890,76 @@ where
 mod via_brokkr_tests {
     use super::*;
 
-    const DIRECT: [WrapperProfile; 6] = [
+    const DIRECT: [WrapperProfile; 7] = [
         WrapperProfile::Claude2_1_310,
         WrapperProfile::Codex0_164_0,
         WrapperProfile::Dsh0_1_5Rc1,
         WrapperProfile::Claude2_1_329,
         WrapperProfile::Codex0_166_0,
         WrapperProfile::Dsh0_2_2Rc1,
+        WrapperProfile::Codex0_172_0,
     ];
-    const VIA: [WrapperProfile; 6] = [
+    const VIA: [WrapperProfile; 7] = [
         WrapperProfile::Claude2_1_310ViaBrokkr,
         WrapperProfile::Codex0_164_0ViaBrokkr,
         WrapperProfile::Dsh0_1_5Rc1ViaBrokkr,
         WrapperProfile::Claude2_1_329ViaBrokkr,
         WrapperProfile::Codex0_166_0ViaBrokkr,
         WrapperProfile::Dsh0_2_2Rc1ViaBrokkr,
+        WrapperProfile::Codex0_172_0ViaBrokkr,
     ];
 
     #[test]
     fn the_approved_set_is_exactly_the_three_amended_profiles() {
-        let approved: Vec<_> = DIRECT.into_iter().filter(|p| p.approved()).collect();
+        let mut approved: Vec<_> = DIRECT.into_iter().filter(|p| p.approved()).collect();
+        approved.sort_by_key(|p| p.family());
         assert_eq!(approved, WrapperProfile::APPROVED);
         for (profile, version) in
             WrapperProfile::APPROVED
                 .into_iter()
-                .zip(["2.1.329", "0.166.0", "0.2.2-rc.1"])
+                .zip(["2.1.329", "0.172.0", "0.2.2-rc.1"])
         {
             assert_eq!(profile.cli_version(), version);
+        }
+        assert_eq!(WrapperProfile::Codex0_172_0.name(), "codex_0_172_0");
+        assert_eq!(
+            WrapperProfile::Codex0_172_0ViaBrokkr.name(),
+            "codex_0_172_0_via_brokkr"
+        );
+        // The retired 0.166.0 pair (proposed 0142) decodes and names its own
+        // version but is never approved; it alone keeps the amended evidence
+        // contract without launch approval.
+        for p in [
+            WrapperProfile::Codex0_166_0,
+            WrapperProfile::Codex0_166_0ViaBrokkr,
+        ] {
+            assert_eq!(p.cli_version(), "0.166.0");
+            assert!(p.retired() && p.amended() && !p.approved());
+        }
+        let retired: Vec<_> = DIRECT.into_iter().filter(|p| p.retired()).collect();
+        assert_eq!(retired, WrapperProfile::RETIRED);
+        for p in DIRECT.into_iter().chain(VIA) {
+            assert_eq!(p.amended(), p.approved() || p.retired());
+            assert!(!(p.approved() && p.retired()));
         }
         // A superseded selector still decodes (published rows keep their
         // bytes) and names its own version, but is never approved, direct or
         // through the driver.
         for (profile, version) in DIRECT[..3].iter().zip(["2.1.310", "0.164.0", "0.1.5-rc.1"]) {
             assert_eq!(profile.cli_version(), version);
-            assert!(!profile.approved());
+            assert!(!profile.approved() && !profile.amended());
         }
-        assert!(VIA[..3].iter().all(|p| !p.approved()));
-        assert!(VIA[3..].iter().all(|p| p.approved()));
+        assert!(VIA[..3].iter().all(|p| !p.approved() && !p.amended()));
+        let approved_via: Vec<_> = VIA.into_iter().filter(|p| p.approved()).collect();
+        assert_eq!(
+            approved_via,
+            [VIA[3], VIA[5], VIA[6]],
+            "the approved via selectors"
+        );
         let families: Vec<_> = DIRECT.iter().map(|p| p.family()).collect();
         assert_eq!(
             families,
-            ["claude", "codex", "dsh", "claude", "codex", "dsh"]
+            ["claude", "codex", "dsh", "claude", "codex", "dsh", "codex"]
         );
     }
 
@@ -978,7 +1042,7 @@ mod via_brokkr_tests {
             );
             match via.family() {
                 // A superseded via profile keeps its published descriptor.
-                _ if !via.approved() => assert_eq!(restrictions, direct_restrictions),
+                _ if !via.amended() => assert_eq!(restrictions, direct_restrictions),
                 "claude" => {
                     for direct_only in [
                         "empty builtins",
@@ -1058,10 +1122,10 @@ mod cli_identity_tests {
 
     #[test]
     fn a_cli_binding_must_match_its_direct_surface_version_and_digest() {
-        let surface = ToolSurface::declared(WrapperProfile::Codex0_166_0);
+        let surface = ToolSurface::declared(WrapperProfile::Codex0_172_0);
         let good = CliIdentity {
-            profile: WrapperProfile::Codex0_166_0,
-            version: "0.166.0".into(),
+            profile: WrapperProfile::Codex0_172_0,
+            version: "0.172.0".into(),
             sha256: "a".repeat(64),
         };
         assert!(good.validate(&surface).is_ok());
@@ -1079,15 +1143,15 @@ mod cli_identity_tests {
                 .is_err()
         );
         let mut version = good.clone();
-        version.version = "0.165.0".into();
+        version.version = "0.166.0".into();
         assert!(version.validate(&surface).is_err());
         let mut digest = good.clone();
         digest.sha256 = "A".repeat(64);
         assert!(digest.validate(&surface).is_err());
         // An amended via-brokkr binding holds against its own surface only.
         let mut via = good.clone();
-        via.profile = WrapperProfile::Codex0_166_0ViaBrokkr;
-        let via_surface = ToolSurface::declared(WrapperProfile::Codex0_166_0ViaBrokkr);
+        via.profile = WrapperProfile::Codex0_172_0ViaBrokkr;
+        let via_surface = ToolSurface::declared(WrapperProfile::Codex0_172_0ViaBrokkr);
         assert!(via.validate(&via_surface).is_ok());
         // The nested descriptor never claims the direct launch's class.
         let ToolSurface::Wrapper { restrictions, .. } = &via_surface else {
@@ -1113,6 +1177,7 @@ mod cli_identity_tests {
             WrapperProfile::Claude2_1_329,
             WrapperProfile::Codex0_166_0,
             WrapperProfile::Dsh0_2_2Rc1,
+            WrapperProfile::Codex0_172_0,
         ] {
             assert!(p.via().via_brokkr() && p.via().direct() == p);
             assert_eq!(p.via().via(), p.via());
@@ -1122,7 +1187,90 @@ mod cli_identity_tests {
         let json = serde_json::to_value(&good).unwrap();
         assert_eq!(
             json,
-            serde_json::json!({"profile":"codex_0_166_0","version":"0.166.0","sha256":"a".repeat(64)})
+            serde_json::json!({"profile":"codex_0_172_0","version":"0.172.0","sha256":"a".repeat(64)})
         );
+    }
+
+    /// The fixed bytes of a retained 0.166.0 nested binding and of each
+    /// descriptor that profile admitted before 0.172.0 replaced it (proposed
+    /// 0142): written by the pre-change harness, they still decode, keep
+    /// their bytes and validate under their original identity, and no route,
+    /// version, class or digest substitution passes.
+    #[test]
+    fn a_retained_0_166_0_binding_and_surface_still_validate() {
+        const RESIDUALS: &str = r#"["native shell, reading and edit tools","code-mode MCP access","ChatGPT account connectors; removal unproved","project trust override effect unmeasured","unconfined; same-uid access","ephemeral session and rule exclusion not applied","brokkr driver flags unenumerated"]"#;
+        let nested = |first: &str| {
+            format!(
+                r#"{{"kind":"wrapper","revision":1,"basis":"declared_configuration","profile":"codex_0_166_0_via_brokkr","restrictions":["{first}","web search disabled","fresh CODEX_HOME configuration","two declared MCP servers","model and effort flags"],"residuals":{RESIDUALS}}}"#
+            )
+        };
+        let direct = r#"{"kind":"wrapper","revision":1,"basis":"declared_configuration","profile":"codex_0_166_0","restrictions":["read-only sandbox","web search disabled","ephemeral","user config and rules ignored","two declared MCP servers"],"residuals":["native shell, reading and edit tools","code-mode MCP access","ChatGPT account connectors; removal unproved","project trust override effect unmeasured","unconfined; same-uid access"]}"#;
+        let binding = |profile: &str| {
+            format!(
+                r#"{{"profile":"{profile}","version":"0.166.0","sha256":"{}"}}"#,
+                "b".repeat(64)
+            )
+        };
+        let model = Availability::present("gpt-6.1-sol".to_string(), Source::OperatorDeclared);
+        let surfaces = [
+            (direct.to_string(), "codex_0_166_0"),
+            (
+                nested("read-only sandbox (driver-selected)"),
+                "codex_0_166_0_via_brokkr",
+            ),
+            (
+                nested("workspace-write sandbox (driver-selected)"),
+                "codex_0_166_0_via_brokkr",
+            ),
+            (
+                nested("driver sandbox class unread"),
+                "codex_0_166_0_via_brokkr",
+            ),
+        ];
+        for (bytes, profile) in &surfaces {
+            let surface: ToolSurface = serde_json::from_str(bytes).unwrap();
+            assert_eq!(&serde_json::to_string(&surface).unwrap(), bytes);
+            assert!(
+                surface.validate(AgentKind::External, &model).is_ok(),
+                "{bytes}"
+            );
+            let cli: CliIdentity = serde_json::from_str(&binding(profile)).unwrap();
+            assert_eq!(serde_json::to_string(&cli).unwrap(), binding(profile));
+            assert!(cli.validate(&surface).is_ok(), "{bytes}");
+            // Substitutions refuse: the other route, the new version, the
+            // new profile under the old version, a malformed digest.
+            let mut other_route = cli.clone();
+            other_route.profile = if cli.profile.via_brokkr() {
+                WrapperProfile::Codex0_166_0
+            } else {
+                WrapperProfile::Codex0_166_0ViaBrokkr
+            };
+            assert!(other_route.validate(&surface).is_err());
+            let mut newer = cli.clone();
+            newer.version = "0.172.0".into();
+            assert!(newer.validate(&surface).is_err());
+            let mut renamed = cli.clone();
+            renamed.profile = if cli.profile.via_brokkr() {
+                WrapperProfile::Codex0_172_0ViaBrokkr
+            } else {
+                WrapperProfile::Codex0_172_0
+            };
+            assert!(renamed.validate(&surface).is_err());
+            let mut digest = cli.clone();
+            digest.sha256 = "b".repeat(63);
+            assert!(digest.validate(&surface).is_err());
+        }
+        // An altered restriction or an unadmitted class is no declared surface.
+        for altered in [
+            nested("danger-full-access sandbox (driver-selected)"),
+            nested("read-only sandbox"),
+            direct.replace("\"ephemeral\",", ""),
+        ] {
+            let surface: ToolSurface = serde_json::from_str(&altered).unwrap();
+            assert!(
+                surface.validate(AgentKind::External, &model).is_err(),
+                "{altered}"
+            );
+        }
     }
 }

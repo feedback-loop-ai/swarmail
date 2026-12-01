@@ -92,7 +92,7 @@ impl Nested {
         }
         let profile = match self.family {
             "claude" => swarmail_evals::provenance::WrapperProfile::Claude2_1_329,
-            "codex" => swarmail_evals::provenance::WrapperProfile::Codex0_166_0,
+            "codex" => swarmail_evals::provenance::WrapperProfile::Codex0_172_0,
             _ => swarmail_evals::provenance::WrapperProfile::Dsh0_2_2Rc1,
         };
         let mut nested = json!({
@@ -1145,7 +1145,7 @@ fn a_nested_contract_binds_the_driver_pin_and_its_flags() {
         let banner = if family == "claude" {
             "2.1.329 (Claude Code)"
         } else {
-            "codex-cli 0.166.0"
+            "codex-cli 0.172.0"
         };
         let log = n.c.root.path().join("cli.log");
         common::paid::install_configured(

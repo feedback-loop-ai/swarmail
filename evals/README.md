@@ -147,12 +147,15 @@ $E baseline --tier deliverability --config /private/wrappers.json --output /priv
   the launcher's version and digest, not the CLI's. The harness cannot tell
   the two apart, so choosing the real binary is the operator's attestation.
   Only the approved profiles' exact versions qualify (accepted 0137's
-  2026-11-23 amendment): Claude Code 2.1.329 (`claude_2_1_329`), codex-cli
-  0.166.0 (`codex_0_166_0`, the native binary behind the Volta shim, never
-  the shim) and dsh 0.2.2-rc.1 (`dsh_0_2_2_rc_1`). Any other installed
-  version refuses with `version_mismatch`. The superseded selectors
-  (`claude_2_1_310`, `codex_0_164_0`, `dsh_0_1_5_rc_1`) still decode in
-  published rows and refuse in a selection with `profile_superseded`. dsh
+  2026-11-23 amendment and its 2026-12-01 addendum): Claude Code 2.1.329
+  (`claude_2_1_329`), codex-cli 0.172.0 (`codex_0_172_0`, the native binary
+  behind the Volta shim, never the shim, with `codex-code-mode-host` from the
+  same release beside it) and dsh 0.2.2-rc.1 (`dsh_0_2_2_rc_1`). Any other
+  installed version refuses with `version_mismatch`. The superseded selectors
+  (`claude_2_1_310`, `codex_0_164_0`, `dsh_0_1_5_rc_1`) and the retired
+  `codex_0_166_0` still decode in published rows and refuse in a selection
+  with `profile_superseded`; retained 0.166.0 rows keep the evidence rules
+  they were written under (proposed 0142). dsh
   ships as an interpreted package and is admitted only under its full pin:
   the native node runtime (absolute path, exact `--version` line, sha256)
   and the sha256 of every entry under the package root.

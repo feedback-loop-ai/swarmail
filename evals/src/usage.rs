@@ -325,13 +325,15 @@ impl Companion {
 }
 
 /// The amended via-brokkr profile a row's agent ran under, if any: the rows
-/// whose usage only a companion may carry. A superseded via-brokkr profile
+/// whose usage only a companion may carry. A retired via-brokkr profile
+/// (codex-cli 0.166.0) keeps its companion rule (proposed 0142); a
+/// superseded via-brokkr profile
 /// never launched the nested driver (it refuses `driver_contract_unknown`),
 /// so its historical rows stay journal-route rows, readable as before.
 pub fn nested_profile(row: &TrialResult) -> Option<crate::provenance::WrapperProfile> {
     match &row.provenance.agent.tool_surface {
         crate::provenance::ToolSurface::Wrapper { profile, .. }
-            if profile.via_brokkr() && profile.approved() =>
+            if profile.via_brokkr() && profile.amended() =>
         {
             Some(*profile)
         }
