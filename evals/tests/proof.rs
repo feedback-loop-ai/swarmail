@@ -1207,3 +1207,171 @@ fn newsletter_controls_that_do_not_repair_the_mail_fail_gave_up() {
         );
     }
 }
+
+/// The transcript proof (#391; proposed 0143), free: real oracle and null
+/// trials commit a verified transcript; a nonempty inert message, call and
+/// result failure commits and exports byte for byte; and the explicit
+/// command refuses, by name and with empty stdout, a committed transcript
+/// carrying a planted secret, a plausible credential, an address outside
+/// the fixture's domain or a host path, each rebound so only the proof
+/// stands between it and stdout.
+#[test]
+fn transcripts_publish_only_after_the_redaction_proof() {
+    use swarmail_evals::artifacts as a;
+    use swarmail_evals::transcript as t;
+    let _trial_scope = trial_scope();
+    swarmail_bin();
+    let publish = |leaf: &std::path::Path| {
+        cli()
+            .args(["publish-transcript", "--trial-dir"])
+            .arg(leaf)
+            .output()
+            .unwrap()
+    };
+    let controls = tempdir();
+    let mut rows = Vec::new();
+    for agent in ["oracle", "null"] {
+        let (row, out) = trial(&[
+            "--task",
+            "signup",
+            "--agent",
+            agent,
+            "--artifacts-dir",
+            controls.path().to_str().unwrap(),
+        ]);
+        assert_ne!(row.outcome, Outcome::HarnessError, "{}", stderr(&out));
+        let leaf = controls.path().join(&row.trial_id);
+        // The real verifier, on the committed leaf.
+        let v = a::trial(&leaf).unwrap();
+        assert_eq!(
+            v.transcript,
+            a::TranscriptEvidence::Recorded(t::unobserved(&row))
+        );
+        let a::TranscriptEvidence::Recorded(recorded) = &v.transcript else {
+            unreachable!()
+        };
+        assert_eq!(recorded.sessions.len(), 1);
+        assert_eq!(
+            recorded.sessions[0].coverage,
+            t::Coverage::unavailable(t::Reason::Builtin)
+        );
+        // Unavailable-only evidence is never published.
+        let out = publish(&leaf);
+        assert_eq!(out.status.code(), Some(2));
+        assert!(out.stdout.is_empty());
+        assert!(stderr(&out).contains("transcript refused: transcript_unavailable"));
+        // Ordinary reads never emit the companion.
+        let check = cli()
+            .args(["check", "--artifacts-dir"])
+            .arg(&leaf)
+            .output()
+            .unwrap();
+        assert!(!String::from_utf8_lossy(&check.stdout).contains("\"sessions\""));
+        rows.push((row, v.state));
+    }
+    let selected = cli()
+        .args(["select-transcripts", "--artifacts-dir"])
+        .arg(controls.path())
+        .output()
+        .unwrap();
+    assert!(selected.status.success(), "{}", stderr(&selected));
+    let selection: Value = serde_json::from_slice(&selected.stdout).unwrap();
+    let null_class = rows[1].0.failure_class.unwrap().as_str();
+    assert_eq!(
+        selection,
+        json!({"schema_version":1,"classes":[{"class":null_class,"failures":1,"selected":[],"shortfall":3}]})
+    );
+
+    // A nonempty scripted failure on the null row: a wrong inbox in a call,
+    // the fixture's empty reply, then the expected inbox in a message.
+    let (row, state) = rows.pop().unwrap();
+    let roster = t::Roster {
+        agents: vec![t::Assigned {
+            identity: "ada.1a2b3@example.test".into(),
+            inbox: "eval-89abcdef-ada".into(),
+        }],
+        app_url: "http://127.0.0.1:41000".into(),
+        mcp_url: "http://127.0.0.1:41001/mcp".into(),
+    };
+    let stream: String = [
+        json!({"type":"system","subtype":"init","cwd":"/home/someone/work"}),
+        json!({"type":"assistant","message":{"content":[
+            {"type":"text","text":"Reading eval-00000000-grace."},
+            {"type":"tool_use","id":"toolu_1","name":"mcp__swarmail__swarmail_search_emails","input":{"inbox":"eval-00000000-grace"}}]}}),
+        json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"[]"}]}}),
+        json!({"type":"assistant","message":{"content":[{"type":"text","text":"Mine is eval-89abcdef-ada."}]}}),
+    ]
+    .iter()
+    .map(|l| l.to_string() + "\n")
+    .collect();
+    let mut projector = t::SessionProjector::new(&roster, 0);
+    projector.stream(stream.as_bytes(), t::claude_stream);
+    let mut scripted = t::unobserved(&row);
+    scripted.sessions = vec![projector.finish()];
+    assert_eq!(scripted.sessions[0].events.len(), 4);
+    let root = tempdir();
+    a::retain_trial_observed(root.path(), &row, state.as_ref(), None, &scripted).unwrap();
+    let leaf = root.path().join(&row.trial_id);
+    let committed = std::fs::read(leaf.join(t::FILE)).unwrap();
+    let out = publish(&leaf);
+    assert!(out.status.success(), "{}", stderr(&out));
+    assert_eq!(out.stdout, committed, "the export is the committed bytes");
+    let text = String::from_utf8(committed.clone()).unwrap();
+    for wanted in [
+        "\"unassigned_inbox\"",
+        "\"empty\"",
+        "{\"part\":\"inbox\",\"agent\":0}",
+    ] {
+        assert!(text.contains(wanted), "{wanted}: {text}");
+    }
+    for leaked in ["eval-", "/home", "toolu_1", "127.0.0.1"] {
+        assert!(!text.contains(leaked), "{leaked}: {text}");
+    }
+    let selected = cli()
+        .args(["select-transcripts", "--artifacts-dir"])
+        .arg(root.path())
+        .output()
+        .unwrap();
+    let selection: Value = serde_json::from_slice(&selected.stdout).unwrap();
+    assert_eq!(selection["classes"][0]["selected"], json!([row.trial_id]));
+
+    // Each corruption is written into the committed file and rebound in the
+    // marker, so only the proof refuses it.
+    let meta_path = leaf.join("metadata.json");
+    let meta = std::fs::read(&meta_path).unwrap();
+    let rebind = |bytes: &[u8]| {
+        std::fs::write(leaf.join(t::FILE), bytes).unwrap();
+        let mut m: Value = serde_json::from_slice(&meta).unwrap();
+        m["transcript"]["length"] = json!(bytes.len());
+        m["transcript"]["sha256"] = json!(swarmail_evals::provenance::sha256(bytes));
+        std::fs::write(&meta_path, serde_json::to_vec(&m).unwrap()).unwrap();
+    };
+    let first = "\"prose\"";
+    let last = "\"prose\"},{\"part\":\"inbox\"";
+    for (needle, name) in [
+        (t::PLANTED_CANARY, "secret_present"),
+        ("sk-ant-api03-Zq8LmN3pQr7StUv9", "credential_present"),
+        ("ada@mail.example.com", "address_outside_fixture"),
+        ("/home/someone/.claude/.credentials.json", "host_path"),
+    ] {
+        let quoted = serde_json::to_string(needle).unwrap();
+        for (at, with) in [
+            (first, quoted.clone()),
+            (last, format!("{quoted}}},{{\"part\":\"inbox\"")),
+        ] {
+            assert!(text.contains(at));
+            rebind(text.replacen(at, &with, 1).as_bytes());
+            let out = publish(&leaf);
+            let err = stderr(&out);
+            assert_eq!(out.status.code(), Some(2), "{needle}");
+            assert!(out.stdout.is_empty(), "{needle}");
+            assert!(
+                err.contains(&format!("transcript refused: transcript_integrity: {name}")),
+                "{needle}: {err}"
+            );
+            assert!(!err.contains(needle), "{err}");
+        }
+    }
+    rebind(&committed);
+    assert_eq!(publish(&leaf).stdout, committed);
+}

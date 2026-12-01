@@ -11,3 +11,23 @@ A published grade cannot explain a wrong tool argument or a misread reply. Amend
 Permit one private companion bound in the metadata-last commit. Record the observed session sequence with harness ordinals and a closed fixture-backed vocabulary. Missing evidence and truncation carry finite reasons. Export only the bytes independently proved at read time, on a separate operator command. This costs bounded storage, verification work and loss of prose fidelity. Old evidence has no recoverable conversation.
 
 Under 0045 §8, only the operator can accept this exception. Compatible offline schema, verifier and inert proof work may proceed. Launch changes or retention/publication of newly admitted session content that conflict with an accepted ruling wait for acceptance. This proposal grants no authority to spend or to change product identity, cleanup or grading.
+
+## Implementation status (2026-12-01)
+
+The parts compatible with today's rulings have landed in `evals/`:
+
+- the closed version-1 schema and the bounded projector, with offline
+  Claude and Codex pinned-shape parsers (`src/transcript.rs`);
+- the independent byte verifier;
+- the metadata-version-2 companion, committed before the marker for every
+  retained leaf;
+- the `evidence_generation` marker on new matrix plans, plus the legacy and
+  downgrade reads;
+- the explicit `publish-transcript` and `select-transcripts` commands;
+- the free proof in `tests/proof.rs`.
+
+Nothing in the launch contract changed. Every wrapper-profile session on
+both routes is recorded as `unavailable: launch_exception_pending`. Wiring
+the direct stdout reader, the dsh session reader and the nested driver
+handoff waits for the operator's acceptance of this proposal.
+

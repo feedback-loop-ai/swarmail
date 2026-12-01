@@ -300,6 +300,72 @@ publication, failure-taxonomy reprioritization and sealing are operator work.
 No paid or networked agent is run by this delivery. Root and standalone test
 receipts, including carried failures, must be assessed separately from smoke.
 
+## Trial transcripts (proposed 0143)
+
+Every retained trial commits a `transcript.json` companion. The README's
+[Trial transcripts](README.md#trial-transcripts-391-proposed-0143) section
+covers its schema, bounds, proof, export and legacy reads. This section
+covers the wrapper side: what each pinned source exposes and what this
+delivery connects.
+
+**The operator boundary.** Decision 0143 is *proposed*. Under it the
+runner-owned code would read the following, on the stated routes:
+
+- a bounded stdout reader on direct Claude and Codex launches;
+- the dsh private session file read after reap;
+- the identity-checked nested driver `Exchange`, handed back as a closed
+  projection on a runner-owned pipe.
+
+Each of these amends accepted rulings: 0075 §4, 0083 §5 and the null-sink
+provision for direct trials in 0137. The wrappers' launch contract is unchanged
+until the operator accepts 0143 (0045 §8). Direct launches still set stdout
+and stderr to null, no new descriptor or socket is inherited, and the launch
+receipt and the usage transport on descriptor 3 are untouched. So every
+wrapper-profile session is committed as `unavailable:
+launch_exception_pending` on both routes. This is a typed absence. It is never
+an empty transcript and never an estimate. Raw streams enter no spool, log,
+journal event, error message or leaf.
+
+**The six source contracts.** "Offline" means the parser exists and is proved
+against inert pinned-shape input in `src/transcript.rs`. Showing that the real
+pinned producer emits each field needs the launch exception. That check belongs
+to the delivery that connects the source after acceptance, and a test double
+alone does not establish it.
+
+| Profile and route | Exposed by the pinned source | This delivery |
+|---|---|---|
+| Claude 2.1.329 direct | `--output-format stream-json --verbose`, which the wrapper already passes. Assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>` name, `input`). User `tool_result` blocks (`tool_use_id`, `content`, `is_error`). Init, thinking and result records are ignored. | Parser `claude_stream`, offline. Live: `launch_exception_pending`. |
+| Codex 0.172.0 direct | `exec --json` records. `item.completed` `agent_message` text. The `mcp_tool_call` item lifecycle (`item.started`/`item.updated`/`item.completed`, by item `id`, with `server`, `tool`, `arguments`, `result`, `error`, `status`): the first sighting is the call, later ones update it, and completion carries the result. `command_execution`/`file_change` are the CLI's own tools (calls `partial: builtin`). Code-mode text proves no execution. | Parser `codex_exec`, offline. Live: `launch_exception_pending`. |
+| dsh 0.2.2-rc.1 direct | A private uncompressed session JSONL in the trial's fresh scratch. Its field semantics are not shown here. | No parser. Live: `launch_exception_pending`. Once connected, any field without shown semantics is `format_unknown`. |
+| Claude via brokkr v0.15.2 | The driver's accepted `Exchange` checkpoints (`src/driver.rs`), after protocol and identity validation. Whether they carry content blocks or an attempt-bound transcript locator is not shown here. | Live: `launch_exception_pending`. |
+| Codex via brokkr v0.15.2 | The same, for completed items and correlation across lifecycle updates. | Live: `launch_exception_pending`. |
+| dsh via brokkr v0.15.2 | The same, for the identity-checked handoff or a confined session locator. | Live: `launch_exception_pending`. |
+
+**Projection rules, applied to every source once it is connected.**
+
+- The projector keeps call/result correlation by source ID and drops the IDs
+  afterwards.
+- A repeated sighting of an in-flight call updates that call. It never counts
+  as a second call.
+- A reply with no known call closes `results` as `partial: orphan_reply`.
+- An unknown lifecycle record closes `calls` as `partial: unknown_lifecycle`.
+- An unreadable frame closes the session as `partial: format_unknown`.
+- A writer that dies early closes it as `partial: interrupted`.
+- Different sessions keep separate ordinals. The same local call number in two
+  sessions is two calls, and no order between sessions is implied.
+- Session locators must be opened relative to their directory, without
+  following links, as regular files in this attempt's exclusive scratch root.
+  Recursive search and following an arbitrary checkpoint path are both refused.
+
+**Unchanged.**
+
+- Wrapper argv, environment closure, credential handling and pins (Claude
+  2.1.329, Codex 0.172.0, dsh 0.2.2-rc.1, brokkr v0.15.2).
+- The launch receipt.
+- #404 usage companions and their aggregation.
+- 0137 product and slot identity.
+- 0075/0119's narrow argument-capture channel.
+
 ## Launching through a brokkr driver (`--via-brokkr`, route (b) of 0119's 2026-11-23 addendum)
 
 `agent-claude|agent-codex|agent-dsh ... --via-brokkr /abs/brokkr` launches the

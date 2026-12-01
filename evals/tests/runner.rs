@@ -251,6 +251,7 @@ fn artifacts_are_private_under_permissive_and_restrictive_umasks() {
             "state.json",
             "result.json",
             "diagnostics.log",
+            swarmail_evals::transcript::FILE,
             "metadata.json",
         ];
         for name in names {

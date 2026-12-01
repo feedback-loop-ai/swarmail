@@ -1038,10 +1038,15 @@ fn retained_reader_enforces_fixed_paths_declared_lengths_and_all_size_boundaries
         assert!(out.stdout.is_empty());
     }
     save(&meta, &original);
-    let mut m = original.clone();
-    m["schema_version"] = json!(2);
-    save(&meta, &m);
-    assert!(a::trial(&root).is_err());
+    // Version 2 is today's (proposed 0143); an unknown version refuses,
+    // and so does a version-1 marker claiming a transcript binding.
+    assert_eq!(original["schema_version"], json!(a::METADATA_VERSION));
+    for version in [0, a::METADATA_VERSION + 1, 1] {
+        let mut m = original.clone();
+        m["schema_version"] = json!(version);
+        save(&meta, &m);
+        assert!(a::trial(&root).is_err(), "{version}");
+    }
     save(
         &meta,
         &json!({"harness":"swarmail-evals","harness_version":"0.1.0","swarmail_bin":"/old/path","confinement":"unconfined"}),

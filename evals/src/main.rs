@@ -420,6 +420,20 @@ enum Cmd {
         #[arg(long)]
         matrix: Option<PathBuf>,
     },
+    /// Emit one retained trial's transcript on stdout, only after the
+    /// redaction proof passes on the exact committed bytes (proposed 0143).
+    /// A refusal is named on stderr, exits 2 and writes nothing to stdout.
+    PublishTranscript {
+        #[arg(long)]
+        trial_dir: PathBuf,
+    },
+    /// Choose up to three publishable transcripts per failure class of a
+    /// retained cohort (a matrix root or a `trial --artifacts-dir` root).
+    /// Prints trial ids and counts only, never session content.
+    SelectTranscripts {
+        #[arg(long)]
+        artifacts_dir: PathBuf,
+    },
     /// Aggregate JSONL result rows (`-` reads stdin).
     Report {
         #[arg(long)]
@@ -1343,6 +1357,38 @@ fn main() -> ExitCode {
                     ExitCode::SUCCESS
                 }
                 Err(e) => comparison_refusal(format!("rows_uncitable: {e}")),
+            }
+        }
+        Cmd::PublishTranscript { trial_dir } => {
+            match artifacts::resolve_root(&trial_dir).and_then(|r| artifacts::export_transcript(&r))
+            {
+                Ok(bytes) => {
+                    use std::io::Write;
+                    let mut out = std::io::stdout().lock();
+                    match out.write_all(&bytes).and_then(|()| out.flush()) {
+                        Ok(()) => ExitCode::SUCCESS,
+                        Err(_) => ExitCode::from(2),
+                    }
+                }
+                Err(e) => {
+                    eprintln!("swarmail-evals: transcript refused: {e}");
+                    ExitCode::from(2)
+                }
+            }
+        }
+        Cmd::SelectTranscripts { artifacts_dir } => {
+            match artifacts::transcript_cohort(&artifacts_dir) {
+                Ok(cohort) => {
+                    print_line(&serde_json::json!({
+                        "schema_version": 1,
+                        "classes": swarmail_evals::transcript::select(&cohort),
+                    }));
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("swarmail-evals: transcript selection refused: {e}");
+                    ExitCode::from(2)
+                }
             }
         }
         Cmd::Check {
@@ -3570,6 +3616,7 @@ async fn matrix_run(invocation: MatrixInvocation, resources: &mut MatrixResource
         agents: specs.iter().map(|s| s.label.clone()).collect(),
         repetitions: trials,
         nominal: nominal.cloned(),
+        evidence_generation: Some(artifacts::EVIDENCE_GENERATION),
         cells: (0..total_slots)
             .map(|i| {
                 assigned_cell(
@@ -4401,6 +4448,8 @@ impl Ledger<'_> {
             // names what failed (a companion owning another slot, a broken
             // digest) rather than only which trial.
             let retained = artifacts::trial(&leaf).map_err(|e| format!("{}: {e}", invalid()))?;
+            // A plan that requires transcripts refuses a leaf without one.
+            artifacts::downgrade(&matrix, &retained).map_err(|e| format!("{}: {e}", invalid()))?;
             // One owner set across every committed leaf of the whole paid
             // ledger, unscored ones included (part of #404): a companion
             // copied into a second leaf never lets two slots own one driver
@@ -7252,6 +7301,7 @@ mod baseline_tests {
                 &ids, &specs, 1, 0, &master, &matrix_id, None, None,
             )],
             nominal: None,
+            evidence_generation: Some(artifacts::EVIDENCE_GENERATION),
         };
         assert!(MatrixEvidence::start(&base.join("link").join("evidence"), &plan).is_err());
         assert!(!real.join("evidence").exists(), "nothing under the target");

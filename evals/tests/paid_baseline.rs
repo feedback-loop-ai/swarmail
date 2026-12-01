@@ -1115,6 +1115,7 @@ fn paid_accounting(
         agents: plan.agents.iter().map(|a| a.label.clone()).collect(),
         repetitions: 5,
         nominal: None,
+        evidence_generation: None,
         cells: Vec::new(),
     };
     let mut paid = Vec::new();

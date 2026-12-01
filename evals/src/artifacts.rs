@@ -45,6 +45,27 @@ pub struct Metadata {
     /// its exact bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<Binding>,
+    /// The trial's transcript companion (proposed 0143): required from
+    /// metadata version 2, absent from every version-1 leaf, which keeps
+    /// its exact bytes and reads as `legacy_not_recorded`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transcript: Option<Binding>,
+}
+/// The version a leaf committed today carries: version 1 plus the bound
+/// transcript companion.
+pub const METADATA_VERSION: u32 = 2;
+/// The evidence generation a matrix plan created today records (outside
+/// product identity): its leaves must carry metadata version 2 or later. A
+/// plan without one was created before transcripts and reads either.
+pub const EVIDENCE_GENERATION: u32 = 2;
+/// A committed leaf's transcript evidence.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TranscriptEvidence {
+    /// The bound companion, proved again at this read.
+    Recorded(crate::transcript::Transcript),
+    /// A version-1 leaf: committed before transcripts existed. Nothing is
+    /// backfilled.
+    LegacyNotRecorded,
 }
 pub fn generated_id(s: &str) -> bool {
     s.len() == 32
@@ -298,7 +319,40 @@ pub fn retain_trial(
     snap: Option<&Snapshot>,
     usage: Option<&crate::usage::Companion>,
 ) -> Result<(), String> {
-    retain_with(root, row, snap, usage, publish)
+    retain_with(root, row, snap, usage, None, publish)
+}
+/// [`retain_trial`] with an observed transcript candidate. The candidate is
+/// budgeted and proved against the row before retention; a candidate the
+/// proof refuses is discarded and a verified `proof_failed` record is
+/// committed in its place, never the unsafe bytes.
+pub fn retain_trial_observed(
+    root: &Path,
+    row: &TrialResult,
+    snap: Option<&Snapshot>,
+    usage: Option<&crate::usage::Companion>,
+    transcript: &crate::transcript::Transcript,
+) -> Result<(), String> {
+    retain_with(root, row, snap, usage, Some(transcript), publish)
+}
+/// The exact transcript bytes a leaf commits for `row`: the budgeted
+/// candidate if it proves, else the row's `proof_failed` record; with no
+/// candidate, the row's unobserved record.
+fn transcript_bytes(
+    row: &TrialResult,
+    candidate: Option<&crate::transcript::Transcript>,
+) -> Result<Vec<u8>, String> {
+    use crate::transcript as t;
+    let proved = |c: t::Transcript| {
+        t::encode(&t::fit(c)).and_then(|bytes| t::verify(&bytes, row, &[]).map(|_| bytes))
+    };
+    match candidate {
+        Some(c) => proved(c.clone()).or_else(|_| {
+            eprintln!("swarmail-evals: transcript_proof_failed");
+            proved(t::proof_failed(row))
+        }),
+        None => proved(t::unobserved(row)),
+    }
+    .map_err(|_| "transcript_unprovable".into())
 }
 /// Whether a row needs a companion: a scored row of a nested profile.
 fn needs_usage(row: &TrialResult) -> bool {
@@ -309,6 +363,7 @@ fn retain_with(
     row: &TrialResult,
     snap: Option<&Snapshot>,
     usage: Option<&crate::usage::Companion>,
+    transcript: Option<&crate::transcript::Transcript>,
     mut publish: impl FnMut(&Path, &str, &[u8]) -> Result<Binding, String>,
 ) -> Result<(), String> {
     if !generated_id(&row.trial_id) {
@@ -341,6 +396,7 @@ fn retain_with(
         None if needs_usage(row) => return Err("usage companion missing".into()),
         None => {}
     }
+    let transcript = transcript_bytes(row, transcript)?;
     let result = publish(&out, "result.json", &encode(row, SMALL_LIMIT - 1)?)?;
     let state = match snap {
         Some(s) => StateBinding::Present {
@@ -370,13 +426,16 @@ fn retain_with(
         )?),
         None => None,
     };
+    // The transcript, proved above, is the last companion before the marker.
+    let transcript = Some(publish(&out, crate::transcript::FILE, &transcript)?);
     let meta = Metadata {
-        schema_version: 1,
+        schema_version: METADATA_VERSION,
         trial_id: row.trial_id.clone(),
         result,
         state,
         diagnostics,
         usage,
+        transcript,
     };
     publish(&out, "metadata.json", &encode(&meta, SMALL_LIMIT)?)?;
     Ok(())
@@ -420,6 +479,11 @@ pub struct MatrixPlan {
     /// slot's. Absent for every other matrix.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nominal: Option<Nominal>,
+    /// The evidence generation its leaves must carry (proposed 0143):
+    /// [`EVIDENCE_GENERATION`] on every plan created since, absent on
+    /// earlier plans, whose leaves read under their recorded contract.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_generation: Option<u32>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -466,11 +530,13 @@ pub struct ValidatedTrial {
     pub state: Option<Snapshot>,
     /// A nested trial's committed usage companion.
     pub usage: Option<crate::usage::Companion>,
+    /// The leaf's transcript evidence, proved against its row at this read.
+    pub transcript: TranscriptEvidence,
 }
 pub fn trial(root: &Path) -> Result<ValidatedTrial, String> {
     let meta: Metadata = decode(&read_file(root, "metadata.json", SMALL_LIMIT)?)
         .map_err(|_| "invalid metadata schema")?;
-    if meta.schema_version != 1 || !generated_id(&meta.trial_id) {
+    if !matches!(meta.schema_version, 1 | METADATA_VERSION) || !generated_id(&meta.trial_id) {
         return Err("metadata version/identity".into());
     }
     let record =
@@ -538,7 +604,36 @@ pub fn trial(root: &Path) -> Result<ValidatedTrial, String> {
             None
         }
     };
-    Ok(ValidatedTrial { row, state, usage })
+    let transcript = match (&meta.transcript, meta.schema_version) {
+        (Some(b), METADATA_VERSION) => {
+            let bytes = bound(
+                root,
+                b,
+                crate::transcript::FILE,
+                crate::transcript::TRIAL_LIMIT,
+            )?;
+            TranscriptEvidence::Recorded(
+                crate::transcript::verify(&bytes, &row, &[])
+                    .map_err(|e| format!("transcript_integrity: {e}"))?,
+            )
+        }
+        (None, METADATA_VERSION) => return Err("transcript_integrity: missing".into()),
+        (Some(_), _) => return Err("transcript_integrity: unexpected binding".into()),
+        (None, _) => {
+            // A version-1 leaf never held one: a transcript beside it is an
+            // orphan, never legacy evidence.
+            if std::fs::symlink_metadata(root.join(crate::transcript::FILE)).is_ok() {
+                return Err("transcript_integrity: orphan".into());
+            }
+            TranscriptEvidence::LegacyNotRecorded
+        }
+    };
+    Ok(ValidatedTrial {
+        row,
+        state,
+        usage,
+        transcript,
+    })
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
@@ -596,6 +691,9 @@ pub fn validate_plan(plan: &MatrixPlan) -> Result<(), String> {
         || plan.tasks.is_empty()
         || plan.agents.is_empty()
         || plan.repetitions == 0
+        || plan
+            .evidence_generation
+            .is_some_and(|g| g != EVIDENCE_GENERATION)
         || count > 4096
         || count != plan.cells.len()
         || plan.nominal.as_ref().is_some_and(|n| {
@@ -638,6 +736,14 @@ pub fn validate_plan(plan: &MatrixPlan) -> Result<(), String> {
             return Err("invalid cell identity/inputs/order".into());
         }
         c.fixture.validate()?;
+    }
+    Ok(())
+}
+/// A leaf without a transcript under a plan that requires one is a
+/// downgrade: the binding was stripped, refused by name.
+pub fn downgrade(plan: &MatrixPlan, v: &ValidatedTrial) -> Result<(), String> {
+    if plan.evidence_generation.is_some() && v.transcript == TranscriptEvidence::LegacyNotRecorded {
+        return Err("transcript_integrity: downgraded leaf".into());
     }
     Ok(())
 }
@@ -687,6 +793,7 @@ pub fn matrix(root: &Path) -> Result<Vec<ReplayRow>, String> {
         bound(&trial_root, &relative, "metadata.json", SMALL_LIMIT)?;
         let v = trial(&trial_root)?;
         matches_cell(&v.row, c)?;
+        downgrade(&plan, &v)?;
         owners.claim(v.usage.as_ref())?;
         out.push(v.replay());
     }
@@ -821,12 +928,13 @@ mod tests {
             "result.json",
             "state.json",
             "diagnostics.log",
+            crate::transcript::FILE,
             "metadata.json",
         ] {
             let dir = tempfile::tempdir().unwrap();
             let root = artifact_root(&dir);
             let mut injected = false;
-            let r = retain_with(&root, &row, Some(&snap), None, |root, name, bytes| {
+            let r = retain_with(&root, &row, Some(&snap), None, None, |root, name, bytes| {
                 if name == stage {
                     injected = true;
                     return Err("injected write failure".into());
@@ -860,17 +968,28 @@ mod tests {
             }],
         )
         .expect("a nested row has a companion");
-        for stage in [crate::usage::COMPANION_FILE, "metadata.json"] {
+        for stage in [
+            crate::usage::COMPANION_FILE,
+            crate::transcript::FILE,
+            "metadata.json",
+        ] {
             let dir = tempfile::tempdir().unwrap();
             let root = artifact_root(&dir);
             let mut seen = Vec::new();
-            let r = retain_with(&root, &row, None, Some(&usage), |root, name, bytes| {
-                seen.push(name.to_string());
-                if name == stage {
-                    return Err("injected write failure".into());
-                }
-                publish(root, name, bytes)
-            });
+            let r = retain_with(
+                &root,
+                &row,
+                None,
+                Some(&usage),
+                None,
+                |root, name, bytes| {
+                    seen.push(name.to_string());
+                    if name == stage {
+                        return Err("injected write failure".into());
+                    }
+                    publish(root, name, bytes)
+                },
+            );
             assert_eq!(r.unwrap_err(), "injected write failure");
             assert!(
                 seen.iter().any(|n| n == crate::usage::COMPANION_FILE),
@@ -883,6 +1002,122 @@ mod tests {
         let root = artifact_root(&dir);
         retain_trial(&root, &row, None, Some(&usage)).unwrap();
         assert_eq!(trial(&root.join(&row.trial_id)).unwrap().usage, Some(usage));
+    }
+    #[test]
+    fn transcripts_commit_before_the_marker_and_legacy_leaves_read_unrecorded() {
+        use crate::transcript as t;
+        let req = crate::runner::TrialRequest {
+            task: Some("signup".into()),
+            agent: Some("null".into()),
+            ..Default::default()
+        };
+        let row = crate::runner::refused_row(&req, &"2".repeat(32));
+        let dir = tempfile::tempdir().unwrap();
+        let root = artifact_root(&dir);
+        retain_trial(&root, &row, None, None).unwrap();
+        let leaf = root.join(&row.trial_id);
+        let v = trial(&leaf).unwrap();
+        assert_eq!(
+            v.transcript,
+            TranscriptEvidence::Recorded(t::unobserved(&row))
+        );
+        let meta: Metadata = decode(&std::fs::read(leaf.join("metadata.json")).unwrap()).unwrap();
+        assert_eq!(meta.schema_version, METADATA_VERSION);
+        // Unavailable-only evidence verifies but is never published.
+        assert_eq!(
+            export_transcript(&leaf).unwrap_err(),
+            "transcript_unavailable"
+        );
+        let rewrite = |meta: &Metadata| {
+            std::fs::write(
+                leaf.join("metadata.json"),
+                encode(meta, SMALL_LIMIT).unwrap(),
+            )
+            .unwrap()
+        };
+        // A version-2 marker without its binding, a version-1 marker with
+        // one, and a version-1 marker beside an orphan file all refuse.
+        let mut m = meta.clone();
+        m.transcript = None;
+        rewrite(&m);
+        assert_eq!(trial(&leaf).unwrap_err(), "transcript_integrity: missing");
+        m.schema_version = 1;
+        m.transcript = meta.transcript.clone();
+        rewrite(&m);
+        assert_eq!(
+            trial(&leaf).unwrap_err(),
+            "transcript_integrity: unexpected binding"
+        );
+        m.transcript = None;
+        rewrite(&m);
+        assert_eq!(trial(&leaf).unwrap_err(), "transcript_integrity: orphan");
+        // A version-1 leaf as committed before this change: legacy.
+        std::fs::remove_file(leaf.join(t::FILE)).unwrap();
+        let legacy = trial(&leaf).unwrap();
+        assert_eq!(legacy.transcript, TranscriptEvidence::LegacyNotRecorded);
+        assert_eq!(legacy.row, row);
+        assert_eq!(export_transcript(&leaf).unwrap_err(), "legacy_not_recorded");
+        let mut plan = MatrixPlan {
+            schema_version: 1,
+            matrix_id: "3".repeat(32),
+            master: row.provenance.fixture.clone(),
+            tasks: vec![],
+            agents: vec![],
+            repetitions: 1,
+            cells: vec![],
+            nominal: None,
+            evidence_generation: None,
+        };
+        downgrade(&plan, &legacy).unwrap();
+        plan.evidence_generation = Some(EVIDENCE_GENERATION);
+        assert_eq!(
+            downgrade(&plan, &legacy).unwrap_err(),
+            "transcript_integrity: downgraded leaf"
+        );
+        downgrade(&plan, &v).unwrap();
+        plan.evidence_generation = Some(EVIDENCE_GENERATION + 1);
+        assert!(validate_plan(&plan).is_err());
+    }
+    #[test]
+    fn an_observed_candidate_is_proved_or_replaced_never_retained_unsafe() {
+        use crate::transcript as t;
+        let req = crate::runner::TrialRequest {
+            task: Some("signup".into()),
+            agent: Some("null".into()),
+            ..Default::default()
+        };
+        let row = crate::runner::refused_row(&req, &"4".repeat(32));
+        let mut good = t::unobserved(&row);
+        good.sessions[0].coverage = t::Coverage::observed();
+        good.sessions[0].events = vec![t::Event::Message {
+            seq: 0,
+            group: 0,
+            parts: vec![t::Part::Inbox { agent: 0 }],
+        }];
+        let dir = tempfile::tempdir().unwrap();
+        let root = artifact_root(&dir);
+        retain_trial_observed(&root, &row, None, None, &good).unwrap();
+        let leaf = root.join(&row.trial_id);
+        let bytes = export_transcript(&leaf).unwrap();
+        assert_eq!(bytes, std::fs::read(leaf.join(t::FILE)).unwrap());
+        assert_eq!(bytes, t::encode(&good).unwrap());
+        // A candidate naming another roster's agent fails the proof: the
+        // committed record is the verified `proof_failed` one.
+        let mut bad = good.clone();
+        bad.sessions[0].events[0] = t::Event::Message {
+            seq: 0,
+            group: 0,
+            parts: vec![t::Part::Inbox { agent: 2 }],
+        };
+        let mut row2 = row.clone();
+        row2.trial_id = "5".repeat(32);
+        bad.trial_id = row2.trial_id.clone();
+        retain_trial_observed(&root, &row2, None, None, &bad).unwrap();
+        let v = trial(&root.join(&row2.trial_id)).unwrap();
+        assert_eq!(
+            v.transcript,
+            TranscriptEvidence::Recorded(t::proof_failed(&row2))
+        );
     }
     #[test]
     fn exclusive_destinations_and_symlinked_roots_are_never_reused() {
@@ -1271,4 +1506,75 @@ pub fn create_private_dir(root: &Path, name: &str) -> Result<PathBuf, String> {
         return Err("invalid_generated_identity".into());
     }
     crate::runner::create_private_artifact_dir(root, name)
+}
+
+/// The one leaf's transcript, proved and ready to emit: the exact bytes the
+/// metadata binds, read once, verified against the leaf's row and roster.
+/// Refusals are finite labels; nothing of the document travels in them.
+pub fn export_transcript(leaf: &Path) -> Result<Vec<u8>, String> {
+    let v = trial(leaf)?;
+    match v.transcript {
+        TranscriptEvidence::LegacyNotRecorded => Err("legacy_not_recorded".into()),
+        TranscriptEvidence::Recorded(t) if !crate::transcript::diagnostic(&t) => {
+            Err("transcript_unavailable".into())
+        }
+        // The verifier proved the bytes canonical: this encoding is them.
+        TranscriptEvidence::Recorded(t) => crate::transcript::encode(&t).map_err(String::from),
+    }
+}
+/// The cohort's selection candidates: every committed leaf under `root`,
+/// either a matrix root (validated whole first) or a `trial
+/// --artifacts-dir` root whose children are leaves. A leaf that fails its
+/// read refuses the cohort; it never drops out silently.
+pub fn transcript_cohort(root: &Path) -> Result<Vec<crate::transcript::Candidate>, String> {
+    use crate::transcript::{Candidate, Evidence};
+    let root = resolve_root(root)?;
+    let leaves: Vec<PathBuf> = if root.join("matrix.json").exists() {
+        matrix(&root)?;
+        let plan: MatrixPlan = decode(&read_file(&root, "matrix-plan.json", PLAN_LIMIT)?)
+            .map_err(|_| "invalid matrix plan")?;
+        plan.cells
+            .iter()
+            .map(|c| root.join("trials").join(&c.trial_id))
+            .collect()
+    } else {
+        safe_root(&root)?;
+        let mut names = Vec::new();
+        for entry in std::fs::read_dir(&root).map_err(|_| "cohort root unreadable")? {
+            let entry = entry.map_err(|_| "cohort root unreadable")?;
+            let name = entry
+                .file_name()
+                .into_string()
+                .map_err(|_| "unexpected entry")?;
+            if !generated_id(&name) || !entry.file_type().is_ok_and(|t| t.is_dir()) {
+                return Err("unexpected entry".into());
+            }
+            names.push(name);
+            if names.len() > 4096 {
+                return Err("cohort too large".into());
+            }
+        }
+        names.sort();
+        names.into_iter().map(|n| root.join(n)).collect()
+    };
+    leaves
+        .iter()
+        .map(|leaf| {
+            let v = trial(leaf)?;
+            let evidence = match &v.transcript {
+                TranscriptEvidence::LegacyNotRecorded => Evidence::LegacyNotRecorded,
+                TranscriptEvidence::Recorded(t) if crate::transcript::diagnostic(t) => {
+                    Evidence::Eligible
+                }
+                TranscriptEvidence::Recorded(_) => Evidence::UnavailableOnly,
+            };
+            Ok(Candidate {
+                trial_id: v.row.trial_id.clone(),
+                class: (v.row.outcome != Outcome::Pass)
+                    .then_some(v.row.failure_class)
+                    .flatten(),
+                evidence,
+            })
+        })
+        .collect()
 }
