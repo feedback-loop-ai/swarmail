@@ -370,6 +370,7 @@ can write it.
 
 | what the driver did | wrapper | the trial |
 |---|---|---|
+| never started: codex's work directory could not be made a repository (below) | `unstarted`, `driver_workdir_init_failed` | `harness_error` (`agent_unstarted`), no receipt or tokens |
 | nothing (silent exit 0, or no `capabilities`) | `unstarted`, `driver_launched_nothing` | `harness_error` (`agent_unstarted`), never `gave_up` |
 | a `failed` result before `accepted` | `unstarted`, `driver_refused_start` | `harness_error` |
 | accepted, then EOF without a result | `ready` + receipt `driver_result_missing` | `harness_error` with its usage |
@@ -551,11 +552,50 @@ seat writing its result inside the work directory under the class the driver
 was given. Real codex enforcement is unproven until that session writes its
 result.
 
+**Codex's work directory (#404).** brokkr v0.15.2's codex driver does not
+pass `--skip-git-repo-check`, and codex-cli 0.166.0 exits at once outside a
+Git repository ("Not inside a trusted directory and --skip-git-repo-check was
+not specified"); marking the project trusted does not help. So, for the
+nested codex route alone, after every admission check and the private
+projections and just before the driver spawns, the wrapper makes the trial's
+own private work directory a fresh, empty Git worktree. It reserves `.git`
+exclusively (`mkdirat`, 0700) and runs `git init --quiet --template= .` there
+with the fixed system Git (`/usr/bin/git`, else `/bin/git`; never the
+driver's `PATH`, whose first entry is the pinned CLI's directory, nor the
+caller's), a cleared environment holding only the runtime map plus
+`GIT_CONFIG_NOSYSTEM=1` and `GIT_CONFIG_GLOBAL=/dev/null`, null standard
+streams and no launch pipe. The repository has an unborn HEAD, no refs and
+nothing tracked; the prompt the runner put in the directory, and the seat
+directory, stay untracked files. The session's own sandbox class, the
+untrusted project override and the driver flags are unchanged. A system Git is
+therefore a prerequisite of a nested codex trial. Any `.git` already in the
+directory (directory, file or symlink) is a collision: it is never reused,
+followed or removed. A collision, a missing or unrunnable system Git, or a Git
+that fails or is killed refuses `driver_workdir_init_failed` before the driver
+starts: the wrapper exits 2, writes exactly `unstarted` on descriptor 3, and
+the coordinator settles the agent `harness_error` (`agent_unstarted`), unscored
+and with no session receipt. Partial metadata of a failed attempt goes with
+the trial's directory. The direct codex launch keeps `--skip-git-repo-check`
+and, like every claude and dsh launch, creates no repository.
+
+**Packaging the pinned codex.** The pinned `codex` executable needs its
+companion `codex-code-mode-host` in the same directory: without it the session
+starts but writes no result. The pin covers only `codex` itself, so stage the
+companion beside it from the same release.
+
 **Proofs.** `evals/tests/wrappers_launch/nested.rs` drives the real wrapper
 against a forge-driver/v1 stand-in (`fake_driver.py` behind the native
 forwarder, so it passes the pin), for all three families: the eight keys, the
 flags, the projections, the usage, every ending above, the pin refusals, and a
 nested agent through `swarmail-evals trial` whose row carries its usage.
+Each launch gets a fresh work directory holding its prompt. The stand-in
+probes the directory at entry with the system Git: only nested codex finds a
+repository, and it is the canonical work directory's own empty one, even
+inside an enclosing checkout and with decoy `git` executables, `GIT_DIR`,
+config and template redirects in place. An occupied `.git` (directory, file,
+symlink) is refused unstarted with the obstruction unchanged; the helper's
+lookup, spawn, non-zero and signal failures are unit-tested in
+`evals/src/wrappers.rs`.
 A three-agent `trial --task inbox-isolation` under the coordinator's grant
 endpoints (`grant-standin`) commits all three sessions' companion and is read
 back by `report --usage-from`; without the endpoints the same worker refuses.
