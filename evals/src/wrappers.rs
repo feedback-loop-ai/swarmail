@@ -1752,6 +1752,9 @@ fn launch(
                 cmd.args(["--model", model, "--effort"])
                     .arg(pin.effort.as_deref().expect("validated effort"))
                     .args(["--sandbox", sandbox.name()]);
+                // The pinned driver does not pass --skip-git-repo-check, so
+                // Codex starts only inside a Git worktree (#404).
+                codex_workdir(&cwd, &map, reporting, &SYSTEM_GIT)?;
                 return nested_session(harness, cmd, &inputs, &cwd, reporting)
                     .map(Launched::Nested);
             }
@@ -1933,6 +1936,62 @@ fn direct_entry(pin: &crate::interpreted::Pin) -> Result<(), String> {
     } else {
         Err("driver_entry_shebang_unsupported".into())
     }
+}
+
+/// Where a nested Codex trial's Git is taken from, in order: the fixed
+/// system path alone, never the driver's PATH (which leads with the pinned
+/// CLI's directory) nor the caller's.
+const SYSTEM_GIT: [&str; 2] = ["/usr/bin/git", "/bin/git"];
+/// The one diagnostic for every way the nested Codex work directory could
+/// not be made a Git worktree; nothing of Git's output or the OS error
+/// enters it.
+pub const WORKDIR_INIT_FAILED: &str = "driver_workdir_init_failed";
+
+/// Make a nested Codex trial's private work directory a fresh, empty Git
+/// worktree before the driver starts (#404). brokkr v0.15.2's Codex driver
+/// does not pass `--skip-git-repo-check`, and Codex 0.166.0 refuses to
+/// start outside a repository even when the project is trusted. `.git` is
+/// reserved exclusively: anything already there (directory, file or
+/// symlink) is a collision, never reused, followed or removed. Every
+/// failure is the one typed refusal before the driver, so the launch is
+/// reported `unstarted`.
+fn codex_workdir(
+    cwd: &Path,
+    map: &BTreeMap<OsString, OsString>,
+    reporting: bool,
+    candidates: &[&str],
+) -> Result<(), String> {
+    let prepared = (|| -> Option<()> {
+        drop(make_dir(&directory(cwd).ok()?, ".git").ok()?);
+        let git = candidates
+            .iter()
+            .map(Path::new)
+            .find(|p| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.mode() & 0o111 != 0))?;
+        // The launch pipe stays the wrapper's: Git never inherits it.
+        seal_launch_fd(reporting);
+        git_init(git, cwd, map)
+            .status()
+            .ok()?
+            .success()
+            .then_some(())
+    })();
+    prepared.ok_or_else(|| WORKDIR_INIT_FAILED.to_string())
+}
+/// The one Git command a nested Codex work directory gets: an absolute
+/// system program, literal arguments, the closed runtime map with system
+/// and global config disabled, no templates and null standard streams.
+fn git_init(git: &Path, cwd: &Path, map: &BTreeMap<OsString, OsString>) -> Command {
+    let mut c = Command::new(git);
+    c.args(["init", "--quiet", "--template=", "."])
+        .env_clear()
+        .envs(map)
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .current_dir(cwd)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    c
 }
 
 /// The fixed seat charter a nested session reads at `role_path`: the task
@@ -2686,6 +2745,7 @@ mod tests {
 mod paid_tests {
     use super::*;
     use base64::Engine as _;
+    use std::os::unix::fs::{PermissionsExt, symlink};
 
     fn token(payload: &str) -> String {
         let e = base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -2777,5 +2837,197 @@ mod paid_tests {
             "dsh:spark-glm"
         );
         assert_eq!(credential_key("codex", "gpt-6-luna"), "codex");
+    }
+
+    /// A closed runtime map over fresh private directories under `root`,
+    /// the shape `runtime` returns.
+    fn closed_map(root: &Path, cwd: &Path) -> BTreeMap<OsString, OsString> {
+        let mut map: BTreeMap<OsString, OsString> =
+            [("PATH", "/usr/bin:/bin"), ("LANG", "C"), ("LC_ALL", "C")]
+                .into_iter()
+                .map(|(k, v)| (k.into(), v.into()))
+                .collect();
+        for key in ["HOME", "TMPDIR", "XDG_CONFIG_HOME"] {
+            let d = root.join(key);
+            std::fs::create_dir(&d).unwrap();
+            map.insert(key.into(), d.into_os_string());
+        }
+        map.insert("PWD".into(), cwd.as_os_str().into());
+        map
+    }
+    /// A private executable written whole before it is renamed into place.
+    fn script(at: &Path, body: &str) -> String {
+        let tmp = at.with_extension("next");
+        std::fs::write(&tmp, body).unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o700)).unwrap();
+        std::fs::rename(&tmp, at).unwrap();
+        at.to_str().unwrap().to_string()
+    }
+    fn fresh_cwd(root: &Path, name: &str) -> PathBuf {
+        let cwd = root.join(name);
+        std::fs::create_dir(&cwd).unwrap();
+        std::fs::set_permissions(&cwd, std::fs::Permissions::from_mode(0o700)).unwrap();
+        cwd
+    }
+
+    #[test]
+    fn the_nested_codex_git_is_one_closed_system_command() {
+        assert_eq!(SYSTEM_GIT, ["/usr/bin/git", "/bin/git"]);
+        let cwd = Path::new("/work");
+        let map: BTreeMap<OsString, OsString> = [("PATH", "/usr/bin:/bin"), ("HOME", "/h")]
+            .into_iter()
+            .map(|(k, v)| (k.into(), v.into()))
+            .collect();
+        let c = git_init(Path::new("/usr/bin/git"), cwd, &map);
+        assert_eq!(c.get_program(), "/usr/bin/git");
+        let args: Vec<_> = c.get_args().collect();
+        assert_eq!(args, ["init", "--quiet", "--template=", "."]);
+        assert_eq!(c.get_current_dir(), Some(cwd));
+        let envs: Vec<_> = c.get_envs().collect();
+        let want: Vec<(&std::ffi::OsStr, Option<&std::ffi::OsStr>)> = vec![
+            ("GIT_CONFIG_GLOBAL".as_ref(), Some("/dev/null".as_ref())),
+            ("GIT_CONFIG_NOSYSTEM".as_ref(), Some("1".as_ref())),
+            ("HOME".as_ref(), Some("/h".as_ref())),
+            ("PATH".as_ref(), Some("/usr/bin:/bin".as_ref())),
+        ];
+        assert_eq!(envs, want);
+    }
+
+    /// The child Git sees only the closed map and the two config disables,
+    /// null standard streams and no launch pipe, then the real system Git
+    /// makes the repository.
+    #[test]
+    fn the_nested_codex_git_runs_closed_and_makes_an_empty_repository() {
+        let root = crate::runner::private_tempdir("codex-workdir-").unwrap();
+        let cwd = fresh_cwd(root.path(), "work");
+        let map = closed_map(root.path(), &cwd);
+        let record = root.path().join("record");
+        let real = SYSTEM_GIT
+            .into_iter()
+            .find(|p| Path::new(p).exists())
+            .unwrap();
+        let recorder = script(
+            &root.path().join("recorder"),
+            &format!(
+                "#!/bin/sh\nenv | LC_ALL=C sort > '{r}.env'\nprintf '0 %s\\n1 %s\\n2 %s\\n' \"$(readlink /proc/$$/fd/0)\" \"$(readlink /proc/$$/fd/1)\" \"$(readlink /proc/$$/fd/2)\" > '{r}.fd'\nexec {real} \"$@\"\n",
+                r = record.display()
+            ),
+        );
+        assert_eq!(codex_workdir(&cwd, &map, false, &[&recorder]), Ok(()));
+        let env = std::fs::read_to_string(record.with_extension("env")).unwrap();
+        let keys: Vec<&str> = env
+            .lines()
+            .map(|l| l.split_once('=').unwrap().0)
+            .filter(|k| !matches!(*k, "PWD" | "SHLVL" | "_" | "OLDPWD"))
+            .collect();
+        assert_eq!(
+            keys,
+            [
+                "GIT_CONFIG_GLOBAL",
+                "GIT_CONFIG_NOSYSTEM",
+                "HOME",
+                "LANG",
+                "LC_ALL",
+                "PATH",
+                "TMPDIR",
+                "XDG_CONFIG_HOME"
+            ],
+            "{env}"
+        );
+        assert!(env.contains("GIT_CONFIG_GLOBAL=/dev/null\n"), "{env}");
+        assert!(env.contains("GIT_CONFIG_NOSYSTEM=1\n"), "{env}");
+        if Path::new("/proc/self/fd").exists() {
+            let fds = std::fs::read_to_string(record.with_extension("fd")).unwrap();
+            assert_eq!(fds, "0 /dev/null\n1 /dev/null\n2 /dev/null\n", "{fds}");
+        }
+        let meta = cwd.join(".git");
+        assert!(meta.join("HEAD").is_file());
+        assert_eq!(
+            std::fs::metadata(&meta).unwrap().permissions().mode() & 0o777,
+            0o700
+        );
+        // A second preparation of the same directory is a collision.
+        assert_eq!(
+            codex_workdir(&cwd, &map, false, &[real]),
+            Err(WORKDIR_INIT_FAILED.into())
+        );
+    }
+
+    /// Every failure is the one typed refusal: an unsafe or obstructed work
+    /// directory, no executable system Git, a Git that cannot be spawned,
+    /// one that exits non-zero and one killed by a signal.
+    #[test]
+    fn every_nested_codex_workdir_failure_is_one_typed_refusal() {
+        let root = crate::runner::private_tempdir("codex-workdir-").unwrap();
+        let map = closed_map(root.path(), root.path());
+        let real = SYSTEM_GIT
+            .into_iter()
+            .find(|p| Path::new(p).exists())
+            .unwrap();
+        let refused = |cwd: &Path, candidates: &[&str]| {
+            assert_eq!(
+                codex_workdir(cwd, &map, false, candidates),
+                Err(WORKDIR_INIT_FAILED.into()),
+                "{candidates:?}"
+            );
+        };
+        // Not a directory the walk admits: relative, then group-writable.
+        refused(Path::new("relative"), &[real]);
+        let open = fresh_cwd(root.path(), "open");
+        std::fs::set_permissions(&open, std::fs::Permissions::from_mode(0o770)).unwrap();
+        refused(&open, &[real]);
+        assert!(!open.join(".git").exists());
+        // Obstructions, left as they were.
+        let d = fresh_cwd(root.path(), "obstructed-dir");
+        std::fs::create_dir(d.join(".git")).unwrap();
+        refused(&d, &[real]);
+        assert!(std::fs::read_dir(d.join(".git")).unwrap().next().is_none());
+        let f = fresh_cwd(root.path(), "obstructed-file");
+        std::fs::write(f.join(".git"), b"gitdir: /x\n").unwrap();
+        refused(&f, &[real]);
+        assert_eq!(std::fs::read(f.join(".git")).unwrap(), b"gitdir: /x\n");
+        let s = fresh_cwd(root.path(), "obstructed-link");
+        let target = fresh_cwd(root.path(), "link-target");
+        symlink(&target, s.join(".git")).unwrap();
+        refused(&s, &[real]);
+        assert!(std::fs::read_dir(&target).unwrap().next().is_none());
+        // No executable candidate: none, missing, a directory, a plain file.
+        let plain = root.path().join("plain");
+        std::fs::write(&plain, b"#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(&plain, std::fs::Permissions::from_mode(0o600)).unwrap();
+        let missing = root.path().join("missing");
+        let dir = root.path().join("HOME");
+        for (i, candidates) in [
+            vec![],
+            vec![missing.to_str().unwrap()],
+            vec![dir.to_str().unwrap()],
+            vec![plain.to_str().unwrap()],
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let cwd = fresh_cwd(root.path(), &format!("lookup-{i}"));
+            refused(&cwd, &candidates);
+            // The reservation stays: a failed trial is disposed of whole.
+            assert!(cwd.join(".git").is_dir());
+        }
+        // Spawn failure, non-zero exit, a signal.
+        for (name, body) in [
+            ("unspawnable", "#!/nonexistent/interpreter\n"),
+            ("failing", "#!/bin/sh\nexit 1\n"),
+            ("signalled", "#!/bin/sh\nkill -9 $$\n"),
+        ] {
+            let git = script(&root.path().join(name), body);
+            let cwd = fresh_cwd(root.path(), &format!("process-{name}"));
+            refused(&cwd, &[&git]);
+            assert!(!cwd.join(".git/HEAD").exists(), "{name}");
+        }
+        // The first executable candidate wins; a later one is a fallback.
+        let cwd = fresh_cwd(root.path(), "fallback");
+        assert_eq!(
+            codex_workdir(&cwd, &map, false, &[missing.to_str().unwrap(), real]),
+            Ok(())
+        );
+        assert!(cwd.join(".git/HEAD").is_file());
     }
 }

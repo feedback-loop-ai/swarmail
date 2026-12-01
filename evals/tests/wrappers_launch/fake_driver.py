@@ -28,6 +28,31 @@ fd3 = os.readlink('/proc/self/fd/3') if os.path.exists('/proc/self/fd/3') else N
 fd4 = os.readlink('/proc/self/fd/4') if os.path.exists('/proc/self/fd/4') else None
 rec = {'fd3': fd3, 'fd4': fd4, 'argv': args, 'env': env, 'cwd': os.getcwd(),
        'home': sorted([str(p.relative_to(home)), oct(stat.S_IMODE(p.lstat().st_mode))] for p in home.rglob('*'))}
+# The work directory as the driver finds it (#404): whether a repository is
+# there, and if so what the fixed system Git, with no config of its own, says
+# about it. The prompt the trial put there is read back literally.
+rec['git_entry'] = os.path.lexists('.git')
+def git_probe():
+    import subprocess
+    git = next(p for p in ('/usr/bin/git', '/bin/git') if os.access(p, os.X_OK))
+    genv = {'PATH': '/usr/bin:/bin', 'LANG': 'C', 'LC_ALL': 'C', 'HOME': env['HOME'],
+            'GIT_CONFIG_NOSYSTEM': '1', 'GIT_CONFIG_GLOBAL': '/dev/null'}
+    def run(*a):
+        r = subprocess.run([git, '-C', os.getcwd()] + list(a), env=genv,
+                           stdin=subprocess.DEVNULL, capture_output=True)
+        return [r.returncode, r.stdout.decode()]
+    prompt = pathlib.Path('prompt with spaces.md')
+    return {'cwd': os.path.realpath(os.getcwd()),
+            'toplevel': run('rev-parse', '--show-toplevel'),
+            'git_dir': run('rev-parse', '--absolute-git-dir'),
+            'bare': run('rev-parse', '--is-bare-repository'),
+            'inside': run('rev-parse', '--is-inside-work-tree'),
+            'head': run('rev-parse', '--verify', '-q', 'HEAD'),
+            'refs': run('for-each-ref'),
+            'index': run('ls-files', '--cached'),
+            'prompt': prompt.read_bytes().decode() if prompt.exists() else None}
+if rec['git_entry']:
+    rec['git'] = git_probe()
 def save():
     pathlib.Path(RECORD).write_text(json.dumps(rec))
 ids = itertools.count()

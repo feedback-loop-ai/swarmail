@@ -191,7 +191,24 @@ impl Nested {
         }
         swarmail_evals::interpreted::pin(&self.cli, "v22.11.0", &root, "bin/dsh.js").unwrap()
     }
+    /// A fresh private work directory at the same path holding only the
+    /// trial's prompt, as the runner gives every agent: independent
+    /// launches never share a repository (#404).
+    fn fresh_work(&self) {
+        std::fs::remove_dir_all(&self.c.work).unwrap();
+        dir(&self.c.work);
+        std::fs::write(
+            &self.c.values["EVAL_PROMPT_FILE"],
+            &self.c.values["EVAL_GOAL"],
+        )
+        .unwrap();
+    }
+    /// A fresh work directory and an empty HOME, with no driver record.
     fn clear_home(&self) {
+        self.fresh_work();
+        self.reset_home();
+    }
+    fn reset_home(&self) {
         for entry in std::fs::read_dir(&self.c.home).unwrap() {
             let path = entry.unwrap().path();
             if path.is_dir() {
@@ -213,9 +230,18 @@ impl Nested {
         mode: Value,
         env: &[(&str, &str)],
     ) -> (Option<i32>, String, Vec<u8>) {
+        self.clear_home();
+        self.spawn_launch(mode, env)
+    }
+    /// [`Nested::launch`] over the work directory as the test left it
+    /// (an obstruction it placed), with HOME still emptied.
+    pub(super) fn launch_occupied(&self, mode: Value) -> (Option<i32>, String, Vec<u8>) {
+        self.reset_home();
+        self.spawn_launch(mode, &[])
+    }
+    fn spawn_launch(&self, mode: Value, env: &[(&str, &str)]) -> (Option<i32>, String, Vec<u8>) {
         use std::os::fd::IntoRawFd;
         use std::os::unix::process::CommandExt;
-        self.clear_home();
         let _ = std::fs::remove_file(&self.mode);
         private(&self.mode, mode.to_string().as_bytes());
         let (mut reader, writer) = std::io::pipe().unwrap();
@@ -376,6 +402,13 @@ fn a_nested_session_reports_ready_then_its_session_final_usage() {
             assert_eq!(f.cache_write_tokens, Fact::Unavailable { reason: absent });
         }
         let rec = n.record();
+        // Only nested Codex finds a repository at driver entry (#404).
+        assert_eq!(rec["git_entry"], json!(family == "codex"), "{family}");
+        if family == "codex" {
+            empty_worktree(&n, &rec["git"]);
+        } else {
+            assert!(!n.c.work.join(".git").exists(), "{family}");
+        }
         // Only the observed family flags follow the separator.
         assert_eq!(rec["argv"], json!(flags(family, model)), "{family}");
         // hello, start with exactly the eight keys, shutdown, then EOF.
@@ -566,6 +599,8 @@ fn the_driver_pin_refuses_before_any_private_write_or_spawn() {
         assert!(!n.record.exists(), "{code}: the driver ran");
         let home_empty = std::fs::read_dir(&n.c.home).unwrap().next().is_none();
         assert!(home_empty, "{code}: HOME written");
+        // A refused admission never prepares the work directory (#404).
+        assert!(!n.c.work.join(".git").exists(), "{code}: .git created");
     };
     refuse(json!(null), &n.driver, "driver_pin_missing");
     refuse(json!({}), &other, "driver_selection_mismatch");
@@ -1304,4 +1339,218 @@ fn a_scored_nested_trial_without_retention_is_a_harness_error() {
     assert!(n.record.exists(), "the granted session ran: {err}");
     assert_eq!(row.outcome, Outcome::HarnessError, "{err}");
     assert!(err.contains("usage_companion_unretained"), "{err}");
+}
+
+/// What the stand-in driver's own Git probe found at entry (#404): the
+/// canonical work directory is the top level of a non-bare worktree with an
+/// unborn HEAD, no refs, nothing tracked, and the prompt bytes the trial put
+/// there.
+fn empty_worktree(n: &Nested, git: &Value) {
+    let work = std::fs::canonicalize(&n.c.work).unwrap();
+    let work = work.to_str().unwrap();
+    assert_eq!(git["cwd"], json!(work));
+    assert_eq!(git["toplevel"], json!([0, format!("{work}\n")]));
+    assert_eq!(git["git_dir"], json!([0, format!("{work}/.git\n")]));
+    assert_eq!(git["bare"], json!([0, "false\n"]));
+    assert_eq!(git["inside"], json!([0, "true\n"]));
+    assert_ne!(git["head"][0], json!(0), "HEAD is born: {}", git["head"]);
+    assert_eq!(git["head"][1], json!(""));
+    assert_eq!(git["refs"], json!([0, ""]));
+    assert_eq!(git["index"], json!([0, ""]));
+    assert_eq!(git["prompt"], json!(n.c.values["EVAL_GOAL"]));
+}
+
+/// The fixed system Git, run with no config of its own (test equipment).
+fn system_git(dir: &Path, args: &[&str]) -> std::process::Output {
+    let git = ["/usr/bin/git", "/bin/git"]
+        .into_iter()
+        .find(|p| Path::new(p).exists())
+        .unwrap();
+    let out = std::process::Command::new(git)
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .env_clear()
+        .env("PATH", "/usr/bin:/bin")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    assert!(out.status.success(), "git {args:?}: {out:?}");
+    out
+}
+
+/// #404: the nested Codex work directory is its own empty repository at
+/// driver entry, made by the fixed system Git alone. An enclosing checkout
+/// with history, a marker `git` beside the pinned CLI and first on the
+/// caller's PATH, caller Git directory, config and template redirects, and
+/// a config under the runtime's XDG_CONFIG_HOME all have no effect.
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "bind ownership is read from /proc (Linux)"
+)]
+#[test]
+fn a_nested_codex_workdir_is_its_own_empty_repository_at_driver_entry() {
+    let n = Nested::new("codex", "gpt-6-luna");
+    let root = n.c.root.path();
+    // An enclosing checkout with one commit.
+    system_git(root, &["init", "--quiet"]);
+    std::fs::write(root.join("enclosing.txt"), b"enclosing\n").unwrap();
+    system_git(root, &["add", "enclosing.txt"]);
+    system_git(
+        root,
+        &[
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.test",
+            "commit",
+            "--quiet",
+            "-m",
+            "enclosing",
+        ],
+    );
+    let enclosing_head = system_git(root, &["rev-parse", "HEAD"]).stdout;
+    // Decoys: a marker git where a PATH lookup would find it, and every
+    // caller-side redirect Git honours.
+    let decoys = root.join("decoys");
+    let bin = decoys.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let marker = decoys.join("decoy-git-ran");
+    let decoy_git = format!("#!/bin/sh\n: > '{}'\nexit 0\n", marker.display());
+    for at in [bin.join("git"), n.cli.parent().unwrap().join("git")] {
+        std::fs::write(&at, &decoy_git).unwrap();
+        std::fs::set_permissions(&at, std::fs::Permissions::from_mode(0o700)).unwrap();
+    }
+    let template = decoys.join("template");
+    std::fs::create_dir_all(template.join("info")).unwrap();
+    std::fs::write(template.join("DECOY-TEMPLATE"), b"t\n").unwrap();
+    std::fs::write(template.join("info/exclude"), b"DECOY-EXCLUDE\n").unwrap();
+    let redirected = decoys.join("gitdir");
+    dir(&redirected);
+    let config = decoys.join("config");
+    std::fs::write(
+        &config,
+        format!(
+            "[init]\n\ttemplateDir = {}\n\tdefaultBranch = decoy-config\n[core]\n\tbare = true\n",
+            template.display()
+        ),
+    )
+    .unwrap();
+    let xdg_git = PathBuf::from(&n.c.runtime["XDG_CONFIG_HOME"]).join("git");
+    dir(&xdg_git);
+    std::fs::copy(&config, xdg_git.join("config")).unwrap();
+    let path = format!("{}:/usr/bin:/bin", bin.display());
+    let (code, err, report) = n.launch_env(
+        json!({"mode": "complete", "finals": [smoke_final("codex")]}),
+        &[
+            ("PATH", path.as_str()),
+            ("GIT_DIR", redirected.to_str().unwrap()),
+            ("GIT_WORK_TREE", decoys.to_str().unwrap()),
+            ("GIT_TEMPLATE_DIR", template.to_str().unwrap()),
+            ("GIT_CONFIG_GLOBAL", config.to_str().unwrap()),
+            ("GIT_CONFIG_SYSTEM", config.to_str().unwrap()),
+            ("GIT_CONFIG_COUNT", "1"),
+            ("GIT_CONFIG_KEY_0", "init.defaultBranch"),
+            ("GIT_CONFIG_VALUE_0", "decoy-env"),
+        ],
+    );
+    assert_eq!(code, Some(0), "{err}");
+    let LaunchReport::Nested(receipt) = launch_report_of(&report) else {
+        panic!("{}", String::from_utf8_lossy(&report));
+    };
+    assert_eq!(receipt.disposition, "completed");
+    assert_eq!(receipt.facts.input_tokens, Fact::Present { value: 45729 });
+    let rec = n.record();
+    assert_eq!(rec["git_entry"], true);
+    empty_worktree(&n, &rec["git"]);
+    // The start, the flags and the config are the route's own.
+    assert_eq!(rec["start"]["input"]["workdir"], json!(n.c.work));
+    assert_eq!(
+        rec["start"]["input"]["feature"],
+        json!(n.c.values["EVAL_GOAL"])
+    );
+    assert_eq!(rec["argv"], json!(flags("codex", "gpt-6-luna")));
+    let toml = std::fs::read_to_string(n.c.home.join(".codex/config.toml")).unwrap();
+    assert!(toml.contains("web_search = \"disabled\""), "{toml}");
+    assert!(toml.contains("trust_level = \"untrusted\""), "{toml}");
+    // No decoy ran, nothing was redirected, nothing was imported.
+    assert!(!marker.exists(), "a decoy git ran");
+    assert!(std::fs::read_dir(&redirected).unwrap().next().is_none());
+    let meta = n.c.work.join(".git");
+    assert!(!meta.join("DECOY-TEMPLATE").exists());
+    assert!(!meta.join("info").exists());
+    for f in ["HEAD", "config"] {
+        let text = std::fs::read_to_string(meta.join(f)).unwrap();
+        assert!(!text.contains("decoy"), "{f}: {text}");
+    }
+    let config = system_git(&n.c.work, &["config", "--local", "--list"]).stdout;
+    assert!(
+        String::from_utf8_lossy(&config).contains("core.bare=false"),
+        "{}",
+        String::from_utf8_lossy(&config)
+    );
+    // The enclosing checkout is untouched.
+    assert_eq!(
+        system_git(root, &["rev-parse", "HEAD"]).stdout,
+        enclosing_head
+    );
+    assert_eq!(
+        system_git(root, &["ls-files"]).stdout,
+        b"enclosing.txt\n".to_vec()
+    );
+}
+
+/// #404: an existing `.git` of any kind is a collision. The wrapper exits 2
+/// with `driver_workdir_init_failed` before the driver, the launch pipe
+/// carries exactly `unstarted`, no receipt is written, and the obstruction
+/// is left as it was.
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "bind ownership is read from /proc (Linux)"
+)]
+#[test]
+fn an_occupied_codex_workdir_is_unstarted_before_the_driver() {
+    let n = Nested::new("codex", "gpt-6-luna");
+    let target = n.c.root.path().join("symlink-target");
+    dir(&target);
+    let mode = json!({"mode": "complete", "finals": [smoke_final("codex")]});
+    for kind in ["directory", "file", "symlink"] {
+        // A fresh work directory with its prompt, then the obstruction.
+        n.fresh_work();
+        let meta = n.c.work.join(".git");
+        match kind {
+            "directory" => {
+                dir(&meta);
+                std::fs::write(meta.join("HEAD"), b"ref: refs/heads/prior\n").unwrap();
+            }
+            "file" => std::fs::write(&meta, b"gitdir: /nonexistent\n").unwrap(),
+            _ => std::os::unix::fs::symlink(&target, &meta).unwrap(),
+        }
+        let (code, err, report) = n.launch_occupied(mode.clone());
+        assert_eq!(code, Some(2), "{kind}: {err}");
+        assert!(err.contains(wrappers::WORKDIR_INIT_FAILED), "{kind}: {err}");
+        assert_eq!(report, b"unstarted\n", "{kind}");
+        assert_eq!(launch_report_of(&report), LaunchReport::Unstarted);
+        assert!(!n.record.exists(), "{kind}: the driver ran");
+        match kind {
+            "directory" => {
+                let names: Vec<_> = std::fs::read_dir(&meta)
+                    .unwrap()
+                    .map(|e| e.unwrap().file_name())
+                    .collect();
+                assert_eq!(names, ["HEAD"], "{kind}");
+                assert_eq!(
+                    std::fs::read(meta.join("HEAD")).unwrap(),
+                    b"ref: refs/heads/prior\n"
+                );
+            }
+            "file" => assert_eq!(std::fs::read(&meta).unwrap(), b"gitdir: /nonexistent\n"),
+            _ => {
+                assert_eq!(std::fs::read_link(&meta).unwrap(), target);
+                assert!(std::fs::read_dir(&target).unwrap().next().is_none());
+            }
+        }
+    }
 }
