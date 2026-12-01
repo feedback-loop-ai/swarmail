@@ -408,6 +408,9 @@ fn all_six_models_exec_literal_recipes_private_auth_and_no_raw_output() {
                 std::fs::read(c.root.path().join("selected private.json")).unwrap()
             );
             assert!(!c.work.join("NEVER").exists());
+            // Only the nested Codex route prepares a repository (#404):
+            // direct launches leave the work directory without one.
+            assert!(!c.work.join(".git").exists(), "{family} {model}");
         }
     }
 }
