@@ -40,7 +40,7 @@ pub fn private(path: &Path, bytes: &[u8]) {
 pub fn banner(family: &str) -> &'static str {
     match family {
         "claude" => "2.1.329 (Claude Code)",
-        "codex" => "codex-cli 0.166.0",
+        "codex" => "codex-cli 0.172.0",
         _ => "0.2.2-rc.1",
     }
 }
@@ -50,7 +50,7 @@ pub const DSH_ENTRY: &str = "bin/dsh.js";
 pub fn profile(family: &str) -> WrapperProfile {
     match family {
         "claude" => WrapperProfile::Claude2_1_329,
-        "codex" => WrapperProfile::Codex0_166_0,
+        "codex" => WrapperProfile::Codex0_172_0,
         _ => WrapperProfile::Dsh0_2_2Rc1,
     }
 }

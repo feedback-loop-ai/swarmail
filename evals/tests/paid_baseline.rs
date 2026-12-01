@@ -159,7 +159,7 @@ fn every_contract_refusal_names_its_family_and_cause_before_any_spend() {
         v["families"].as_object_mut().unwrap().remove("dsh");
     });
     refuse("contract dsh: contract_missing");
-    p.select(|v| v["families"]["codex"]["cli_version"] = json!("0.165.0"));
+    p.select(|v| v["families"]["codex"]["cli_version"] = json!("0.166.0"));
     refuse("contract codex: version_unsupported");
     p.select(|v| v["families"]["dsh"]["cli_sha256"] = json!("0".repeat(64)));
     refuse("contract dsh: digest_mismatch");
@@ -173,6 +173,8 @@ fn every_contract_refusal_names_its_family_and_cause_before_any_spend() {
         ("claude", "claude_2_1_310", "2.1.310"),
         ("codex", "codex_0_164_0", "0.164.0"),
         ("dsh", "dsh_0_1_5_rc_1", "0.1.5-rc.1"),
+        // The retired 0.166.0 pin (0137's 2026-12-01 addendum) refuses too.
+        ("codex", "codex_0_166_0", "0.166.0"),
     ] {
         p.select(|v| {
             v["families"][family]["profile"] = json!(old);
@@ -208,6 +210,12 @@ fn every_contract_refusal_names_its_family_and_cause_before_any_spend() {
     p.select(|_| {});
     refuse("contract dsh: version_mismatch");
     p.write_cli("dsh", banner("dsh"));
+    // The retired 0.166.0 banner under the current 0.172.0 selection
+    // refuses too, whatever bytes are pinned (0137's 2026-12-01 addendum).
+    p.write_cli("codex", "codex-cli 0.166.0");
+    p.select(|_| {});
+    refuse("contract codex: version_mismatch");
+    p.write_cli("codex", banner("codex"));
     // Credential shapes with unknown validity refuse by family and route.
     p.select(|_| {});
     private(

@@ -499,7 +499,7 @@ mod groups {
             Err("usage_version_unsupported".into())
         );
         let mut profile = c.clone();
-        profile.profile = WrapperProfile::Codex0_166_0ViaBrokkr;
+        profile.profile = WrapperProfile::Codex0_172_0ViaBrokkr;
         assert_eq!(profile.validate(&row), Err("usage_profile_mismatch".into()));
         let mut slot = c.clone();
         slot.slot = Some(crate::provenance::MatrixCoordinates {
@@ -513,6 +513,72 @@ mod groups {
         let mut bad = c;
         bad.sessions[0].facts.num_turns = present(COUNT_LIMIT + 1);
         assert_eq!(bad.validate(&row), Err("usage_count_invalid".into()));
+    }
+
+    /// A retained codex-cli 0.166.0 nested row keeps its companion rule
+    /// after 0.172.0 replaced the pin (proposed 0142): the committed
+    /// companion's fixed bytes decode, bind to the row and report their
+    /// exact totals, and a missing, misowned or altered companion still
+    /// refuses or leaves the figure unavailable.
+    #[test]
+    fn a_retained_0_166_0_nested_row_keeps_its_companion_rule() {
+        let codex_row = |n: u32, profile| {
+            let req = TrialRequest {
+                task: Some("signup".into()),
+                agent: Some("codex-nested".into()),
+                argv: vec!["/bin/agent".into()],
+                agent_model: Some("gpt-6.1-sol".into()),
+                wrapper_profile: Some(profile),
+                ..Default::default()
+            };
+            let mut row = runner::refused_row(&req, &format!("{n:032x}"));
+            row.outcome = Outcome::Pass;
+            row.agent_exit_status = Some(0);
+            row.failure_class = None;
+            row.validate().unwrap();
+            row
+        };
+        let row = codex_row(7, WrapperProfile::Codex0_166_0ViaBrokkr);
+        assert_eq!(
+            nested_profile(&row),
+            Some(WrapperProfile::Codex0_166_0ViaBrokkr)
+        );
+        let fixed = format!(
+            r#"{{"version":1,"source":"{SOURCE}","trial_id":"{}","slot":null,"profile":"codex_0_166_0_via_brokkr","sessions":[{{"agent":0,"attempt_id":"a7","disposition":"completed","facts":{{"input_tokens":{{"status":"present","value":45729}},"output_tokens":{{"status":"present","value":244}},"cache_read_tokens":{{"status":"present","value":41600}},"cache_write_tokens":{{"status":"unavailable","reason":"field_absent"}},"num_turns":{{"status":"present","value":1}},"total_cost_usd":{{"status":"unavailable","reason":"field_absent"}}}}}}]}}"#,
+            row.trial_id
+        );
+        let c: Companion = serde_json::from_str(&fixed).unwrap();
+        assert_eq!(serde_json::to_string(&c).unwrap(), fixed);
+        assert_eq!(c.validate(&row), Ok(()));
+        assert_eq!(
+            (c.totals().input_tokens, c.totals().output_tokens),
+            (present(45729), present(244))
+        );
+        let usage: Companions = [(row.trial_id.clone(), c.clone())].into_iter().collect();
+        let s = summarize(&[&row], &usage).unwrap();
+        assert_eq!(
+            s["total_tokens"],
+            json!({"status": "present", "value": 45973})
+        );
+        // Missing: never a journal fill or a zero.
+        assert_eq!(
+            summarize(&[&row], &Companions::new()).unwrap()["total_tokens"]["reason"],
+            "incomplete_attribution"
+        );
+        // Misowned: the new pin's name, or another trial's row.
+        let mut renamed = c.clone();
+        renamed.profile = WrapperProfile::Codex0_172_0ViaBrokkr;
+        assert_eq!(renamed.validate(&row), Err("usage_profile_mismatch".into()));
+        let newer = codex_row(7, WrapperProfile::Codex0_172_0ViaBrokkr);
+        assert_eq!(c.validate(&newer), Err("usage_profile_mismatch".into()));
+        assert_eq!(
+            c.validate(&codex_row(8, WrapperProfile::Codex0_166_0ViaBrokkr)),
+            Err("usage_binding_mismatch".into())
+        );
+        // Altered: a dropped session no longer covers the roster.
+        let mut altered = c;
+        altered.sessions.clear();
+        assert_eq!(altered.validate(&row), Err("usage_roster_mismatch".into()));
     }
 
     #[test]

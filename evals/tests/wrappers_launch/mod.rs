@@ -1187,7 +1187,7 @@ fn paid_selection(c: &Case, family: &str, sha256: &str) {
     let selected = &v1["families"][family];
     let profile = match family {
         "claude" => swarmail_evals::provenance::WrapperProfile::Claude2_1_329,
-        "codex" => swarmail_evals::provenance::WrapperProfile::Codex0_166_0,
+        "codex" => swarmail_evals::provenance::WrapperProfile::Codex0_172_0,
         _ => swarmail_evals::provenance::WrapperProfile::Dsh0_2_2Rc1,
     };
     let mut v2 = json!({"version":2,"families":{family:{

@@ -257,8 +257,10 @@ pub const BUILTINS: [&str; 2] = ["oracle", "null"];
 /// with one of their `*_via_brokkr` selectors. A superseded `*_via_brokkr`
 /// selector stays `driver_contract_unknown`; the flag without a via-brokkr
 /// selector, or such a selector without the flag, is
-/// `via_brokkr_profile_mismatch`. Both are fixed categories; the caller
-/// prints one and exits 2 with no row.
+/// `via_brokkr_profile_mismatch`. A retired selector (the codex-cli 0.166.0
+/// pair, proposed 0142) is `profile_superseded` on either route, so a public
+/// direct declaration cannot claim it with plain argv. Each is a fixed
+/// category; the caller prints one and exits 2 with no row.
 /// The wrapper switches only the runner appends (part of #404): a caller's
 /// agent argv carrying one, in either spelling, is refused before anything
 /// starts, so a binding or a launch pipe is never the caller's to claim.
@@ -287,6 +289,11 @@ pub fn via_brokkr_refusal(
         let bytes = arg.as_bytes();
         bytes == FLAG || bytes.starts_with(b"--via-brokkr=")
     });
+    if profile.is_some_and(|p| p.retired()) {
+        // A retired pin (proposed 0142) is evidence only: no fresh request
+        // names it, whatever route or argv it declares.
+        return Some("profile_superseded");
+    }
     let via = profile.is_some_and(|p| p.via_brokkr());
     match (asks, via) {
         // Route (b) is implemented for the three amended profiles only.
@@ -6335,9 +6342,10 @@ mod identity_tests {
             P::Codex0_164_0,
             P::Dsh0_1_5Rc1,
             P::Claude2_1_329,
-            P::Codex0_166_0,
             P::Dsh0_2_2Rc1,
+            P::Codex0_172_0,
         ];
+        let retired = [P::Codex0_166_0, P::Codex0_166_0ViaBrokkr];
         let superseded = [
             P::Claude2_1_310ViaBrokkr,
             P::Codex0_164_0ViaBrokkr,
@@ -6345,8 +6353,8 @@ mod identity_tests {
         ];
         let amended = [
             P::Claude2_1_329ViaBrokkr,
-            P::Codex0_166_0ViaBrokkr,
             P::Dsh0_2_2Rc1ViaBrokkr,
+            P::Codex0_172_0ViaBrokkr,
         ];
         let flagged = [
             os(&["--via-brokkr", "/d", "agent-claude"]),
@@ -6386,6 +6394,17 @@ mod identity_tests {
             );
         }
         assert_eq!(refusal(&[], None), None);
+        // The retired codex-cli 0.166.0 pair refuses on either route, even
+        // as a public direct declaration with plain argv (proposed 0142).
+        for argv in flagged.iter().chain([&plain, &os(&["/bin/agent"])]) {
+            for profile in retired {
+                assert_eq!(
+                    refusal(argv, Some(profile)),
+                    Some("profile_superseded"),
+                    "{argv:?} {profile:?}"
+                );
+            }
+        }
     }
 
     /// The launch pipe's two valid shapes, and the trial's usage and harness
