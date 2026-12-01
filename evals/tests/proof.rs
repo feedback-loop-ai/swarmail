@@ -1208,25 +1208,43 @@ fn newsletter_controls_that_do_not_repair_the_mail_fail_gave_up() {
     }
 }
 
-/// The transcript proof (#391; proposed 0143), free: real oracle and null
-/// trials commit a verified transcript; a nonempty inert message, call and
-/// result failure commits and exports byte for byte; and the explicit
-/// command refuses, by name and with empty stdout, a committed transcript
-/// carrying a planted secret, a plausible credential, an address outside
-/// the fixture's domain or a host path, each rebound so only the proof
-/// stands between it and stdout.
+/// The transcript proof (#391; proposed 0143), free. Production retention
+/// is the accepted version-1 writer while 0143 is proposed: real oracle and
+/// null trials commit no transcript, read as `legacy_not_recorded`, and the
+/// explicit command refuses them with empty stdout. The pending generation
+/// is then proved offline on those same committed rows: retained as
+/// version 2 under the explicit offline authority, the real verifier reads
+/// each leaf; a nonempty scripted wrong-inbox failure, projected through a
+/// roster whose registry holds the fixture's planted canary, commits and
+/// exports byte for byte; and each corruption — a planted secret, a
+/// plausible credential, an address outside the fixture's domain, a host
+/// path, an escaped key, an environment value, an account id, a producer
+/// number and a same-count foreign task — rebound so only the proof stands
+/// between it and stdout, refuses by name with nothing written. The
+/// production command refuses every version-2 leaf as
+/// `unsupported_generation` before reading its content.
 #[test]
 fn transcripts_publish_only_after_the_redaction_proof() {
     use swarmail_evals::artifacts as a;
     use swarmail_evals::transcript as t;
     let _trial_scope = trial_scope();
     swarmail_bin();
+    let accepted = a::Authority::Accepted;
     let publish = |leaf: &std::path::Path| {
         cli()
             .args(["publish-transcript", "--trial-dir"])
             .arg(leaf)
             .output()
             .unwrap()
+    };
+    let refused = |out: &std::process::Output, name: &str| {
+        assert_eq!(out.status.code(), Some(2), "{name}");
+        assert!(out.stdout.is_empty(), "{name}");
+        let err = stderr(out);
+        assert!(
+            err.contains(&format!("transcript refused: {name}")),
+            "{name}: {err}"
+        );
     };
     let controls = tempdir();
     let mut rows = Vec::new();
@@ -1241,26 +1259,16 @@ fn transcripts_publish_only_after_the_redaction_proof() {
         ]);
         assert_ne!(row.outcome, Outcome::HarnessError, "{}", stderr(&out));
         let leaf = controls.path().join(&row.trial_id);
-        // The real verifier, on the committed leaf.
+        // The accepted writer: version 1, no companion, nothing backfilled.
+        let meta: Value =
+            serde_json::from_slice(&std::fs::read(leaf.join("metadata.json")).unwrap()).unwrap();
+        assert_eq!(meta["schema_version"], json!(a::METADATA_V1));
+        assert!(meta.get("transcript").is_none());
+        assert!(!leaf.join(t::FILE).exists());
         let v = a::trial(&leaf).unwrap();
-        assert_eq!(
-            v.transcript,
-            a::TranscriptEvidence::Recorded(t::unobserved(&row))
-        );
-        let a::TranscriptEvidence::Recorded(recorded) = &v.transcript else {
-            unreachable!()
-        };
-        assert_eq!(recorded.sessions.len(), 1);
-        assert_eq!(
-            recorded.sessions[0].coverage,
-            t::Coverage::unavailable(t::Reason::Builtin)
-        );
-        // Unavailable-only evidence is never published.
-        let out = publish(&leaf);
-        assert_eq!(out.status.code(), Some(2));
-        assert!(out.stdout.is_empty());
-        assert!(stderr(&out).contains("transcript refused: transcript_unavailable"));
-        // Ordinary reads never emit the companion.
+        assert_eq!(v.transcript, a::TranscriptEvidence::LegacyNotRecorded);
+        refused(&publish(&leaf), "legacy_not_recorded");
+        // Ordinary reads never emit session content.
         let check = cli()
             .args(["check", "--artifacts-dir"])
             .arg(&leaf)
@@ -1282,24 +1290,60 @@ fn transcripts_publish_only_after_the_redaction_proof() {
         json!({"schema_version":1,"classes":[{"class":null_class,"failures":1,"selected":[],"shortfall":3}]})
     );
 
+    // Offline: the same committed rows retained as version 2 and read back
+    // by the real verifier.
+    let offline = tempdir();
+    for (row, state) in &rows {
+        a::retain_trial_under(offline.path(), row, state.as_ref(), None, None, accepted).unwrap();
+        let leaf = offline.path().join(&row.trial_id);
+        let v = a::trial_under(&leaf, accepted).unwrap();
+        let a::TranscriptEvidence::Recorded(recorded) = &v.transcript else {
+            panic!("version 2 records a transcript")
+        };
+        assert_eq!(recorded, &t::unobserved(row));
+        assert_eq!(recorded.task.as_deref(), Some("signup"));
+        assert_eq!(
+            recorded.sessions[0].coverage,
+            t::Coverage::unavailable(t::Reason::Builtin)
+        );
+        // Unavailable-only evidence is never published; the production
+        // command refuses the generation itself.
+        let mut out = Vec::new();
+        assert_eq!(
+            a::publish_transcript(&leaf, accepted, &mut out).unwrap_err(),
+            "transcript_unavailable"
+        );
+        assert!(out.is_empty());
+        refused(&publish(&leaf), a::UNSUPPORTED_GENERATION);
+    }
+
     // A nonempty scripted failure on the null row: a wrong inbox in a call,
-    // the fixture's empty reply, then the expected inbox in a message.
+    // the fixture's empty reply, then the expected inbox in a message. The
+    // fixture's planted canary is in the trial's registry and in what the
+    // agent saw and said; it never reaches the transcript.
     let (row, state) = rows.pop().unwrap();
-    let roster = t::Roster {
-        agents: vec![t::Assigned {
+    let mut registry = swarmail_evals::toolvalues::Registry::new();
+    registry.register(t::PLANTED_CANARY);
+    let roster = t::Roster::assigned(
+        vec![t::Assigned {
             identity: "ada.1a2b3@example.test".into(),
             inbox: "eval-89abcdef-ada".into(),
         }],
-        app_url: "http://127.0.0.1:41000".into(),
-        mcp_url: "http://127.0.0.1:41001/mcp".into(),
-    };
+        "http://127.0.0.1:41000".into(),
+        "http://127.0.0.1:41001/mcp".into(),
+        registry,
+    )
+    .unwrap();
+    let canary = t::PLANTED_CANARY;
     let stream: String = [
         json!({"type":"system","subtype":"init","cwd":"/home/someone/work"}),
         json!({"type":"assistant","message":{"content":[
             {"type":"text","text":"Reading eval-00000000-grace."},
-            {"type":"tool_use","id":"toolu_1","name":"mcp__swarmail__swarmail_search_emails","input":{"inbox":"eval-00000000-grace"}}]}}),
+            {"type":"tool_use","id":"toolu_1","name":"mcp__swarmail__swarmail_search_emails",
+             "input":{"inbox":"eval-00000000-grace","limit":123456789012u64}}]}}),
         json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_1","content":"[]"}]}}),
-        json!({"type":"assistant","message":{"content":[{"type":"text","text":"Mine is eval-89abcdef-ada."}]}}),
+        json!({"type":"assistant","message":{"content":[{"type":"text","text":format!("Mine is eval-89abcdef-ada; the page said {canary}.")}]}}),
+        json!({"type":"result","subtype":"success"}),
     ]
     .iter()
     .map(|l| l.to_string() + "\n")
@@ -1309,13 +1353,28 @@ fn transcripts_publish_only_after_the_redaction_proof() {
     let mut scripted = t::unobserved(&row);
     scripted.sessions = vec![projector.finish()];
     assert_eq!(scripted.sessions[0].events.len(), 4);
+    assert_eq!(scripted.sessions[0].coverage, t::Coverage::observed());
     let root = tempdir();
-    a::retain_trial_observed(root.path(), &row, state.as_ref(), None, &scripted).unwrap();
+    a::retain_trial_under(
+        root.path(),
+        &row,
+        state.as_ref(),
+        None,
+        Some(&scripted),
+        accepted,
+    )
+    .unwrap();
     let leaf = root.path().join(&row.trial_id);
     let committed = std::fs::read(leaf.join(t::FILE)).unwrap();
-    let out = publish(&leaf);
-    assert!(out.status.success(), "{}", stderr(&out));
-    assert_eq!(out.stdout, committed, "the export is the committed bytes");
+    let export = |leaf: &std::path::Path| {
+        let mut out = Vec::new();
+        let r = a::publish_transcript(leaf, accepted, &mut out);
+        (r, out)
+    };
+    let (r, out) = export(&leaf);
+    r.unwrap();
+    assert_eq!(out, committed, "the export is the committed bytes");
+    refused(&publish(&leaf), a::UNSUPPORTED_GENERATION);
     let text = String::from_utf8(committed.clone()).unwrap();
     for wanted in [
         "\"unassigned_inbox\"",
@@ -1324,16 +1383,19 @@ fn transcripts_publish_only_after_the_redaction_proof() {
     ] {
         assert!(text.contains(wanted), "{wanted}: {text}");
     }
-    for leaked in ["eval-", "/home", "toolu_1", "127.0.0.1"] {
+    for leaked in [
+        "eval-",
+        "/home",
+        "toolu_1",
+        "127.0.0.1",
+        "123456789012",
+        canary,
+    ] {
         assert!(!text.contains(leaked), "{leaked}: {text}");
     }
-    let selected = cli()
-        .args(["select-transcripts", "--artifacts-dir"])
-        .arg(root.path())
-        .output()
-        .unwrap();
-    let selection: Value = serde_json::from_slice(&selected.stdout).unwrap();
-    assert_eq!(selection["classes"][0]["selected"], json!([row.trial_id]));
+    let cohort = a::transcript_cohort_under(root.path(), accepted).unwrap();
+    let selection = t::select(&cohort);
+    assert_eq!(selection[0].selected, vec![row.trial_id.clone()]);
 
     // Each corruption is written into the committed file and rebound in the
     // marker, so only the proof refuses it.
@@ -1346,13 +1408,25 @@ fn transcripts_publish_only_after_the_redaction_proof() {
         m["transcript"]["sha256"] = json!(swarmail_evals::provenance::sha256(bytes));
         std::fs::write(&meta_path, serde_json::to_vec(&m).unwrap()).unwrap();
     };
+    let prove_refused = |bytes: &[u8], name: &str, needle: &str| {
+        rebind(bytes);
+        let (r, out) = export(&leaf);
+        let err = r.unwrap_err();
+        assert_eq!(err, format!("transcript_integrity: {name}"), "{needle}");
+        assert!(out.is_empty(), "{needle}");
+        assert!(!err.contains(needle), "{err}");
+        // The production command never reaches the content.
+        refused(&publish(&leaf), a::UNSUPPORTED_GENERATION);
+    };
     let first = "\"prose\"";
     let last = "\"prose\"},{\"part\":\"inbox\"";
     for (needle, name) in [
-        (t::PLANTED_CANARY, "secret_present"),
+        (canary, "secret_present"),
         ("sk-ant-api03-Zq8LmN3pQr7StUv9", "credential_present"),
         ("ada@mail.example.com", "address_outside_fixture"),
         ("/home/someone/.claude/.credentials.json", "host_path"),
+        ("EVAL_FIXTURE_ADMIN_SECRET=x", "environment_value"),
+        ("acct_8812345", "account_identifier"),
     ] {
         let quoted = serde_json::to_string(needle).unwrap();
         for (at, with) in [
@@ -1360,18 +1434,40 @@ fn transcripts_publish_only_after_the_redaction_proof() {
             (last, format!("{quoted}}},{{\"part\":\"inbox\"")),
         ] {
             assert!(text.contains(at));
-            rebind(text.replacen(at, &with, 1).as_bytes());
-            let out = publish(&leaf);
-            let err = stderr(&out);
-            assert_eq!(out.status.code(), Some(2), "{needle}");
-            assert!(out.stdout.is_empty(), "{needle}");
-            assert!(
-                err.contains(&format!("transcript refused: transcript_integrity: {name}")),
-                "{needle}: {err}"
-            );
-            assert!(!err.contains(needle), "{err}");
+            prove_refused(text.replacen(at, &with, 1).as_bytes(), name, needle);
         }
     }
+    // An escaped key is inspected as its decoded value.
+    let at = "{\"part\":\"inbox\"";
+    prove_refused(
+        text.replacen(at, "{\"\\u002fhome\\u002fx\":1,\"part\":\"inbox\"", 1)
+            .as_bytes(),
+        "host_path",
+        "/home/x",
+    );
+    // A producer number (an account number) rebound under a reviewed key.
+    let dynamic = "{\"key\":\"limit\",\"value\":{\"kind\":\"fact\",\"fact\":{\"part\":\"omitted\",\"reason\":\"dynamic_value\"}}}";
+    assert!(text.contains(dynamic), "{text}");
+    prove_refused(
+        text.replacen(
+            dynamic,
+            "{\"key\":\"limit\",\"value\":{\"kind\":\"integer\",\"value\":123456789012}}",
+            1,
+        )
+        .as_bytes(),
+        "unproven_value",
+        "123456789012",
+    );
+    // The same document carried over to a same-count foreign task.
+    let signup_hash = swarmail_evals::provenance::task_hash("signup").unwrap();
+    let otp_hash = swarmail_evals::provenance::task_hash("otp").unwrap();
+    prove_refused(
+        text.replacen("\"task\":\"signup\"", "\"task\":\"otp\"", 1)
+            .replacen(&signup_hash, &otp_hash, 1)
+            .as_bytes(),
+        "transcript_task_mismatch",
+        "otp",
+    );
     rebind(&committed);
-    assert_eq!(publish(&leaf).stdout, committed);
+    assert_eq!(export(&leaf).1, committed);
 }

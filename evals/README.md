@@ -249,7 +249,7 @@ $E trial --task signup --agent mine -- /abs/agent --mode email
 $E trial --task otp --agent oracle --artifacts-dir /tmp/evals
 $E check --task otp --state /tmp/evals/<trial_id>/state.json
 $E select-transcripts --artifacts-dir /tmp/evals       # up to three publishable trial ids per failure class
-$E publish-transcript --trial-dir /tmp/evals/<trial_id>   # the proved transcript, explicitly (see Trial transcripts)
+$E publish-transcript --trial-dir /tmp/evals/<trial_id>   # the proved transcript, explicitly; refuses until 0143 is accepted (see Trial transcripts)
 
 cat > agents.json <<'EOF'
 [{"label": "oracle", "argv": []},
@@ -1437,57 +1437,69 @@ product limits and report statistics remain unchanged.
 
 ## Trial transcripts (#391, proposed 0143)
 
-Every leaf committed from this change on holds one private
-`transcript.json` beside `result.json` (and `usage.json` on a nested row).
-Its generated trial ID is the row's. Metadata version 2 binds it by path,
-length and SHA-256, and the marker is still published last. Free controls,
-harness errors, cancelled trials and synthesized never-started slots get one
-too. A bare trial without `--artifacts-dir` keeps none, because it has nowhere
-to put one. There is one session per assigned agent, in assignment order,
-including agents that never ran.
+**Status.** Decision 0143 is *proposed*, so the transcript generation is built
+and proved offline but not switched on. Production retention still writes the
+accepted version-1 leaf (0063 §2) with no `transcript.json`. Every leaf
+committed today reads as `legacy_not_recorded`. `publish-transcript` refuses
+it, and `select-transcripts` reports a shortfall for every failure class. The
+rest of this section describes what happens once the operator accepts 0143
+(`artifacts::AUTHORITY` becomes `Accepted`). Tests reach that path today only
+through the explicit `*_under(.., Authority::Accepted)` entry points. Live
+capture also needs the six source contracts in
+[wrappers.md](wrappers.md#trial-transcripts-proposed-0143), and none of them is
+proved yet.
 
-**What a transcript holds.** Each session lists, in observed order, the
-agent's messages, its MCP calls with arguments, and each call's result or tool
-error. Each event has a session-local `seq`, a `group` (events from the same
-source record share one, because the source gives no finer timing) and
-session-local `call` ordinals. Source IDs are used to pair results with calls
-and then dropped. Nothing is copied from the agent's output. Every value is
-one of:
+**The companion, once accepted.** Every newly committed leaf holds one private
+`transcript.json` beside `result.json` (and `usage.json` on a nested row). Its
+generated trial ID is the row's. Metadata version 2 binds it by path, length
+and SHA-256, and the marker is still published last. Free controls, harness
+errors, cancelled trials and synthesized never-started slots each get one. A
+bare trial without `--artifacts-dir` has nowhere to put one, so it keeps none.
+There is one session per assigned agent, in assignment order, including agents
+that never ran.
+
+**What a transcript holds.** The document binds the trial ID, the row's
+catalogue task and that task's definition digest. A transcript moved into a
+leaf of another task is refused, even when the agent counts agree. Each session
+lists, in observed order, the agent's messages, its MCP calls with arguments,
+and each call's result or tool error. Each event has a session-local `seq` and
+a `group`: events from the same source record share a group, because the source
+gives no finer timing. Calls get session-local `call` ordinals. Source IDs pair
+results with calls and are then dropped. Nothing is copied from the agent's
+output. Every value is one of:
 
 - a closed label;
-- a bounded integer;
-- a fixture fact named by its role (`inbox`/`identity` of roster agent N,
-  `unassigned_inbox`, `unassigned_identity`, `app_url`, `mcp_url`);
-- an omission marker (`prose`, `dynamic_value`, `structured`,
-  `untrusted_key`).
+- a harness ordinal, in its declared position only (producer numbers, ids
+  included, are never kept);
+- a fixture fact named by its role, in a field that can hold it: `inbox` or
+  `identity` of roster agent N, `unassigned_inbox`, `unassigned_identity`,
+  `app_url`, `mcp_url`;
+- an omission marker: `prose`, `dynamic_value`, `structured` or
+  `untrusted_key`.
 
-Results are `ok`, `empty` (the fixture's empty reply) or `tool_error`. A call
-with no result is a missing reply. A wrong inbox in a call, the empty reply to
-it and a later message naming the expected inbox stay distinguishable.
+Results are `ok`, `empty` (the fixture's empty reply) or `tool_error`. A wrong
+inbox in a call, the empty reply to it and a later message naming the expected
+inbox stay distinguishable.
 
-Four components are recorded per session: `messages`, `calls`, `arguments`
-and `results`. Each one is `observed`, `partial` (a proved prefix, with the
-reason it ends) or `unavailable`, with a finite reason: `builtin`,
+Each session records four components: `messages`, `calls`, `arguments` and
+`results`. Each one is `observed`, `partial` (a proved prefix, with the reason
+it ends) or `unavailable`, with a finite reason. The reasons are `builtin`,
 `not_started`, `source_unsupported`, `launch_exception_pending`,
-`format_unknown`, `interrupted`, `orphan_reply`, `unknown_lifecycle`,
-`truncated` or `proof_failed`. An `unavailable` component is never shown as an
-empty observation.
+`coverage_unknown`, `format_unknown`, `interrupted`, `missing_reply`,
+`orphan_reply`, `unknown_lifecycle`, `truncated` and `proof_failed`. Zero
+events count as an observation only when a recognized source record
+established the component. Observed empty, a missing reply, an omitted value
+and a truncated tail all read differently.
 
-**What is live today.** Decision 0143 is proposed. Connecting a source means
-reading Claude/Codex stdout, the dsh private session or the nested driver
-exchange, and that changes the launch contract of accepted rulings. Until the
-operator accepts it (0045 §8), sessions are recorded as follows:
+Until a source is connected, sessions are recorded like this:
 
 | Agent | Session record |
 |---|---|
-| Wrapper profile, both routes | `unavailable: launch_exception_pending` |
+| Wrapper profile, both routes, ran to an exit | `unavailable: launch_exception_pending` |
 | Oracle and null | `unavailable: builtin` |
 | Generic external commands | `unavailable: source_unsupported` |
-| Agents that never started | `unavailable: not_started` |
-
-The projector, the pinned-shape Claude and Codex parsers, the caps and the
-verifier are built and run offline. [wrappers.md](wrappers.md#trial-transcripts-proposed-0143)
-has the per-source contract.
+| Launched, no exit observed (an exit entry with neither code nor signal) | `unavailable: interrupted` |
+| No launch evidence (synthesized, cancelled or refused slots) | `unavailable: not_started` |
 
 **Bounds.**
 
@@ -1497,87 +1509,115 @@ has the per-source contract.
 | Input inspected per session | 4 MiB |
 | JSON depth | 16 |
 | Events per session | 1024 |
-| Calls in flight | 64 |
+| Calls awaiting a reply per session (projector and verifier) | 64 |
 | Encoded trial | 256 KiB |
 
-The first limit a source exceeds stops parsing there. Only whole events are
-kept, and the session records the limit (`frame_cap`, `input_cap`,
-`depth_cap`, `event_cap`, `in_flight_cap`, `trial_budget`). The trial budget
-reserves space for every session first, then fills events in assignment order.
-A session that loses events keeps its ordered prefix, even when its first
-event alone is over budget.
+Parsing stops at the first limit a source exceeds, without reading the rest.
+Only whole events are kept, and the session records the limit: `frame_cap`,
+`input_cap`, `depth_cap`, `event_cap`, `in_flight_cap` or `trial_budget`. The
+trial budget first reserves space for every session, then fills events in
+assignment order. A session that loses events keeps its ordered prefix, even
+when its first event alone is over budget. It also keeps the first limit that
+ended it: a fit that shortens an already-capped session does not overwrite
+that reason.
 
-**The redaction proof.** The verifier is independent of the projector. It
-reads the exact bytes before retention, at every leaf read (`check`, matrix
-and paid-ledger readers) and at export. It works in this order:
+**The redaction proof.** The verifier is independent of the projector. It reads
+the exact bytes before retention, at every leaf read (`check`, matrix and
+paid-ledger readers) and at export, in this order:
 
 1. It refuses duplicate keys and nesting deeper than 16.
 2. It decodes every key and string value and refuses an unsafe one by name.
-   From worst to least: `secret_present` (a planted fixture canary or a
-   registered private literal), `credential_present`,
-   `address_outside_fixture` (anything outside `example.test`,
-   `swarmail.test` and `fixture.eval`), `host_path`, `account_identifier`,
-   `environment_value`.
-3. It checks the closed schema (`unproven_value`) and canonical encoding.
-4. It checks caps and ordinals, call/result pairing, coverage consistency,
-   and that each reference belongs to this row's task roster
-   (`foreign_reference`).
+   From worst to least:
+   - `secret_present`: the fixture's planted canary, or a registered private
+     literal;
+   - `credential_present`;
+   - `address_outside_fixture`: anything outside `example.test`,
+     `swarmail.test` and `fixture.eval`;
+   - `host_path`;
+   - `account_identifier`;
+   - `environment_value`.
+3. It checks the closed schema (`unproven_value`, which also catches any
+   producer number) and canonical encoding.
+4. It checks the task binding (`transcript_task_mismatch`).
+5. It checks caps, ordinals, call/result pairing (including the 64
+   calls-awaiting-reply cap), coverage consistency, each tool's reviewed keys
+   (`unreviewed_tool_key`), each fact's field (`wrong_field`) and that each
+   reference belongs to this row's roster (`foreign_reference`).
 
 A candidate that fails before retention is thrown away, and a verified
 `proof_failed` record is committed in its place. A committed transcript that
-fails later refuses the whole leaf as `transcript_integrity: <name>`.
-Refusals never repeat document bytes. A transcript error never authorizes
-another paid attempt.
+fails later refuses the whole leaf as `transcript_integrity: <name>`. That
+includes faults on the file itself: `file_missing`, `symlink`,
+`binding_mismatch`, `invalid_binding`, `file_type_or_size`, and `missing`,
+`orphan`, `unexpected binding` and `downgraded leaf`. Refusals never repeat
+document bytes. A transcript error never authorizes another paid attempt.
 
 **Publishing is a separate, explicit step.** `trial`, `matrix`, `check`,
 `report` and replay never emit session content. To emit it:
 
 ```bash
-$E publish-transcript --trial-dir ROOT/<trial-id>     # stdout: the verified bytes
 $E select-transcripts --artifacts-dir ROOT            # trial ids and counts only
+$E publish-transcript --trial-dir ROOT/<trial-id>     # stdout: the verified bytes
 ```
 
 `publish-transcript` reads the bound file once and proves it. Only on success
 does it write those exact bytes to stdout. Otherwise it prints
 `transcript refused: <name>` on stderr, exits 2 and leaves stdout empty. It
-refuses `legacy_not_recorded` and `transcript_unavailable` (no retained event)
-as well. Nothing is published automatically, and nothing is sent anywhere.
+also refuses `legacy_not_recorded`, and `transcript_unavailable` for a
+transcript with no diagnostic evidence. While 0143 is proposed it refuses
+every version-2 leaf as `transcript_integrity: unsupported_generation` before
+reading its content. Nothing is published automatically, and nothing is sent
+anywhere.
 
 **Selecting three per failure class.** `select-transcripts` reads a cohort and
-validates every leaf. A cohort is a matrix root, or a `trial --artifacts-dir`
-root whose children are leaves. Selection works like this:
+validates every leaf. A cohort is either a matrix root, whose candidates come
+from the same validated walk of its bound plan (the plan is never re-read), or
+a `trial --artifacts-dir` root whose children are leaves. An incomplete or
+inconsistent matrix refuses the whole cohort. Selection works like this:
 
 - Failures are counted by the existing report class (the row's
   `failure_class`, harness errors included) before any filtering.
 - Classes are ranked by decreasing count, then by name.
 - Within a class, the first three distinct *eligible* trial IDs in byte order
-  are taken. Eligible means a verified transcript with at least one retained
-  message, call or result. Partial ones count, and they show their limits.
+  are taken. Eligible means a verified transcript with at least one call or
+  result, or a message naming at least one fixture fact. An empty or
+  omission-only message is not diagnostic. A partial transcript counts, and it
+  shows its limits.
 - Each class reports its actual count and its `shortfall`.
 
-Worked example: a cohort of 5 `wrong_message` failures (IDs `1…`, `2…`, `3…`
+Worked example: a cohort has 5 `wrong_message` failures (IDs `1…`, `2…`, `3…`
 unavailable-only, `4…`, `5…`), 3 `gave_up` (`6…` eligible, `7…` legacy, `8…`
-unavailable-only) and 3 `harness_error` (`9…`, `a…`, `b…`) gives:
+unavailable-only) and 3 `harness_error` (`9…`, `a…`, `b…`). Selection gives:
 
 - `wrong_message`: 5 failures, selects `1… 2… 4…`, shortfall 0;
 - `gave_up`: 3 failures, selects `6…`, shortfall 2;
 - `harness_error`: 3 failures, selects `9… a… b…`, shortfall 0.
 
-`gave_up` comes before `harness_error` on name because their counts tie. Then
-run `publish-transcript` once per selected ID. Duplicates are never filled in
-or invented.
+`gave_up` comes before `harness_error` because their counts tie and it sorts
+first by name. Then run `publish-transcript` once per selected ID. Missing
+examples are never filled with duplicates or invented ones.
 
-**Runs recorded before this change.** Version-1 metadata and its leaves read
-exactly as before. They show as `legacy_not_recorded`, with nothing
-backfilled, and are never selected. A transcript file beside a version-1
-marker is an orphan and refuses. Matrix plans created from now on record
-`evidence_generation: 2`, outside product identity, so a leaf whose transcript
-binding was stripped refuses as `downgraded leaf`. Plans written earlier have
-no generation and accept either version. That means a resumed legacy run can
-commit new leaves with transcripts. Scores, result schema 2, #404 usage
-companions, wrapper pins and 0137 product/slot identity are unchanged. The
-argument-only `tool-values` capture and its report `transcripts/` section
-(0119 §4) are a separate channel, and this change leaves them alone.
+**Runs recorded before this change, and during the proposal.** Version-1
+metadata and its leaves read exactly as before. That covers every run before
+this change and every run while 0143 is proposed. They show as
+`legacy_not_recorded`, nothing is backfilled, and they are never selected. A
+transcript file beside a version-1 marker is an orphan and refuses. Matrix
+plans created while 0143 is proposed record no evidence generation. Once it is
+accepted, new plans record `evidence_generation: 2`, outside product identity,
+and a leaf whose transcript binding was stripped refuses as
+`transcript_integrity: downgraded leaf`. Earlier plans have no generation and
+accept either version, so a resumed legacy run can commit new version-2
+leaves. Under the proposal, a plan that records a generation, and every
+experimental version-2 leaf, is kept but refused as
+`transcript_integrity: unsupported_generation`. That refusal never authorizes
+a retry. A standalone leaf rewritten entirely as valid legacy evidence has no
+external generation witness. A bound matrix plan supplies that witness within
+its cohort.
+
+Scores, result schema 2, #404 usage companions, wrapper pins and 0137
+product/slot identity are unchanged. The argument-only `tool-values` capture
+and its report `transcripts/` section (0119 §4) are a separate channel, and
+this change leaves them alone.
 
 
 ## Snapshot publication and historical claims

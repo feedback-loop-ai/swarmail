@@ -1360,16 +1360,12 @@ fn main() -> ExitCode {
             }
         }
         Cmd::PublishTranscript { trial_dir } => {
-            match artifacts::resolve_root(&trial_dir).and_then(|r| artifacts::export_transcript(&r))
-            {
-                Ok(bytes) => {
-                    use std::io::Write;
-                    let mut out = std::io::stdout().lock();
-                    match out.write_all(&bytes).and_then(|()| out.flush()) {
-                        Ok(()) => ExitCode::SUCCESS,
-                        Err(_) => ExitCode::from(2),
-                    }
-                }
+            match artifacts::publish_transcript(
+                &trial_dir,
+                artifacts::AUTHORITY,
+                &mut std::io::stdout().lock(),
+            ) {
+                Ok(()) => ExitCode::SUCCESS,
                 Err(e) => {
                     eprintln!("swarmail-evals: transcript refused: {e}");
                     ExitCode::from(2)
@@ -3616,7 +3612,8 @@ async fn matrix_run(invocation: MatrixInvocation, resources: &mut MatrixResource
         agents: specs.iter().map(|s| s.label.clone()).collect(),
         repetitions: trials,
         nominal: nominal.cloned(),
-        evidence_generation: Some(artifacts::EVIDENCE_GENERATION),
+        // Proposed 0143: no generation until the operator accepts it.
+        evidence_generation: artifacts::new_plan_generation(artifacts::AUTHORITY),
         cells: (0..total_slots)
             .map(|i| {
                 assigned_cell(
@@ -7301,7 +7298,7 @@ mod baseline_tests {
                 &ids, &specs, 1, 0, &master, &matrix_id, None, None,
             )],
             nominal: None,
-            evidence_generation: Some(artifacts::EVIDENCE_GENERATION),
+            evidence_generation: None,
         };
         assert!(MatrixEvidence::start(&base.join("link").join("evidence"), &plan).is_err());
         assert!(!real.join("evidence").exists(), "nothing under the target");

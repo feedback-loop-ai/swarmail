@@ -1038,14 +1038,18 @@ fn retained_reader_enforces_fixed_paths_declared_lengths_and_all_size_boundaries
         assert!(out.stdout.is_empty());
     }
     save(&meta, &original);
-    // Version 2 is today's (proposed 0143); an unknown version refuses,
-    // and so does a version-1 marker claiming a transcript binding.
-    assert_eq!(original["schema_version"], json!(a::METADATA_VERSION));
-    for version in [0, a::METADATA_VERSION + 1, 1] {
+    // Version 1 is the accepted writer's (0063 §2); version 2 is the
+    // pending transcript generation (proposed 0143), refused by name while
+    // the operator has not accepted it; any other version refuses.
+    assert_eq!(original["schema_version"], json!(a::METADATA_V1));
+    for version in [0, a::METADATA_V2, a::METADATA_V2 + 1] {
         let mut m = original.clone();
         m["schema_version"] = json!(version);
         save(&meta, &m);
-        assert!(a::trial(&root).is_err(), "{version}");
+        let err = a::trial(&root).unwrap_err();
+        if version == a::METADATA_V2 {
+            assert_eq!(err, a::UNSUPPORTED_GENERATION);
+        }
     }
     save(
         &meta,

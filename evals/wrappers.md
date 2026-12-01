@@ -302,56 +302,87 @@ receipts, including carried failures, must be assessed separately from smoke.
 
 ## Trial transcripts (proposed 0143)
 
-Every retained trial commits a `transcript.json` companion. The README's
-[Trial transcripts](README.md#trial-transcripts-391-proposed-0143) section
-covers its schema, bounds, proof, export and legacy reads. This section
-covers the wrapper side: what each pinned source exposes and what this
-delivery connects.
+The README's [Trial transcripts](README.md#trial-transcripts-391-proposed-0143)
+section covers the schema, bounds, proof, export and legacy reads. This section
+covers the wrapper side: what each pinned source exposes, what evidence for it
+exists, and what is connected.
 
-**The operator boundary.** Decision 0143 is *proposed*. Under it the
-runner-owned code would read the following, on the stated routes:
+**The operator boundary.** Decision 0143 is *proposed*. If accepted, the
+runner-owned code would read these sources:
 
 - a bounded stdout reader on direct Claude and Codex launches;
-- the dsh private session file read after reap;
+- the dsh private session file, read after reap;
 - the identity-checked nested driver `Exchange`, handed back as a closed
   projection on a runner-owned pipe.
 
-Each of these amends accepted rulings: 0075 §4, 0083 §5 and the null-sink
-provision for direct trials in 0137. The wrappers' launch contract is unchanged
-until the operator accepts 0143 (0045 §8). Direct launches still set stdout
-and stderr to null, no new descriptor or socket is inherited, and the launch
-receipt and the usage transport on descriptor 3 are untouched. So every
-wrapper-profile session is committed as `unavailable:
-launch_exception_pending` on both routes. This is a typed absence. It is never
-an empty transcript and never an estimate. Raw streams enter no spool, log,
-journal event, error message or leaf.
+Each of these amends an accepted ruling: 0075 §4, 0083 §5 and 0137's null sink
+for direct trials. The metadata version 2 that binds the companion amends
+0063 §2. Under 0045 §8 none of this lands before the operator accepts 0143, so
+today nothing changes at launch:
 
-**The six source contracts.** "Offline" means the parser exists and is proved
-against inert pinned-shape input in `src/transcript.rs`. Showing that the real
-pinned producer emits each field needs the launch exception. That check belongs
-to the delivery that connects the source after acceptance, and a test double
-alone does not establish it.
+- Direct launches still send stdout and stderr to null.
+- No new descriptor or socket is inherited.
+- The launch receipt and the usage transport on descriptor 3 are untouched.
+- Production retention still writes the accepted version-1 leaf, with no
+  transcript (`artifacts::AUTHORITY` is `Pending`).
 
-| Profile and route | Exposed by the pinned source | This delivery |
-|---|---|---|
-| Claude 2.1.329 direct | `--output-format stream-json --verbose`, which the wrapper already passes. Assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>` name, `input`). User `tool_result` blocks (`tool_use_id`, `content`, `is_error`). Init, thinking and result records are ignored. | Parser `claude_stream`, offline. Live: `launch_exception_pending`. |
-| Codex 0.172.0 direct | `exec --json` records. `item.completed` `agent_message` text. The `mcp_tool_call` item lifecycle (`item.started`/`item.updated`/`item.completed`, by item `id`, with `server`, `tool`, `arguments`, `result`, `error`, `status`): the first sighting is the call, later ones update it, and completion carries the result. `command_execution`/`file_change` are the CLI's own tools (calls `partial: builtin`). Code-mode text proves no execution. | Parser `codex_exec`, offline. Live: `launch_exception_pending`. |
-| dsh 0.2.2-rc.1 direct | A private uncompressed session JSONL in the trial's fresh scratch. Its field semantics are not shown here. | No parser. Live: `launch_exception_pending`. Once connected, any field without shown semantics is `format_unknown`. |
-| Claude via brokkr v0.15.2 | The driver's accepted `Exchange` checkpoints (`src/driver.rs`), after protocol and identity validation. Whether they carry content blocks or an attempt-bound transcript locator is not shown here. | Live: `launch_exception_pending`. |
-| Codex via brokkr v0.15.2 | The same, for completed items and correlation across lifecycle updates. | Live: `launch_exception_pending`. |
-| dsh via brokkr v0.15.2 | The same, for the identity-checked handoff or a confined session locator. | Live: `launch_exception_pending`. |
+The schema, projector, parsers, verifier, export and selection run offline only,
+behind the explicit `*_under(.., Authority::Accepted)` entry points. If a record
+is built for a wrapper session (offline, or after acceptance with the source
+still unconnected), the session is `unavailable: launch_exception_pending`.
+That is a typed absence. It earns no source coverage and is never presented as
+an empty transcript.
 
-**Projection rules, applied to every source once it is connected.**
+**The six source contracts.** The box this delivery ran in has none of the
+pinned producers installed: no Claude, Codex, dsh or brokkr binary, and no
+network. So no row below is proved against its real producer. "Repo evidence"
+is what this repository already pins or parses. A test double alone does not
+show that the real producer emits a field, so every row stays open until a
+credential-free observation of the pinned release (or its published protocol
+source) is recorded here after acceptance.
 
-- The projector keeps call/result correlation by source ID and drops the IDs
-  afterwards.
-- A repeated sighting of an in-flight call updates that call. It never counts
-  as a second call.
-- A reply with no known call closes `results` as `partial: orphan_reply`.
-- An unknown lifecycle record closes `calls` as `partial: unknown_lifecycle`.
-- An unreadable frame closes the session as `partial: format_unknown`.
-- A writer that dies early closes it as `partial: interrupted`.
-- Different sessions keep separate ordinals. The same local call number in two
+| Profile and route | Repo evidence today | Component status | Open proof |
+|---|---|---|---|
+| Claude 2.1.329 direct | The wrapper passes `-p --output-format stream-json --verbose` (`src/wrappers.rs`). Parser `claude_stream` reads assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>`, `input`), user `tool_result` blocks (`tool_use_id`, `content`, `is_error`) and the terminal `result` record. A generic `system`/`init` record establishes nothing. Thinking blocks are dropped. | messages, calls, arguments, results: unproved (`launch_exception_pending`) | Run the pinned CLI with an inert MCP server and record which blocks it emits for each component. |
+| Codex 0.172.0 direct | `exec --json`. Parser `codex_exec` reads `item.completed` `agent_message` text and the `mcp_tool_call` item lifecycle (`item.started`/`item.updated`/`item.completed` by item `id`, with `server`, `tool`, `arguments`, `result`, `error`, `status`), and treats `turn.completed` as terminal. A later sighting revises the call's arguments in place. `command_execution`, `file_change` and `web_search` are built-ins. Code-mode text proves no execution. | all four: unproved | Show the pinned CLI's item lifecycle for an MCP call, including revisions and failure. |
+| dsh 0.2.2-rc.1 direct | Its configured fresh private uncompressed session JSONL in the trial's scratch. This repository shows no field semantics for it and has no parser. | all four: `format_unknown` once connected | Field semantics from the pinned release, read after writer cessation and before scratch disposal. |
+| Claude via brokkr v0.15.2 | The driver's accepted `Exchange` checkpoints (`src/driver.rs`), after protocol and identity validation, carry usage and attempt identity. No content block or transcript locator is shown. | all four: unproved | Drive the pinned driver with an inert CLI and inspect checkpoints and any attempt-bound locator. |
+| Codex via brokkr v0.15.2 | The same `Exchange`. No completed items are shown. | all four: unproved | The same, for completed items and lifecycle correlation. |
+| dsh via brokkr v0.15.2 | The same identity-checked handoff. No attributable session event or confined locator is shown. | all four: unproved | The same, for a confined session locator. |
+
+Some limitations are positive. When a source's field is shown to be absent, the
+row records that as `source_unsupported`, and the sample shortfall is reported.
+
+**Projection rules, applied to every source once connected.** Each is proved
+offline in `src/transcript.rs`.
+
+- Every component starts `unavailable: coverage_unknown`. A recognized event of
+  a component establishes it. Recognized events are an assistant record
+  (Claude) or an item record (Codex), a call and a reply. A component is
+  observed empty only if the terminal record arrives after a recognized
+  assistant record. An empty input, a generic init or a final-only stream
+  leaves everything unknown.
+- A stream that ends without its terminal record keeps its proved prefix as
+  `partial: interrupted`. If a completed session still has a call awaiting its
+  reply, `results` is closed as `partial: missing_reply`.
+- Tools are attributed by exact server and name: Swarmail's tools only on the
+  `swarmail` server, `eval_http` only on `fixture`. A reviewed name on any other
+  server is `other`, and its arguments are not retained. Each tool keeps only
+  the keys its reviewed schema declares; any other key is `untrusted`.
+- Producer numbers are never retained, including ids, counts and account
+  numbers. A fixture fact survives only in a field that can hold it.
+- Source IDs correlate calls and replies, then are dropped. A later sighting of
+  an in-flight call revises it at its original position. A distinct id is a
+  distinct call, even with identical arguments. A closed id seen again closes
+  `calls` as `partial: unknown_lifecycle`.
+- A built-in call's reply is dropped and never counted as an orphan. A reply
+  with no known call closes `results` as `partial: orphan_reply`. An unknown
+  block closes `calls` as `partial: unknown_lifecycle`. An unreadable frame
+  closes the session as `partial: format_unknown`.
+- The roster is built from the actual assignment. It carries the trial's sealed
+  `toolvalues` registry: a value the registry holds is withheld even when it
+  matches a fact, and an incomplete registry withholds every fact.
+- Different sessions keep separate ordinals. The same raw call id in two
   sessions is two calls, and no order between sessions is implied.
 - Session locators must be opened relative to their directory, without
   following links, as regular files in this attempt's exclusive scratch root.

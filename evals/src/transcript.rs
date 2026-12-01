@@ -21,13 +21,15 @@
 //!   schema, canonical encoding, caps, ordinals and references against the
 //!   row's task. Its errors are finite labels only.
 //!
-//! Live sources: decision 0143 is *proposed*. Its launch exception (a
+//! Authority: decision 0143 is *proposed*. Its launch exception (a
 //! runner-owned stdout reader on direct Claude/Codex launches, the dsh
-//! session reader and the nested driver handoff) amends accepted rulings
-//! and waits for the operator (0045 §8). Until then every agent session of
-//! a wrapper profile is recorded as typed `unavailable` with the reason
-//! `launch_exception_pending`; the projector and its pinned-shape parsers
-//! are exercised offline only.
+//! session reader and the nested driver handoff) and its metadata version
+//! 2 amend accepted rulings (0075 §4, 0083 §5, 0137, 0063 §2) and wait for
+//! the operator (0045 §8). Until then production retention writes the
+//! accepted version-1 leaf with no transcript ([`crate::artifacts::AUTHORITY`]);
+//! the schema, projector, parsers, verifier, export and selection are
+//! exercised offline only, and a wrapper session's record names
+//! `launch_exception_pending`, which earns no source coverage.
 use crate::runner::TrialResult;
 use serde::{Deserialize, Serialize};
 
@@ -83,6 +85,11 @@ pub enum Reason {
     Interrupted,
     /// Decision 0143's launch exception is not accepted yet.
     LaunchExceptionPending,
+    /// No recognized source record established this component: zero
+    /// events here is not an observation.
+    CoverageUnknown,
+    /// A call whose reply the completed source never carried.
+    MissingReply,
     OrphanReply,
     UnknownLifecycle,
     Truncated,
@@ -202,18 +209,18 @@ pub enum Part {
 const fn omitted(reason: Omission) -> Part {
     Part::Omitted { reason }
 }
-/// One argument value.
+/// One argument value. There is no number: every producer-supplied
+/// number (an id, a count, an account number) is a `dynamic_value`
+/// omission; only harness ordinals are serialized, in their declared
+/// positions.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum Value {
     Fact { fact: Part },
-    Integer { value: i64 },
     Bool { value: bool },
     Null,
     EmptyString,
 }
-/// The largest integer argument retained; larger ones may be identifiers.
-pub const INTEGER_LIMIT: u64 = 1 << 40;
 /// The reviewed tool vocabulary: Swarmail's MCP tools and the fixture's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -240,17 +247,68 @@ pub enum Tool {
     /// An MCP tool outside the vocabulary: its arguments are not retained.
     Other,
 }
+/// The MCP server the wrappers register Swarmail under.
+pub const SWARMAIL_SERVER: &str = crate::wrappers::SWARMAIL_SERVER;
+/// The MCP server the wrappers register the fixture's `eval_http` under.
+pub const FIXTURE_SERVER: &str = "fixture";
 impl Tool {
-    /// A tool by its bare or `mcp__<server>__`-qualified name.
-    pub fn of(name: &str) -> Self {
-        let bare = match name.strip_prefix("mcp__") {
-            Some(rest) => rest.split_once("__").map_or(rest, |(_, t)| t),
-            None => name,
-        };
-        match serde_json::from_value(serde_json::Value::String(bare.into())) {
-            Ok(Tool::Other) | Err(_) => Tool::Other,
+    /// A tool by its exact server and name: Swarmail's tools only on the
+    /// Swarmail server, `eval_http` only on the fixture's. A reviewed name
+    /// on any other server (a competitor's, a user's) is `Other`.
+    pub fn of(server: &str, name: &str) -> Self {
+        let t = match serde_json::from_value(serde_json::Value::String(name.into())) {
             Ok(t) => t,
+            Err(_) => return Tool::Other,
+        };
+        match (server, t) {
+            (FIXTURE_SERVER, Tool::EvalHttp) => Tool::EvalHttp,
+            (SWARMAIL_SERVER, Tool::EvalHttp | Tool::Other) => Tool::Other,
+            (SWARMAIL_SERVER, t) => t,
+            _ => Tool::Other,
         }
+    }
+    /// The argument keys this tool's reviewed input schema declares; any
+    /// other key is `untrusted`, its name and value not retained.
+    pub fn keys(self) -> &'static [Key] {
+        use Key::*;
+        match self {
+            Tool::SwarmailSearchEmails => &[Inbox, To, From, Subject, SinceMs, Limit, Offset],
+            Tool::SwarmailGetEmail
+            | Tool::SwarmailDeleteEmail
+            | Tool::SwarmailExtractLinks
+            | Tool::SwarmailExtractCodes
+            | Tool::SwarmailGetDeliverabilityReport
+            | Tool::SwarmailListAttachments => &[Id],
+            Tool::SwarmailGetAttachment => &[Id, Index],
+            Tool::SwarmailGetLatestEmail => &[Inbox, Count],
+            Tool::SwarmailClearInbox => &[Inbox],
+            Tool::SwarmailWaitForEmail => &[Inbox, To, From, Subject, SinceMs, Count, TimeoutMs],
+            Tool::SwarmailWaitForCode | Tool::SwarmailWaitForLink => {
+                &[Inbox, To, From, Subject, SinceMs, TimeoutMs]
+            }
+            Tool::SwarmailSeedEmail => &[Inbox, From, To, Subject, Text, Html],
+            Tool::SwarmailSetChaos => &[Event, Probability, DelayMs],
+            Tool::SwarmailCreateInbox => &[Inbox, Name],
+            Tool::EvalHttp => &[Method, Path, Body],
+            Tool::SwarmailClearAll | Tool::SwarmailClearChaos | Tool::Other => &[],
+        }
+    }
+}
+/// Whether a fixture fact may stand in this field: an address field holds
+/// an inbox or identity, a free-text field any fact, and an id, count,
+/// time or method field none at all.
+pub fn admits(key: Key, fact: Part) -> bool {
+    use Key::*;
+    match fact {
+        Part::Omitted { reason } => !matches!(reason, Omission::UntrustedKey) || key == Untrusted,
+        Part::Inbox { .. }
+        | Part::Identity { .. }
+        | Part::UnassignedInbox
+        | Part::UnassignedIdentity => matches!(
+            key,
+            Inbox | From | To | Name | Query | Subject | Text | Html | Body
+        ),
+        Part::AppUrl | Part::McpUrl => matches!(key, Query | Subject | Text | Html | Body),
     }
 }
 /// The reviewed argument keys, across the vocabulary's input schemas.
@@ -345,6 +403,13 @@ pub struct Session {
 pub struct Transcript {
     pub schema_version: u32,
     pub trial_id: String,
+    /// The row's catalogue task, if it names one; a refused row's arbitrary
+    /// request text is never copied.
+    pub task: Option<String>,
+    /// That task's definition digest, as the row binds it: a transcript
+    /// carried into a leaf of another task refuses even when the agent
+    /// counts agree.
+    pub definition_sha256: Option<String>,
     pub source: SourceKind,
     pub route: Route,
     pub sessions: Vec<Session>,
@@ -379,11 +444,36 @@ pub fn assigned(row: &TrialResult) -> usize {
         .and_then(crate::tasks::find)
         .map_or(0, |t| t.agent_count as usize)
 }
-/// Whether roster agent `index` of `row` ever ran to an exit.
-fn started(row: &TrialResult, index: usize) -> bool {
-    row.agent_exits
-        .get(index)
-        .is_some_and(|e| e.code.is_some() || e.signal.is_some())
+/// The task identity a transcript of `row` binds: a catalogue task and the
+/// definition digest the row records for it.
+pub fn task_binding(row: &TrialResult) -> (Option<String>, Option<String>) {
+    let task = row.task.clone().filter(|t| crate::tasks::find(t).is_some());
+    let definition = match &row.provenance.task.definition_sha256 {
+        crate::provenance::Availability::Present { value, .. } if task.is_some() => {
+            Some(value.clone())
+        }
+        _ => None,
+    };
+    (task, definition)
+}
+/// What the row's launch evidence says of roster agent `index`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lifecycle {
+    /// No launch evidence: the agent never started (a synthesized or
+    /// cancelled slot, a refused request).
+    NotStarted,
+    /// Launch evidence (an exit entry) with neither a code nor a signal:
+    /// the agent started and no exit was observed.
+    Interrupted,
+    /// The agent ran to an observed exit.
+    Exited,
+}
+pub fn lifecycle(row: &TrialResult, index: usize) -> Lifecycle {
+    match row.agent_exits.get(index) {
+        None => Lifecycle::NotStarted,
+        Some(e) if e.code.is_none() && e.signal.is_none() => Lifecycle::Interrupted,
+        Some(_) => Lifecycle::Exited,
+    }
 }
 /// The record of a trial whose sources were not observed: one session per
 /// assigned agent, in assignment order, each typed `unavailable` with its
@@ -395,18 +485,21 @@ pub fn unobserved(row: &TrialResult) -> Transcript {
         SourceKind::External | SourceKind::None => Reason::SourceUnsupported,
         SourceKind::Claude | SourceKind::Codex | SourceKind::Dsh => Reason::LaunchExceptionPending,
     };
+    let (task, definition_sha256) = task_binding(row);
     Transcript {
         schema_version: SCHEMA_VERSION,
         trial_id: row.trial_id.clone(),
+        task,
+        definition_sha256,
         source,
         route,
         sessions: (0..assigned(row))
             .map(|i| Session {
                 session: i as u32,
-                coverage: Coverage::unavailable(if started(row, i) {
-                    reason
-                } else {
-                    Reason::NotStarted
+                coverage: Coverage::unavailable(match lifecycle(row, i) {
+                    Lifecycle::NotStarted => Reason::NotStarted,
+                    Lifecycle::Interrupted => Reason::Interrupted,
+                    Lifecycle::Exited => reason,
                 }),
                 truncation: Truncation::None,
                 events: Vec::new(),
@@ -435,11 +528,19 @@ pub struct Assigned {
 /// The trial's fixture facts the projector may reference by role. The
 /// projector never copies one of them: it emits the role, and the verifier
 /// needs only the row's task to judge the role.
+///
+/// A roster is built from the actual assignment ([`Roster::assigned`]) and
+/// carries the trial's private-value registry (the fixture admin bearer and
+/// every issued literal, `toolvalues`). A value the registry holds, in any
+/// spelling or encoding it searches, is withheld even when it would match a
+/// fact; an incomplete registry withholds every fact, so uncertain
+/// provenance retains nothing but omissions.
 #[derive(Debug, Clone)]
 pub struct Roster {
-    pub agents: Vec<Assigned>,
-    pub app_url: String,
-    pub mcp_url: String,
+    agents: Vec<Assigned>,
+    app_url: String,
+    mcp_url: String,
+    registry: crate::toolvalues::Registry,
 }
 const INBOX_NAMES: [&str; 3] = ["ada", "grace", "barbara"];
 /// The fixture's synthetic mail domains (the runner's single-agent domain,
@@ -465,9 +566,40 @@ fn url_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || "/-._~%?#=&:+@".contains(c)
 }
 impl Roster {
+    /// The roster of one trial's actual assignment: the assigned agents in
+    /// assignment order (the task's agent count, at most three), the
+    /// trial's application and MCP URLs, and its sealed registry.
+    pub fn assigned(
+        agents: Vec<Assigned>,
+        app_url: String,
+        mcp_url: String,
+        registry: crate::toolvalues::Registry,
+    ) -> Result<Self, &'static str> {
+        if agents.len() > INBOX_NAMES.len()
+            || agents
+                .iter()
+                .enumerate()
+                .any(|(i, a)| !inbox_shaped(&a.inbox) || !a.inbox.ends_with(INBOX_NAMES[i]))
+        {
+            return Err("roster_assignment");
+        }
+        Ok(Self {
+            agents,
+            app_url,
+            mcp_url,
+            registry,
+        })
+    }
+    /// How many agents the roster assigns.
+    pub fn len(&self) -> usize {
+        self.agents.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.agents.is_empty()
+    }
     /// The role of an exact value, if it is a whole fixture fact.
     pub fn fact(&self, value: &str) -> Option<Part> {
-        if value.is_empty() {
+        if value.is_empty() || self.registry.withholds(value) {
             return None;
         }
         if value == self.mcp_url {
@@ -552,19 +684,30 @@ impl Roster {
 /// transient: they correlate a result to its call and are never retained.
 #[derive(Debug, Clone, PartialEq)]
 pub enum SourceEvent {
+    /// A recognized assistant record of the reviewed format: it establishes
+    /// the `messages` component even when it carries no text.
+    Assistant,
     Message(String),
     Call {
         id: String,
+        server: String,
         tool: String,
         arguments: serde_json::Value,
     },
-    /// A tool the CLI runs itself (a shell, an editor): not retained.
-    Builtin,
+    /// A tool the CLI runs itself (a shell, an editor): not retained. Its
+    /// id, when the source gives one, correlates its reply, which is
+    /// dropped and never counted as an orphan.
+    Builtin {
+        id: Option<String>,
+    },
     Result {
         id: String,
         is_error: bool,
         content: serde_json::Value,
     },
+    /// The source's terminal record: the session completed, so components
+    /// it established with no event are observed empty.
+    End,
     /// A lifecycle record the parser does not know.
     Unknown,
 }
@@ -576,15 +719,35 @@ fn depth(v: &serde_json::Value) -> usize {
         _ => 0,
     }
 }
+/// A call awaiting its reply: its ordinal and its event's position.
+#[derive(Debug, Clone, Copy)]
+struct Open {
+    call: u32,
+    at: usize,
+}
 /// One session's bounded projection.
+///
+/// Each component starts `unavailable: coverage_unknown`; a recognized
+/// event of that component establishes it. A component is observed empty
+/// only when the source's terminal record arrives after a recognized
+/// assistant record. A stream that ends without its terminal record keeps
+/// its proved prefix as `partial: interrupted`.
 pub struct SessionProjector<'a> {
     roster: &'a Roster,
     session: Session,
-    in_flight: std::collections::BTreeMap<String, u32>,
+    in_flight: std::collections::BTreeMap<String, Open>,
+    /// Ids of calls already answered: a later sighting is an unknown
+    /// lifecycle, never a new call or an orphan.
+    closed: std::collections::BTreeSet<String>,
+    builtin: std::collections::BTreeSet<String>,
     calls: u32,
     group: u32,
     input: usize,
     stopped: bool,
+    ended: bool,
+    saw_builtin: bool,
+    saw_unknown: bool,
+    saw_orphan: bool,
 }
 impl<'a> SessionProjector<'a> {
     pub fn new(roster: &'a Roster, session: u32) -> Self {
@@ -592,15 +755,21 @@ impl<'a> SessionProjector<'a> {
             roster,
             session: Session {
                 session,
-                coverage: Coverage::observed(),
+                coverage: Coverage::unavailable(Reason::CoverageUnknown),
                 truncation: Truncation::None,
                 events: Vec::new(),
             },
             in_flight: Default::default(),
+            closed: Default::default(),
+            builtin: Default::default(),
             calls: 0,
             group: 0,
             input: 0,
             stopped: false,
+            ended: false,
+            saw_builtin: false,
+            saw_unknown: false,
+            saw_orphan: false,
         }
     }
     /// Stop at the first exceeded limit: every component keeps its proved
@@ -680,35 +849,60 @@ impl<'a> SessionProjector<'a> {
             self.frame(line, &parse);
         }
     }
+    fn establish(c: &mut Component) {
+        if *c == Component::Unavailable(Reason::CoverageUnknown) {
+            *c = Component::Observed;
+        }
+    }
     fn event(&mut self, group: u32, e: SourceEvent) {
+        self.ended = matches!(e, SourceEvent::End);
         match e {
+            SourceEvent::End => {}
+            SourceEvent::Assistant => Self::establish(&mut self.session.coverage.messages),
             SourceEvent::Message(text) => {
+                Self::establish(&mut self.session.coverage.messages);
                 let parts = self.roster.scan(&text);
                 self.push(|seq| Event::Message { seq, group, parts });
             }
-            SourceEvent::Builtin => partial(&mut self.session.coverage.calls, Reason::Builtin),
-            SourceEvent::Unknown => {
-                partial(&mut self.session.coverage.calls, Reason::UnknownLifecycle)
+            SourceEvent::Builtin { id } => {
+                self.saw_builtin = true;
+                if let Some(id) = id {
+                    if self.builtin.len() >= IN_FLIGHT_LIMIT {
+                        return self.stop(Truncation::InFlightCap);
+                    }
+                    self.builtin.insert(id);
+                }
             }
+            SourceEvent::Unknown => self.saw_unknown = true,
             SourceEvent::Call {
                 id,
+                server,
                 tool,
                 arguments,
             } => {
-                // A second sighting of an in-flight call is an update to
-                // that call, never a new one.
-                if self.in_flight.contains_key(&id) {
+                let tool = Tool::of(&server, &tool);
+                let arguments = self.arguments(tool, &arguments);
+                // A later sighting of an in-flight call is an update to that
+                // call: revised arguments apply at its original position.
+                if let Some(open) = self.in_flight.get(&id).copied() {
+                    if let Some(Event::Call { arguments: a, .. }) =
+                        self.session.events.get_mut(open.at)
+                    {
+                        *a = arguments;
+                    }
+                    return;
+                }
+                if self.closed.contains(&id) {
+                    self.saw_unknown = true;
                     return;
                 }
                 if self.in_flight.len() >= IN_FLIGHT_LIMIT {
                     return self.stop(Truncation::InFlightCap);
                 }
-                let tool = Tool::of(&tool);
-                let arguments = match tool {
-                    Tool::Other => Vec::new(),
-                    _ => self.arguments(&arguments),
-                };
+                Self::establish(&mut self.session.coverage.calls);
+                Self::establish(&mut self.session.coverage.arguments);
                 let call = self.calls;
+                let at = self.session.events.len();
                 if self.push(|seq| Event::Call {
                     seq,
                     group,
@@ -717,7 +911,7 @@ impl<'a> SessionProjector<'a> {
                     arguments,
                 }) {
                     self.calls += 1;
-                    self.in_flight.insert(id, call);
+                    self.in_flight.insert(id, Open { call, at });
                 }
             }
             SourceEvent::Result {
@@ -725,10 +919,20 @@ impl<'a> SessionProjector<'a> {
                 is_error,
                 content,
             } => {
-                let Some(call) = self.in_flight.get(&id).copied() else {
-                    return partial(&mut self.session.coverage.results, Reason::OrphanReply);
+                if self.builtin.remove(&id) {
+                    return;
+                }
+                let Some(open) = self.in_flight.get(&id).copied() else {
+                    if self.closed.contains(&id) {
+                        self.saw_unknown = true;
+                    } else {
+                        self.saw_orphan = true;
+                    }
+                    return;
                 };
+                Self::establish(&mut self.session.coverage.results);
                 let (outcome, parts) = self.result(is_error, &content);
+                let call = open.call;
                 if self.push(|seq| Event::Result {
                     seq,
                     group,
@@ -737,11 +941,12 @@ impl<'a> SessionProjector<'a> {
                     parts,
                 }) {
                     self.in_flight.remove(&id);
+                    self.closed.insert(id);
                 }
             }
         }
     }
-    fn value(&self, v: &serde_json::Value) -> Value {
+    fn value(&self, key: Key, v: &serde_json::Value) -> Value {
         use serde_json::Value as J;
         let omit = |reason| Value::Fact {
             fact: omitted(reason),
@@ -749,25 +954,28 @@ impl<'a> SessionProjector<'a> {
         match v {
             J::Null => Value::Null,
             J::Bool(b) => Value::Bool { value: *b },
-            J::Number(n) => match n.as_i64() {
-                Some(value) if value.unsigned_abs() <= INTEGER_LIMIT => Value::Integer { value },
+            // Every producer-supplied number may be an identifier.
+            J::Number(_) => omit(Omission::DynamicValue),
+            J::String(s) if s.is_empty() => Value::EmptyString,
+            J::String(s) => match self.roster.fact(s) {
+                Some(fact) if admits(key, fact) => Value::Fact { fact },
                 _ => omit(Omission::DynamicValue),
             },
-            J::String(s) if s.is_empty() => Value::EmptyString,
-            J::String(s) => self
-                .roster
-                .fact(s)
-                .map_or(omit(Omission::DynamicValue), |fact| Value::Fact { fact }),
             J::Array(_) | J::Object(_) => omit(Omission::Structured),
         }
     }
-    fn arguments(&self, args: &serde_json::Value) -> Vec<Argument> {
+    /// A call's arguments: the tool's reviewed keys, in source order; any
+    /// other key, and every argument of an unreviewed tool, is `untrusted`.
+    fn arguments(&self, tool: Tool, args: &serde_json::Value) -> Vec<Argument> {
         let untrusted = |reason| Argument {
             key: Key::Untrusted,
             value: Value::Fact {
                 fact: omitted(reason),
             },
         };
+        if tool == Tool::Other {
+            return Vec::new();
+        }
         let Some(map) = args.as_object() else {
             return match args {
                 serde_json::Value::Null => Vec::new(),
@@ -777,9 +985,9 @@ impl<'a> SessionProjector<'a> {
         map.iter()
             .map(|(k, v)| {
                 match serde_json::from_value::<Key>(serde_json::Value::String(k.clone())) {
-                    Ok(key) if key != Key::Untrusted => Argument {
+                    Ok(key) if tool.keys().contains(&key) => Argument {
                         key,
-                        value: self.value(v),
+                        value: self.value(key, v),
                     },
                     _ => untrusted(Omission::UntrustedKey),
                 }
@@ -821,8 +1029,33 @@ impl<'a> SessionProjector<'a> {
             _ => add(omitted(Omission::DynamicValue), out),
         }
     }
-    /// The session as observed so far.
-    pub fn finish(self) -> Session {
+    /// The session as observed. A source that reached its terminal record
+    /// after a recognized assistant record has its still-unknown components
+    /// observed empty, and a call still awaiting its reply closes `results`
+    /// as `missing_reply`; one that did not reach it is `interrupted`.
+    pub fn finish(mut self) -> Session {
+        let c = &mut self.session.coverage;
+        if !self.stopped {
+            if self.ended && c.messages == Component::Observed {
+                for x in [&mut c.calls, &mut c.arguments, &mut c.results] {
+                    Self::establish(x);
+                }
+            }
+            if !self.ended {
+                c.close(Reason::Interrupted);
+            } else if !self.in_flight.is_empty() {
+                partial(&mut c.results, Reason::MissingReply);
+            }
+        }
+        if self.saw_builtin {
+            partial(&mut c.calls, Reason::Builtin);
+        }
+        if self.saw_unknown {
+            partial(&mut c.calls, Reason::UnknownLifecycle);
+        }
+        if self.saw_orphan {
+            partial(&mut c.results, Reason::OrphanReply);
+        }
         self.session
     }
 }
@@ -854,33 +1087,44 @@ fn content_text(content: &serde_json::Value) -> String {
     }
 }
 
+/// Split a Claude `mcp__<server>__<tool>` name. Claude joins a server name
+/// and a tool name with `__`; the server names the wrappers register
+/// (`swarmail`, `fixture`) hold none, so the first separator ends the
+/// server.
+fn claude_tool(name: &str) -> Option<(&str, &str)> {
+    name.strip_prefix("mcp__")?
+        .split_once("__")
+        .filter(|(s, t)| !s.is_empty() && !t.is_empty())
+}
 /// Claude Code's `--output-format stream-json` records (the pinned 2.1.329
 /// shape, offline only until 0143 is accepted): assistant `text` and
-/// `tool_use` blocks, user `tool_result` blocks. Init, thinking, result and
-/// diagnostic records carry nothing.
+/// `tool_use` blocks, user `tool_result` blocks, and the terminal `result`
+/// record. A recognized assistant record establishes `messages`; init,
+/// thinking and diagnostic records carry nothing and establish nothing.
 pub fn claude_stream(v: &serde_json::Value) -> Vec<SourceEvent> {
     let blocks = v["message"]["content"].as_array();
     match (v["type"].as_str(), blocks) {
-        (Some("assistant"), Some(blocks)) => blocks
-            .iter()
-            .filter_map(|b| match b["type"].as_str() {
+        (Some("assistant"), Some(blocks)) => std::iter::once(SourceEvent::Assistant)
+            .chain(blocks.iter().filter_map(|b| match b["type"].as_str() {
                 Some("text") => b["text"].as_str().map(|t| SourceEvent::Message(t.into())),
                 Some("tool_use") => {
                     let name = b["name"].as_str().unwrap_or_default();
-                    let id = b["id"].as_str().unwrap_or_default();
-                    Some(if name.starts_with("mcp__") && !id.is_empty() {
-                        SourceEvent::Call {
+                    let id = b["id"].as_str().filter(|i| !i.is_empty());
+                    Some(match (claude_tool(name), id) {
+                        (Some((server, tool)), Some(id)) => SourceEvent::Call {
                             id: id.into(),
-                            tool: name.into(),
+                            server: server.into(),
+                            tool: tool.into(),
                             arguments: b["input"].clone(),
-                        }
-                    } else {
-                        SourceEvent::Builtin
+                        },
+                        (_, id) => SourceEvent::Builtin {
+                            id: id.map(String::from),
+                        },
                     })
                 }
                 Some("thinking" | "redacted_thinking") => None,
                 _ => Some(SourceEvent::Unknown),
-            })
+            }))
             .collect(),
         (Some("user"), Some(blocks)) => blocks
             .iter()
@@ -891,61 +1135,65 @@ pub fn claude_stream(v: &serde_json::Value) -> Vec<SourceEvent> {
                 content: b["content"].clone(),
             })
             .collect(),
+        (Some("result"), _) => vec![SourceEvent::End],
         _ => Vec::new(),
     }
 }
 /// Codex `exec --json` records (the pinned 0.172.0 shape, offline only
 /// until 0143 is accepted): completed `agent_message` items, and the
-/// `mcp_tool_call` item lifecycle (a call at its first sighting, its result
-/// at completion). Command execution and file changes are the CLI's own
-/// tools; reasoning, plan and turn records carry nothing.
+/// `mcp_tool_call` item lifecycle — the call at its first sighting, a later
+/// sighting revising its arguments in place, its result at completion.
+/// Every item record establishes `messages`; `turn.completed` is terminal.
+/// Command execution and file changes are the CLI's own tools; reasoning,
+/// plan, thread and turn-start records carry nothing.
 pub fn codex_exec(v: &serde_json::Value) -> Vec<SourceEvent> {
     let item = &v["item"];
-    let lifecycle = matches!(
-        v["type"].as_str(),
+    let kind = v["type"].as_str();
+    if kind == Some("turn.completed") {
+        return vec![SourceEvent::End];
+    }
+    if !matches!(
+        kind,
         Some("item.started" | "item.updated" | "item.completed")
-    );
-    let completed = v["type"].as_str() == Some("item.completed");
-    if !lifecycle {
+    ) {
         return Vec::new();
     }
+    let completed = kind == Some("item.completed");
+    let mut out = vec![SourceEvent::Assistant];
     match item["type"].as_str() {
-        Some("agent_message") if completed => item["text"]
-            .as_str()
-            .map(|t| vec![SourceEvent::Message(t.into())])
-            .unwrap_or_default(),
-        Some("agent_message" | "reasoning" | "todo_list") => Vec::new(),
+        Some("agent_message") if completed => out.extend(
+            item["text"]
+                .as_str()
+                .map(|t| SourceEvent::Message(t.into())),
+        ),
+        Some("agent_message" | "reasoning" | "todo_list") => {}
         Some("mcp_tool_call") => {
             let id = item["id"].as_str().unwrap_or_default().to_string();
-            let call = SourceEvent::Call {
+            out.push(SourceEvent::Call {
                 id: id.clone(),
-                tool: format!(
-                    "mcp__{}__{}",
-                    item["server"].as_str().unwrap_or_default(),
-                    item["tool"].as_str().unwrap_or_default()
-                ),
+                server: item["server"].as_str().unwrap_or_default().into(),
+                tool: item["tool"].as_str().unwrap_or_default().into(),
                 arguments: item["arguments"].clone(),
-            };
-            if !completed {
-                return vec![call];
-            }
-            let failed = !item["error"].is_null() || item["status"].as_str() == Some("failed");
-            let content = match failed {
-                true => item["error"]["message"].clone(),
-                false => item["result"].clone(),
-            };
-            vec![
-                call,
-                SourceEvent::Result {
+            });
+            if completed {
+                let failed = !item["error"].is_null() || item["status"].as_str() == Some("failed");
+                let content = match failed {
+                    true => item["error"]["message"].clone(),
+                    false => item["result"].clone(),
+                };
+                out.push(SourceEvent::Result {
                     id,
                     is_error: failed,
                     content,
-                },
-            ]
+                });
+            }
         }
-        Some("command_execution" | "file_change" | "web_search") => vec![SourceEvent::Builtin],
-        _ => vec![SourceEvent::Unknown],
+        Some("command_execution" | "file_change" | "web_search") => {
+            out.push(SourceEvent::Builtin { id: None })
+        }
+        _ => out.push(SourceEvent::Unknown),
     }
+    out
 }
 
 // ---------------------------------------------------------------- budget
@@ -987,8 +1235,12 @@ pub fn fit(mut t: Transcript) -> Transcript {
     }
     t
 }
+/// A session the budget shortens records `trial_budget`, unless an earlier
+/// cap already ended it: the first truncation reason survives the fit.
 fn mark_budget(s: &mut Session) {
-    s.truncation = Truncation::TrialBudget;
+    if s.truncation == Truncation::None {
+        s.truncation = Truncation::TrialBudget;
+    }
     s.coverage.close(Reason::Truncated);
 }
 /// The exact bytes the verifier proves and the leaf retains.
@@ -1227,6 +1479,16 @@ pub fn verify(
     if t.trial_id != row.trial_id {
         return Err("transcript_identity_mismatch");
     }
+    // The task identity is rebuilt from the trusted catalogue: the row's
+    // task must be a catalogue task whose definition digest is the one the
+    // row and the transcript bind.
+    let (task, definition) = task_binding(row);
+    if (&t.task, &t.definition_sha256) != (&task, &definition)
+        || definition.is_some()
+            && task.as_deref().and_then(crate::provenance::task_hash) != definition
+    {
+        return Err("transcript_task_mismatch");
+    }
     if (t.source, t.route) != source_of(row) {
         return Err("transcript_source_mismatch");
     }
@@ -1247,7 +1509,17 @@ fn reference(p: &Part, agents: usize) -> Result<(), &'static str> {
         _ => Ok(()),
     }
 }
-fn argument(a: &Argument, agents: usize) -> Result<(), &'static str> {
+fn argument(tool: Tool, a: &Argument, agents: usize) -> Result<(), &'static str> {
+    if a.key != Key::Untrusted && !tool.keys().contains(&a.key) {
+        return Err("unreviewed_tool_key");
+    }
+    if let Value::Fact { fact } = a.value
+        && !matches!(fact, Part::Omitted { .. })
+        && a.key != Key::Untrusted
+        && !admits(a.key, fact)
+    {
+        return Err("wrong_field");
+    }
     let untrusted = |v: &Value| {
         matches!(
             v,
@@ -1271,9 +1543,6 @@ fn argument(a: &Argument, agents: usize) -> Result<(), &'static str> {
             },
         ) => Err("untrusted_key_value"),
         (_, Value::Fact { fact }) => reference(fact, agents),
-        (_, Value::Integer { value }) if value.unsigned_abs() > INTEGER_LIMIT => {
-            Err("integer_range")
-        }
         _ => Ok(()),
     }
 }
@@ -1323,7 +1592,12 @@ fn session(s: &Session, index: usize, agents: usize) -> Result<(), &'static str>
                 if *tool == Tool::Other && !arguments.is_empty() {
                     return Err("unreviewed_tool_arguments");
                 }
-                arguments.iter().try_for_each(|a| argument(a, agents))?;
+                arguments
+                    .iter()
+                    .try_for_each(|a| argument(*tool, a, agents))?;
+                if calls as usize - answered.len() > IN_FLIGHT_LIMIT {
+                    return Err("in_flight_cap_exceeded");
+                }
             }
             Event::Result {
                 call,
@@ -1347,9 +1621,14 @@ fn session(s: &Session, index: usize, agents: usize) -> Result<(), &'static str>
     Ok(())
 }
 /// Whether a verified transcript holds diagnostic evidence worth
-/// publishing: at least one retained message, call or result.
+/// publishing: at least one retained call or result, or a message naming
+/// at least one fixture fact. An empty or omission-only message shows
+/// nothing a reader can diagnose.
 pub fn diagnostic(t: &Transcript) -> bool {
-    t.sessions.iter().any(|s| !s.events.is_empty())
+    t.sessions.iter().flat_map(|s| &s.events).any(|e| match e {
+        Event::Message { parts, .. } => parts.iter().any(|p| !matches!(p, Part::Omitted { .. })),
+        Event::Call { .. } | Event::Result { .. } => true,
+    })
 }
 
 // ---------------------------------------------------------------- selection
@@ -1438,16 +1717,45 @@ mod tests {
         };
         crate::runner::refused_row(&req, ID)
     }
-    fn roster(n: usize) -> Roster {
-        Roster {
-            agents: (0..n)
+    fn roster_with(n: usize, registry: crate::toolvalues::Registry) -> Roster {
+        Roster::assigned(
+            (0..n)
                 .map(|i| Assigned {
                     identity: format!("{}.1a2b3@example.test", INBOX_NAMES[i]),
                     inbox: format!("eval-89abcdef-{}", INBOX_NAMES[i]),
                 })
                 .collect(),
-            app_url: "http://127.0.0.1:41000".into(),
-            mcp_url: "http://127.0.0.1:41001/mcp".into(),
+            "http://127.0.0.1:41000".into(),
+            "http://127.0.0.1:41001/mcp".into(),
+            registry,
+        )
+        .unwrap()
+    }
+    fn roster(n: usize) -> Roster {
+        roster_with(n, crate::toolvalues::Registry::new())
+    }
+    /// A row whose task identity is bound as a committed leaf's is.
+    fn bound_row(task: &str) -> TrialResult {
+        let mut r = row(task, "null", None);
+        r.provenance.task.definition_sha256 = crate::provenance::Availability::present(
+            crate::provenance::task_hash(task).unwrap(),
+            crate::provenance::Source::CatalogueDefinition,
+        );
+        r
+    }
+    fn call(id: &str, server: &str, tool: &str, arguments: serde_json::Value) -> SourceEvent {
+        SourceEvent::Call {
+            id: id.into(),
+            server: server.into(),
+            tool: tool.into(),
+            arguments,
+        }
+    }
+    fn reply(id: &str, content: serde_json::Value) -> SourceEvent {
+        SourceEvent::Result {
+            id: id.into(),
+            is_error: false,
+            content,
         }
     }
     fn lines(v: &[serde_json::Value]) -> Vec<u8> {
@@ -1519,7 +1827,9 @@ mod tests {
                         },
                         Argument {
                             key: Key::Limit,
-                            value: Value::Integer { value: 5 }
+                            value: Value::Fact {
+                                fact: omitted(Omission::DynamicValue)
+                            }
                         },
                         Argument {
                             key: Key::Untrusted,
@@ -1622,6 +1932,10 @@ mod tests {
             })
             .collect();
         assert_eq!(kinds, ["c0", "c1", "r1:Ok", "r0:ToolError", "m"]);
+        // The completion's revised (empty) arguments replaced the started
+        // call's, at its original position.
+        assert!(matches!(&s.events[0], Event::Call { arguments, .. } if arguments.is_empty()));
+        assert!(matches!(&s.events[1], Event::Call { arguments, .. } if arguments.len() == 1));
         let Event::Result { parts, .. } = &s.events[2] else {
             panic!()
         };
@@ -1632,25 +1946,49 @@ mod tests {
         );
         assert_eq!(s.coverage.calls, Component::Partial(Reason::Builtin));
         assert_eq!(s.coverage.messages, Component::Observed);
+        assert_eq!(s.coverage.results, Component::Observed);
         let r = row("signup", "null", None);
         verify(&encode(&observed(&r, vec![s])).unwrap(), &r, &[]).unwrap();
     }
     #[test]
     fn orphans_unknown_records_and_unreadable_frames_close_coverage() {
+        // A built-in call and its reply, an unknown block and an orphan
+        // reply, in a completed stream.
         let bytes = lines(&[
-            json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"nope","content":"x"}]}}),
             json!({"type":"assistant","message":{"content":[{"type":"image"},{"type":"tool_use","id":"t","name":"Bash","input":{}}]}}),
+            json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t","content":"/home/x listing"}]}}),
+            json!({"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"nope","content":"x"}]}}),
+            json!({"type":"result","subtype":"success"}),
         ]);
         let s = project(&bytes, 1, claude_stream);
+        assert!(s.events.is_empty());
+        assert_eq!(s.coverage.messages, Component::Observed);
+        assert_eq!(s.coverage.calls, Component::Partial(Reason::Builtin));
+        assert_eq!(s.coverage.arguments, Component::Observed);
         assert_eq!(s.coverage.results, Component::Partial(Reason::OrphanReply));
+        let bytes = lines(&[
+            json!({"type":"assistant","message":{"content":[{"type":"image"}]}}),
+            json!({"type":"result","subtype":"success"}),
+        ]);
+        let s = project(&bytes, 1, claude_stream);
         assert_eq!(
             s.coverage.calls,
             Component::Partial(Reason::UnknownLifecycle)
         );
-        let s = project(b"{\"type\":\"assistant\"\n{not json\n", 1, claude_stream);
+        // An unreadable frame after a proved prefix keeps the prefix.
+        let mut bytes = lines(&[
+            json!({"type":"assistant","message":{"content":[{"type":"text","text":"eval-89abcdef-ada"}]}}),
+        ]);
+        bytes.extend_from_slice(b"{not json\n");
+        let s = project(&bytes, 1, claude_stream);
+        assert_eq!(s.events.len(), 1);
         assert_eq!(
             s.coverage.messages,
             Component::Partial(Reason::FormatUnknown)
+        );
+        assert_eq!(
+            s.coverage.calls,
+            Component::Unavailable(Reason::CoverageUnknown)
         );
         let r = roster(1);
         let mut p = SessionProjector::new(&r, 0);
@@ -1664,26 +2002,16 @@ mod tests {
         let r = roster(1);
         let mut p = SessionProjector::new(&r, 0);
         p.record(vec![
-            SourceEvent::Call {
-                id: "1".into(),
-                tool: "mcp__other__thing".into(),
-                arguments: json!({"inbox":"eval-89abcdef-ada"}),
-            },
-            SourceEvent::Call {
-                id: "2".into(),
-                tool: "swarmail_get_email".into(),
-                arguments: json!(["positional"]),
-            },
-            SourceEvent::Call {
-                id: "3".into(),
-                tool: "eval_http".into(),
-                arguments: json!({"method":"GET","path":"","body":{"a":1},"n":1e300,"big":1u64<<50,"b":true,"z":null}),
-            },
-            SourceEvent::Result {
-                id: "3".into(),
-                is_error: false,
-                content: json!("plain text reply naming eval-89abcdef-ada"),
-            },
+            call("1", "other", "thing", json!({"inbox":"eval-89abcdef-ada"})),
+            call("2", "swarmail", "swarmail_get_email", json!(["positional"])),
+            call(
+                "3",
+                "fixture",
+                "eval_http",
+                json!({"method":"GET","path":"","body":{"a":1},"n":1e300,"big":1u64<<50,"b":true,"z":null}),
+            ),
+            reply("3", json!("plain text reply naming eval-89abcdef-ada")),
+            SourceEvent::End,
         ]);
         let s = p.finish();
         assert!(
@@ -1692,6 +2020,42 @@ mod tests {
         assert!(
             matches!(&s.events[1], Event::Call { arguments, .. } if arguments[0].key == Key::Untrusted)
         );
+        let Event::Call { arguments, .. } = &s.events[2] else {
+            panic!()
+        };
+        let dynamic = Value::Fact {
+            fact: omitted(Omission::DynamicValue),
+        };
+        let untrusted = Argument {
+            key: Key::Untrusted,
+            value: Value::Fact {
+                fact: omitted(Omission::UntrustedKey),
+            },
+        };
+        // Members in key order (serde_json's map is ordered by key).
+        assert_eq!(
+            arguments,
+            &vec![
+                untrusted,
+                untrusted,
+                Argument {
+                    key: Key::Body,
+                    value: Value::Fact {
+                        fact: omitted(Omission::Structured)
+                    }
+                },
+                Argument {
+                    key: Key::Method,
+                    value: dynamic
+                },
+                untrusted,
+                Argument {
+                    key: Key::Path,
+                    value: Value::EmptyString
+                },
+                untrusted,
+            ]
+        );
         let Event::Result { parts, .. } = &s.events[3] else {
             panic!()
         };
@@ -1699,11 +2063,23 @@ mod tests {
             parts,
             &vec![omitted(Omission::Prose), Part::Inbox { agent: 0 }]
         );
+        // Two calls never answered, in a completed session.
+        assert_eq!(s.coverage.results, Component::Partial(Reason::MissingReply));
         let r = row("signup", "null", None);
         verify(&encode(&observed(&r, vec![s])).unwrap(), &r, &[]).unwrap();
-        assert_eq!(Tool::of("mcp__swarmail__other"), Tool::Other);
-        assert_eq!(Tool::of("other"), Tool::Other);
-        assert_eq!(Tool::of("mcp__x"), Tool::Other);
+        assert_eq!(Tool::of("swarmail", "other"), Tool::Other);
+        assert_eq!(Tool::of("swarmail", "eval_http"), Tool::Other);
+        assert_eq!(Tool::of("fixture", "swarmail_get_email"), Tool::Other);
+        assert_eq!(Tool::of("mail-target", "swarmail_get_email"), Tool::Other);
+        assert_eq!(Tool::of("fixture", "eval_http"), Tool::EvalHttp);
+        assert_eq!(
+            Tool::of("swarmail", "swarmail_get_email"),
+            Tool::SwarmailGetEmail
+        );
+        assert_eq!(claude_tool("mcp__a__b__c"), Some(("a", "b__c")));
+        assert_eq!(claude_tool("mcp__x"), None);
+        assert_eq!(claude_tool("mcp____t"), None);
+        assert_eq!(claude_tool("Bash"), None);
     }
     #[test]
     fn every_cap_stops_at_its_boundary_with_a_valid_prefix() {
@@ -1758,17 +2134,32 @@ mod tests {
         );
         // In flight.
         let mut p = SessionProjector::new(&r, 0);
-        let call = |i: usize| SourceEvent::Call {
-            id: i.to_string(),
-            tool: "swarmail_get_email".into(),
-            arguments: json!({}),
-        };
+        let open = |i: usize| call(&i.to_string(), "swarmail", "swarmail_get_email", json!({}));
         for i in 0..IN_FLIGHT_LIMIT {
-            p.record(vec![call(i)]);
+            p.record(vec![open(i)]);
         }
         assert_eq!(p.session.truncation, Truncation::None);
-        p.record(vec![call(IN_FLIGHT_LIMIT)]);
+        p.record(vec![open(IN_FLIGHT_LIMIT)]);
+        let s = p.finish();
+        assert_eq!(s.truncation, Truncation::InFlightCap);
+        assert_eq!(s.coverage.calls, Component::Partial(Reason::Truncated));
+        // Built-in calls awaiting their reply are bounded the same way.
+        let mut p = SessionProjector::new(&r, 0);
+        for i in 0..=IN_FLIGHT_LIMIT {
+            p.record(vec![SourceEvent::Builtin {
+                id: Some(i.to_string()),
+            }]);
+        }
         assert_eq!(p.finish().truncation, Truncation::InFlightCap);
+        // Overlong unterminated input: one frame, refused at the frame cap
+        // without being parsed, and nothing of it retained.
+        let flood = format!(
+            "{{\"type\":\"assistant\",\"x\":\"{}",
+            "z".repeat(2 * FRAME_LIMIT)
+        );
+        let s = project(flood.as_bytes(), 1, claude_stream);
+        assert_eq!((s.events.len(), s.truncation), (0, Truncation::FrameCap));
+        assert_eq!(s.coverage, Coverage::unavailable(Reason::CoverageUnknown));
     }
     #[test]
     fn the_trial_budget_keeps_an_ordered_prefix_in_assignment_order() {
@@ -1803,7 +2194,7 @@ mod tests {
         // A first event larger than the whole budget leaves an empty,
         // valid, truncated prefix.
         let r = row("signup", "null", None);
-        let huge = Session {
+        let huge_session = || Session {
             session: 0,
             coverage: Coverage::observed(),
             truncation: Truncation::None,
@@ -1813,9 +2204,17 @@ mod tests {
                 parts: vec![Part::AppUrl; 40_000],
             }],
         };
-        let t = fit(observed(&r, vec![huge]));
+        let t = fit(observed(&r, vec![huge_session()]));
         assert!(t.sessions[0].events.is_empty());
         assert_eq!(t.sessions[0].truncation, Truncation::TrialBudget);
+        verify(&encode(&t).unwrap(), &r, &[]).unwrap();
+        // An earlier cap's reason survives the fit that shortens it further.
+        let mut capped = huge_session();
+        capped.truncation = Truncation::EventCap;
+        capped.coverage.close(Reason::Truncated);
+        let t = fit(observed(&r, vec![capped]));
+        assert!(t.sessions[0].events.is_empty());
+        assert_eq!(t.sessions[0].truncation, Truncation::EventCap);
         verify(&encode(&t).unwrap(), &r, &[]).unwrap();
         // A small trial is untouched.
         let s = project(&wrong_inbox_claude(), 1, claude_stream);
@@ -1854,6 +2253,36 @@ mod tests {
         assert_eq!(
             reason(&row("signup", "null", None)).2,
             vec![Component::Unavailable(Reason::NotStarted)]
+        );
+        // Launch evidence with neither a code nor a signal: started, no
+        // exit observed — interrupted, whatever the source.
+        let mut launched = row("signup", "w", Some(W::Codex0_172_0));
+        launched.agent_exits = vec![crate::runner::AgentExit {
+            identity: "a".into(),
+            code: None,
+            signal: None,
+        }];
+        assert_eq!(lifecycle(&launched, 0), Lifecycle::Interrupted);
+        assert_eq!(lifecycle(&launched, 1), Lifecycle::NotStarted);
+        assert_eq!(
+            reason(&launched).2,
+            vec![Component::Unavailable(Reason::Interrupted)]
+        );
+        // A multi-agent slot where only the first agent launched.
+        let mut partial_launch = row("inbox-isolation", "null", None);
+        partial_launch.agent_exits = launched.agent_exits.clone();
+        partial_launch.agent_exits[0].code = Some(0);
+        let t = unobserved(&partial_launch);
+        assert_eq!(
+            t.sessions
+                .iter()
+                .map(|s| s.coverage.messages)
+                .collect::<Vec<_>>(),
+            vec![
+                Component::Unavailable(Reason::Builtin),
+                Component::Unavailable(Reason::NotStarted),
+                Component::Unavailable(Reason::NotStarted)
+            ]
         );
         for (p, kind, route) in [
             (W::Claude2_1_329, SourceKind::Claude, Route::Direct),
@@ -2076,17 +2505,34 @@ mod tests {
                 "untrusted_key_value",
             ),
             (
-                call(
-                    1,
-                    Tool::SwarmailGetEmail,
-                    one(Key::Id, Value::Integer { value: 1 << 41 }),
-                ),
-                "integer_range",
+                call(1, Tool::SwarmailGetEmail, one(Key::Inbox, Value::Null)),
+                "unreviewed_tool_key",
             ),
             (
                 call(
                     1,
                     Tool::SwarmailGetEmail,
+                    one(
+                        Key::Id,
+                        Value::Fact {
+                            fact: Part::Inbox { agent: 0 },
+                        },
+                    ),
+                ),
+                "wrong_field",
+            ),
+            (
+                call(
+                    1,
+                    Tool::SwarmailSearchEmails,
+                    one(Key::Inbox, Value::Fact { fact: Part::AppUrl }),
+                ),
+                "wrong_field",
+            ),
+            (
+                call(
+                    1,
+                    Tool::SwarmailSearchEmails,
                     one(
                         Key::Inbox,
                         Value::Fact {
@@ -2139,11 +2585,11 @@ mod tests {
             refuse(&serde_json::to_vec(&bare).unwrap()),
             "event_cap_exceeded"
         );
-        // The same bytes under another task's roster refuse.
+        // The same bytes under another task's row refuse.
         let multi = row("inbox-isolation", "null", None);
         assert_eq!(
             verify(valid.as_bytes(), &multi, &[]).unwrap_err(),
-            "transcript_roster_mismatch"
+            "transcript_task_mismatch"
         );
     }
     #[test]
@@ -2191,5 +2637,483 @@ mod tests {
         assert_eq!(select(&dup)[0].selected.len(), 1);
         assert_eq!(select(&dup)[0].shortfall, 2);
         assert!(select(&[]).is_empty());
+    }
+    #[test]
+    fn coverage_is_established_only_by_recognized_source_evidence() {
+        let unknown = Coverage::unavailable(Reason::CoverageUnknown);
+        let init = json!({"type":"system","subtype":"init","session_id":"s","cwd":"/home/u"});
+        let fin = json!({"type":"result","subtype":"success"});
+        let text =
+            |t: &str| json!({"type":"assistant","message":{"content":[{"type":"text","text":t}]}});
+        let r = row("signup", "null", None);
+        let check = |s: Session| {
+            verify(&encode(&observed(&r, vec![s.clone()])).unwrap(), &r, &[]).unwrap();
+            s
+        };
+        // Empty input, a generic init, a final-only stream: unknown.
+        for bytes in [
+            Vec::new(),
+            lines(std::slice::from_ref(&init)),
+            lines(std::slice::from_ref(&fin)),
+        ] {
+            let s = check(project(&bytes, 1, claude_stream));
+            assert_eq!((s.coverage, s.events.len()), (unknown, 0));
+        }
+        let s = check(project(&lines(&[init.clone(), fin.clone()]), 1, codex_exec));
+        assert_eq!(s.coverage, unknown);
+        // A Codex turn with no item establishes nothing either.
+        let s = check(project(
+            &lines(&[
+                json!({"type":"turn.started"}),
+                json!({"type":"turn.completed"}),
+            ]),
+            1,
+            codex_exec,
+        ));
+        assert_eq!(s.coverage, unknown);
+        // A recognized assistant record and the terminal record: the
+        // components with no event are observed empty.
+        let s = check(project(
+            &lines(&[init.clone(), text("done"), fin.clone()]),
+            1,
+            claude_stream,
+        ));
+        assert_eq!(s.coverage, Coverage::observed());
+        assert_eq!(s.events.len(), 1);
+        let thinking =
+            json!({"type":"assistant","message":{"content":[{"type":"thinking","thinking":"x"}]}});
+        let s = check(project(&lines(&[thinking, fin.clone()]), 1, claude_stream));
+        assert_eq!((s.coverage, s.events.len()), (Coverage::observed(), 0));
+        // A call whose reply never came, in a completed session.
+        let tool_use = json!({"type":"assistant","message":{"content":[
+            {"type":"tool_use","id":"u1","name":"mcp__swarmail__swarmail_get_email","input":{"id":"m-1"}}]}});
+        let s = check(project(
+            &lines(&[tool_use.clone(), fin.clone()]),
+            1,
+            claude_stream,
+        ));
+        assert_eq!(s.coverage.calls, Component::Observed);
+        assert_eq!(s.coverage.results, Component::Partial(Reason::MissingReply));
+        // The same without the terminal record: an interrupted prefix, and
+        // results stay unknown (never observed empty).
+        let s = check(project(&lines(&[tool_use]), 1, claude_stream));
+        assert_eq!(s.coverage.calls, Component::Partial(Reason::Interrupted));
+        assert_eq!(s.coverage.messages, Component::Partial(Reason::Interrupted));
+        assert_eq!(
+            s.coverage.results,
+            Component::Unavailable(Reason::CoverageUnknown)
+        );
+        // A malformed suffix keeps the proved prefix.
+        let mut bytes = lines(&[text("eval-89abcdef-ada")]);
+        bytes.extend_from_slice(b"{\"type\":\"assistant\",\"message\"");
+        let s = check(project(&bytes, 1, claude_stream));
+        assert_eq!(s.events.len(), 1);
+        assert_eq!(
+            s.coverage.messages,
+            Component::Partial(Reason::FormatUnknown)
+        );
+        assert_eq!(
+            s.coverage.results,
+            Component::Unavailable(Reason::CoverageUnknown)
+        );
+        // An observed empty reply is not a missing one.
+        let s = check(project(&wrong_inbox_claude(), 1, claude_stream));
+        assert!(
+            matches!(&s.events[2], Event::Result { outcome: Outcome::Empty, parts, .. } if parts.is_empty())
+        );
+        assert_eq!(s.coverage.results, Component::Observed);
+    }
+    #[test]
+    fn codex_revisions_apply_in_place_and_ids_stay_session_local() {
+        let item = |id: &str, inbox: &str, status: &str| {
+            json!({"id":id,"type":"mcp_tool_call","server":"swarmail","tool":"swarmail_search_emails",
+                   "arguments":{"inbox":inbox},"status":status,"result":{"content":[{"type":"text","text":"[]"}]},"error":null})
+        };
+        let ada = "eval-89abcdef-ada";
+        let wrong = "eval-00000000-grace";
+        let stream = lines(&[
+            json!({"type":"item.started","item":item("a", ada, "in_progress")}),
+            // A revision: the same call, its argument changed.
+            json!({"type":"item.updated","item":item("a", wrong, "in_progress")}),
+            // A distinct id with identical arguments is a distinct call.
+            json!({"type":"item.started","item":item("b", wrong, "in_progress")}),
+            // Replies in reverse order of the calls.
+            json!({"type":"item.completed","item":item("b", wrong, "completed")}),
+            json!({"type":"item.completed","item":item("a", wrong, "completed")}),
+            // A closed id seen again: an unknown lifecycle, no new call.
+            json!({"type":"item.updated","item":item("a", ada, "in_progress")}),
+            json!({"type":"turn.completed"}),
+        ]);
+        let s = project(&stream, 1, codex_exec);
+        let shape: Vec<_> = s
+            .events
+            .iter()
+            .map(|e| match e {
+                Event::Call {
+                    call,
+                    group,
+                    arguments,
+                    ..
+                } => format!("c{call}@{group}:{:?}", arguments[0].value),
+                Event::Result { call, group, .. } => format!("r{call}@{group}"),
+                Event::Message { .. } => "m".into(),
+            })
+            .collect();
+        let unassigned = format!(
+            "{:?}",
+            Value::Fact {
+                fact: Part::UnassignedInbox
+            }
+        );
+        assert_eq!(
+            shape,
+            vec![
+                format!("c0@0:{unassigned}"),
+                format!("c1@2:{unassigned}"),
+                // Each reply shares the group of the record that carried it.
+                "r1@3".to_string(),
+                "r0@4".to_string(),
+            ]
+        );
+        assert_eq!(
+            s.coverage.calls,
+            Component::Partial(Reason::UnknownLifecycle)
+        );
+        assert_eq!(s.coverage.results, Component::Observed);
+        // Three sessions reusing the same raw call id: three calls, each
+        // session-local, no order implied between them.
+        let r = row("inbox-isolation", "null", None);
+        let roster = roster(3);
+        let sessions: Vec<_> = (0..3)
+            .map(|i| {
+                let mut p = SessionProjector::new(&roster, i);
+                p.stream(&stream, codex_exec);
+                p.finish()
+            })
+            .collect();
+        assert!(sessions.iter().all(|s| s.events == sessions[0].events));
+        let t = observed(&r, sessions);
+        verify(&encode(&t).unwrap(), &r, &[]).unwrap();
+    }
+    #[test]
+    fn foreign_servers_keep_no_arguments_and_builtin_replies_are_no_orphans() {
+        let stream = lines(&[
+            json!({"type":"assistant","message":{"content":[
+                {"type":"tool_use","id":"f1","name":"mcp__mail-target__swarmail_search_emails","input":{"inbox":"eval-89abcdef-ada"}},
+                {"type":"tool_use","id":"b1","name":"Bash","input":{"command":"cat /home/u/.env"}},
+                {"type":"tool_use","id":"s1","name":"mcp__swarmail__swarmail_search_emails","input":{"inbox":"eval-89abcdef-ada","id":"m-1"}}]}}),
+            json!({"type":"user","message":{"content":[
+                {"type":"tool_result","tool_use_id":"b1","content":"HOME=/home/u"},
+                {"type":"tool_result","tool_use_id":"s1","content":"[]"},
+                {"type":"tool_result","tool_use_id":"f1","content":"eval-89abcdef-ada"}]}}),
+            json!({"type":"result"}),
+        ]);
+        let s = project(&stream, 1, claude_stream);
+        let untrusted = Argument {
+            key: Key::Untrusted,
+            value: Value::Fact {
+                fact: omitted(Omission::UntrustedKey),
+            },
+        };
+        let inbox = Argument {
+            key: Key::Inbox,
+            value: Value::Fact {
+                fact: Part::Inbox { agent: 0 },
+            },
+        };
+        assert_eq!(
+            s.events,
+            vec![
+                Event::Call {
+                    seq: 0,
+                    group: 0,
+                    call: 0,
+                    tool: Tool::Other,
+                    arguments: vec![]
+                },
+                // `id` is no key of this tool's schema.
+                Event::Call {
+                    seq: 1,
+                    group: 0,
+                    call: 1,
+                    tool: Tool::SwarmailSearchEmails,
+                    arguments: vec![untrusted, inbox]
+                },
+                Event::Result {
+                    seq: 2,
+                    group: 1,
+                    call: 1,
+                    outcome: Outcome::Empty,
+                    parts: vec![]
+                },
+                Event::Result {
+                    seq: 3,
+                    group: 1,
+                    call: 0,
+                    outcome: Outcome::Ok,
+                    parts: vec![Part::Inbox { agent: 0 }]
+                },
+            ]
+        );
+        assert_eq!(s.coverage.results, Component::Observed);
+        assert_eq!(s.coverage.calls, Component::Partial(Reason::Builtin));
+        let r = row("signup", "null", None);
+        let text = String::from_utf8(encode(&observed(&r, vec![s])).unwrap()).unwrap();
+        assert!(!text.contains("HOME") && !text.contains("/home"), "{text}");
+    }
+    #[test]
+    fn producer_numbers_never_survive_any_argument_shape() {
+        let r = roster(1);
+        let mut p = SessionProjector::new(&r, 0);
+        p.record(vec![
+            call(
+                "1",
+                "swarmail",
+                "swarmail_search_emails",
+                json!({"limit":5,"offset":-3,"since_ms":1.5,"inbox":true,"to":null,"from":"",
+                       "subject":["a"],"id":123456789012u64}),
+            ),
+            call(
+                "2",
+                "swarmail",
+                "swarmail_wait_for_email",
+                json!({"count":1e300,"timeout_ms":{"x":1}}),
+            ),
+            call("3", "swarmail", "swarmail_get_email", json!(42)),
+            call("4", "swarmail", "swarmail_get_email", json!("m-1")),
+            call("5", "swarmail", "swarmail_get_email", json!(null)),
+            call(
+                "6",
+                "swarmail",
+                "swarmail_get_email",
+                json!({"id":"eval-89abcdef-ada"}),
+            ),
+        ]);
+        let s = p.finish();
+        let args: Vec<Vec<Argument>> = s
+            .events
+            .iter()
+            .map(|e| match e {
+                Event::Call { arguments, .. } => arguments.clone(),
+                _ => panic!(),
+            })
+            .collect();
+        let dynamic = Value::Fact {
+            fact: omitted(Omission::DynamicValue),
+        };
+        let structured = Value::Fact {
+            fact: omitted(Omission::Structured),
+        };
+        let a = |key, value| Argument { key, value };
+        let untrusted = a(
+            Key::Untrusted,
+            Value::Fact {
+                fact: omitted(Omission::UntrustedKey),
+            },
+        );
+        assert_eq!(
+            args[0],
+            vec![
+                a(Key::From, Value::EmptyString),
+                untrusted,
+                a(Key::Inbox, Value::Bool { value: true }),
+                a(Key::Limit, dynamic),
+                a(Key::Offset, dynamic),
+                a(Key::SinceMs, dynamic),
+                a(Key::Subject, structured),
+                a(Key::To, Value::Null),
+            ]
+        );
+        assert_eq!(
+            args[1],
+            vec![a(Key::Count, dynamic), a(Key::TimeoutMs, structured)]
+        );
+        let scalar = vec![a(Key::Untrusted, structured)];
+        assert_eq!(args[2], scalar);
+        assert_eq!(args[3], scalar);
+        assert!(args[4].is_empty());
+        // A fixture fact in a field that cannot hold it is withheld.
+        assert_eq!(args[5], vec![a(Key::Id, dynamic)]);
+        let row = row("signup", "null", None);
+        let bytes = encode(&observed(&row, vec![s])).unwrap();
+        verify(&bytes, &row, &[]).unwrap();
+        let text = String::from_utf8(bytes).unwrap();
+        for n in ["123456789012", "1.5", "1e300", ":-3", ":42"] {
+            assert!(!text.contains(n), "{n}: {text}");
+        }
+        // A producer number rebound under a reviewed key, in any shape the
+        // old schema had, refuses with a finite name.
+        let at = "{\"key\":\"limit\",\"value\":{\"kind\":\"fact\",\"fact\":{\"part\":\"omitted\",\"reason\":\"dynamic_value\"}}}";
+        assert!(text.contains(at), "{text}");
+        for planted in [
+            "{\"key\":\"limit\",\"value\":{\"kind\":\"integer\",\"value\":123456789012}}",
+            "{\"key\":\"limit\",\"value\":123456789012}",
+            "{\"key\":\"limit\",\"value\":{\"kind\":\"fact\",\"fact\":{\"part\":\"inbox\",\"agent\":123456789012}}}",
+        ] {
+            let bytes = text.replacen(at, planted, 1);
+            let err = verify(bytes.as_bytes(), &row, &[]).unwrap_err();
+            assert_eq!(err, "unproven_value", "{planted}");
+        }
+    }
+    #[test]
+    fn the_task_identity_is_bound_and_a_same_count_transplant_refuses() {
+        let signup = bound_row("signup");
+        let otp = bound_row("otp");
+        assert_eq!(assigned(&signup), assigned(&otp));
+        let t = unobserved(&signup);
+        assert_eq!(t.task.as_deref(), Some("signup"));
+        assert!(t.definition_sha256.is_some());
+        verify(&encode(&t).unwrap(), &signup, &[]).unwrap();
+        // The same trial id, the same agent count, another task.
+        assert_eq!(
+            verify(&encode(&unobserved(&otp)).unwrap(), &signup, &[]).unwrap_err(),
+            "transcript_task_mismatch"
+        );
+        let edit = |f: &dyn Fn(&mut Transcript)| {
+            let mut x = t.clone();
+            f(&mut x);
+            verify(&serde_json::to_vec(&x).unwrap(), &signup, &[]).unwrap_err()
+        };
+        assert_eq!(edit(&|x| x.task = None), "transcript_task_mismatch");
+        assert_eq!(
+            edit(&|x| x.definition_sha256 = Some("0".repeat(64))),
+            "transcript_task_mismatch"
+        );
+        assert_eq!(
+            edit(&|x| x.definition_sha256 = None),
+            "transcript_task_mismatch"
+        );
+        // A row whose recorded digest is not its catalogue task's.
+        let mut forged = signup.clone();
+        forged.provenance.task.definition_sha256 = crate::provenance::Availability::present(
+            crate::provenance::task_hash("otp").unwrap(),
+            crate::provenance::Source::CatalogueDefinition,
+        );
+        assert_eq!(
+            verify(&encode(&unobserved(&forged)).unwrap(), &forged, &[]).unwrap_err(),
+            "transcript_task_mismatch"
+        );
+        // A refused row's arbitrary task text is never copied.
+        let t = unobserved(&row("/home/someone/task", "null", None));
+        assert_eq!((t.task, t.definition_sha256), (None, None));
+    }
+    #[test]
+    fn the_private_registry_withholds_colliding_facts() {
+        use crate::toolvalues::Registry;
+        let wrong = "eval-00000000-grace";
+        let ada = "eval-89abcdef-ada";
+        // A live registry with the trial's bearer and the planted canary:
+        // the wrong-inbox reference and the expected inbox still survive,
+        // the canary never does.
+        let mut live = Registry::new();
+        live.register("bearer-7f3a9c2e5b8d1f4a6c0e");
+        live.register(PLANTED_CANARY);
+        let r = roster_with(1, live);
+        assert_eq!(r.fact(wrong), Some(Part::UnassignedInbox));
+        assert_eq!(r.fact(ada), Some(Part::Inbox { agent: 0 }));
+        assert_eq!(
+            r.scan(&format!("{PLANTED_CANARY} {ada}")),
+            vec![omitted(Omission::Prose), Part::Inbox { agent: 0 }]
+        );
+        // A fact that collides with a registered literal is withheld.
+        let mut collide = Registry::new();
+        collide.register(ada);
+        let r = roster_with(1, collide);
+        assert_eq!(r.fact(ada), None);
+        assert_eq!(r.scan(ada), vec![omitted(Omission::Prose)]);
+        // An incomplete registry gives no provenance: nothing but omissions.
+        let mut poisoned = Registry::new();
+        poisoned.poison();
+        let r = roster_with(1, poisoned);
+        assert_eq!(r.fact(ada), None);
+        assert_eq!(r.fact(wrong), None);
+        assert_eq!(
+            r.scan(&format!("{ada} {wrong}")),
+            vec![omitted(Omission::Prose)]
+        );
+        // A roster is built from an actual assignment only.
+        let bad = |inbox: &str| {
+            Roster::assigned(
+                vec![Assigned {
+                    identity: "a@example.test".into(),
+                    inbox: inbox.into(),
+                }],
+                String::new(),
+                String::new(),
+                Registry::new(),
+            )
+            .unwrap_err()
+        };
+        assert_eq!(bad("ada"), "roster_assignment");
+        assert_eq!(bad("eval-89abcdef-grace"), "roster_assignment");
+        assert_eq!(roster(3).len(), 3);
+        assert!(!roster(1).is_empty());
+    }
+    #[test]
+    fn eligibility_needs_a_fact_bearing_message_or_tool_evidence() {
+        let r = row("signup", "null", None);
+        let with = |parts: Vec<Part>| {
+            let mut t = unobserved(&r);
+            t.sessions[0].coverage = Coverage::observed();
+            t.sessions[0].events = vec![Event::Message {
+                seq: 0,
+                group: 0,
+                parts,
+            }];
+            t
+        };
+        assert!(!diagnostic(&unobserved(&r)));
+        assert!(!diagnostic(&with(vec![])));
+        assert!(!diagnostic(&with(vec![omitted(Omission::Prose)])));
+        assert!(diagnostic(&with(vec![
+            omitted(Omission::Prose),
+            Part::UnassignedInbox
+        ])));
+        let mut t = with(vec![]);
+        t.sessions[0].events.push(Event::Call {
+            seq: 1,
+            group: 1,
+            call: 0,
+            tool: Tool::Other,
+            arguments: vec![],
+        });
+        assert!(diagnostic(&t));
+    }
+    #[test]
+    fn the_verifier_bounds_calls_awaiting_their_reply() {
+        let r = row("signup", "null", None);
+        let doc = |n: u32, answer_first: bool| {
+            let mut t = unobserved(&r);
+            t.sessions[0].coverage = Coverage::observed();
+            let mut events = Vec::new();
+            for call in 0..n {
+                let at = events.len() as u32;
+                events.push(Event::Call {
+                    seq: at,
+                    group: at,
+                    call,
+                    tool: Tool::SwarmailClearAll,
+                    arguments: vec![],
+                });
+                if answer_first && call == 0 {
+                    events.push(Event::Result {
+                        seq: at + 1,
+                        group: at + 1,
+                        call: 0,
+                        outcome: Outcome::Ok,
+                        parts: vec![],
+                    });
+                }
+            }
+            t.sessions[0].events = events;
+            serde_json::to_vec(&t).unwrap()
+        };
+        let limit = IN_FLIGHT_LIMIT as u32;
+        verify(&doc(limit, false), &r, &[]).unwrap();
+        assert_eq!(
+            verify(&doc(limit + 1, false), &r, &[]).unwrap_err(),
+            "in_flight_cap_exceeded"
+        );
+        verify(&doc(limit + 1, true), &r, &[]).unwrap();
     }
 }

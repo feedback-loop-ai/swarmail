@@ -251,9 +251,11 @@ fn artifacts_are_private_under_permissive_and_restrictive_umasks() {
             "state.json",
             "result.json",
             "diagnostics.log",
-            swarmail_evals::transcript::FILE,
             "metadata.json",
         ];
+        // Proposed 0143 is not accepted: the accepted version-1 writer
+        // commits no transcript companion.
+        assert!(!trial_dir.join(swarmail_evals::transcript::FILE).exists());
         for name in names {
             let path = trial_dir.join(name);
             assert!(path.is_file(), "mask={mask}: {name} exists");
