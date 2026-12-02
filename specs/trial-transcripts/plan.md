@@ -8,7 +8,7 @@ Commit 46e005e4 restored v1 production writes and exercised the v2 writer, verif
 
 ## Source research and process ownership
 
-Record a table in evals/wrappers.md for every component of each row below. Ground it in the pinned release protocol, source or credential-free observations. Test with actual wrapper argv and inert children. Record the documented shape, offline evidence and outstanding operator proof for each component. Use a harness-only fixture admission to test projection through retention. In shipped policy, emit live_contract_unproved for each started route awaiting live proof. A child flag, environment or self-reported version cannot promote it. Preserve independent lifecycle evidence.
+Record a table in evals/wrappers.md for every component of each row below. Ground it in the pinned release protocol, source or credential-free observations. Test with actual wrapper argv and inert children. Record the documented shape, offline evidence and outstanding operator proof for each component. Use a harness-only fixture admission to test projection through retention. In shipped policy, emit live_contract_unproved for each route awaiting live proof whose session ran to an observed exit; an interrupted session keeps interrupted. A child flag, environment or self-reported version cannot promote it. Preserve independent lifecycle evidence.
 
 | Profile and route | Evidence to inspect and admission rule |
 |---|---|

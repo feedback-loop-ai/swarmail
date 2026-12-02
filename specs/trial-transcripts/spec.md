@@ -8,7 +8,7 @@ Live projection (criterion 2) remains unmet at f398958f. Every started wrapper s
 
 ## Delivery after acceptance, 2026-12-02
 
-Commit 46e005e4 restored production v1 while authority was pending. Decision 0143 now permits v2 retention and capture on six routes. This delivery proves the wiring offline. For each pinned route awaiting a signed-in producer proof, production records `live_contract_unproved` for the started session’s unavailable conversation components. The operator owns the outstanding live checks. This delivers part of #391.
+Commit 46e005e4 restored production v1 while authority was pending. Decision 0143 now permits v2 retention and capture on six routes. This delivery proves the wiring offline. For each pinned route awaiting a signed-in producer proof, production records `live_contract_unproved` for the unavailable conversation components of a session that ran to an observed exit; an interrupted session keeps its `interrupted` reason. The operator owns the outstanding live checks. This delivers part of #391.
 
 ## Acceptance Criteria
 

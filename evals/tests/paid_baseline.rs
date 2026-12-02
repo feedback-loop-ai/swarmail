@@ -929,6 +929,59 @@ fn one_command_gates_on_controls_defers_stale_logins_and_resumes_by_slot() {
         n,
         "an unscored proof_failed record grants no retry"
     );
+    // An old format grants no retry either (accepted 0143, criterion 7): an
+    // unscored leaf rewritten as valid version-1 evidence, under a plan and
+    // assignment from before acceptance (no generation, so no downgrade
+    // witness), still refuses by name before any launch instead of
+    // reopening its slot.
+    let unscored_dir = unscored.parent().unwrap().parent().unwrap();
+    let unscored_id = unscored_dir.file_name().unwrap().to_str().unwrap();
+    let unscored_assignment = p
+        .output
+        .join("attempts")
+        .join(format!("{unscored_id}.json"));
+    let unscored_plan = unscored_dir.join("matrix-plan.json");
+    let assignment_bytes = std::fs::read(&unscored_assignment).unwrap();
+    let plan_bytes = std::fs::read(&unscored_plan).unwrap();
+    for (path, bytes) in [
+        (&unscored_assignment, &assignment_bytes),
+        (&unscored_plan, &plan_bytes),
+    ] {
+        let mut legacy: Value = serde_json::from_slice(bytes).unwrap();
+        assert_eq!(legacy["evidence_generation"], json!(2));
+        legacy
+            .as_object_mut()
+            .unwrap()
+            .remove("evidence_generation");
+        std::fs::write(path, legacy.to_string()).unwrap();
+    }
+    let mut v1: Value = serde_json::from_slice(&unscored_meta).unwrap();
+    v1["schema_version"] = json!(1);
+    v1.as_object_mut().unwrap().remove("transcript");
+    std::fs::remove_file(unscored.join("transcript.json")).unwrap();
+    std::fs::write(unscored.join("metadata.json"), v1.to_string()).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2), "{err}");
+    assert!(
+        err.contains(
+            "transcript_legacy_not_recorded: an unscored legacy slot holds no retry authority"
+        ),
+        "{err}"
+    );
+    assert_eq!(
+        p.launches().len(),
+        n,
+        "an unscored legacy leaf grants no retry"
+    );
+    // The same legacy leaf still reads under its original contract.
+    assert_eq!(
+        swarmail_evals::artifacts::trial(&unscored)
+            .unwrap()
+            .transcript,
+        swarmail_evals::artifacts::TranscriptEvidence::LegacyNotRecorded
+    );
+    std::fs::write(&unscored_assignment, &assignment_bytes).unwrap();
+    std::fs::write(&unscored_plan, &plan_bytes).unwrap();
     std::fs::write(unscored.join("metadata.json"), &unscored_meta).unwrap();
     std::fs::write(unscored.join("transcript.json"), &unscored_transcript).unwrap();
     // A closure must name how cleanup was proved.

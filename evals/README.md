@@ -1584,7 +1584,8 @@ does it write those exact bytes to stdout. Otherwise it prints
 `transcript refused: <name>` on stderr, exits 2 and leaves stdout empty. It
 also refuses `legacy_not_recorded`, and `transcript_unavailable` for a
 transcript with no diagnostic evidence. Today that covers every free control
-and every wrapper session (`live_contract_unproved`). Nothing is published
+and every wrapper session that ran to an observed exit
+(`live_contract_unproved`; an interrupted session records `interrupted`). Nothing is published
 automatically, and nothing is sent anywhere.
 
 **Selecting three per failure class.** `select-transcripts` reads a cohort and
@@ -1641,10 +1642,11 @@ attempt, unscored slots included: a corrupt or downgraded leaf refuses by its
 `transcript_integrity` reason, and an unscored (harness-error) leaf whose
 companion is a verified `proof_failed` record stops `baseline` by name
 (`transcript_proof_failed: an unscored slot holds no retry authority`) before
-any launch, for the operator to rule. A version-1 harness-error leaf in a plan
-written before acceptance reads under its original contract: its slot stays
-open because the attempt was unscored, which is the rule it was committed
-under, not because of its format. A standalone leaf rewritten entirely as
+any launch, for the operator to rule. A version-1 harness-error leaf, even in
+a plan written before acceptance, stops `baseline` the same way
+(`transcript_legacy_not_recorded: an unscored legacy slot holds no retry
+authority`): it still reads under its original contract for `report`,
+`replay` and `check`, but its format never reopens a paid slot. A standalone leaf rewritten entirely as
 valid legacy evidence has no external generation witness. A bound matrix plan,
 or a paid assignment, supplies that witness within its cohort.
 

@@ -830,15 +830,21 @@ pub fn downgrade(plan: &MatrixPlan, v: &ValidatedTrial) -> Result<(), String> {
     }
     Ok(())
 }
-/// Accepted 0143: a verified `proof_failed` record supplies no paid retry
-/// authority, unscored slots included. A paid ledger asks this of every
-/// unscored leaf before the slot may stay outstanding, and refuses by name.
+/// Accepted 0143: neither a verified `proof_failed` record nor an old
+/// format supplies paid retry authority, unscored slots included. A paid
+/// ledger asks this of every unscored leaf before the slot may stay
+/// outstanding, and refuses by name. A legacy leaf still reads under its
+/// original contract for report, replay and check; only the retry is refused.
 pub fn retry_authority(v: &ValidatedTrial) -> Result<(), String> {
     match &v.transcript {
         TranscriptEvidence::Recorded(t) if t.failed_proof() => {
             Err("transcript_proof_failed: an unscored slot holds no retry authority".into())
         }
-        _ => Ok(()),
+        TranscriptEvidence::LegacyNotRecorded => Err(
+            "transcript_legacy_not_recorded: an unscored legacy slot holds no retry authority"
+                .into(),
+        ),
+        TranscriptEvidence::Recorded(_) => Ok(()),
     }
 }
 pub fn matches_cell(row: &TrialResult, c: &PlannedCell) -> Result<(), String> {
