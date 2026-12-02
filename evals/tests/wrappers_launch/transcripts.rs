@@ -294,12 +294,13 @@ fn a_caller_set_transcript_switch_is_refused_and_forwards_nothing() {
 }
 
 /// A retained trial that declares a direct Claude profile over a program
-/// that is not the wrapper: the program's stdout never opens with the
-/// launch's nonce, and a seam build admits no argv that does not name a
-/// wrapper over offline equipment, so even under the harness admission
-/// nothing of it is projected and the session keeps its unobserved record.
+/// that is not the wrapper: the runner binds the tap to the wrapper itself
+/// (this executable, run as the declared subcommand), so even under the
+/// harness admission nothing of the program is retained and the session
+/// keeps its unobserved record. The nonce check behind that binding is
+/// proved on its own by `runner::transcript_tap_tests`.
 #[test]
-fn a_stream_without_the_issued_nonce_is_never_projected() {
+fn a_program_that_is_not_the_wrapper_is_never_retained() {
     let _scope = common::trial_scope();
     let root = runner::private_tempdir("transcript-unissued-").unwrap();
     let script = root.path().join("not-the-wrapper");

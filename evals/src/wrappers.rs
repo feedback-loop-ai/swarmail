@@ -1003,7 +1003,7 @@ pub fn argv_codex_class<S: AsRef<std::ffi::OsStr>>(argv: &[S]) -> Option<&'stati
 /// wrapper, so the wrapper's own filter never sees it. A release build
 /// withholds nothing here (it has no harness admission); a seam build
 /// withholds unless the argv names a wrapper, its `--config` and `--model`,
-/// and the selected credential's authorizing fields are all synthetic.
+/// and the selected credential's authorizing value for that model is synthetic.
 pub fn seam_capture_withheld<S: AsRef<std::ffi::OsStr>>(argv: &[S]) -> bool {
     capture_withheld(argv, SEAM_BUILD)
 }

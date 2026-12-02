@@ -173,6 +173,8 @@ envelope: every new leaf is metadata version 2 with a fixed binding of its
 matrix plans and paid assignments carry the bound evidence generation.
 Version-1 leaves stay readable as `legacy_not_recorded`. The schema versions
 of result rows, replay, projection and usage are unchanged. No paid or authenticated session has proved a route live yet, so every
-wrapper session records `unavailable: live_contract_unproved` until the
+started wrapper session that ran to an observed exit records
+`unavailable: live_contract_unproved` (a session that never started records
+`not_started`, one cut before its exit `interrupted`) until the
 operator's live proof for its route is recorded in `evals/wrappers.md`. The
 text above is unchanged.

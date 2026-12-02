@@ -19,3 +19,14 @@ At f398958f the runner supplies no observed session to retention. Started wrappe
 That commit also emits metadata v2. Decision 0063 §2 requires v1, so the earlier classification of those writes as compatible was incorrect. Restore the accepted v1 writer and legacy plan defaults while this decision is proposed. Exercise v2 using isolated test evidence. Preserve experimental leaves privately and refuse that generation explicitly while authority is pending. After acceptance, validate any such leaf against the full revised contract before use. An old format or failed proof gives no authority to retry a paid slot.
 
 The exception costs an additional metadata reader and makes the required binding visible even in a standalone v2 marker. A bound matrix generation supplies a second witness against downgrades. The operator owns acceptance. Until then production retention under v2 and the six-route capture criterion remain outstanding.
+
+## Acceptance, 2026-12-02
+
+The operator accepted this decision on 2026-12-02 (status line above). The
+review return above is historical: its closing sentence described the state
+before acceptance. Production retention now writes metadata v2 with the
+transcript binding and the bound evidence generation, and the six routes are
+wired offline. Every route's live contract stays unproved until the
+operator's paid live proof for it is recorded in `evals/wrappers.md`; until
+then a started session that ran to an observed exit records
+`unavailable: live_contract_unproved`.

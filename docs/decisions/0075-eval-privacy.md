@@ -192,6 +192,8 @@ model text), read by a runner-owned bounded in-memory reader and exported only
 by the explicit `publish-transcript` command after the redaction proof.
 stderr disposal, closed environments and the narrow argument capture of 0119
 stand; no raw persistence and no general forwarding is authorized. No paid or authenticated session has proved a route live yet, so every
-wrapper session records `unavailable: live_contract_unproved` until the
+started wrapper session that ran to an observed exit records
+`unavailable: live_contract_unproved` (a session that never started records
+`not_started`, one cut before its exit `interrupted`) until the
 operator's live proof for its route is recorded in `evals/wrappers.md`. The
 text above is unchanged.

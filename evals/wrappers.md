@@ -15,8 +15,8 @@ The supplied 2026-10-26 operator ruling replaces the former missing-contract
 refusal. Its checksum-verified packet and evidence distinctions are recorded in
 [continuation intake](issue151-continuation-intake.md). The design is
 [CLI wrapper launch](../specs/cli-wrapper-launch/spec.md); proposed
-[0083](../docs/decisions/0083-cli-wrapper-launch.md) remains proposed. No decision
-is accepted here. The dated earlier intake receipts remain historical.
+[0083](../docs/decisions/0083-cli-wrapper-launch.md) was accepted by the operator
+on 2026-11-02. The dated earlier intake receipts remain historical.
 
 ## Private selection
 
@@ -81,7 +81,7 @@ redaction mode. CLI-created private session files are disposed with HOME, after
 a retained direct dsh trial's one session file has been read. Crash-proof
 erasure is not promised.
 
-## Paid selection (version 2, proposed 0137)
+## Paid selection (version 2, accepted 0137)
 
 `swarmail-evals baseline` spends only against the closed **version-2**
 selection, which adds each family's pinned CLI contract to the version-1
@@ -342,7 +342,11 @@ route (`wrappers::seam_capture_withheld`): a seam build admits a session only
 when the agent argv names a wrapper, its `--config` and `--model`, and the
 selected credential's authorizing value for that model is synthetic. That
 covers direct dsh, whose session file the runner reads past the wrapper's
-filter, and any argv that is not the wrapper. The harness-only admission
+filter. Separately, in every build, the runner retains a session only when the
+agent argv is the wrapper itself: the program's measured digest equals this
+executable's and its first argument is the declared profile's subcommand, so
+another program under a declared profile is never retained
+(`a_program_that_is_not_the_wrapper_is_never_retained`). The harness-only admission
 therefore can never retain a real producer's session
 (`a_seam_build_withholds_the_stream_of_a_real_credential`,
 `a_seam_build_withholds_the_dsh_session_of_a_real_credential`).
@@ -351,9 +355,9 @@ therefore can never retain a real producer's session
   as the first line of its stdout, then the exec'd CLI inherits that stdout,
   which is the runner's private stream. The runner projects only a stream that
   opens with the nonce it issued; any other program's stdout under a declared
-  profile is never projected and nothing of it is kept (in a seam build such
-  an argv is not admitted at all, so the session keeps its unobserved
-  record). The runner
+  profile is never projected and nothing of it is kept
+  (`runner::transcript_tap_tests`); an argv that is not the wrapper is not
+  admitted at all, so its session keeps its unobserved record. The runner
   owns a bounded in-memory
   reader. It keeps the 33-byte nonce line and at most 4 MiB + 1 byte after it, stops keeping one byte past a
   64 KiB frame, then drains and discards to EOF under the group's existing
@@ -395,7 +399,7 @@ harness-only admission:
 - `a_live_reader_bounds_an_unterminated_flood_from_a_surviving_writer`;
 - `transcript_truncation_never_costs_the_later_usage_checkpoint`;
 - `a_caller_set_transcript_switch_is_refused_and_forwards_nothing`;
-- `a_stream_without_the_issued_nonce_is_never_projected`;
+- `a_program_that_is_not_the_wrapper_is_never_retained`;
 - `a_seam_build_withholds_the_stream_of_a_real_credential`;
 - `a_seam_build_withholds_the_dsh_session_of_a_real_credential`.
 

@@ -3769,6 +3769,28 @@ fn write_value_capture(plan: &CapturePlan, sink: &CaptureSink, row: &TrialResult
     }
 }
 
+/// Whether `argv` launched the declared wrapper itself: its program is this
+/// executable (the agent digest the row measured equals the harness's) and
+/// its first argument is the declared profile's subcommand. The runner's
+/// own binding of the tap to the wrapper, independent of the nonce the
+/// wrapper writes and of the seam build's credential filter.
+fn runs_the_wrapper<S: AsRef<std::ffi::OsStr>>(row: &TrialResult, argv: &[S]) -> bool {
+    use crate::provenance::{Availability, ToolSurface};
+    let agent = &row.provenance.agent;
+    let ToolSurface::Wrapper { profile, .. } = &agent.tool_surface else {
+        return false;
+    };
+    let same_executable = matches!(
+        (&agent.executable_sha256, &row.provenance.harness.executable_sha256),
+        (Availability::Present { value: a, .. }, Availability::Present { value: h, .. }) if a == h
+    );
+    let subcommand = format!("agent-{}", profile.family());
+    same_executable
+        && argv
+            .get(1)
+            .is_some_and(|w| w.as_ref() == subcommand.as_str())
+}
+
 pub fn finalize(
     req: &TrialRequest,
     mut row: TrialResult,
@@ -3800,7 +3822,11 @@ pub fn finalize(
         let (source, route) = crate::transcript::source_of(&row);
         // A seam build admits offline equipment's sessions alone, on every
         // route: direct dsh's file is read here, past the wrapper's filter.
+        // Every build, after a route's live proof too: only the wrapper this
+        // executable is, run as the declared profile's subcommand, has its
+        // session retained; another program under a declared profile never.
         let admitted = crate::transcript::admitted(source, route)
+            && runs_the_wrapper(&row, &req.argv)
             && !crate::wrappers::seam_capture_withheld(&req.argv);
         crate::transcript::observed(&row, captured, admitted)
     });
@@ -6829,5 +6855,137 @@ mod fixture_args_tests {
                 assert_eq!(args.len(), 11, "{}", task.id);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod transcript_tap_tests {
+    use super::{Tap, TrialRequest, project_tap, refused_row, runs_the_wrapper};
+    use crate::provenance::{Availability, Source, ToolSurface, WrapperProfile};
+    use crate::transcript::{Assigned, Component, Reason, Roster, capture};
+    use std::sync::{Arc, Mutex};
+
+    const NONCE: &str = "0123456789abcdef0123456789abcdef";
+
+    fn roster() -> Roster {
+        Roster::assigned(
+            vec![Assigned {
+                identity: "ada.1a2b3@example.test".into(),
+                inbox: "eval-89abcdef-ada".into(),
+            }],
+            "http://127.0.0.1:41000".into(),
+            "http://127.0.0.1:41001/mcp".into(),
+            crate::toolvalues::Registry::new(),
+        )
+        .unwrap()
+    }
+    fn tapped(bytes: &[u8]) -> Tap {
+        let mut r = capture::Reader::tapped(NONCE.len() + 1);
+        r.feed(bytes);
+        r.eof = true;
+        Tap::Stdout("codex", Arc::new(Mutex::new(r)), NONCE.into())
+    }
+    const CODEX: &[u8] = b"{\"type\":\"item.completed\",\"item\":{\"id\":\"i0\",\"type\":\"agent_message\",\"text\":\"eval-89abcdef-ada\"}}\n{\"type\":\"turn.completed\"}\n";
+
+    /// The runner's nonce check on the direct tap, with no admission in
+    /// play: a stream the issued wrapper opened with this launch's nonce is
+    /// projected, any other non-empty stream is not a producer source, and
+    /// an empty one observes nothing.
+    #[test]
+    fn only_a_nonce_opened_stream_is_projected() {
+        let r = roster();
+        let opened = [format!("{NONCE}\n").as_bytes(), CODEX].concat();
+        let s = project_tap(&tapped(&opened), &r, 0, true).unwrap();
+        assert_eq!(s.events.len(), 1, "{s:?}");
+        assert_eq!(s.coverage.messages, Component::Observed);
+        for foreign in [
+            CODEX.to_vec(),
+            [b"ffffffffffffffffffffffffffffffff\n".as_slice(), CODEX].concat(),
+            [NONCE.as_bytes(), CODEX].concat(),
+        ] {
+            let s = project_tap(&tapped(&foreign), &r, 0, true).unwrap();
+            assert!(s.events.is_empty());
+            assert_eq!(
+                s.coverage.messages,
+                Component::Unavailable(Reason::SourceUnsupported)
+            );
+        }
+        let s = project_tap(&tapped(b""), &r, 0, true).unwrap();
+        assert!(s.events.is_empty());
+        assert_ne!(
+            s.coverage.messages,
+            Component::Unavailable(Reason::SourceUnsupported)
+        );
+    }
+
+    /// The tap is bound to the wrapper itself: this executable, run as the
+    /// declared profile's subcommand. Another program under a declared
+    /// profile, another family's subcommand, an unmeasured digest or a row
+    /// with no wrapper profile is never retained.
+    #[test]
+    fn only_the_declared_wrapper_argv_is_retained() {
+        let row = |profile: Option<WrapperProfile>, agent: &str, harness: &str| {
+            let req = TrialRequest {
+                task: Some("t".into()),
+                agent: Some("w".into()),
+                argv: vec!["/bin/agent".into()],
+                wrapper_profile: profile,
+                ..Default::default()
+            };
+            let mut r = refused_row(&req, NONCE);
+            if let Some(p) = profile {
+                r.provenance.agent.tool_surface = ToolSurface::declared(p);
+            }
+            let digest = |v: &str| {
+                if v.is_empty() {
+                    Availability::unavailable(crate::provenance::Reason::NotReadable)
+                } else {
+                    Availability::present(v.to_string(), Source::MeasuredBytes)
+                }
+            };
+            r.provenance.agent.executable_sha256 = digest(agent);
+            r.provenance.harness.executable_sha256 = digest(harness);
+            r
+        };
+        fn argv<'a>(v: &[&'a str]) -> Vec<&'a str> {
+            v.to_vec()
+        }
+        let claude = Some(WrapperProfile::Claude2_1_329);
+        let nested = Some(WrapperProfile::Dsh0_2_2Rc1ViaBrokkr);
+        assert!(runs_the_wrapper(
+            &row(claude, "aa", "aa"),
+            &argv(&["/e", "agent-claude", "--model", "m"])
+        ));
+        assert!(runs_the_wrapper(
+            &row(nested, "aa", "aa"),
+            &argv(&["/e", "agent-dsh", "--via-brokkr", "/d"])
+        ));
+        // Another program with the wrapper word in its arguments.
+        assert!(!runs_the_wrapper(
+            &row(claude, "bb", "aa"),
+            &argv(&["/bin/sh", "agent-claude"])
+        ));
+        // This executable, but not the declared family's wrapper, or the
+        // word anywhere but first.
+        for words in [
+            &["/e", "agent-codex"][..],
+            &["/e", "fixture", "agent-claude"],
+            &["/e"],
+        ] {
+            assert!(!runs_the_wrapper(&row(claude, "aa", "aa"), &argv(words)));
+        }
+        // An unmeasured digest on either side, or no wrapper profile.
+        assert!(!runs_the_wrapper(
+            &row(claude, "", ""),
+            &argv(&["/e", "agent-claude"])
+        ));
+        assert!(!runs_the_wrapper(
+            &row(claude, "aa", ""),
+            &argv(&["/e", "agent-claude"])
+        ));
+        assert!(!runs_the_wrapper(
+            &row(None, "aa", "aa"),
+            &argv(&["/e", "agent-claude"])
+        ));
     }
 }

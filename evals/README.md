@@ -87,7 +87,7 @@ selection, creates no output and launches nothing; a paid run needs
 `--authorized-product` (see "Paid baseline: one operator command" below). Never treat offline assembly
 or a declared surface as a provider interoperability or confinement claim.
 
-## Paid baseline: one operator command (#393, proposed 0137)
+## Paid baseline: one operator command (#393, accepted 0137)
 
 `baseline` runs a whole paid product, and the operator's external driver is
 no longer needed. It prints the plan, verifies every family's pinned CLI
@@ -116,7 +116,7 @@ $E baseline --tier deliverability --config /private/wrappers.json --output /priv
   `authorization_missing`; with another id it refuses with
   `authorization_mismatch`. Both exit 2 after printing the plan.
 * **Contracts.** The `--config` must be the version-2 selection in
-  [wrappers.md](wrappers.md#paid-selection-version-2-proposed-0137). Each
+  [wrappers.md](wrappers.md#paid-selection-version-2-accepted-0137). Each
   refusal names its family and cause, and it comes before any output or paid
   launch (the bounded `--version` probe is the only process it starts).
 * **Freshness.** A chunk starts only if its credential has at least

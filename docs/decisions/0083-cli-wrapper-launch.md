@@ -121,6 +121,8 @@ in-memory reader instead of the null sink; a nested wrapper returns only its
 closed projection. Unretained trials, dsh's own stdout, the driver's stdout
 and every non-wrapper agent keep the null sink, and stderr is still
 discarded. No paid or authenticated session has proved a route live yet, so every
-wrapper session records `unavailable: live_contract_unproved` until the
+started wrapper session that ran to an observed exit records
+`unavailable: live_contract_unproved` (a session that never started records
+`not_started`, one cut before its exit `interrupted`) until the
 operator's live proof for its route is recorded in `evals/wrappers.md`. The
 text above is unchanged.

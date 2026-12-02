@@ -65,6 +65,8 @@ as 0083 §5: a retained paid launch's CLI stdout reaches the runner's bounded
 in-memory reader, and only the closed projection is retained. Scoring, token
 accounting, spend rules and the wrapper pins are unchanged, and an old-format
 leaf or a failed transcript proof gives no authority to retry a paid slot. No paid or authenticated session has proved a route live yet, so every
-wrapper session records `unavailable: live_contract_unproved` until the
+started wrapper session that ran to an observed exit records
+`unavailable: live_contract_unproved` (a session that never started records
+`not_started`, one cut before its exit `interrupted`) until the
 operator's live proof for its route is recorded in `evals/wrappers.md`. The
 text above is unchanged.
