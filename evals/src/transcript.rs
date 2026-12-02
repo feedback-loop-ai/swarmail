@@ -1,4 +1,5 @@
-//! Fixture-proven trial transcripts (issue #391; proposed decision 0143).
+//! Fixture-proven trial transcripts (issue #391; decision 0143, accepted
+//! 2026-12-02).
 //!
 //! A transcript is the ordered record of what each assigned agent said and
 //! which MCP tools it called, with which arguments and which results, kept
@@ -1172,7 +1173,7 @@ fn claude_tool(name: &str) -> Option<(&str, &str)> {
         .filter(|(s, t)| !s.is_empty() && !t.is_empty())
 }
 /// Claude Code's `--output-format stream-json` records (the pinned 2.1.329
-/// shape, offline only until 0143 is accepted): assistant `text` and
+/// shape; live proof outstanding, `evals/wrappers.md`): assistant `text` and
 /// `tool_use` blocks, user `tool_result` blocks, and the terminal `result`
 /// record. A recognized assistant record establishes `messages`; init,
 /// thinking and diagnostic records carry nothing and establish nothing.
@@ -1214,8 +1215,8 @@ pub fn claude_stream(v: &serde_json::Value) -> Vec<SourceEvent> {
         _ => Vec::new(),
     }
 }
-/// Codex `exec --json` records (the pinned 0.172.0 shape, offline only
-/// until 0143 is accepted): completed `agent_message` items, and the
+/// Codex `exec --json` records (the pinned 0.172.0 shape; live proof
+/// outstanding, `evals/wrappers.md`): completed `agent_message` items, and the
 /// `mcp_tool_call` item lifecycle — the call at its first sighting, a later
 /// sighting revising its arguments in place, its result at completion.
 /// Every item record establishes `messages`; `turn.completed` is terminal.

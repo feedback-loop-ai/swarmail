@@ -850,6 +850,48 @@ fn one_command_gates_on_controls_defers_stale_logins_and_resumes_by_slot() {
     );
     assert_eq!(p.launches().len(), n, "no retry after a failed proof");
     std::fs::write(leaf.join("transcript.json"), &transcript).unwrap();
+    // A verified `proof_failed` record in place of the companion is valid
+    // evidence: the slot it scored stays scored, and nothing relaunches.
+    let row = swarmail_evals::artifacts::trial(&leaf).unwrap().row;
+    let failed =
+        swarmail_evals::transcript::encode(&swarmail_evals::transcript::proof_failed(&row))
+            .unwrap();
+    let mut rebound: Value = serde_json::from_slice(&meta_bytes).unwrap();
+    rebound["transcript"]["length"] = json!(failed.len());
+    rebound["transcript"]["sha256"] = json!(swarmail_evals::provenance::sha256(&failed));
+    std::fs::write(leaf.join("transcript.json"), &failed).unwrap();
+    std::fs::write(leaf.join("metadata.json"), rebound.to_string()).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(1), "{err}");
+    assert_eq!(
+        p.launches().len(),
+        n,
+        "a proof_failed record grants no retry"
+    );
+    std::fs::remove_file(p.output.join("paid.jsonl")).unwrap();
+    std::fs::remove_file(p.output.join("report.json")).unwrap();
+    // Historical evidence: an assignment and plan from before acceptance
+    // (no generation) read under their original contract, a version-1 leaf
+    // among version-2 ones included, and grant no retry either.
+    let assignment_bytes = std::fs::read(&resumed).unwrap();
+    let mut legacy: Value = serde_json::from_slice(&assignment_bytes).unwrap();
+    legacy
+        .as_object_mut()
+        .unwrap()
+        .remove("evidence_generation");
+    std::fs::write(&resumed, legacy.to_string()).unwrap();
+    std::fs::write(&plan_path, stripped.to_string()).unwrap();
+    std::fs::remove_file(leaf.join("transcript.json")).unwrap();
+    std::fs::write(leaf.join("metadata.json"), v1.to_string()).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(1), "{err}");
+    assert_eq!(p.launches().len(), n, "legacy evidence grants no retry");
+    std::fs::remove_file(p.output.join("paid.jsonl")).unwrap();
+    std::fs::remove_file(p.output.join("report.json")).unwrap();
+    std::fs::write(&resumed, &assignment_bytes).unwrap();
+    std::fs::write(&plan_path, &plan_bytes).unwrap();
+    std::fs::write(leaf.join("metadata.json"), &meta_bytes).unwrap();
+    std::fs::write(leaf.join("transcript.json"), &transcript).unwrap();
     // A closure must name how cleanup was proved.
     let closure = resumed.with_extension("closed");
     let original = std::fs::read(&closure).unwrap();

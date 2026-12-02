@@ -45,7 +45,7 @@ pub struct Metadata {
     /// its exact bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<Binding>,
-    /// The trial's transcript companion (proposed 0143): required from
+    /// The trial's transcript companion (accepted 0143): required from
     /// metadata version 2, absent from every version-1 leaf, which keeps
     /// its exact bytes and reads as `legacy_not_recorded`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -71,7 +71,7 @@ pub enum Authority {
 pub const AUTHORITY: Authority = Authority::Accepted;
 /// The accepted metadata version (0063 §2): no transcript binding.
 pub const METADATA_V1: u32 = 1;
-/// The transcript generation's metadata version (proposed 0143): version 1
+/// The transcript generation's metadata version (accepted 0143): version 1
 /// plus the bound transcript companion.
 pub const METADATA_V2: u32 = 2;
 /// The evidence generation a matrix plan created under accepted 0143
@@ -404,7 +404,7 @@ fn retain_with(
     mut publish: impl FnMut(&Path, &str, &[u8]) -> Result<Binding, String>,
 ) -> Result<(), String> {
     if authority == Authority::Pending && transcript.is_some() {
-        return Err("transcript authority pending (proposed 0143)".into());
+        return Err("transcript authority pending".into());
     }
     if !generated_id(&row.trial_id) {
         return Err("invalid generated identity".into());
@@ -529,11 +529,10 @@ pub struct MatrixPlan {
     /// slot's. Absent for every other matrix.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nominal: Option<Nominal>,
-    /// The evidence generation its leaves must carry (proposed 0143):
-    /// [`EVIDENCE_GENERATION`] on every plan created once the operator
-    /// accepts 0143, absent on every earlier plan (and on every plan created
-    /// while it is proposed), whose leaves read under their recorded
-    /// contract.
+    /// The evidence generation its leaves must carry (accepted 0143):
+    /// [`EVIDENCE_GENERATION`] on every plan created since the operator
+    /// accepted 0143 (2026-12-02), absent on every earlier plan, whose
+    /// leaves read under their recorded contract.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub evidence_generation: Option<u32>,
 }

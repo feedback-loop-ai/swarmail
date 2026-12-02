@@ -72,9 +72,14 @@ Selected file schemas:
 All generated credential/config/session files are below the trial's private
 HOME: files are exclusively created **0600 before payload**, directories **0700**.
 The runner retains them through owned cleanup and then disposes them. No source
-credential is modified. Raw CLI stdout/stderr go directly to `/dev/null`, on
-success or failure; there is no raw debug or redaction mode. CLI-created private
-session files are disposed with HOME. Crash-proof erasure is not promised.
+credential is modified. Raw CLI stderr goes directly to `/dev/null`, on success
+or failure, and so does stdout, except on a recognized retained launch of a
+direct Claude or Codex CLI. There, stdout is the runner's private pipe, read
+only by its bounded in-memory transcript reader (accepted 0143, see
+[Trial transcripts](#trial-transcripts-accepted-0143)). There is no raw debug or
+redaction mode. CLI-created private session files are disposed with HOME, after
+a retained direct dsh trial's one session file has been read. Crash-proof
+erasure is not promised.
 
 ## Paid selection (version 2, proposed 0137)
 
@@ -300,61 +305,85 @@ publication, failure-taxonomy reprioritization and sealing are operator work.
 No paid or networked agent is run by this delivery. Root and standalone test
 receipts, including carried failures, must be assessed separately from smoke.
 
-## Trial transcripts (proposed 0143)
+## Trial transcripts (accepted 0143)
 
-The README's [Trial transcripts](README.md#trial-transcripts-391-proposed-0143)
+The README's [Trial transcripts](README.md#trial-transcripts-391-accepted-0143)
 section covers the schema, bounds, proof, export and legacy reads. This section
-covers the wrapper side: what each pinned source exposes, what evidence for it
-exists, and what is connected.
+covers the wrapper side: what each pinned source exposes, how it is connected,
+and what remains to be proved live.
 
-**The operator boundary.** Decision 0143 is *proposed*. If accepted, the
-runner-owned code would read these sources:
+**The operator boundary.** The operator accepted decision 0143 on 2026-12-02.
+It amends 0075 §4, 0083 §5, 0137's direct null sink and 0063 §2's metadata
+envelope, narrowly. On a *recognized retained launch* (a trial with
+`--artifacts-dir` whose agent declares a pinned wrapper profile), the runner
+appends the reserved `--transcript` switch. A caller's argv naming it refuses
+as `agent_argv_reserved_flag`. The switch connects exactly one source per
+route:
 
-- a bounded stdout reader on direct Claude and Codex launches;
-- the dsh private session file, read after reap;
-- the identity-checked nested driver `Exchange`, handed back as a closed
-  projection on a runner-owned pipe.
+- Direct Claude and Codex: the exec'd CLI inherits the wrapper's stdout,
+  which is the runner's private pipe. The runner owns a bounded in-memory
+  reader. It keeps at most 4 MiB + 1 byte, stops keeping one byte past a
+  64 KiB frame, then drains and discards to EOF under the group's existing
+  cleanup deadline.
+- Direct dsh: after the group is reaped and before scratch disposal, the
+  runner reads the single attributable session file under the attempt's
+  private `HOME/sessions/`. It uses directory-relative no-follow opens,
+  requires a regular file, allows at most one directory level, and requires
+  each entry to be the only one at its level.
+- Nested, all three families: the wrapper taps the driver `Exchange`'s
+  accepted checkpoints, after protocol and identity validation. It projects
+  them with a local roster: its own identity and inbox, the trial's inbox
+  shape and the task's agent count. It writes only the closed projection,
+  one canonical line within 256 KiB, on its own stdout (the runner's pipe).
+  The runner validates that line strictly. It must be the agent's own
+  session ordinal and pass the verifier's session checks. The runner then
+  reconciles it against the full roster and the sealed registry.
 
-Each of these amends an accepted ruling: 0075 §4, 0083 §5 and 0137's null sink
-for direct trials. The metadata version 2 that binds the companion amends
-0063 §2. Under 0045 §8 none of this lands before the operator accepts 0143, so
-today nothing changes at launch:
+Everything else stays as it was:
 
-- Direct launches still send stdout and stderr to null.
-- No new descriptor or socket is inherited.
-- The launch receipt and the usage transport on descriptor 3 are untouched.
-- Production retention still writes the accepted version-1 leaf, with no
-  transcript (`artifacts::AUTHORITY` is `Pending`).
+- stderr is still discarded.
+- Environments stay closed. Nothing new is inherited, and descriptor 3 keeps
+  its launch-report and usage contract.
+- Unretained trials, dsh's own stdout, the driver's stdout and every
+  non-wrapper agent keep their null sinks.
+- Raw bytes never reach a spool, log, journal, diagnostic, receipt or leaf.
+- No general forwarding and no provider-side retention.
 
-The schema, projector, parsers, verifier, export and selection run offline only,
-behind the explicit `*_under(.., Authority::Accepted)` entry points. If a record
-is built for a wrapper session (offline, or after acceptance with the source
-still unconnected), the session is `unavailable: launch_exception_pending`.
-That is a typed absence. It earns no source coverage and is never presented as
-an empty transcript.
+**Live proof is outstanding on every route.** This delivery had no pinned
+producer installed and ran no paid or authenticated session. Each route below
+is implemented against its documented shape and proved offline with inert
+stand-ins through the normal retained path, under the seam build's
+harness-only admission:
 
-**The six source contracts.** The box this delivery ran in has none of the
-pinned producers installed: no Claude, Codex, dsh or brokkr binary, and no
-network. So no row below is proved against its real producer. "Repo evidence"
-is what this repository already pins or parses. A test double alone does not
-show that the real producer emits a field, so every row stays open until a
-credential-free observation of the pinned release (or its published protocol
-source) is recorded here after acceptance.
+- `direct_routes_retain_a_projection_only_under_harness_admission`;
+- `nested_routes_hand_back_only_a_closed_projection`;
+- `a_live_reader_bounds_an_unterminated_flood_from_a_surviving_writer`;
+- `transcript_truncation_never_costs_the_later_usage_checkpoint`.
 
-| Profile and route | Repo evidence today | Component status | Open proof |
+All four are in `tests/wrappers_launch/transcripts.rs`.
+
+The shipped decision (`transcript::live_proved`) admits none of these routes.
+So in production every started wrapper session records
+`unavailable: live_contract_unproved`, and the projection is discarded. The
+reader, locator and handoff still run, so their bounds and teardown are the
+production ones.
+
+**The six source contracts.**
+
+| Profile and route | Documented shape the capture reads | Offline evidence | Live status (messages / calls / arguments / results) and the operator's proof |
 |---|---|---|---|
-| Claude 2.1.329 direct | The wrapper passes `-p --output-format stream-json --verbose` (`src/wrappers.rs`). Parser `claude_stream` reads assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>`, `input`), user `tool_result` blocks (`tool_use_id`, `content`, `is_error`) and the terminal `result` record. A generic `system`/`init` record establishes nothing. Thinking blocks are dropped. | messages, calls, arguments, results: unproved (`launch_exception_pending`) | Run the pinned CLI with an inert MCP server and record which blocks it emits for each component. |
-| Codex 0.172.0 direct | `exec --json`. Parser `codex_exec` reads `item.completed` `agent_message` text and the `mcp_tool_call` item lifecycle (`item.started`/`item.updated`/`item.completed` by item `id`, with `server`, `tool`, `arguments`, `result`, `error`, `status`), and treats `turn.completed` as terminal. A later sighting revises the call's arguments in place. `command_execution`, `file_change` and `web_search` are built-ins. Code-mode text proves no execution. | all four: unproved | Show the pinned CLI's item lifecycle for an MCP call, including revisions and failure. |
-| dsh 0.2.2-rc.1 direct | Its configured fresh private uncompressed session JSONL in the trial's scratch. This repository shows no field semantics for it and has no parser. | all four: `format_unknown` once connected | Field semantics from the pinned release, read after writer cessation and before scratch disposal. |
-| Claude via brokkr v0.15.2 | The driver's accepted `Exchange` checkpoints (`src/driver.rs`), after protocol and identity validation, carry usage and attempt identity. No content block or transcript locator is shown. | all four: unproved | Drive the pinned driver with an inert CLI and inspect checkpoints and any attempt-bound locator. |
-| Codex via brokkr v0.15.2 | The same `Exchange`. No completed items are shown. | all four: unproved | The same, for completed items and lifecycle correlation. |
-| dsh via brokkr v0.15.2 | The same identity-checked handoff. No attributable session event or confined locator is shown. | all four: unproved | The same, for a confined session locator. |
+| Claude 2.1.329 direct | `-p --output-format stream-json --verbose` on the CLI's inherited stdout. `claude_stream` reads assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>`, `input`), user `tool_result` blocks (`tool_use_id`, `content`, `is_error`) and the terminal `result` record. `system`/`init` establishes nothing. Thinking blocks are dropped. | Stand-in CLI through `trial`: wrong-inbox sequence projected, pipe shown on fd 1, canary line refused as `format_unknown` after the terminal record. | All four unproved: `live_contract_unproved`. Run the pinned CLI signed in against an inert MCP fixture and record which blocks it emits for each component. |
+| Codex 0.172.0 direct | `exec --json` on the inherited stdout. `codex_exec` reads `item.completed` `agent_message` text and the `mcp_tool_call` lifecycle (`item.started`/`item.updated`/`item.completed` by item `id`, with `server`, `tool`, `arguments`, `result`, `error`, `status`), and treats `turn.completed` as terminal. A later sighting revises arguments in place. `command_execution`, `file_change` and `web_search` are built-ins. | The same, with a started-then-completed MCP item. | All four unproved. Show the pinned CLI's item lifecycle for an MCP call, including revisions and failure. |
+| dsh 0.2.2-rc.1 direct | The configured fresh uncompressed session JSONL (`session-persistence-jsonl`), as pi-ai session records. `dsh_session` reads `message` records: assistant `text` and `toolCall` blocks (`id`, `mcp__<server>__<tool>` `name`, `arguments`; `thinking` dropped) and `toolResult` messages (`toolCallId`, `content`, `isError`). There is no terminal record: only the agent's observed exit completes the file. | Stand-in writes the file. Locator unit proofs cover traversal, links, a linked root, FIFOs, second and deeper entries, a group-writable `HOME` and the input cap. | All four unproved. Record the pinned release's session record fields and its MCP tool naming. If either differs, that component stays `format_unknown` or moves to `source_unsupported`. |
+| Claude via brokkr v0.15.2 | brokkr documents a checkpoint `step` and its facts in `data`, but no content field. The tap recognizes only a checkpoint whose `data.event` is an object holding the family's native record (the direct parser's shape). That is a candidate shape. Usage steps carry nothing. The exchange's terminal `result` completes the session. | Stand-in driver through a paid coordinator's `trial`: projection reconciled, usage unchanged, event-cap truncation keeps the later session-final checkpoint. | All four unproved. Drive the pinned driver signed in and inspect its checkpoints, and any attempt-bound locator, for exposed content blocks. If none exist, record `source_unsupported` with that evidence. |
+| Codex via brokkr v0.15.2 | The same tap, Codex items in `data.event`. | The same. | All four unproved. The same, for completed items and their lifecycle correlation. |
+| dsh via brokkr v0.15.2 | The same tap, dsh session records in `data.event`. No confined session locator is read. | The same. | All four unproved. The same, or a confined session locator under the attempt's scratch. |
 
 Some limitations are positive. When a source's field is shown to be absent, the
 row records that as `source_unsupported`, and the sample shortfall is reported.
 
-**Projection rules, applied to every source once connected.** Each is proved
-offline in `src/transcript.rs`.
+**Projection rules, applied to every source.** Each is proved offline in
+`src/transcript.rs` and `src/transcript/capture_tests.rs`.
 
 - Every component starts `unavailable: coverage_unknown`. A recognized event of
   a component establishes it. Recognized events are an assistant record
@@ -387,6 +416,12 @@ offline in `src/transcript.rs`.
 - Session locators must be opened relative to their directory, without
   following links, as regular files in this attempt's exclusive scratch root.
   Recursive search and following an arbitrary checkpoint path are both refused.
+- A nested wrapper resolves only what its local roster knows: its own
+  identity and inbox, a sibling's inbox (every assigned inbox is
+  `eval-<short>-<name>`), any other inbox-shaped value as `unassigned_inbox`,
+  and the URLs. A sibling's identity and any other fixture-domain address are
+  withheld. At the runner, a role whose value the sealed registry withholds
+  becomes `dynamic_value`. An incomplete registry withholds every role.
 
 **Unchanged.**
 

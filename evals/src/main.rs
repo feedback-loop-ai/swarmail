@@ -433,7 +433,7 @@ enum Cmd {
         matrix: Option<PathBuf>,
     },
     /// Emit one retained trial's transcript on stdout, only after the
-    /// redaction proof passes on the exact committed bytes (proposed 0143).
+    /// redaction proof passes on the exact committed bytes (accepted 0143).
     /// A refusal is named on stderr, exits 2 and writes nothing to stdout.
     PublishTranscript {
         #[arg(long)]

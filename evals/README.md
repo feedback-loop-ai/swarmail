@@ -249,7 +249,7 @@ $E trial --task signup --agent mine -- /abs/agent --mode email
 $E trial --task otp --agent oracle --artifacts-dir /tmp/evals
 $E check --task otp --state /tmp/evals/<trial_id>/state.json
 $E select-transcripts --artifacts-dir /tmp/evals       # up to three publishable trial ids per failure class
-$E publish-transcript --trial-dir /tmp/evals/<trial_id>   # the proved transcript, explicitly; refuses until 0143 is accepted (see Trial transcripts)
+$E publish-transcript --trial-dir /tmp/evals/<trial_id>   # the proved transcript, explicitly; refuses unavailable-only evidence (see Trial transcripts)
 
 cat > agents.json <<'EOF'
 [{"label": "oracle", "argv": []},
@@ -1435,28 +1435,34 @@ use fixed regular files; writers bound serialization. Legacy non-retained
 product limits and report statistics remain unchanged.
 
 
-## Trial transcripts (#391, proposed 0143)
+## Trial transcripts (#391, accepted 0143)
 
-**Status.** Decision 0143 is *proposed*, so the transcript generation is built
-and proved offline but not switched on. Production retention still writes the
-accepted version-1 leaf (0063 §2) with no `transcript.json`. Every leaf
-committed today reads as `legacy_not_recorded`. `publish-transcript` refuses
-it, and `select-transcripts` reports a shortfall for every failure class. The
-rest of this section describes what happens once the operator accepts 0143
-(`artifacts::AUTHORITY` becomes `Accepted`). Tests reach that path today only
-through the explicit `*_under(.., Authority::Accepted)` entry points. Live
-capture also needs the six source contracts in
-[wrappers.md](wrappers.md#trial-transcripts-proposed-0143), and none of them is
-proved yet.
+**Status.** The operator accepted decision 0143 on 2026-12-02. Production
+retention writes metadata version 2 (`artifacts::AUTHORITY` is `Accepted`), and
+the capture is connected on all six wrapper routes, within 0143's limits (see
+[wrappers.md](wrappers.md#trial-transcripts-accepted-0143)). No pinned
+producer's source format has been proved yet against a real signed-in CLI, and
+no paid or authenticated session ran in the change that connected the capture.
+So the shipped availability decision (`transcript::live_proved`) admits no
+route. Every started wrapper session records
+`unavailable: live_contract_unproved` in place of its projection until the
+operator's paid live proof for that route is recorded in wrappers.md. A child
+flag, environment or self-reported version cannot promote a route. The
+projection is proved offline only: inert stand-ins drive actual wrapper argv
+and driver exchanges through the normal retained trial path, under a
+harness-only admission that only a seam (debug) build reads, from the
+runner's own environment (`EVAL_TEST_TRANSCRIPT_ADMISSION=harness`). A seam
+build refuses every real paid selection. This change delivers part of #391,
+not all of it.
 
-**The companion, once accepted.** Every newly committed leaf holds one private
+**The companion.** Every newly committed leaf holds one private
 `transcript.json` beside `result.json` (and `usage.json` on a nested row). Its
 generated trial ID is the row's. Metadata version 2 binds it by path, length
 and SHA-256, and the marker is still published last. Free controls, harness
 errors, cancelled trials and synthesized never-started slots each get one. A
-bare trial without `--artifacts-dir` has nowhere to put one, so it keeps none.
-There is one session per assigned agent, in assignment order, including agents
-that never ran.
+bare trial without `--artifacts-dir` has nowhere to put one, so it keeps none,
+and its wrapper launch keeps its null sinks. There is one session per assigned
+agent, in assignment order, including agents that never ran.
 
 **What a transcript holds.** The document binds the trial ID, the row's
 catalogue task and that task's definition digest. A transcript moved into a
@@ -1484,22 +1490,32 @@ inbox stay distinguishable.
 Each session records four components: `messages`, `calls`, `arguments` and
 `results`. Each one is `observed`, `partial` (a proved prefix, with the reason
 it ends) or `unavailable`, with a finite reason. The reasons are `builtin`,
-`not_started`, `source_unsupported`, `launch_exception_pending`,
+`not_started`, `source_unsupported`, `live_contract_unproved`,
 `coverage_unknown`, `format_unknown`, `interrupted`, `missing_reply`,
-`orphan_reply`, `unknown_lifecycle`, `truncated` and `proof_failed`. Zero
+`orphan_reply`, `unknown_lifecycle`, `truncated` and `proof_failed`.
+(`launch_exception_pending` stays readable, but only experimental leaves
+written offline before acceptance carry it, and nothing writes it now.) Zero
 events count as an observation only when a recognized source record
 established the component. Observed empty, a missing reply, an omitted value
-and a truncated tail all read differently.
+and a truncated tail all read differently. A limit that cuts a source off
+before it establishes a component records that component as
+`unavailable: truncated`, with the limit named.
 
-Until a source is connected, sessions are recorded like this:
+Today's shipped records:
 
 | Agent | Session record |
 |---|---|
-| Wrapper profile, both routes, ran to an exit | `unavailable: launch_exception_pending` |
+| Wrapper profile, either route, ran to an exit | `unavailable: live_contract_unproved` (route not yet proved live) |
 | Oracle and null | `unavailable: builtin` |
 | Generic external commands | `unavailable: source_unsupported` |
 | Launched, no exit observed (an exit entry with neither code nor signal) | `unavailable: interrupted` |
 | No launch evidence (synthesized, cancelled or refused slots) | `unavailable: not_started` |
+
+Once a route's live proof is recorded, its started sessions carry their
+projection instead. Its components are then `observed`, `partial` or
+`unavailable` exactly as the source showed them. A dsh session with no session
+file is `coverage_unknown`. A refused session locator, or a nested projection
+that fails reconciliation, is `format_unknown`.
 
 **Bounds.**
 
@@ -1564,10 +1580,9 @@ $E publish-transcript --trial-dir ROOT/<trial-id>     # stdout: the verified byt
 does it write those exact bytes to stdout. Otherwise it prints
 `transcript refused: <name>` on stderr, exits 2 and leaves stdout empty. It
 also refuses `legacy_not_recorded`, and `transcript_unavailable` for a
-transcript with no diagnostic evidence. While 0143 is proposed it refuses
-every version-2 leaf as `transcript_integrity: unsupported_generation` before
-reading its content. Nothing is published automatically, and nothing is sent
-anywhere.
+transcript with no diagnostic evidence. Today that covers every free control
+and every wrapper session (`live_contract_unproved`). Nothing is published
+automatically, and nothing is sent anywhere.
 
 **Selecting three per failure class.** `select-transcripts` reads a cohort and
 validates every leaf. A cohort is either a matrix root, whose candidates come
@@ -1597,22 +1612,40 @@ unavailable-only) and 3 `harness_error` (`9…`, `a…`, `b…`). Selection give
 first by name. Then run `publish-transcript` once per selected ID. Missing
 examples are never filled with duplicates or invented ones.
 
-**Runs recorded before this change, and during the proposal.** Version-1
-metadata and its leaves read exactly as before. That covers every run before
-this change and every run while 0143 is proposed. They show as
+**Runs recorded before acceptance.** Version-1 metadata and its leaves read
+exactly as before, which covers every run before 2026-12-02. They show as
 `legacy_not_recorded`, nothing is backfilled, and they are never selected. A
-transcript file beside a version-1 marker is an orphan and refuses. Matrix
-plans created while 0143 is proposed record no evidence generation. Once it is
-accepted, new plans record `evidence_generation: 2`, outside product identity,
-and a leaf whose transcript binding was stripped refuses as
-`transcript_integrity: downgraded leaf`. Earlier plans have no generation and
-accept either version, so a resumed legacy run can commit new version-2
-leaves. Under the proposal, a plan that records a generation, and every
-experimental version-2 leaf, is kept but refused as
-`transcript_integrity: unsupported_generation`. That refusal never authorizes
-a retry. A standalone leaf rewritten entirely as valid legacy evidence has no
-external generation witness. A bound matrix plan supplies that witness within
-its cohort.
+transcript file beside a version-1 marker is an orphan and refuses. A
+version-1 marker that still binds a transcript refuses as
+`transcript_integrity: unexpected binding`. Plans created since acceptance
+record `evidence_generation: 2`, outside product identity, and so does every
+paid assignment published before its attempt launches. Downgrades refuse as
+follows:
+
+- A leaf whose transcript binding was stripped, under a plan that records
+  the generation, refuses as `transcript_integrity: downgraded leaf` at the
+  matrix reader, `check --matrix`, selection and the paid ledger.
+- A paid attempt whose plan was stripped of its generation, compared against
+  its assignment, refuses as `transcript_integrity: downgraded plan`, before
+  any launch.
+
+Earlier plans and assignments have no generation and read under their
+recorded contract, so a resumed legacy run can commit new version-2 leaves.
+Experimental version-2 leaves written offline before acceptance are validated
+against the full contract like any other. An old format, a downgrade, a
+failed proof or a verified `proof_failed` record never authorizes another paid
+attempt, unscored slots included. A standalone leaf rewritten entirely as
+valid legacy evidence has no external generation witness. A bound matrix plan,
+or a paid assignment, supplies that witness within its cohort.
+
+**Operator live proof, per route.** For each route in the wrappers.md table,
+run one signed-in session of the pinned producer against an inert fixture
+and compare its source records with the documented shape, component by
+component. Record the result in the table. Then add that `(source, route)`
+pair to `transcript::live_proved` in a reviewed change. A field shown to be
+absent is recorded as `source_unsupported`, and the sample shortfall is
+reported. Until that is done, that route's sessions stay
+`live_contract_unproved`.
 
 Scores, result schema 2, #404 usage companions, wrapper pins and 0137
 product/slot identity are unchanged. The argument-only `tool-values` capture
