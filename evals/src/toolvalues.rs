@@ -728,6 +728,12 @@ impl Registry {
         })
         .unwrap_or(true)
     }
+    /// Whether `s` must be withheld from a trial transcript (#391): an
+    /// incomplete registry withholds everything; a complete one withholds
+    /// any text holding a literal in a spelling or encoding it searches.
+    pub fn withholds(&self, s: &str) -> bool {
+        !self.complete || self.found_in_layers(s)
+    }
 }
 
 /// The fewest alphabet characters a candidate must hold before it is

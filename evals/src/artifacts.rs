@@ -45,6 +45,53 @@ pub struct Metadata {
     /// its exact bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usage: Option<Binding>,
+    /// The trial's transcript companion (accepted 0143): required from
+    /// metadata version 2, absent from every version-1 leaf, which keeps
+    /// its exact bytes and reads as `legacy_not_recorded`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transcript: Option<Binding>,
+}
+/// Who has authorized the transcript generation (decision 0143).
+///
+/// Metadata version 2 amends accepted 0063 §2, and its live capture amends
+/// 0075 §4, 0083 §5 and 0137; under 0045 §8 only the operator accepts that,
+/// and the operator accepted 0143 on 2026-12-02. Production is therefore
+/// `Accepted`: every new leaf is version 2 with its bound transcript, and
+/// every new matrix plan records [`EVIDENCE_GENERATION`]. `Pending` stays
+/// as the explicit `*_under` contract the 2026-12-01 offline delivery ran
+/// under (version-1 writes, version-2 evidence refused as
+/// `transcript_integrity: unsupported_generation`, never grounds to spend
+/// again), so its proofs keep exercising that refusal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Authority {
+    Pending,
+    Accepted,
+}
+/// The production authority: the operator accepted 0143 on 2026-12-02.
+pub const AUTHORITY: Authority = Authority::Accepted;
+/// The accepted metadata version (0063 §2): no transcript binding.
+pub const METADATA_V1: u32 = 1;
+/// The transcript generation's metadata version (accepted 0143): version 1
+/// plus the bound transcript companion.
+pub const METADATA_V2: u32 = 2;
+/// The evidence generation a matrix plan created under accepted 0143
+/// records (outside product identity): its leaves must carry metadata
+/// version 2. A plan without one reads under its recorded contract.
+pub const EVIDENCE_GENERATION: u32 = 2;
+/// The refusal of evidence of the pending generation.
+pub const UNSUPPORTED_GENERATION: &str = "transcript_integrity: unsupported_generation";
+/// The evidence generation a plan created now records.
+pub fn new_plan_generation(authority: Authority) -> Option<u32> {
+    (authority == Authority::Accepted).then_some(EVIDENCE_GENERATION)
+}
+/// A committed leaf's transcript evidence.
+#[derive(Debug, Clone, PartialEq)]
+pub enum TranscriptEvidence {
+    /// The bound companion, proved again at this read.
+    Recorded(crate::transcript::Transcript),
+    /// A version-1 leaf: committed before transcripts existed. Nothing is
+    /// backfilled.
+    LegacyNotRecorded,
 }
 pub fn generated_id(s: &str) -> bool {
     s.len() == 32
@@ -292,13 +339,56 @@ pub fn publish(root: &Path, name: &str, bytes: &[u8]) -> Result<Binding, String>
         sha256: sha256(bytes),
     })
 }
+/// Retain a trial leaf under the production authority: metadata version 2
+/// binding the transcript companion (accepted 0143). The candidate, when
+/// the runner observed one, is budgeted and proved first; with none the
+/// row's unobserved record is committed.
 pub fn retain_trial(
     root: &Path,
     row: &TrialResult,
     snap: Option<&Snapshot>,
     usage: Option<&crate::usage::Companion>,
+    transcript: Option<&crate::transcript::Transcript>,
 ) -> Result<(), String> {
-    retain_with(root, row, snap, usage, publish)
+    retain_with(root, row, snap, usage, transcript, AUTHORITY, publish)
+}
+/// [`retain_trial`] under an explicit authority, with an optional observed
+/// transcript candidate. Under `Accepted` the leaf is version 2: the
+/// candidate is budgeted and proved against the row before retention; a
+/// candidate the proof refuses is discarded and a verified `proof_failed`
+/// record is committed in its place, never the unsafe bytes; with no
+/// candidate the row's unobserved record is committed. Under `Pending` the
+/// leaf is version 1 and a candidate is refused.
+pub fn retain_trial_under(
+    root: &Path,
+    row: &TrialResult,
+    snap: Option<&Snapshot>,
+    usage: Option<&crate::usage::Companion>,
+    transcript: Option<&crate::transcript::Transcript>,
+    authority: Authority,
+) -> Result<(), String> {
+    retain_with(root, row, snap, usage, transcript, authority, publish)
+}
+/// The exact transcript bytes a leaf commits for `row`: the budgeted
+/// candidate if it proves, else the row's `proof_failed` record; with no
+/// candidate, the row's unobserved record.
+fn transcript_bytes(
+    row: &TrialResult,
+    candidate: Option<&crate::transcript::Transcript>,
+) -> Result<Vec<u8>, String> {
+    use crate::transcript as t;
+    let proved = |c: t::Transcript| {
+        t::encode(&t::fit(c)).and_then(|bytes| t::verify(&bytes, row, &[]).map(|_| bytes))
+    };
+    // A refused proof prints only its fixed label, never document bytes.
+    match candidate {
+        Some(c) => proved(c.clone()).or_else(|_| {
+            eprintln!("swarmail-evals: transcript_proof_failed");
+            proved(t::proof_failed(row))
+        }),
+        None => proved(t::unobserved(row)),
+    }
+    .map_err(|_| "transcript_unprovable".into())
 }
 /// Whether a row needs a companion: a scored row of a nested profile.
 fn needs_usage(row: &TrialResult) -> bool {
@@ -309,8 +399,13 @@ fn retain_with(
     row: &TrialResult,
     snap: Option<&Snapshot>,
     usage: Option<&crate::usage::Companion>,
+    transcript: Option<&crate::transcript::Transcript>,
+    authority: Authority,
     mut publish: impl FnMut(&Path, &str, &[u8]) -> Result<Binding, String>,
 ) -> Result<(), String> {
+    if authority == Authority::Pending && transcript.is_some() {
+        return Err("transcript authority pending".into());
+    }
     if !generated_id(&row.trial_id) {
         return Err("invalid generated identity".into());
     }
@@ -341,6 +436,10 @@ fn retain_with(
         None if needs_usage(row) => return Err("usage companion missing".into()),
         None => {}
     }
+    let transcript = match authority {
+        Authority::Accepted => Some(transcript_bytes(row, transcript)?),
+        Authority::Pending => None,
+    };
     let result = publish(&out, "result.json", &encode(row, SMALL_LIMIT - 1)?)?;
     let state = match snap {
         Some(s) => StateBinding::Present {
@@ -370,13 +469,23 @@ fn retain_with(
         )?),
         None => None,
     };
+    // The transcript, proved above, is the last companion before the marker.
+    let transcript = match transcript {
+        Some(bytes) => Some(publish(&out, crate::transcript::FILE, &bytes)?),
+        None => None,
+    };
     let meta = Metadata {
-        schema_version: 1,
+        schema_version: if transcript.is_some() {
+            METADATA_V2
+        } else {
+            METADATA_V1
+        },
         trial_id: row.trial_id.clone(),
         result,
         state,
         diagnostics,
         usage,
+        transcript,
     };
     publish(&out, "metadata.json", &encode(&meta, SMALL_LIMIT)?)?;
     Ok(())
@@ -420,6 +529,12 @@ pub struct MatrixPlan {
     /// slot's. Absent for every other matrix.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nominal: Option<Nominal>,
+    /// The evidence generation its leaves must carry (accepted 0143):
+    /// [`EVIDENCE_GENERATION`] on every plan created since the operator
+    /// accepted 0143 (2026-12-02), absent on every earlier plan, whose
+    /// leaves read under their recorded contract.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_generation: Option<u32>,
 }
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -466,11 +581,22 @@ pub struct ValidatedTrial {
     pub state: Option<Snapshot>,
     /// A nested trial's committed usage companion.
     pub usage: Option<crate::usage::Companion>,
+    /// The leaf's transcript evidence, proved against its row at this read.
+    pub transcript: TranscriptEvidence,
 }
 pub fn trial(root: &Path) -> Result<ValidatedTrial, String> {
+    trial_under(root, AUTHORITY)
+}
+/// [`trial`] under an explicit authority: under `Pending`, a version-2
+/// marker refuses as [`UNSUPPORTED_GENERATION`] before anything else of
+/// the leaf is trusted.
+pub fn trial_under(root: &Path, authority: Authority) -> Result<ValidatedTrial, String> {
     let meta: Metadata = decode(&read_file(root, "metadata.json", SMALL_LIMIT)?)
         .map_err(|_| "invalid metadata schema")?;
-    if meta.schema_version != 1 || !generated_id(&meta.trial_id) {
+    if meta.schema_version == METADATA_V2 && authority == Authority::Pending {
+        return Err(UNSUPPORTED_GENERATION.into());
+    }
+    if !matches!(meta.schema_version, METADATA_V1 | METADATA_V2) || !generated_id(&meta.trial_id) {
         return Err("metadata version/identity".into());
     }
     let record =
@@ -538,7 +664,50 @@ pub fn trial(root: &Path) -> Result<ValidatedTrial, String> {
             None
         }
     };
-    Ok(ValidatedTrial { row, state, usage })
+    let transcript = match (&meta.transcript, meta.schema_version) {
+        (Some(b), METADATA_V2) => {
+            // Every refusal of the companion, from its open to its content,
+            // is one finite `transcript_integrity` reason.
+            let bytes = bound(
+                root,
+                b,
+                crate::transcript::FILE,
+                crate::transcript::TRIAL_LIMIT,
+            )
+            .map_err(|e| format!("transcript_integrity: {}", integrity_reason(&e)))?;
+            TranscriptEvidence::Recorded(
+                crate::transcript::verify(&bytes, &row, &[])
+                    .map_err(|e| format!("transcript_integrity: {e}"))?,
+            )
+        }
+        (None, METADATA_V2) => return Err("transcript_integrity: missing".into()),
+        (Some(_), _) => return Err("transcript_integrity: unexpected binding".into()),
+        (None, _) => {
+            // A version-1 leaf never held one: a transcript beside it is an
+            // orphan, never legacy evidence.
+            if std::fs::symlink_metadata(root.join(crate::transcript::FILE)).is_ok() {
+                return Err("transcript_integrity: orphan".into());
+            }
+            TranscriptEvidence::LegacyNotRecorded
+        }
+    };
+    Ok(ValidatedTrial {
+        row,
+        state,
+        usage,
+        transcript,
+    })
+}
+/// The finite reason a bound companion read refuses for.
+fn integrity_reason(e: &str) -> &'static str {
+    match e {
+        "file missing" => "file_missing",
+        "symlink refused" => "symlink",
+        "byte binding mismatch" => "binding_mismatch",
+        "invalid binding" => "invalid_binding",
+        "file type/size refused" => "file_type_or_size",
+        _ => "unreadable",
+    }
 }
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "status", rename_all = "snake_case")]
@@ -584,6 +753,15 @@ impl ValidatedTrial {
 }
 
 pub fn validate_plan(plan: &MatrixPlan) -> Result<(), String> {
+    validate_plan_under(plan, AUTHORITY)
+}
+/// [`validate_plan`] under an explicit authority: under `Pending` a plan
+/// that records an evidence generation refuses as
+/// [`UNSUPPORTED_GENERATION`].
+pub fn validate_plan_under(plan: &MatrixPlan, authority: Authority) -> Result<(), String> {
+    if plan.evidence_generation.is_some() && authority == Authority::Pending {
+        return Err(UNSUPPORTED_GENERATION.into());
+    }
     plan.master.validate()?;
     let count = plan
         .tasks
@@ -596,6 +774,9 @@ pub fn validate_plan(plan: &MatrixPlan) -> Result<(), String> {
         || plan.tasks.is_empty()
         || plan.agents.is_empty()
         || plan.repetitions == 0
+        || plan
+            .evidence_generation
+            .is_some_and(|g| g != EVIDENCE_GENERATION)
         || count > 4096
         || count != plan.cells.len()
         || plan.nominal.as_ref().is_some_and(|n| {
@@ -641,6 +822,31 @@ pub fn validate_plan(plan: &MatrixPlan) -> Result<(), String> {
     }
     Ok(())
 }
+/// A leaf without a transcript under a plan that requires one is a
+/// downgrade: the binding was stripped, refused by name.
+pub fn downgrade(plan: &MatrixPlan, v: &ValidatedTrial) -> Result<(), String> {
+    if plan.evidence_generation.is_some() && v.transcript == TranscriptEvidence::LegacyNotRecorded {
+        return Err("transcript_integrity: downgraded leaf".into());
+    }
+    Ok(())
+}
+/// Accepted 0143: neither a verified `proof_failed` record nor an old
+/// format supplies paid retry authority, unscored slots included. A paid
+/// ledger asks this of every unscored leaf before the slot may stay
+/// outstanding, and refuses by name. A legacy leaf still reads under its
+/// original contract for report, replay and check; only the retry is refused.
+pub fn retry_authority(v: &ValidatedTrial) -> Result<(), String> {
+    match &v.transcript {
+        TranscriptEvidence::Recorded(t) if t.failed_proof() => {
+            Err("transcript_proof_failed: an unscored slot holds no retry authority".into())
+        }
+        TranscriptEvidence::LegacyNotRecorded => Err(
+            "transcript_legacy_not_recorded: an unscored legacy slot holds no retry authority"
+                .into(),
+        ),
+        TranscriptEvidence::Recorded(_) => Ok(()),
+    }
+}
 pub fn matches_cell(row: &TrialResult, c: &PlannedCell) -> Result<(), String> {
     row.validate().map_err(|e| {
         if e.starts_with("schema_version ") {
@@ -662,11 +868,20 @@ pub fn matches_cell(row: &TrialResult, c: &PlannedCell) -> Result<(), String> {
     Ok(())
 }
 pub fn matrix(root: &Path) -> Result<Vec<ReplayRow>, String> {
+    Ok(matrix_trials(root, AUTHORITY)?
+        .into_iter()
+        .map(ValidatedTrial::replay)
+        .collect())
+}
+/// Every committed leaf of a matrix, in plan order, validated in one walk
+/// of the bound plan bytes: the index, its bound plan, each leaf's bound
+/// marker, its cell, its generation and its usage owner.
+pub fn matrix_trials(root: &Path, authority: Authority) -> Result<Vec<ValidatedTrial>, String> {
     let index: MatrixIndex =
         decode(&read_file(root, "matrix.json", PLAN_LIMIT)?).map_err(|_| "invalid matrix index")?;
     let plan: MatrixPlan = decode(&bound(root, &index.plan, "matrix-plan.json", PLAN_LIMIT)?)
         .map_err(|_| "invalid matrix plan")?;
-    validate_plan(&plan)?;
+    validate_plan_under(&plan, authority)?;
     if index.schema_version != 1
         || index.matrix_id != plan.matrix_id
         || index.metadata.len() != plan.cells.len()
@@ -685,10 +900,11 @@ pub fn matrix(root: &Path) -> Result<Vec<ReplayRow>, String> {
         let mut relative = b.clone();
         relative.path = "metadata.json".into();
         bound(&trial_root, &relative, "metadata.json", SMALL_LIMIT)?;
-        let v = trial(&trial_root)?;
+        let v = trial_under(&trial_root, authority)?;
         matches_cell(&v.row, c)?;
+        downgrade(&plan, &v)?;
         owners.claim(v.usage.as_ref())?;
-        out.push(v.replay());
+        out.push(v);
     }
     Ok(out)
 }
@@ -817,22 +1033,44 @@ mod tests {
             deliveries: vec![],
             events: vec![],
         };
-        for stage in [
-            "result.json",
-            "state.json",
-            "diagnostics.log",
-            "metadata.json",
-        ] {
+        // The transcript stage exists only under the accepted generation,
+        // production's authority; a pending authority never publishes one.
+        let stages = |a: Authority| {
+            [
+                "result.json",
+                "state.json",
+                "diagnostics.log",
+                crate::transcript::FILE,
+                "metadata.json",
+            ]
+            .into_iter()
+            .filter(move |s| a == Authority::Accepted || *s != crate::transcript::FILE)
+            .map(move |s| (a, s))
+        };
+        for (authority, stage) in stages(Authority::Pending).chain(stages(Authority::Accepted)) {
             let dir = tempfile::tempdir().unwrap();
             let root = artifact_root(&dir);
             let mut injected = false;
-            let r = retain_with(&root, &row, Some(&snap), None, |root, name, bytes| {
-                if name == stage {
-                    injected = true;
-                    return Err("injected write failure".into());
-                }
-                publish(root, name, bytes)
-            });
+            let mut seen = Vec::new();
+            let r = retain_with(
+                &root,
+                &row,
+                Some(&snap),
+                None,
+                None,
+                authority,
+                |root, name, bytes| {
+                    seen.push(name.to_string());
+                    if name == stage {
+                        injected = true;
+                        return Err("injected write failure".into());
+                    }
+                    publish(root, name, bytes)
+                },
+            );
+            if authority == Authority::Pending {
+                assert!(!seen.iter().any(|n| n == crate::transcript::FILE));
+            }
             assert!(r.is_err());
             assert!(injected, "{stage} injection was not reached");
             assert_eq!(r.unwrap_err(), "injected write failure");
@@ -860,29 +1098,275 @@ mod tests {
             }],
         )
         .expect("a nested row has a companion");
-        for stage in [crate::usage::COMPANION_FILE, "metadata.json"] {
+        for (authority, stage) in [
+            (Authority::Pending, crate::usage::COMPANION_FILE),
+            (Authority::Pending, "metadata.json"),
+            (Authority::Accepted, crate::usage::COMPANION_FILE),
+            (Authority::Accepted, crate::transcript::FILE),
+            (Authority::Accepted, "metadata.json"),
+        ] {
             let dir = tempfile::tempdir().unwrap();
             let root = artifact_root(&dir);
             let mut seen = Vec::new();
-            let r = retain_with(&root, &row, None, Some(&usage), |root, name, bytes| {
-                seen.push(name.to_string());
-                if name == stage {
-                    return Err("injected write failure".into());
-                }
-                publish(root, name, bytes)
-            });
+            let r = retain_with(
+                &root,
+                &row,
+                None,
+                Some(&usage),
+                None,
+                authority,
+                |root, name, bytes| {
+                    seen.push(name.to_string());
+                    if name == stage {
+                        return Err("injected write failure".into());
+                    }
+                    publish(root, name, bytes)
+                },
+            );
             assert_eq!(r.unwrap_err(), "injected write failure");
             assert!(
                 seen.iter().any(|n| n == crate::usage::COMPANION_FILE),
                 "{seen:?}"
             );
             assert!(!root.join(&row.trial_id).join("metadata.json").exists());
-            assert!(trial(&root.join(&row.trial_id)).is_err());
+            assert!(trial_under(&root.join(&row.trial_id), authority).is_err());
         }
         let dir = tempfile::tempdir().unwrap();
         let root = artifact_root(&dir);
-        retain_trial(&root, &row, None, Some(&usage)).unwrap();
+        retain_trial(&root, &row, None, Some(&usage), None).unwrap();
         assert_eq!(trial(&root.join(&row.trial_id)).unwrap().usage, Some(usage));
+    }
+    fn transcript_row(id: char) -> TrialResult {
+        let req = crate::runner::TrialRequest {
+            task: Some("signup".into()),
+            agent: Some("null".into()),
+            ..Default::default()
+        };
+        crate::runner::refused_row(&req, &id.to_string().repeat(32))
+    }
+    #[test]
+    fn production_writes_version_two_and_the_pending_contract_still_refuses() {
+        use crate::transcript as t;
+        // The operator accepted 0143 on 2026-12-02.
+        assert_eq!(AUTHORITY, Authority::Accepted);
+        assert_eq!(new_plan_generation(AUTHORITY), Some(EVIDENCE_GENERATION));
+        assert_eq!(new_plan_generation(Authority::Pending), None);
+        let row = transcript_row('2');
+        let dir = tempfile::tempdir().unwrap();
+        let root = artifact_root(&dir);
+        retain_trial(&root, &row, None, None, None).unwrap();
+        let leaf = root.join(&row.trial_id);
+        let meta: Metadata = decode(&std::fs::read(leaf.join("metadata.json")).unwrap()).unwrap();
+        assert_eq!(meta.schema_version, METADATA_V2);
+        assert_eq!(meta.transcript.as_ref().unwrap().path, t::FILE);
+        let v = trial(&leaf).unwrap();
+        assert_eq!(
+            v.transcript,
+            TranscriptEvidence::Recorded(t::unobserved(&row))
+        );
+        // An unavailable-only record is retained but never exported.
+        assert_eq!(
+            export_transcript(&leaf).unwrap_err(),
+            "transcript_unavailable"
+        );
+        // The pending contract the offline delivery ran under still refuses
+        // that generation by name, and writes the version-1 leaf.
+        assert_eq!(
+            trial_under(&leaf, Authority::Pending).unwrap_err(),
+            UNSUPPORTED_GENERATION
+        );
+        let candidate = t::unobserved(&row);
+        assert!(
+            retain_trial_under(
+                &root,
+                &transcript_row('3'),
+                None,
+                None,
+                Some(&candidate),
+                Authority::Pending
+            )
+            .is_err()
+        );
+        assert!(!root.join("3".repeat(32)).exists());
+        // A version-1 leaf (written before acceptance) reads under its
+        // original contract as `legacy_not_recorded`, never backfilled.
+        let v1 = transcript_row('4');
+        retain_trial_under(&root, &v1, None, None, None, Authority::Pending).unwrap();
+        let legacy = root.join(&v1.trial_id);
+        let meta: Metadata = decode(&std::fs::read(legacy.join("metadata.json")).unwrap()).unwrap();
+        assert_eq!(meta.schema_version, METADATA_V1);
+        assert!(!legacy.join(t::FILE).exists());
+        assert_eq!(
+            trial(&legacy).unwrap().transcript,
+            TranscriptEvidence::LegacyNotRecorded
+        );
+        assert_eq!(
+            export_transcript(&legacy).unwrap_err(),
+            "legacy_not_recorded"
+        );
+        let mut plan = MatrixPlan {
+            schema_version: 1,
+            matrix_id: "3".repeat(32),
+            master: row.provenance.fixture.clone(),
+            tasks: vec![],
+            agents: vec![],
+            repetitions: 1,
+            cells: vec![],
+            nominal: None,
+            evidence_generation: Some(EVIDENCE_GENERATION),
+        };
+        assert_eq!(
+            validate_plan_under(&plan, Authority::Pending).unwrap_err(),
+            UNSUPPORTED_GENERATION
+        );
+        assert_ne!(validate_plan(&plan).unwrap_err(), UNSUPPORTED_GENERATION);
+        plan.evidence_generation = None;
+        assert_ne!(validate_plan(&plan).unwrap_err(), UNSUPPORTED_GENERATION);
+    }
+    #[test]
+    fn version_two_commits_before_the_marker_and_refuses_integrity_faults() {
+        use crate::transcript as t;
+        let accepted = Authority::Accepted;
+        let row = transcript_row('2');
+        let dir = tempfile::tempdir().unwrap();
+        let root = artifact_root(&dir);
+        retain_trial_under(&root, &row, None, None, None, accepted).unwrap();
+        let leaf = root.join(&row.trial_id);
+        let v = trial_under(&leaf, accepted).unwrap();
+        assert_eq!(
+            v.transcript,
+            TranscriptEvidence::Recorded(t::unobserved(&row))
+        );
+        let meta: Metadata = decode(&std::fs::read(leaf.join("metadata.json")).unwrap()).unwrap();
+        assert_eq!(meta.schema_version, METADATA_V2);
+        // Unavailable-only evidence verifies but is never published.
+        assert_eq!(
+            export_transcript_under(&leaf, accepted).unwrap_err(),
+            "transcript_unavailable"
+        );
+        let rewrite = |meta: &Metadata| {
+            std::fs::write(
+                leaf.join("metadata.json"),
+                encode(meta, SMALL_LIMIT).unwrap(),
+            )
+            .unwrap()
+        };
+        let read = || trial_under(&leaf, accepted).unwrap_err();
+        let committed = std::fs::read(leaf.join(t::FILE)).unwrap();
+        // Byte faults on the companion: each one finite reason.
+        std::fs::write(leaf.join(t::FILE), b"{}").unwrap();
+        assert_eq!(read(), "transcript_integrity: binding_mismatch");
+        std::fs::remove_file(leaf.join(t::FILE)).unwrap();
+        assert_eq!(read(), "transcript_integrity: file_missing");
+        std::os::unix::fs::symlink(leaf.join("result.json"), leaf.join(t::FILE)).unwrap();
+        assert_eq!(read(), "transcript_integrity: symlink");
+        std::fs::remove_file(leaf.join(t::FILE)).unwrap();
+        std::fs::create_dir(leaf.join(t::FILE)).unwrap();
+        assert_eq!(read(), "transcript_integrity: file_type_or_size");
+        std::fs::remove_dir(leaf.join(t::FILE)).unwrap();
+        std::fs::write(leaf.join(t::FILE), &committed).unwrap();
+        let mut m = meta.clone();
+        m.transcript.as_mut().unwrap().path = "result.json".into();
+        rewrite(&m);
+        assert_eq!(read(), "transcript_integrity: invalid_binding");
+        // A swapped companion (another trial's, rebound) refuses on content.
+        let other = transcript_row('5');
+        let swapped = t::encode(&t::unobserved(&other)).unwrap();
+        std::fs::write(leaf.join(t::FILE), &swapped).unwrap();
+        let mut m = meta.clone();
+        let b = m.transcript.as_mut().unwrap();
+        b.length = swapped.len() as u64;
+        b.sha256 = sha256(&swapped);
+        rewrite(&m);
+        assert_eq!(read(), "transcript_integrity: transcript_identity_mismatch");
+        std::fs::write(leaf.join(t::FILE), &committed).unwrap();
+        // A version-2 marker without its binding, a version-1 marker with
+        // one, and a version-1 marker beside an orphan file all refuse.
+        let mut m = meta.clone();
+        m.transcript = None;
+        rewrite(&m);
+        assert_eq!(read(), "transcript_integrity: missing");
+        m.schema_version = METADATA_V1;
+        m.transcript = meta.transcript.clone();
+        rewrite(&m);
+        assert_eq!(read(), "transcript_integrity: unexpected binding");
+        m.transcript = None;
+        rewrite(&m);
+        assert_eq!(read(), "transcript_integrity: orphan");
+        // A version-1 leaf as committed before this change: legacy.
+        std::fs::remove_file(leaf.join(t::FILE)).unwrap();
+        let legacy = trial_under(&leaf, accepted).unwrap();
+        assert_eq!(legacy.transcript, TranscriptEvidence::LegacyNotRecorded);
+        assert_eq!(legacy.row, row);
+        assert_eq!(
+            export_transcript_under(&leaf, accepted).unwrap_err(),
+            "legacy_not_recorded"
+        );
+        let mut plan = MatrixPlan {
+            schema_version: 1,
+            matrix_id: "3".repeat(32),
+            master: row.provenance.fixture.clone(),
+            tasks: vec![],
+            agents: vec![],
+            repetitions: 1,
+            cells: vec![],
+            nominal: None,
+            evidence_generation: None,
+        };
+        downgrade(&plan, &legacy).unwrap();
+        plan.evidence_generation = Some(EVIDENCE_GENERATION);
+        assert_eq!(
+            downgrade(&plan, &legacy).unwrap_err(),
+            "transcript_integrity: downgraded leaf"
+        );
+        downgrade(&plan, &v).unwrap();
+        plan.evidence_generation = Some(EVIDENCE_GENERATION + 1);
+        assert!(validate_plan_under(&plan, accepted).is_err());
+    }
+    #[test]
+    fn an_observed_candidate_is_proved_or_replaced_never_retained_unsafe() {
+        use crate::transcript as t;
+        let accepted = Authority::Accepted;
+        let row = transcript_row('4');
+        let mut good = t::unobserved(&row);
+        good.sessions[0].coverage = t::Coverage::observed();
+        good.sessions[0].events = vec![t::Event::Message {
+            seq: 0,
+            group: 0,
+            parts: vec![t::Part::Inbox { agent: 0 }],
+        }];
+        let dir = tempfile::tempdir().unwrap();
+        let root = artifact_root(&dir);
+        retain_trial_under(&root, &row, None, None, Some(&good), accepted).unwrap();
+        let leaf = root.join(&row.trial_id);
+        let bytes = export_transcript_under(&leaf, accepted).unwrap();
+        assert_eq!(bytes, std::fs::read(leaf.join(t::FILE)).unwrap());
+        assert_eq!(bytes, t::encode(&good).unwrap());
+        let mut out = Vec::new();
+        publish_transcript(&leaf, accepted, &mut out).unwrap();
+        assert_eq!(out, bytes);
+        let mut out = Vec::new();
+        assert_eq!(
+            publish_transcript(&leaf, Authority::Pending, &mut out).unwrap_err(),
+            UNSUPPORTED_GENERATION
+        );
+        assert!(out.is_empty());
+        // A candidate naming another roster's agent fails the proof: the
+        // committed record is the verified `proof_failed` one.
+        let mut bad = good.clone();
+        bad.sessions[0].events[0] = t::Event::Message {
+            seq: 0,
+            group: 0,
+            parts: vec![t::Part::Inbox { agent: 2 }],
+        };
+        let row2 = transcript_row('5');
+        bad.trial_id = row2.trial_id.clone();
+        retain_trial_under(&root, &row2, None, None, Some(&bad), accepted).unwrap();
+        let v = trial_under(&root.join(&row2.trial_id), accepted).unwrap();
+        assert_eq!(
+            v.transcript,
+            TranscriptEvidence::Recorded(t::proof_failed(&row2))
+        );
     }
     #[test]
     fn exclusive_destinations_and_symlinked_roots_are_never_reused() {
@@ -894,9 +1378,9 @@ mod tests {
             ..Default::default()
         };
         let row = crate::runner::refused_row(&req, &"0".repeat(32));
-        retain_trial(&dir, &row, None, None).unwrap();
+        retain_trial(&dir, &row, None, None, None).unwrap();
         let before = read_file(&dir.join(&row.trial_id), "metadata.json", SMALL_LIMIT).unwrap();
-        assert!(retain_trial(&dir, &row, None, None).is_err());
+        assert!(retain_trial(&dir, &row, None, None, None).is_err());
         assert_eq!(
             read_file(&dir.join(&row.trial_id), "metadata.json", SMALL_LIMIT).unwrap(),
             before
@@ -1192,7 +1676,7 @@ mod tests {
         };
         let id = "1".repeat(32);
         let row = crate::runner::refused_row(&req, &id);
-        let result = retain_trial(&real, &row, None, None);
+        let result = retain_trial(&real, &row, None, None, None);
         let seen = real.join(&id).join("metadata.json");
         let through = named.join(&id).join("metadata.json");
         let same = std::fs::metadata(&seen).and_then(|a| {
@@ -1271,4 +1755,96 @@ pub fn create_private_dir(root: &Path, name: &str) -> Result<PathBuf, String> {
         return Err("invalid_generated_identity".into());
     }
     crate::runner::create_private_artifact_dir(root, name)
+}
+
+/// The one leaf's transcript, proved and ready to emit: the exact bytes the
+/// metadata binds, read once, verified against the leaf's row and roster.
+/// Refusals are finite labels; nothing of the document travels in them.
+pub fn export_transcript(leaf: &Path) -> Result<Vec<u8>, String> {
+    export_transcript_under(leaf, AUTHORITY)
+}
+/// [`export_transcript`] under an explicit authority.
+pub fn export_transcript_under(leaf: &Path, authority: Authority) -> Result<Vec<u8>, String> {
+    let v = trial_under(leaf, authority)?;
+    match v.transcript {
+        TranscriptEvidence::LegacyNotRecorded => Err("legacy_not_recorded".into()),
+        TranscriptEvidence::Recorded(t) if !crate::transcript::diagnostic(&t) => {
+            Err("transcript_unavailable".into())
+        }
+        // The verifier proved the bytes canonical: this encoding is them.
+        TranscriptEvidence::Recorded(t) => crate::transcript::encode(&t).map_err(String::from),
+    }
+}
+/// `publish-transcript --trial-dir LEAF`: write the proved bytes to `out`
+/// only after the proof passes; otherwise return the named refusal and
+/// write nothing.
+pub fn publish_transcript(
+    trial_dir: &Path,
+    authority: Authority,
+    out: &mut impl std::io::Write,
+) -> Result<(), String> {
+    let bytes = resolve_root(trial_dir).and_then(|r| export_transcript_under(&r, authority))?;
+    out.write_all(&bytes)
+        .and_then(|()| out.flush())
+        .map_err(|_| "stdout_write".into())
+}
+/// The cohort's selection candidates: every committed leaf under `root`,
+/// either a matrix root (validated in one walk of its bound plan, which
+/// also supplies the candidates) or a `trial --artifacts-dir` root whose
+/// children are leaves. A leaf that fails its read refuses the cohort; it
+/// never drops out silently.
+pub fn transcript_cohort(root: &Path) -> Result<Vec<crate::transcript::Candidate>, String> {
+    transcript_cohort_under(root, AUTHORITY)
+}
+/// [`transcript_cohort`] under an explicit authority.
+pub fn transcript_cohort_under(
+    root: &Path,
+    authority: Authority,
+) -> Result<Vec<crate::transcript::Candidate>, String> {
+    use crate::transcript::{Candidate, Evidence};
+    let root = resolve_root(root)?;
+    let trials: Vec<ValidatedTrial> = if root.join("matrix.json").exists() {
+        matrix_trials(&root, authority)?
+    } else {
+        safe_root(&root)?;
+        let mut names = Vec::new();
+        for entry in std::fs::read_dir(&root).map_err(|_| "cohort root unreadable")? {
+            let entry = entry.map_err(|_| "cohort root unreadable")?;
+            let name = entry
+                .file_name()
+                .into_string()
+                .map_err(|_| "unexpected entry")?;
+            if !generated_id(&name) || !entry.file_type().is_ok_and(|t| t.is_dir()) {
+                return Err("unexpected entry".into());
+            }
+            names.push(name);
+            if names.len() > 4096 {
+                return Err("cohort too large".into());
+            }
+        }
+        names.sort();
+        names
+            .into_iter()
+            .map(|n| trial_under(&root.join(n), authority))
+            .collect::<Result<_, _>>()?
+    };
+    Ok(trials
+        .into_iter()
+        .map(|v| {
+            let evidence = match &v.transcript {
+                TranscriptEvidence::LegacyNotRecorded => Evidence::LegacyNotRecorded,
+                TranscriptEvidence::Recorded(t) if crate::transcript::diagnostic(t) => {
+                    Evidence::Eligible
+                }
+                TranscriptEvidence::Recorded(_) => Evidence::UnavailableOnly,
+            };
+            Candidate {
+                trial_id: v.row.trial_id.clone(),
+                class: (v.row.outcome != Outcome::Pass)
+                    .then_some(v.row.failure_class)
+                    .flatten(),
+                evidence,
+            }
+        })
+        .collect())
 }

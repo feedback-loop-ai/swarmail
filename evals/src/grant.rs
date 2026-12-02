@@ -197,7 +197,7 @@ mod linux {
             Err(std::io::Error::last_os_error())
         }
     }
-    fn sockopt(fd: RawFd, name: libc::c_int) -> Option<libc::c_int> {
+    pub fn sockopt(fd: RawFd, name: libc::c_int) -> Option<libc::c_int> {
         let mut v: libc::c_int = 0;
         let mut len = std::mem::size_of::<libc::c_int>() as libc::socklen_t;
         let r = unsafe {
@@ -368,6 +368,32 @@ mod linux {
             )
         };
     }
+}
+
+/// Whether this platform carries the kernel peer evidence a runner-issued
+/// transcript tap rests on ([`runner_stream`]): Linux alone. Elsewhere the
+/// runner issues no tap and the session records `source_unsupported`.
+pub const TAP_SUPPORTED: bool = cfg!(target_os = "linux");
+
+/// Whether descriptor `fd` is a runner's transcript stream (accepted 0143):
+/// a local stream socket whose pair the kernel stamped with the credentials
+/// of this process's own parent, a live process of this uid running this
+/// very executable. A caller's pipe, file, terminal or socket pair made by
+/// any other program is not one, so the wrapper forwards a CLI's stdout to
+/// no sink but the runner's bounded in-memory reader.
+#[cfg(target_os = "linux")]
+pub fn runner_stream(fd: RawFd) -> bool {
+    let stream = linux::sockopt(fd, libc::SO_DOMAIN) == Some(libc::AF_UNIX)
+        && linux::sockopt(fd, libc::SO_TYPE) == Some(libc::SOCK_STREAM);
+    let parent = unsafe { libc::getppid() };
+    stream
+        && linux::peer(fd).is_some_and(|c| {
+            c.pid == parent && c.uid == unsafe { libc::getuid() } && linux::runs_this(c.pid)
+        })
+}
+#[cfg(not(target_os = "linux"))]
+pub fn runner_stream(_fd: RawFd) -> bool {
+    false
 }
 
 /// The coordinator's side: `n` endpoint pairs, the coordinator's end first.

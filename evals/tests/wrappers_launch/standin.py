@@ -30,8 +30,60 @@ else:
     assert 'DASHSCOPE_API_KEY' not in env and 'SPARK_API_KEY' not in env
 assert CANARY not in json.dumps(args)
 assert 'SOURCE-REFRESH-NEVER-FORWARDED' not in json.dumps(config)
-print(CANARY, flush=True)
+if not TRANSCRIPT:
+    print(CANARY, flush=True)
 print(CANARY, file=sys.stderr, flush=True)
 result = {'argv':args, 'stdin':sys.stdin.read(), 'env':env, 'cwd':os.getcwd(), 'config':config}
+# Where this CLI's stdout leads: the runner's private stream on a retained
+# Claude or Codex launch (accepted 0143), the null sink everywhere else.
+result['stdout'] = os.readlink('/proc/self/fd/1') if os.path.exists('/proc/self/fd/1') else None
+if TRANSCRIPT:
+    # The family's documented source records for a wrong-inbox failure: a
+    # call naming another inbox, the fixture's empty reply, then the
+    # assigned inbox. A host path rides along in the init record; the raw
+    # canary line follows the records.
+    import re
+    prompt = args[-1] if FAMILY == 'dsh' else result['stdin']
+    mine = re.search(r'eval-[0-9a-f]{8}-(?:ada|grace|barbara)', prompt).group(0)
+    wrong = 'eval-00000000-grace'
+    if FAMILY == 'claude':
+        records = [
+            {'type':'system','subtype':'init','cwd':os.getcwd(),'session_id':'sess-raw-id'},
+            {'type':'assistant','message':{'content':[
+                {'type':'thinking','thinking':CANARY},
+                {'type':'text','text':'Searching ' + wrong},
+                {'type':'tool_use','id':'toolu_raw_1','name':'mcp__swarmail__swarmail_search_emails','input':{'inbox':wrong,'limit':123456789012}}]}},
+            {'type':'user','message':{'content':[{'type':'tool_result','tool_use_id':'toolu_raw_1','content':'[]'}]}},
+            {'type':'assistant','message':{'content':[{'type':'text','text':'Mine is ' + mine + '.'}]}},
+            {'type':'result','subtype':'success','session_id':'sess-raw-id'},
+        ]
+    elif FAMILY == 'codex':
+        call = {'id':'item_raw_1','type':'mcp_tool_call','server':'swarmail','tool':'swarmail_search_emails','arguments':{'inbox':wrong,'limit':123456789012}}
+        records = [
+            {'type':'thread.started','thread_id':'thread-raw-id'},
+            {'type':'item.completed','item':{'id':'item_raw_0','type':'agent_message','text':'Searching ' + wrong}},
+            {'type':'item.started','item':dict(call, status='in_progress')},
+            {'type':'item.completed','item':dict(call, status='completed', result={'content':[{'type':'text','text':'[]'}]})},
+            {'type':'item.completed','item':{'id':'item_raw_2','type':'agent_message','text':'Mine is ' + mine + '.'}},
+            {'type':'turn.completed','usage':{'input_tokens':1}},
+        ]
+    else:
+        records = [
+            {'type':'session','id':'sess-raw-id','cwd':os.getcwd()},
+            {'type':'message','message':{'role':'assistant','content':[
+                {'type':'thinking','thinking':CANARY},
+                {'type':'text','text':'Searching ' + wrong},
+                {'type':'toolCall','id':'call_raw_1','name':'mcp__swarmail__swarmail_search_emails','arguments':{'inbox':wrong,'limit':123456789012}}]}},
+            {'type':'message','message':{'role':'toolResult','toolCallId':'call_raw_1','content':[{'type':'text','text':'[]'}],'isError':False}},
+            {'type':'message','message':{'role':'assistant','content':[{'type':'text','text':'Mine is ' + mine + '.'}]}},
+        ]
+    text = ''.join(json.dumps(r) + '\n' for r in records)
+    if FAMILY == 'dsh':
+        f = home/'sessions'/'session-raw.jsonl'
+        f.write_text(text)
+        os.chmod(f, 0o600)
+    else:
+        sys.stdout.write(text)
+    print(CANARY, flush=True)
 assert CANARY not in json.dumps(result)
 pathlib.Path(CAPTURE).write_text(json.dumps(result))

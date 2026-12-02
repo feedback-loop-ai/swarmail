@@ -247,10 +247,12 @@ fn artifacts_are_private_under_permissive_and_restrictive_umasks() {
 
         let trial_dir = artifacts.join(&row.trial_id);
         assert_eq!(permission_mode(&trial_dir), 0o700, "mask={mask}");
+        // Accepted 0143: the transcript companion is private like the rest.
         let names = [
             "state.json",
             "result.json",
             "diagnostics.log",
+            swarmail_evals::transcript::FILE,
             "metadata.json",
         ];
         for name in names {
@@ -2305,8 +2307,8 @@ fn sequential_admission_refuses_independent_cli_trials() {
 
 /// A runner switch is the runner's to append (part of #404): `trial`'s argv
 /// after `--` and a request handed to `validate_request` refuse a caller's
-/// `--paid-launch` or `--launch-report`, in either spelling, before any
-/// server or agent starts.
+/// `--paid-launch`, `--launch-report` or `--transcript`, in either spelling,
+/// before any server or agent starts.
 #[test]
 fn caller_argv_never_carries_a_runner_switch() {
     for word in [
@@ -2314,6 +2316,8 @@ fn caller_argv_never_carries_a_runner_switch() {
         "--paid-launch=0000:0",
         "--launch-report",
         "--launch-report=",
+        "--transcript",
+        "--transcript=1",
     ] {
         let out = cli()
             .args(["trial", "--task", "signup", "--agent", "x", "--"])

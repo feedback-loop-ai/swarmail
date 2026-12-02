@@ -793,6 +793,239 @@ fn one_command_gates_on_controls_defers_stale_logins_and_resumes_by_slot() {
     assert_eq!(code, Some(2));
     assert!(err.contains("matrix_plan_inconsistent"), "{err}");
     std::fs::write(&resumed, &original).unwrap();
+    // Accepted 0143: the assignment, published before launch, witnesses the
+    // evidence generation its plan must record. A plan stripped of it, or a
+    // committed leaf rewritten as valid version-1 evidence without its
+    // transcript, refuses by name before any launch: neither an old format
+    // nor a failed proof authorizes a paid retry.
+    let witness: Value = serde_json::from_slice(&std::fs::read(&resumed).unwrap()).unwrap();
+    assert_eq!(witness["evidence_generation"], json!(2));
+    let attempt_dir = p.output.join("paid").join(resumed.file_stem().unwrap());
+    let plan_path = attempt_dir.join("matrix-plan.json");
+    let plan_bytes = std::fs::read(&plan_path).unwrap();
+    let mut stripped: Value = serde_json::from_slice(&plan_bytes).unwrap();
+    assert_eq!(stripped["evidence_generation"], json!(2));
+    stripped
+        .as_object_mut()
+        .unwrap()
+        .remove("evidence_generation");
+    std::fs::write(&plan_path, stripped.to_string()).unwrap();
+    let n = p.launches().len();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2));
+    assert!(
+        err.contains("transcript_integrity: downgraded plan"),
+        "{err}"
+    );
+    assert_eq!(p.launches().len(), n, "no retry after a downgrade");
+    std::fs::write(&plan_path, &plan_bytes).unwrap();
+    let leaf = std::fs::read_dir(attempt_dir.join("trials"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|l| l.join("metadata.json").exists())
+        .unwrap();
+    let meta_bytes = std::fs::read(leaf.join("metadata.json")).unwrap();
+    let transcript = std::fs::read(leaf.join("transcript.json")).unwrap();
+    let mut v1: Value = serde_json::from_slice(&meta_bytes).unwrap();
+    assert_eq!(v1["schema_version"], json!(2));
+    v1["schema_version"] = json!(1);
+    v1.as_object_mut().unwrap().remove("transcript");
+    std::fs::remove_file(leaf.join("transcript.json")).unwrap();
+    std::fs::write(leaf.join("metadata.json"), v1.to_string()).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2));
+    assert!(
+        err.contains("transcript_integrity: downgraded leaf"),
+        "{err}"
+    );
+    assert_eq!(p.launches().len(), n, "no retry after a downgrade");
+    // A corrupted companion behind a valid marker refuses the same way.
+    std::fs::write(leaf.join("metadata.json"), &meta_bytes).unwrap();
+    std::fs::write(leaf.join("transcript.json"), b"{}").unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2));
+    assert!(
+        err.contains("transcript_integrity: binding_mismatch"),
+        "{err}"
+    );
+    assert_eq!(p.launches().len(), n, "no retry after a failed proof");
+    std::fs::write(leaf.join("transcript.json"), &transcript).unwrap();
+    // A verified `proof_failed` record in place of the companion is valid
+    // evidence: the slot it scored stays scored, and nothing relaunches.
+    let row = swarmail_evals::artifacts::trial(&leaf).unwrap().row;
+    let failed =
+        swarmail_evals::transcript::encode(&swarmail_evals::transcript::proof_failed(&row))
+            .unwrap();
+    let mut rebound: Value = serde_json::from_slice(&meta_bytes).unwrap();
+    rebound["transcript"]["length"] = json!(failed.len());
+    rebound["transcript"]["sha256"] = json!(swarmail_evals::provenance::sha256(&failed));
+    std::fs::write(leaf.join("transcript.json"), &failed).unwrap();
+    std::fs::write(leaf.join("metadata.json"), rebound.to_string()).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(1), "{err}");
+    assert_eq!(
+        p.launches().len(),
+        n,
+        "a proof_failed record grants no retry"
+    );
+    std::fs::remove_file(p.output.join("paid.jsonl")).unwrap();
+    std::fs::remove_file(p.output.join("report.json")).unwrap();
+    // Historical evidence: an assignment and plan from before acceptance
+    // (no generation) read under their original contract, a version-1 leaf
+    // among version-2 ones included, and grant no retry either.
+    let assignment_bytes = std::fs::read(&resumed).unwrap();
+    let mut legacy: Value = serde_json::from_slice(&assignment_bytes).unwrap();
+    legacy
+        .as_object_mut()
+        .unwrap()
+        .remove("evidence_generation");
+    std::fs::write(&resumed, legacy.to_string()).unwrap();
+    std::fs::write(&plan_path, stripped.to_string()).unwrap();
+    std::fs::remove_file(leaf.join("transcript.json")).unwrap();
+    std::fs::write(leaf.join("metadata.json"), v1.to_string()).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(1), "{err}");
+    assert_eq!(p.launches().len(), n, "legacy evidence grants no retry");
+    std::fs::remove_file(p.output.join("paid.jsonl")).unwrap();
+    std::fs::remove_file(p.output.join("report.json")).unwrap();
+    std::fs::write(&resumed, &assignment_bytes).unwrap();
+    std::fs::write(&plan_path, &plan_bytes).unwrap();
+    std::fs::write(leaf.join("metadata.json"), &meta_bytes).unwrap();
+    std::fs::write(leaf.join("transcript.json"), &transcript).unwrap();
+    // An unscored (harness-error) leaf whose companion is a verified
+    // `proof_failed` record holds no retry authority either. While a later
+    // attempt scored its slot no retry is in question: the run verifies and
+    // reports as before. Once the slot is outstanding (the scoring leaf's
+    // marker withdrawn, which would otherwise relaunch it), the resume
+    // refuses by name before any launch rather than reopening the slot.
+    let unscored = std::fs::read_dir(p.output.join("paid"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|a| a.join("trials").is_dir())
+        .flat_map(|a| std::fs::read_dir(a.join("trials")).unwrap())
+        .map(|e| e.unwrap().path())
+        .find(|l| {
+            l.join("transcript.json").exists()
+                && swarmail_evals::artifacts::trial(l)
+                    .is_ok_and(|v| v.row.outcome == swarmail_evals::tasks::Outcome::HarnessError)
+        })
+        .expect("a committed version-2 unscored leaf");
+    let unscored_meta = std::fs::read(unscored.join("metadata.json")).unwrap();
+    let unscored_transcript = std::fs::read(unscored.join("transcript.json")).unwrap();
+    let row = swarmail_evals::artifacts::trial(&unscored).unwrap().row;
+    let failed =
+        swarmail_evals::transcript::encode(&swarmail_evals::transcript::proof_failed(&row))
+            .unwrap();
+    let mut rebound: Value = serde_json::from_slice(&unscored_meta).unwrap();
+    rebound["transcript"]["length"] = json!(failed.len());
+    rebound["transcript"]["sha256"] = json!(swarmail_evals::provenance::sha256(&failed));
+    std::fs::write(unscored.join("transcript.json"), &failed).unwrap();
+    std::fs::write(unscored.join("metadata.json"), rebound.to_string()).unwrap();
+    // The leaf that scored the same slot in a later attempt.
+    let slot = |r: &TrialResult| {
+        (
+            r.task.clone(),
+            r.agent.clone(),
+            r.provenance.matrix.as_ref().unwrap().repetition_index,
+        )
+    };
+    let scorer = std::fs::read_dir(p.output.join("paid"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|a| a.join("trials").is_dir())
+        .flat_map(|a| std::fs::read_dir(a.join("trials")).unwrap())
+        .map(|e| e.unwrap().path())
+        .find(|l| {
+            swarmail_evals::artifacts::trial(l).is_ok_and(|v| {
+                v.row.outcome != swarmail_evals::tasks::Outcome::HarnessError
+                    && slot(&v.row) == slot(&row)
+            })
+        })
+        .expect("the leaf that scored the unscored leaf's slot");
+    let scorer_meta = std::fs::read(scorer.join("metadata.json")).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(1), "a scored slot is no retry: {err}");
+    assert_eq!(p.launches().len(), n);
+    std::fs::remove_file(p.output.join("paid.jsonl")).unwrap();
+    std::fs::remove_file(p.output.join("report.json")).unwrap();
+    std::fs::remove_file(scorer.join("metadata.json")).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2), "{err}");
+    assert!(
+        err.contains("transcript_proof_failed: an unscored slot holds no retry authority"),
+        "{err}"
+    );
+    assert!(err.contains("stays unscored"), "{err}");
+    assert_eq!(
+        p.launches().len(),
+        n,
+        "an unscored proof_failed record grants no retry"
+    );
+    std::fs::write(scorer.join("metadata.json"), &scorer_meta).unwrap();
+    // An old format grants no retry either (accepted 0143, criterion 7): an
+    // unscored leaf rewritten as valid version-1 evidence, under a plan and
+    // assignment from before acceptance (no generation, so no downgrade
+    // witness), still refuses by name before any launch instead of
+    // reopening its slot.
+    let unscored_dir = unscored.parent().unwrap().parent().unwrap();
+    let unscored_id = unscored_dir.file_name().unwrap().to_str().unwrap();
+    let unscored_assignment = p
+        .output
+        .join("attempts")
+        .join(format!("{unscored_id}.json"));
+    let unscored_plan = unscored_dir.join("matrix-plan.json");
+    let assignment_bytes = std::fs::read(&unscored_assignment).unwrap();
+    let plan_bytes = std::fs::read(&unscored_plan).unwrap();
+    for (path, bytes) in [
+        (&unscored_assignment, &assignment_bytes),
+        (&unscored_plan, &plan_bytes),
+    ] {
+        let mut legacy: Value = serde_json::from_slice(bytes).unwrap();
+        assert_eq!(legacy["evidence_generation"], json!(2));
+        legacy
+            .as_object_mut()
+            .unwrap()
+            .remove("evidence_generation");
+        std::fs::write(path, legacy.to_string()).unwrap();
+    }
+    let mut v1: Value = serde_json::from_slice(&unscored_meta).unwrap();
+    v1["schema_version"] = json!(1);
+    v1.as_object_mut().unwrap().remove("transcript");
+    std::fs::remove_file(unscored.join("transcript.json")).unwrap();
+    std::fs::write(unscored.join("metadata.json"), v1.to_string()).unwrap();
+    // A complete run holding the legacy unscored leaf still verifies and
+    // reports under the leaf's original contract.
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(1), "a scored slot is no retry: {err}");
+    assert_eq!(p.launches().len(), n);
+    std::fs::remove_file(p.output.join("paid.jsonl")).unwrap();
+    std::fs::remove_file(p.output.join("report.json")).unwrap();
+    std::fs::remove_file(scorer.join("metadata.json")).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2), "{err}");
+    assert!(
+        err.contains(
+            "transcript_legacy_not_recorded: an unscored legacy slot holds no retry authority"
+        ),
+        "{err}"
+    );
+    assert_eq!(
+        p.launches().len(),
+        n,
+        "an unscored legacy leaf grants no retry"
+    );
+    std::fs::write(scorer.join("metadata.json"), &scorer_meta).unwrap();
+    // The same legacy leaf still reads under its original contract.
+    assert_eq!(
+        swarmail_evals::artifacts::trial(&unscored)
+            .unwrap()
+            .transcript,
+        swarmail_evals::artifacts::TranscriptEvidence::LegacyNotRecorded
+    );
+    std::fs::write(&unscored_assignment, &assignment_bytes).unwrap();
+    std::fs::write(&unscored_plan, &plan_bytes).unwrap();
+    std::fs::write(unscored.join("metadata.json"), &unscored_meta).unwrap();
+    std::fs::write(unscored.join("transcript.json"), &unscored_transcript).unwrap();
     // A closure must name how cleanup was proved.
     let closure = resumed.with_extension("closed");
     let original = std::fs::read(&closure).unwrap();
@@ -1115,6 +1348,7 @@ fn paid_accounting(
         agents: plan.agents.iter().map(|a| a.label.clone()).collect(),
         repetitions: 5,
         nominal: None,
+        evidence_generation: None,
         cells: Vec::new(),
     };
     let mut paid = Vec::new();

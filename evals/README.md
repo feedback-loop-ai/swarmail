@@ -87,7 +87,7 @@ selection, creates no output and launches nothing; a paid run needs
 `--authorized-product` (see "Paid baseline: one operator command" below). Never treat offline assembly
 or a declared surface as a provider interoperability or confinement claim.
 
-## Paid baseline: one operator command (#393, proposed 0137)
+## Paid baseline: one operator command (#393, accepted 0137)
 
 `baseline` runs a whole paid product, and the operator's external driver is
 no longer needed. It prints the plan, verifies every family's pinned CLI
@@ -116,7 +116,7 @@ $E baseline --tier deliverability --config /private/wrappers.json --output /priv
   `authorization_missing`; with another id it refuses with
   `authorization_mismatch`. Both exit 2 after printing the plan.
 * **Contracts.** The `--config` must be the version-2 selection in
-  [wrappers.md](wrappers.md#paid-selection-version-2-proposed-0137). Each
+  [wrappers.md](wrappers.md#paid-selection-version-2-accepted-0137). Each
   refusal names its family and cause, and it comes before any output or paid
   launch (the bounded `--version` probe is the only process it starts).
 * **Freshness.** A chunk starts only if its credential has at least
@@ -248,6 +248,8 @@ $E trial --task signup --agent null                 # fail/gave_up; exit 1
 $E trial --task signup --agent mine -- /abs/agent --mode email
 $E trial --task otp --agent oracle --artifacts-dir /tmp/evals
 $E check --task otp --state /tmp/evals/<trial_id>/state.json
+$E select-transcripts --artifacts-dir /tmp/evals       # up to three publishable trial ids per failure class
+$E publish-transcript --trial-dir /tmp/evals/<trial_id>   # the proved transcript, explicitly; refuses unavailable-only evidence (see Trial transcripts)
 
 cat > agents.json <<'EOF'
 [{"label": "oracle", "argv": []},
@@ -593,7 +595,8 @@ the mail read surface".
 - *Tight budgets.* Not built. The approved paid plan pins a 600 s deadline,
   `--deadline-ms` writes over every task's own deadline, and the baseline
   validator refuses any other value; no agent's tool calls or turns are
-  counted, because the wrappers keep no transcript. A wall-clock cap near the
+  counted: the retained transcript (accepted 0143) is evidence that feeds no
+  score, and no route is proved live yet. A wall-clock cap near the
   oracle's sub-second cost would measure provider latency (glm-spark's
   published p95 is 91 s). **Cost:** `budget` stays unexercised and
   wasteful-exploration is not measured. **Derivation for a follow-up:** the cap
@@ -1081,8 +1084,10 @@ $E report --input rows.jsonl --journal facts.json --evidence-dir "$PWD/evidence"
   name or string, the same layers a value is searched through) are written (each leaf at most 128 KiB; one
   over is skipped as `leaf_too_large` and the next takes its place). A leaf
   holds the row, the class and the redacted call sequence. **Model text and
-  reasoning are not retained** (0075 §1): a transcript shows which tools were
-  called with which redacted arguments, never why. #151's "three transcripts
+  reasoning are not retained** (0075 §1): a value excerpt shows which tools
+  were called with which redacted arguments, never why. The separate trial
+  transcript (accepted 0143, below) keeps no free model text either, only
+  its closed projection. #151's "three transcripts
   per dominant class, redacted to the fixture's synthetic data" is met in that
   narrower sense only.
 - **Never scored.** Values feed no verdict, row, outcome or accounting figure;
@@ -1210,7 +1215,9 @@ holds. For each family (claude, codex, dsh):
    `harness_error` with `driver_result_missing`: that would mean the class
    could not write the result. Record only typed, sanitized facts: the family,
    the versions, the profile, the disposition and which facts are present.
-   Never record a transcript or a credential.
+   Never copy transcript content or a credential into that record: the
+   leaf's own bound `transcript.json` is the only place a transcript lives,
+   and it leaves only through `publish-transcript`.
 
 The prospective reference is a separate measurement: 0136's 16 default tasks
 × six models × five trials. It runs as the nested paid product,
@@ -1378,8 +1385,9 @@ there is no credential sanitizer for deliberately public data.
 128 fresh random bits and never use labels as path components. Concurrent
 runs can share ROOT. Existing or partial destinations are never reused.
 
-Trial `metadata.json` schema 1 is published last and binds exact result,
-optional state and safe diagnostics bytes by fixed path/length/SHA-256.
+Trial `metadata.json` (schema 2 since #391; schema 1 before it) is published
+last and binds exact result, optional state, safe diagnostics and, from
+schema 2, transcript bytes by fixed path/length/SHA-256.
 State absence is explicit. The prelaunch matrix plan assigns ordered cell
 IDs/inputs; the final index binds the plan and every metadata file. No marker
 is published for incomplete/conflicting evidence. Requested trial retention failure
@@ -1430,6 +1438,246 @@ strings 1024 bytes; JSON depth 64. New result rows have a 64 KiB limit including
 the newline in every mode. Readers check declared sizes before allocation and
 use fixed regular files; writers bound serialization. Legacy non-retained
 product limits and report statistics remain unchanged.
+
+
+## Trial transcripts (#391, accepted 0143)
+
+**Status.** The operator accepted decision 0143 on 2026-12-02. Production
+retention writes metadata version 2 (`artifacts::AUTHORITY` is `Accepted`), and
+the capture is connected on all six wrapper routes, within 0143's limits (see
+[wrappers.md](wrappers.md#trial-transcripts-accepted-0143)). No pinned
+producer's source format has been proved yet against a real signed-in CLI, and
+no paid or authenticated session ran in the change that connected the capture.
+So the shipped availability decision (`transcript::live_proved`) admits no
+route. Every wrapper session that ran to an observed exit records
+`unavailable: live_contract_unproved` in place of its projection until the
+operator's paid live proof for that route is recorded in wrappers.md. A child
+flag, environment or self-reported version cannot promote a route. The
+projection is proved offline only: inert stand-ins drive actual wrapper argv
+and driver exchanges through the normal retained trial path, under a
+harness-only admission that only a seam (debug) build reads, from the
+runner's own environment (`EVAL_TEST_TRANSCRIPT_ADMISSION=harness`). A seam
+build refuses every real paid selection, and admits no session, on any of
+the six routes, whose agent argv does not name a wrapper selection with a
+synthetic credential (the wrapper withholds its stream, and the runner
+withholds direct dsh's session file and every other capture at admission),
+so the harness admission never retains a real producer's session. This change delivers part of #391,
+not all of it.
+
+**The companion.** Every newly committed leaf holds one private
+`transcript.json` beside `result.json` (and `usage.json` on a nested row). Its
+generated trial ID is the row's. Metadata version 2 binds it by path, length
+and SHA-256, and the marker is still published last. Free controls, harness
+errors, cancelled trials and synthesized never-started slots each get one. A
+bare trial without `--artifacts-dir` has nowhere to put one, so it keeps none,
+and its wrapper launch keeps its null sinks. There is one session per assigned
+agent, in assignment order, including agents that never ran.
+
+**What a transcript holds.** The document binds the trial ID, the row's
+catalogue task and that task's definition digest. A transcript moved into a
+leaf of another task is refused, even when the agent counts agree. Each session
+lists, in observed order, the agent's messages, its MCP calls with arguments,
+and each call's result or tool error. Each event has a session-local `seq` and
+a `group`: events from the same source record share a group, because the source
+gives no finer timing. Calls get session-local `call` ordinals. Source IDs pair
+results with calls and are then dropped. Nothing is copied from the agent's
+output. Every value is one of:
+
+- a closed label;
+- a harness ordinal, in its declared position only (producer numbers, ids
+  included, are never kept);
+- a fixture fact named by its role, in a field that can hold it: `inbox` or
+  `identity` of roster agent N, `unassigned_inbox`, `unassigned_identity`,
+  `app_url`, `mcp_url`;
+- an omission marker: `prose`, `dynamic_value`, `structured` or
+  `untrusted_key`.
+
+Results are `ok`, `empty` (the fixture's empty reply) or `tool_error`. A wrong
+inbox in a call, the empty reply to it and a later message naming the expected
+inbox stay distinguishable.
+
+Each session records four components: `messages`, `calls`, `arguments` and
+`results`. Each one is `observed`, `partial` (a proved prefix, with the reason
+it ends) or `unavailable`, with a finite reason. The reasons are `builtin`,
+`not_started`, `source_unsupported`, `live_contract_unproved`,
+`coverage_unknown`, `format_unknown`, `interrupted`, `missing_reply`,
+`orphan_reply`, `unknown_lifecycle`, `truncated` and `proof_failed`.
+(`launch_exception_pending` stays readable, but only experimental leaves
+written offline before acceptance carry it, and nothing writes it now.) Zero
+events count as an observation only when a recognized source record
+established the component. Observed empty, a missing reply, an omitted value
+and a truncated tail all read differently. A limit that cuts a source off
+before it establishes a component records that component as
+`unavailable: truncated`, with the limit named.
+
+Today's shipped records:
+
+| Agent | Session record |
+|---|---|
+| Wrapper profile, either route, ran to an exit | `unavailable: live_contract_unproved` (route not yet proved live) |
+| Oracle and null | `unavailable: builtin` |
+| Generic external commands | `unavailable: source_unsupported` |
+| Launched, no exit observed (an exit entry with neither code nor signal) | `unavailable: interrupted` |
+| No launch evidence (synthesized, cancelled or refused slots) | `unavailable: not_started` |
+
+Once a route's live proof is recorded, its started sessions carry their
+projection instead. Its components are then `observed`, `partial` or
+`unavailable` exactly as the source showed them. A dsh session with no session
+file is `coverage_unknown`. A refused session locator, or a nested projection
+that fails reconciliation, is `format_unknown`.
+
+**Bounds.**
+
+| Limit | Value |
+|---|---|
+| Source frame | 64 KiB |
+| Input inspected per session | 4 MiB |
+| JSON depth | 16 |
+| Events per session | 1024 |
+| Calls awaiting a reply per session (projector and verifier) | 64 |
+| Encoded trial | 256 KiB |
+
+Parsing stops at the first limit a source exceeds, without reading the rest.
+Only whole events are kept, and the session records the limit: `frame_cap`,
+`input_cap`, `depth_cap`, `event_cap`, `in_flight_cap` or `trial_budget`. The
+trial budget first reserves space for every session, then fills events in
+assignment order. A session that loses events keeps its ordered prefix, even
+when its first event alone is over budget. It also keeps the first limit that
+ended it: a fit that shortens an already-capped session does not overwrite
+that reason.
+
+**The redaction proof.** The verifier is independent of the projector. It reads
+the exact bytes before retention, at every leaf read (`check`, matrix and
+paid-ledger readers) and at export, in this order:
+
+1. It refuses duplicate keys and nesting deeper than 16.
+2. It decodes every key and string value and refuses an unsafe one by name.
+   From worst to least:
+   - `secret_present`: the fixture's planted canary. Registered private
+     literals are withheld by the projector at capture and reconcile, where
+     the sealed registry is present; the verifier at retention, read and
+     export does not receive the registry, so there it relies on the canary
+     and the generic patterns below;
+   - `credential_present`;
+   - `address_outside_fixture`: anything outside `example.test`,
+     `swarmail.test` and `fixture.eval`;
+   - `host_path`;
+   - `account_identifier`;
+   - `environment_value`.
+3. It checks the closed schema (`unproven_value`, which also catches any
+   producer number) and canonical encoding.
+4. It checks the task binding (`transcript_task_mismatch`).
+5. It checks caps, ordinals, call/result pairing (including the 64
+   calls-awaiting-reply cap), coverage consistency, each tool's reviewed keys
+   (`unreviewed_tool_key`), each fact's field (`wrong_field`) and that each
+   reference belongs to this row's roster (`foreign_reference`).
+
+A candidate that fails before retention is thrown away, and a verified
+`proof_failed` record is committed in its place. A committed transcript that
+fails later refuses the whole leaf as `transcript_integrity: <name>`. That
+includes faults on the file itself: `file_missing`, `symlink`,
+`binding_mismatch`, `invalid_binding`, `file_type_or_size`, and `missing`,
+`orphan`, `unexpected binding` and `downgraded leaf`. Refusals never repeat
+document bytes. A transcript error never authorizes another paid attempt.
+
+**Publishing is a separate, explicit step.** `trial`, `matrix`, `check`,
+`report` and replay never emit session content. To emit it:
+
+```bash
+$E select-transcripts --artifacts-dir ROOT            # trial ids and counts only
+$E publish-transcript --trial-dir ROOT/<trial-id>     # stdout: the verified bytes
+```
+
+`publish-transcript` reads the bound file once and proves it. Only on success
+does it write those exact bytes to stdout. Otherwise it prints
+`transcript refused: <name>` on stderr, exits 2 and leaves stdout empty. It
+also refuses `legacy_not_recorded`, and `transcript_unavailable` for a
+transcript with no diagnostic evidence. Today that covers every free control
+and every wrapper session that ran to an observed exit
+(`live_contract_unproved`; an interrupted session records `interrupted`). Nothing is published
+automatically, and nothing is sent anywhere.
+
+**Selecting three per failure class.** `select-transcripts` reads a cohort and
+validates every leaf. A cohort is either a matrix root, whose candidates come
+from the same validated walk of its bound plan (the plan is never re-read), or
+a `trial --artifacts-dir` root whose children are leaves. An incomplete or
+inconsistent matrix refuses the whole cohort. Selection works like this:
+
+- Failures are counted by the existing report class (the row's
+  `failure_class`, harness errors included) before any filtering.
+- Classes are ranked by decreasing count, then by name.
+- Within a class, the first three distinct *eligible* trial IDs in byte order
+  are taken. Eligible means a verified transcript with at least one call or
+  result, or a message naming at least one fixture fact. An empty or
+  omission-only message is not diagnostic. A partial transcript counts, and it
+  shows its limits.
+- Each class reports its actual count and its `shortfall`.
+
+Worked example: a cohort has 5 `wrong_message` failures (IDs `1…`, `2…`, `3…`
+unavailable-only, `4…`, `5…`), 3 `gave_up` (`6…` eligible, `7…` legacy, `8…`
+unavailable-only) and 3 `harness_error` (`9…`, `a…`, `b…`). Selection gives:
+
+- `wrong_message`: 5 failures, selects `1… 2… 4…`, shortfall 0;
+- `gave_up`: 3 failures, selects `6…`, shortfall 2;
+- `harness_error`: 3 failures, selects `9… a… b…`, shortfall 0.
+
+`gave_up` comes before `harness_error` because their counts tie and it sorts
+first by name. Then run `publish-transcript` once per selected ID. Missing
+examples are never filled with duplicates or invented ones.
+
+**Runs recorded before acceptance.** Version-1 metadata and its leaves read
+exactly as before, which covers every run before 2026-12-02. They show as
+`legacy_not_recorded`, nothing is backfilled, and they are never selected. A
+transcript file beside a version-1 marker is an orphan and refuses. A
+version-1 marker that still binds a transcript refuses as
+`transcript_integrity: unexpected binding`. Plans created since acceptance
+record `evidence_generation: 2`, outside product identity, and so does every
+paid assignment published before its attempt launches. Downgrades refuse as
+follows:
+
+- A leaf whose transcript binding was stripped, under a plan that records
+  the generation, refuses as `transcript_integrity: downgraded leaf` at the
+  matrix reader, `check --matrix`, selection and the paid ledger.
+- A paid attempt whose plan was stripped of its generation, compared against
+  its assignment, refuses as `transcript_integrity: downgraded plan`, before
+  any launch.
+
+Earlier plans and assignments have no generation and read under their
+recorded contract, so a resumed legacy run can commit new version-2 leaves.
+Experimental version-2 leaves written offline before acceptance are validated
+against the full contract like any other. An old format, a downgrade, a
+failed proof or a verified `proof_failed` record never authorizes another paid
+attempt, unscored slots included: a corrupt or downgraded leaf refuses by its
+`transcript_integrity` reason. An unscored (harness-error) leaf whose
+companion is a verified `proof_failed` record withholds its slot: if that slot
+is still outstanding when `baseline` would relaunch it, the run stops by name
+(`transcript_proof_failed: an unscored slot holds no retry authority`) before
+any launch. A version-1 harness-error leaf, even in a plan written before
+acceptance, withholds its slot the same way
+(`transcript_legacy_not_recorded: an unscored legacy slot holds no retry
+authority`). Either leaf still reads under its original contract for
+`baseline`'s ledger, `report`, `replay` and `check`. A slot that a later
+attempt scored is not a retry, so a complete or partly scored run still
+verifies, reports and resumes its other slots. The refusal names the slot and
+keeps every committed score. The operator rules on that slot, for example with
+a fresh baseline run under the current evidence format; no format older than
+the plan's ever reopens it. A standalone leaf rewritten entirely as
+valid legacy evidence has no external generation witness. A bound matrix plan,
+or a paid assignment, supplies that witness within its cohort.
+
+**Operator live proof, per route.** For each route in the wrappers.md table,
+run one signed-in session of the pinned producer against an inert fixture
+and compare its source records with the documented shape, component by
+component. Record the result in the table. Then add that `(source, route)`
+pair to `transcript::live_proved` in a reviewed change. A field shown to be
+absent is recorded as `source_unsupported`, and the sample shortfall is
+reported. Until that is done, that route's sessions stay
+`live_contract_unproved`.
+
+Scores, result schema 2, #404 usage companions, wrapper pins and 0137
+product/slot identity are unchanged. The argument-only `tool-values` capture
+and its report `transcripts/` section (0119 §4) are a separate channel, and
+this change leaves them alone.
 
 
 ## Snapshot publication and historical claims

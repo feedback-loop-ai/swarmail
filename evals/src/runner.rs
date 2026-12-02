@@ -264,7 +264,7 @@ pub const BUILTINS: [&str; 2] = ["oracle", "null"];
 /// The wrapper switches only the runner appends (part of #404): a caller's
 /// agent argv carrying one, in either spelling, is refused before anything
 /// starts, so a binding or a launch pipe is never the caller's to claim.
-pub const RESERVED_FLAGS: [&str; 2] = [PAID_LAUNCH_ARG, LAUNCH_REPORT_ARG];
+pub const RESERVED_FLAGS: [&str; 3] = [PAID_LAUNCH_ARG, LAUNCH_REPORT_ARG, TRANSCRIPT_ARG];
 /// The typed refusal of a caller's agent argv that names a runner switch.
 pub const RESERVED_FLAG_REFUSAL: &str = "agent_argv_reserved_flag";
 /// Whether a caller's agent argv names a reserved runner switch, as its own
@@ -535,6 +535,22 @@ pub enum LaunchReport {
 /// The flag that tells a nested wrapper descriptor 3 is its launch pipe
 /// when no paid binding already says so.
 pub const LAUNCH_REPORT_ARG: &str = "--launch-report";
+/// The flag that tells a wrapper its stdout is the runner's private
+/// transcript pipe (accepted 0143): appended only on a recognized retained
+/// launch of a pinned wrapper profile, beside the fresh nonce in
+/// [`crate::wrappers::ENV_TRANSCRIPT_TAP`] without which the wrapper refuses
+/// it.
+pub const TRANSCRIPT_ARG: &str = "--transcript";
+/// A fresh 128-bit transcript capability, lowercase hex, from the OS; `None`
+/// if no entropy could be read, and the launch then keeps its null sink.
+fn transcript_nonce() -> Option<String> {
+    use std::io::Read as _;
+    let mut b = [0u8; 16];
+    std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut b))
+        .ok()?;
+    Some(crate::provenance::hex(&b))
+}
 /// Classify the bytes a wrapper wrote on its launch pipe.
 pub fn launch_report_of(out: &[u8]) -> LaunchReport {
     if out == LAUNCH_READY {
@@ -1816,8 +1832,13 @@ fn spawn(
     runtime: Option<Arc<tempfile::TempDir>>,
     cargo: bool,
 ) -> std::io::Result<Proc> {
-    spawn_extended(cmd, groups, role, runtime, cargo, false)
+    spawn_extended(cmd, groups, role, runtime, cargo, false, None)
 }
+
+/// The runner-owned bounded in-memory transcript reader on an agent's
+/// stdout (accepted 0143). Shared with the trial body, which projects what
+/// it kept once the group is reaped; raw bytes never leave it otherwise.
+pub(crate) type TranscriptTap = Arc<Mutex<crate::transcript::capture::Reader>>;
 
 /// Spawn a competitor's adapter: an owned process group like any server, but
 /// with stdin and stdout kept for the bridge and stderr written to `stderr`,
@@ -1884,17 +1905,25 @@ fn spawn_extended(
     runtime: Option<Arc<tempfile::TempDir>>,
     cargo: bool,
     capture: bool,
+    transcript: Option<(TranscriptTap, std::os::unix::net::UnixStream)>,
 ) -> std::io::Result<Proc> {
     cmd.process_group(0)
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
+    // A tapped launch's stdout is already the child's end of the runner's
+    // stream pair (placed by the caller); every other launch's is a pipe.
+    if transcript.is_none() {
+        cmd.stdout(Stdio::piped());
+    }
     let mut child = cmd.spawn()?;
+    // The child's end of a tapped stream closes here, with the command, so
+    // the reader sees EOF once the child's group lets go of it.
+    drop(cmd);
     let pid = child
         .id()
         .ok_or_else(|| std::io::Error::other("spawn_pid_missing"))? as i32;
-    let stdout = child.stdout.take().expect("stdout is piped");
+    let stdout = child.stdout.take();
     let stderr = child.stderr.take().expect("stderr is piped");
     let identity = proc_identity(pid);
     let (status_tx, status) = tokio::sync::watch::channel(None);
@@ -1937,7 +1966,7 @@ fn spawn_extended(
         captured = Some(rx);
         drains.push(tokio::spawn(async move {
             use tokio::io::AsyncReadExt;
-            let mut reader = stdout;
+            let mut reader = stdout.expect("stdout is piped");
             let mut bytes = Vec::new();
             let mut chunk = [0u8; 8192];
             let mut overflow = false;
@@ -1968,7 +1997,7 @@ fn spawn_extended(
     } else if cargo {
         let (tx, rx) = oneshot::channel();
         drains.push(tokio::spawn(async move {
-            let mut reader = stdout;
+            let mut reader = stdout.expect("stdout is piped");
             let mut records = CargoRecords::default();
             let mut chunk = [0u8; 8192];
             let result = loop {
@@ -1985,9 +2014,37 @@ fn spawn_extended(
             let _ = tx.send(result);
         }));
         Some(rx)
+    } else if let Some((tap, end)) = transcript {
+        // Keep within the caps, then drain and discard to EOF; the group's
+        // cleanup awaits this like any drain, bounded by its deadline. A
+        // read error leaves `eof` unset: the stream is interrupted.
+        let lifetime = (group._runtime.clone(), groups.1.clone());
+        // Nothing is ever written towards the child: a reader on its side
+        // of the pair sees EOF at once.
+        let _ = end.shutdown(std::net::Shutdown::Write);
+        end.set_nonblocking(true)?;
+        let mut reader = tokio::net::UnixStream::from_std(end)?;
+        drains.push(tokio::spawn(async move {
+            let _lifetime = lifetime;
+            let mut chunk = [0u8; 8192];
+            loop {
+                match tokio::io::AsyncReadExt::read(&mut reader, &mut chunk).await {
+                    Ok(0) => {
+                        tap.lock().unwrap_or_else(|e| e.into_inner()).eof = true;
+                        break;
+                    }
+                    Ok(n) => tap
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .feed(&chunk[..n]),
+                    Err(_) => break,
+                }
+            }
+        }));
+        None
     } else {
         drains.push(drain(
-            stdout,
+            stdout.expect("stdout is piped"),
             role,
             sender,
             (group._runtime.clone(), groups.1.clone()),
@@ -2069,7 +2126,7 @@ pub async fn run_captured(
     runtime: Arc<tempfile::TempDir>,
     bound: Duration,
 ) -> Result<(ExitStatus, Vec<u8>), String> {
-    let mut proc = spawn_extended(cmd, groups, None, Some(runtime), false, true)
+    let mut proc = spawn_extended(cmd, groups, None, Some(runtime), false, true, None)
         .map_err(|_| "helper_spawn")?;
     let rx = proc.captured.take().ok_or("helper_output")?;
     let status = tokio::time::timeout(bound, proc.child.wait()).await;
@@ -2242,6 +2299,79 @@ struct Trial {
     /// A nested-driver trial's sessions, settled from every launch report
     /// in assignment order.
     sessions: Option<Vec<crate::usage::Session>>,
+    /// A retained wrapper trial's projected sessions (accepted 0143), in
+    /// assignment order; `None` where nothing was tapped or projected.
+    transcript: Option<Vec<Option<crate::transcript::Session>>>,
+}
+
+/// One agent's transcript source (accepted 0143).
+enum Tap {
+    /// Not a retained pinned wrapper launch: the null sink stays.
+    None,
+    /// A direct Claude or Codex CLI's stdout, through the runner's reader,
+    /// opened by the nonce this launch issued.
+    Stdout(&'static str, TranscriptTap, String),
+    /// A nested wrapper's one closed projection line on its stdout.
+    Wrapper(TranscriptTap),
+    /// A direct dsh session's private `HOME`, read after reap.
+    DshFile(PathBuf),
+    /// A Claude or Codex launch, direct or nested, where no tap could be
+    /// issued: a platform without the kernel peer evidence the wrapper's
+    /// capability check needs ([`crate::grant::TAP_SUPPORTED`]), or no
+    /// entropy for the nonce. Nothing is read; the session records
+    /// `source_unsupported`.
+    Unsupported,
+}
+
+/// Project one tapped source with the trial's roster. Raw bytes stay in
+/// this call; only the closed session leaves it. A refused locator or
+/// projection leaves the session to its unobserved record.
+fn project_tap(
+    tap: &Tap,
+    roster: &crate::transcript::Roster,
+    index: usize,
+    exited: bool,
+) -> Option<crate::transcript::Session> {
+    use crate::transcript::{Reason, capture};
+    match tap {
+        Tap::None => None,
+        Tap::Unsupported => Some(capture::absent(index, Reason::SourceUnsupported)),
+        // Only a stream that opens with this launch's nonce is the issued
+        // wrapper's: any other program's stdout is not a producer source.
+        // An empty stream (the wrapper refused before the CLI ran) projects
+        // as nothing observed.
+        Tap::Stdout(family, r, nonce) => {
+            let r = r.lock().unwrap_or_else(|e| e.into_inner());
+            let header = format!("{nonce}\n");
+            Some(match r.kept() {
+                [] => capture::direct_bytes(roster, index, family, &[], r.eof),
+                kept => match kept.strip_prefix(header.as_bytes()) {
+                    Some(rest) => capture::direct_bytes(roster, index, family, rest, r.eof),
+                    None => capture::absent(index, Reason::SourceUnsupported),
+                },
+            })
+        }
+        // A started session whose wrapper wrote no projection keeps its
+        // unobserved record; a malformed or unreconcilable one is refused
+        // as `format_unknown`, its bytes dropped.
+        Tap::Wrapper(r) => {
+            let r = r.lock().unwrap_or_else(|e| e.into_inner());
+            if r.kept().is_empty() {
+                return None;
+            }
+            Some(
+                capture::from_wrapper(roster, index, &r)
+                    .unwrap_or_else(|_| capture::absent(index, Reason::FormatUnknown)),
+            )
+        }
+        Tap::DshFile(home) => Some(match capture::dsh_file(home) {
+            Ok(Some(bytes)) => capture::dsh(roster, index, &bytes, exited),
+            // No session file: nothing established any component.
+            Ok(None) => capture::absent(index, Reason::CoverageUnknown),
+            // A link, a special file, a second or deeper entry.
+            Err(_) => capture::absent(index, Reason::FormatUnknown),
+        }),
+    }
 }
 
 /// How long a competitor adapter gets, after its stdin closes, to clean up
@@ -2776,6 +2906,7 @@ pub async fn probe_contract(
         bridge: None,
         capture: None,
         sessions: None,
+        transcript: None,
     };
     let probed = probe_contract_body(target, swarmail, plan, scratch.path(), &mut trial).await;
     let stopped = trial.stop_servers().await;
@@ -2925,6 +3056,7 @@ async fn run_body(
     scratch: &Path,
     competitor: Option<&CompetitorPlan>,
     paid: Option<&PaidLaunch>,
+    retained: bool,
     trial: &mut Trial,
     exits: &mut Vec<AgentExit>,
     snapshot_out: &mut Option<Snapshot>,
@@ -3099,6 +3231,15 @@ async fn run_body(
         }
         _ => None,
     };
+    // Accepted 0143: a retained trial of a pinned wrapper profile taps its
+    // recognized source; every other agent keeps its null sink.
+    let wrapper_family = match &provenance.agent.tool_surface {
+        crate::provenance::ToolSurface::Wrapper { profile, .. } if retained => {
+            Some(profile.family())
+        }
+        _ => None,
+    };
+    let mut taps: Vec<Tap> = Vec::new();
     for (index, id) in ids.iter().enumerate() {
         let vars = PromptVars {
             app_url: &app_url,
@@ -3145,6 +3286,42 @@ async fn run_body(
         } else if nested.is_some() {
             cmd.arg(LAUNCH_REPORT_ARG);
         }
+        // The switch travels with its capability: a fresh nonce and, as the
+        // wrapper's stdout, this process's end of a stream pair the kernel
+        // stamps with the runner's credentials, which the wrapper checks
+        // before it forwards anything. The direct tap reads the CLI's
+        // stdout opened by that nonce; the nested wrapper hands back only its
+        // closed projection.
+        let issued = match (wrapper_family, nested) {
+            (Some("dsh"), None) | (None, _) => None,
+            _ if !crate::grant::TAP_SUPPORTED => Some(None),
+            _ => Some(
+                transcript_nonce()
+                    .and_then(|nonce| Some((nonce, std::os::unix::net::UnixStream::pair().ok()?))),
+            ),
+        };
+        let (tap, stream) = match (issued, wrapper_family, nested) {
+            (Some(None), ..) => (Tap::Unsupported, None),
+            (Some(Some((nonce, (runner_end, child_end)))), family, nested) => {
+                cmd.arg(TRANSCRIPT_ARG)
+                    .env(crate::wrappers::ENV_TRANSCRIPT_TAP, &nonce)
+                    .stdout(Stdio::from(std::os::fd::OwnedFd::from(child_end)));
+                let tap = match (family, nested) {
+                    (Some(family @ ("claude" | "codex")), None) => {
+                        // The nonce line opens the stream; it is kept past
+                        // the input cap so the projector still sees it.
+                        let reader = crate::transcript::capture::Reader::tapped(nonce.len() + 1);
+                        Tap::Stdout(family, Arc::new(Mutex::new(reader)), nonce)
+                    }
+                    _ => Tap::Wrapper(Arc::new(Mutex::new(
+                        crate::transcript::capture::Reader::projection(),
+                    ))),
+                };
+                (tap, Some(runner_end))
+            }
+            (None, Some(_), None) => (Tap::DshFile(dirs.home.clone()), None),
+            (None, ..) => (Tap::None, None),
+        };
         if let Some(end) = grant_ends.get(index).copied() {
             // This agent's endpoint, alone, at the descriptor its wrapper
             // asks on; every other descriptor stays close-on-exec.
@@ -3159,7 +3336,21 @@ async fn run_body(
                 }
             }
         }
-        match spawn(cmd, &trial.groups, None, Some(trial.runtime.clone()), false) {
+        let reader = match (&tap, stream) {
+            (Tap::Stdout(_, r, _) | Tap::Wrapper(r), Some(end)) => Some((r.clone(), end)),
+            _ => None,
+        };
+        taps.push(tap);
+        let spawned = spawn_extended(
+            cmd,
+            &trial.groups,
+            None,
+            Some(trial.runtime.clone()),
+            false,
+            false,
+            reader,
+        );
+        match spawned {
             Ok(Proc {
                 mut child,
                 pgid,
@@ -3243,6 +3434,47 @@ async fn run_body(
         let registry =
             crate::toolvalues::sealed_registry(&admin.secret, snapshot.as_deref(), &plan.sentinels);
         *sink.lock().unwrap_or_else(|e| e.into_inner()) = Some((running.stop(), registry));
+    }
+    // Every agent group is reaped and every tapped stdout drained (cleanup
+    // awaits its drains): project each tapped source now, in memory, with
+    // the trial's actual assignment and a registry holding the fixture
+    // admin bearer and, under value capture, every issued literal.
+    if taps.iter().any(|t| !matches!(t, Tap::None)) {
+        let registry = match &trial.capture {
+            Some((plan, _)) => {
+                let snapshot = crate::toolvalues::read_sentinels(&plan.sentinels).ok();
+                crate::toolvalues::sealed_registry(
+                    &admin.secret,
+                    snapshot.as_deref(),
+                    &plan.sentinels,
+                )
+            }
+            None => {
+                let mut r = crate::toolvalues::Registry::new();
+                r.register(&admin.secret);
+                r
+            }
+        };
+        let assigned = ids
+            .iter()
+            .map(|id| crate::transcript::Assigned {
+                identity: id.identity.clone(),
+                inbox: id.inbox.clone(),
+            })
+            .collect();
+        if let Ok(roster) = crate::transcript::Roster::assigned(
+            assigned,
+            app_url.clone(),
+            agent_mcp_url.clone(),
+            registry,
+        ) {
+            trial.transcript = Some(
+                taps.iter()
+                    .enumerate()
+                    .map(|(i, tap)| project_tap(tap, &roster, i, statuses[i].is_some()))
+                    .collect(),
+            );
+        }
     }
     if spawn_failed {
         return Err("agent_spawn".into());
@@ -3460,13 +3692,13 @@ pub async fn run_trial(req: TrialRequest, swarmail_bin: Option<PathBuf>) -> Tria
     let id = req.trial_id.clone().unwrap_or_else(new_trial_id);
     if req.concurrency.unwrap_or(1) != 1 {
         eprintln!("swarmail-evals: harness error: concurrency_unsupported");
-        return finalize(&req, refused_row(&req, &id), None, None);
+        return finalize(&req, refused_row(&req, &id), None, None, None);
     }
     let admission = match crate::admission::Admission::acquire() {
         Ok(guard) => Arc::new(guard),
         Err(category) => {
             eprintln!("swarmail-evals: harness error: {category}");
-            return finalize(&req, refused_row(&req, &id), None, None);
+            return finalize(&req, refused_row(&req, &id), None, None, None);
         }
     };
     let fallback = refused_row(&req, &id);
@@ -3488,7 +3720,7 @@ async fn run_admitted_trial(
         req.fixture.seed, req.fixture.fixture_time
     );
     let sink: Option<CaptureSink> = req.capture.as_ref().map(|_| Arc::default());
-    let (mut row, snap, usage) =
+    let (mut row, snap, usage, transcript) =
         execute_trial(&mut req, swarmail_bin, id, admission.clone(), sink.clone()).await;
     if req
         .target_build
@@ -3498,7 +3730,13 @@ async fn run_admitted_trial(
         row.outcome = Outcome::HarnessError;
         row.failure_class = Some(FailureClass::HarnessError);
     }
-    let row = finalize(&req, row, snap.as_ref(), usage.as_ref());
+    let row = finalize(
+        &req,
+        row,
+        snap.as_ref(),
+        usage.as_ref(),
+        transcript.as_deref(),
+    );
     if let (Some(plan), Some(sink)) = (&req.capture, &sink) {
         write_value_capture(plan, sink, &row);
     }
@@ -3531,11 +3769,34 @@ fn write_value_capture(plan: &CapturePlan, sink: &CaptureSink, row: &TrialResult
     }
 }
 
+/// Whether `argv` launched the declared wrapper itself: its program is this
+/// executable (the agent digest the row measured equals the harness's) and
+/// its first argument is the declared profile's subcommand. The runner's
+/// own binding of the tap to the wrapper, independent of the nonce the
+/// wrapper writes and of the seam build's credential filter.
+fn runs_the_wrapper<S: AsRef<std::ffi::OsStr>>(row: &TrialResult, argv: &[S]) -> bool {
+    use crate::provenance::{Availability, ToolSurface};
+    let agent = &row.provenance.agent;
+    let ToolSurface::Wrapper { profile, .. } = &agent.tool_surface else {
+        return false;
+    };
+    let same_executable = matches!(
+        (&agent.executable_sha256, &row.provenance.harness.executable_sha256),
+        (Availability::Present { value: a, .. }, Availability::Present { value: h, .. }) if a == h
+    );
+    let subcommand = format!("agent-{}", profile.family());
+    same_executable
+        && argv
+            .get(1)
+            .is_some_and(|w| w.as_ref() == subcommand.as_str())
+}
+
 pub fn finalize(
     req: &TrialRequest,
     mut row: TrialResult,
     snap: Option<&Snapshot>,
     usage: Option<&crate::usage::Companion>,
+    transcript: Option<&[Option<crate::transcript::Session>]>,
 ) -> TrialResult {
     if row.validate().is_err()
         || crate::artifacts::encode(&row, crate::provenance::RESULT_LIMIT - 1).is_err()
@@ -3554,9 +3815,26 @@ pub fn finalize(
         row.outcome = Outcome::HarnessError;
         row.failure_class = Some(FailureClass::HarnessError);
     }
+    // The transcript candidate is built against the final row: its captured
+    // sessions where the route is admitted, its unobserved record elsewhere
+    // (accepted 0143). Retention proves it before anything is written.
+    let candidate = transcript.map(|captured| {
+        let (source, route) = crate::transcript::source_of(&row);
+        // A seam build admits offline equipment's sessions alone, on every
+        // route: direct dsh's file is read here, past the wrapper's filter.
+        // Every build, after a route's live proof too: only the wrapper this
+        // executable is, run as the declared profile's subcommand, has its
+        // session retained; another program under a declared profile never.
+        let admitted = crate::transcript::admitted(source, route)
+            && runs_the_wrapper(&row, &req.argv)
+            && !crate::wrappers::seam_capture_withheld(&req.argv);
+        crate::transcript::observed(&row, captured, admitted)
+    });
     if let Some(root) = &req.artifacts_dir
         && crate::artifacts::resolve_root(root)
-            .and_then(|real| crate::artifacts::retain_trial(&real, &row, snap, usage))
+            .and_then(|real| {
+                crate::artifacts::retain_trial(&real, &row, snap, usage, candidate.as_ref())
+            })
             .is_err()
     {
         row.outcome = Outcome::HarnessError;
@@ -3576,19 +3854,20 @@ async fn execute_trial(
     TrialResult,
     Option<Snapshot>,
     Option<crate::usage::Companion>,
+    Option<Vec<Option<crate::transcript::Session>>>,
 ) {
     let (task, label) = match validate_request(req) {
         Ok(v) => v,
         Err(_) => {
             eprintln!("swarmail-evals: harness error: request_invalid");
-            return (refused_row(req, &trial_id), None, None);
+            return (refused_row(req, &trial_id), None, None, None);
         }
     };
     let caller = match CallerEnv::capture() {
         Ok(caller) => caller,
         Err(_) => {
             eprintln!("swarmail-evals: harness error: caller_context_unavailable");
-            return (refused_row(req, &trial_id), None, None);
+            return (refused_row(req, &trial_id), None, None, None);
         }
     };
     #[cfg(test)]
@@ -3620,14 +3899,14 @@ async fn execute_trial(
         (Ok(t), Ok(i)) => (t, i),
         _ => {
             eprintln!("swarmail-evals: harness error: signal_handlers_unavailable");
-            return (refused_row(req, &trial_id), None, None);
+            return (refused_row(req, &trial_id), None, None, None);
         }
     };
     let scratch = match private_tempdir("swarmail-eval-") {
         Ok(d) => Arc::new(d),
         Err(_) => {
             eprintln!("swarmail-evals: harness error: private_directory_unavailable");
-            return (refused_row(req, &trial_id), None, None);
+            return (refused_row(req, &trial_id), None, None, None);
         }
     };
     let captured = make_provenance(req, req.target_build.as_ref(), None);
@@ -3659,6 +3938,7 @@ async fn execute_trial(
                 bridge: None,
                 capture: capture_owner,
                 sessions: None,
+                transcript: None,
             };
             let mut exits = Vec::new();
             let mut snap = None;
@@ -3690,6 +3970,7 @@ async fn execute_trial(
                         scratch_owner.path(),
                         req_body.competitor.as_ref(),
                         req_body.paid.as_ref(),
+                        req_body.artifacts_dir.is_some(),
                         &mut trial,
                         &mut exits,
                         &mut snap,
@@ -3702,7 +3983,14 @@ async fn execute_trial(
                 Ok(()) => outcome,
                 Err(e) => Err(e),
             };
-            (outcome, exits, snap, trial.diagnostics, trial.sessions)
+            (
+                outcome,
+                exits,
+                snap,
+                trial.diagnostics,
+                trial.sessions,
+                trial.transcript,
+            )
         })
     };
     let joined = tokio::select! {
@@ -3787,10 +4075,11 @@ async fn execute_trial(
             },
             None,
             None,
+            None,
         );
     };
-    let (mut verdict, exits, snap, mut diagnostics, sessions) = match joined {
-        Ok((outcome, exits, snap, mut diagnostics, sessions)) => {
+    let (mut verdict, exits, snap, mut diagnostics, sessions, transcript) = match joined {
+        Ok((outcome, exits, snap, mut diagnostics, sessions, transcript)) => {
             if outcome
                 .as_ref()
                 .is_err_and(|e| e == "build_context_changed")
@@ -3830,7 +4119,7 @@ async fn execute_trial(
                     },
                 },
             };
-            (verdict, exits, snap, diagnostics, sessions)
+            (verdict, exits, snap, diagnostics, sessions, transcript)
         }
         Err(_) => {
             // A panic: the body's handles are gone, so its groups are
@@ -3841,6 +4130,7 @@ async fn execute_trial(
                 Vec::new(),
                 None,
                 vec!["stage=runner category=panicked".into()],
+                None,
                 None,
             )
         }
@@ -3915,7 +4205,7 @@ async fn execute_trial(
     drop(scratch);
     // The companion is built once the row it binds to is final.
     let usage = sessions.and_then(|s| crate::usage::Companion::new(&row, s));
-    (row, snap, usage)
+    (row, snap, usage, transcript)
 }
 
 /// Resolve facts from actual inputs; absence is never a guessed identity.
@@ -4297,7 +4587,8 @@ mod test_probes {
                 let mut proc = if cargo {
                     spawn_owned_cargo(cmd, &groups, private.clone()).unwrap()
                 } else {
-                    spawn_extended(cmd, &groups, None, Some(private.clone()), false, true).unwrap()
+                    spawn_extended(cmd, &groups, None, Some(private.clone()), false, true, None)
+                        .unwrap()
                 };
                 within(probe.stdout.entered.notified()).await;
                 assert!(within(proc.child.wait()).await.unwrap().success());
@@ -6564,5 +6855,137 @@ mod fixture_args_tests {
                 assert_eq!(args.len(), 11, "{}", task.id);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod transcript_tap_tests {
+    use super::{Tap, TrialRequest, project_tap, refused_row, runs_the_wrapper};
+    use crate::provenance::{Availability, Source, ToolSurface, WrapperProfile};
+    use crate::transcript::{Assigned, Component, Reason, Roster, capture};
+    use std::sync::{Arc, Mutex};
+
+    const NONCE: &str = "0123456789abcdef0123456789abcdef";
+
+    fn roster() -> Roster {
+        Roster::assigned(
+            vec![Assigned {
+                identity: "ada.1a2b3@example.test".into(),
+                inbox: "eval-89abcdef-ada".into(),
+            }],
+            "http://127.0.0.1:41000".into(),
+            "http://127.0.0.1:41001/mcp".into(),
+            crate::toolvalues::Registry::new(),
+        )
+        .unwrap()
+    }
+    fn tapped(bytes: &[u8]) -> Tap {
+        let mut r = capture::Reader::tapped(NONCE.len() + 1);
+        r.feed(bytes);
+        r.eof = true;
+        Tap::Stdout("codex", Arc::new(Mutex::new(r)), NONCE.into())
+    }
+    const CODEX: &[u8] = b"{\"type\":\"item.completed\",\"item\":{\"id\":\"i0\",\"type\":\"agent_message\",\"text\":\"eval-89abcdef-ada\"}}\n{\"type\":\"turn.completed\"}\n";
+
+    /// The runner's nonce check on the direct tap, with no admission in
+    /// play: a stream the issued wrapper opened with this launch's nonce is
+    /// projected, any other non-empty stream is not a producer source, and
+    /// an empty one observes nothing.
+    #[test]
+    fn only_a_nonce_opened_stream_is_projected() {
+        let r = roster();
+        let opened = [format!("{NONCE}\n").as_bytes(), CODEX].concat();
+        let s = project_tap(&tapped(&opened), &r, 0, true).unwrap();
+        assert_eq!(s.events.len(), 1, "{s:?}");
+        assert_eq!(s.coverage.messages, Component::Observed);
+        for foreign in [
+            CODEX.to_vec(),
+            [b"ffffffffffffffffffffffffffffffff\n".as_slice(), CODEX].concat(),
+            [NONCE.as_bytes(), CODEX].concat(),
+        ] {
+            let s = project_tap(&tapped(&foreign), &r, 0, true).unwrap();
+            assert!(s.events.is_empty());
+            assert_eq!(
+                s.coverage.messages,
+                Component::Unavailable(Reason::SourceUnsupported)
+            );
+        }
+        let s = project_tap(&tapped(b""), &r, 0, true).unwrap();
+        assert!(s.events.is_empty());
+        assert_ne!(
+            s.coverage.messages,
+            Component::Unavailable(Reason::SourceUnsupported)
+        );
+    }
+
+    /// The tap is bound to the wrapper itself: this executable, run as the
+    /// declared profile's subcommand. Another program under a declared
+    /// profile, another family's subcommand, an unmeasured digest or a row
+    /// with no wrapper profile is never retained.
+    #[test]
+    fn only_the_declared_wrapper_argv_is_retained() {
+        let row = |profile: Option<WrapperProfile>, agent: &str, harness: &str| {
+            let req = TrialRequest {
+                task: Some("t".into()),
+                agent: Some("w".into()),
+                argv: vec!["/bin/agent".into()],
+                wrapper_profile: profile,
+                ..Default::default()
+            };
+            let mut r = refused_row(&req, NONCE);
+            if let Some(p) = profile {
+                r.provenance.agent.tool_surface = ToolSurface::declared(p);
+            }
+            let digest = |v: &str| {
+                if v.is_empty() {
+                    Availability::unavailable(crate::provenance::Reason::NotReadable)
+                } else {
+                    Availability::present(v.to_string(), Source::MeasuredBytes)
+                }
+            };
+            r.provenance.agent.executable_sha256 = digest(agent);
+            r.provenance.harness.executable_sha256 = digest(harness);
+            r
+        };
+        fn argv<'a>(v: &[&'a str]) -> Vec<&'a str> {
+            v.to_vec()
+        }
+        let claude = Some(WrapperProfile::Claude2_1_329);
+        let nested = Some(WrapperProfile::Dsh0_2_2Rc1ViaBrokkr);
+        assert!(runs_the_wrapper(
+            &row(claude, "aa", "aa"),
+            &argv(&["/e", "agent-claude", "--model", "m"])
+        ));
+        assert!(runs_the_wrapper(
+            &row(nested, "aa", "aa"),
+            &argv(&["/e", "agent-dsh", "--via-brokkr", "/d"])
+        ));
+        // Another program with the wrapper word in its arguments.
+        assert!(!runs_the_wrapper(
+            &row(claude, "bb", "aa"),
+            &argv(&["/bin/sh", "agent-claude"])
+        ));
+        // This executable, but not the declared family's wrapper, or the
+        // word anywhere but first.
+        for words in [
+            &["/e", "agent-codex"][..],
+            &["/e", "fixture", "agent-claude"],
+            &["/e"],
+        ] {
+            assert!(!runs_the_wrapper(&row(claude, "aa", "aa"), &argv(words)));
+        }
+        // An unmeasured digest on either side, or no wrapper profile.
+        assert!(!runs_the_wrapper(
+            &row(claude, "", ""),
+            &argv(&["/e", "agent-claude"])
+        ));
+        assert!(!runs_the_wrapper(
+            &row(claude, "aa", ""),
+            &argv(&["/e", "agent-claude"])
+        ));
+        assert!(!runs_the_wrapper(
+            &row(None, "aa", "aa"),
+            &argv(&["/e", "agent-claude"])
+        ));
     }
 }

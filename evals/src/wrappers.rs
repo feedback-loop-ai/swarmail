@@ -217,6 +217,12 @@ pub const SWARMAIL_SERVER: &str = "swarmail";
 /// announced tool names, comma-separated. Neither set means Swarmail's.
 pub const ENV_MCP_SERVER: &str = "EVAL_MCP_SERVER";
 pub const ENV_MCP_TOOLS: &str = "EVAL_MCP_TOOLS";
+/// The runner-issued capability that admits the reserved transcript switch
+/// (accepted 0143): a fresh 128-bit nonce, lowercase hex, in the wrapper's
+/// own environment. The switch without it is refused, and a direct Claude
+/// or Codex launch writes it as the first line of the runner's pipe, so the
+/// runner projects only a stream its own launch issued.
+pub const ENV_TRANSCRIPT_TAP: &str = "EVAL_TRANSCRIPT_TAP";
 
 /// The MCP surface an agent is configured with: a server key and the tool
 /// names its allowlist admits. Both inputs or neither; every name is
@@ -706,7 +712,12 @@ struct AttestedKey {
 fn cstring(s: &std::ffi::OsStr) -> Result<CString, String> {
     CString::new(s.as_bytes()).map_err(|_| "private_path_invalid".into())
 }
-fn fd_open(parent: &File, name: &std::ffi::OsStr, flags: i32, mode: u32) -> Result<File, String> {
+pub(crate) fn fd_open(
+    parent: &File,
+    name: &std::ffi::OsStr,
+    flags: i32,
+    mode: u32,
+) -> Result<File, String> {
     let name = cstring(name)?;
     let fd = unsafe {
         libc::openat(
@@ -733,7 +744,7 @@ fn safe_dir(file: &File, path: &Path) -> Result<(), String> {
     Ok(())
 }
 /// Walk descriptors rather than checking a path and reopening it for payload.
-fn directory(path: &Path) -> Result<File, String> {
+pub(crate) fn directory(path: &Path) -> Result<File, String> {
     if !path.is_absolute()
         || path.components().any(|c| {
             !matches!(
@@ -983,6 +994,53 @@ pub fn argv_codex_class<S: AsRef<std::ffi::OsStr>>(argv: &[S]) -> Option<&'stati
         .codex_sandbox
         .filter(|class| *class != CodexSandbox::DangerFullAccess)
         .map(CodexSandbox::name)
+}
+/// Whether a seam build must withhold the transcript of the launch `argv`
+/// names (the review's security-adjacent low on 794e412a): the runner's own
+/// check, applied to every route at admission, so the harness-only
+/// admission retains offline equipment's sessions alone. Direct dsh needs
+/// it most: its session file is read by the runner, not forwarded by the
+/// wrapper, so the wrapper's own filter never sees it. A release build
+/// withholds nothing here (it has no harness admission); a seam build
+/// withholds unless the argv names a wrapper, its `--config` and `--model`,
+/// and the selected credential's authorizing value for that model is synthetic.
+pub fn seam_capture_withheld<S: AsRef<std::ffi::OsStr>>(argv: &[S]) -> bool {
+    capture_withheld(argv, SEAM_BUILD)
+}
+fn capture_withheld<S: AsRef<std::ffi::OsStr>>(argv: &[S], seam: bool) -> bool {
+    if !seam {
+        return false;
+    }
+    let Some((family, Some(config))) = argv_selection(argv) else {
+        return true;
+    };
+    let words: Vec<&std::ffi::OsStr> = argv.iter().map(AsRef::as_ref).collect();
+    let model = words
+        .windows(2)
+        .find(|w| w[0] == "--model")
+        .and_then(|w| w[1].to_str());
+    let Some(model) = model else {
+        return true;
+    };
+    let key = credential_key(family, model);
+    match selection(&config, family) {
+        Err(_) => true,
+        // The free dsh selection keeps each provider's key flat (`DshAuth`),
+        // not in the paid attested shape the spend check reads.
+        Ok(s) if s.paid.is_none() && family == "dsh" => {
+            let field = match key.as_str() {
+                "dsh:dashscope" => "/DASHSCOPE_API_KEY",
+                "dsh:spark-glm" => "/SPARK_API_KEY",
+                _ => return true,
+            };
+            !private_bytes(&s.credential_file)
+                .ok()
+                .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+                .and_then(|doc| doc.pointer(field)?.as_str().map(synthetic_value))
+                .unwrap_or(false)
+        }
+        Ok(s) => seam_build_refuses_real_spend(&s.credential_file, &key, true).is_err(),
+    }
 }
 /// The wrapper family and `--config` an agent argv names, if it runs a
 /// wrapper subcommand of this executable.
@@ -1467,11 +1525,21 @@ pub fn run(
     via_brokkr: Option<&Path>,
     paid_launch: Option<&str>,
     launch_report: bool,
+    transcript: bool,
 ) -> Result<(), String> {
     // A nested wrapper reports on the pipe with or without a paid binding;
     // a direct one only under a paid binding, as before.
     let reporting = paid_launch.is_some() || (launch_report && via_brokkr.is_some());
-    match launch(harness, model, config, via_brokkr, paid_launch, reporting) {
+    let launched = launch(
+        harness,
+        model,
+        config,
+        via_brokkr,
+        paid_launch,
+        reporting,
+        transcript,
+    );
+    match launched {
         // A nested session that began was reported `ready` and given its
         // receipt: never `unstarted` after work.
         Ok(Launched::Nested(end)) => end,
@@ -1493,8 +1561,14 @@ fn launch(
     via_brokkr: Option<&Path>,
     paid_launch: Option<&str>,
     reporting: bool,
+    transcript: bool,
 ) -> Result<Launched, String> {
     validate_model(harness, model)?;
+    let tap = if transcript {
+        Some(issued_tap()?)
+    } else {
+        None
+    };
     if !config.is_absolute() {
         return Err("wrapper_config_locator_invalid".into());
     }
@@ -1591,6 +1665,21 @@ fn launch(
     if let Some((driver, pin)) = nested {
         pin.check(driver)?;
     }
+    // A seam build forwards a transcript only from offline equipment (the
+    // review's F5 on 20390ef1): with a credential that is not synthetic the
+    // runner's tap stays issued but nothing is written on it, so the
+    // harness-only admission can never retain a real producer's session.
+    // The launch itself goes on unchanged.
+    let tap = tap.filter(|_| {
+        !SEAM_BUILD
+            || seam_build_refuses_real_spend(
+                &selected.credential_file,
+                &credential_key(harness, model),
+                true,
+            )
+            .is_ok()
+    });
+    let transcript = tap.is_some();
     let paid = selected.paid.is_some();
     let cwd = std::env::current_dir().map_err(|_| "wrapper_workdir")?;
     preflight(harness, &cwd, Path::new("/etc"))?;
@@ -1632,6 +1721,18 @@ fn launch(
         .current_dir(&cwd)
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    // Decision 0143 (accepted 2026-12-02): on a recognized retained launch
+    // the runner asks for the transcript, and a direct Claude or Codex CLI
+    // inherits this process's stdout, the runner's private pipe, which only
+    // the runner's bounded in-memory reader drains. stderr stays discarded;
+    // dsh and the nested driver keep their null or protocol stdout.
+    let header = match &tap {
+        Some(nonce) if nested.is_none() && matches!(harness, "claude" | "codex") => {
+            cmd.stdout(Stdio::inherit());
+            Some(nonce)
+        }
+        _ => None,
+    };
     // The driver finds the CLI by name on PATH: the pinned program's own
     // directory comes first, ahead of the fixed system path.
     if nested.is_some() {
@@ -1681,7 +1782,7 @@ fn launch(
                         "--effort",
                     ])
                     .arg(pin.effort.as_deref().expect("validated effort"));
-                return nested_session(harness, cmd, &inputs, &cwd, reporting)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting, transcript)
                     .map(Launched::Nested);
             }
             write_private(&home_fd, "mcp.json", &json_bytes(servers))?;
@@ -1755,7 +1856,7 @@ fn launch(
                 // The pinned driver does not pass --skip-git-repo-check, so
                 // Codex starts only inside a Git worktree (#404).
                 codex_workdir(&cwd, &map, reporting, &SYSTEM_GIT)?;
-                return nested_session(harness, cmd, &inputs, &cwd, reporting)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting, transcript)
                     .map(Launched::Nested);
             }
             cmd.args(["exec", "--json", "--model", model, "-C"])
@@ -1855,7 +1956,7 @@ fn launch(
                     .env("DSH_TELEMETRY_DISABLED", "1")
                     .env(key, token)
                     .args(["--model", model]);
-                return nested_session(harness, cmd, &inputs, &cwd, reporting)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting, transcript)
                     .map(Launched::Nested);
             }
             make_dir(&home_fd, "sessions")?;
@@ -1908,8 +2009,40 @@ fn launch(
         cmd.stdin(f);
     }
     report(paid_launch.is_some(), crate::runner::LAUNCH_READY);
+    // Every refusal is behind us: the issued nonce opens the runner's pipe,
+    // then the CLI's own stdout follows it.
+    if let Some(nonce) = header {
+        let mut out = std::io::stdout().lock();
+        out.write_all(format!("{nonce}\n").as_bytes())
+            .and_then(|()| out.flush())
+            .map_err(|_| "wrapper_transcript_sink_invalid")?;
+    }
     let _error = cmd.exec();
     Err("wrapper_exec_failed".into())
+}
+
+/// The transcript switch's capability (accepted 0143): the runner's nonce in
+/// this process's own environment and, on stdout, the runner's own stream —
+/// a socket pair the kernel stamped with this process's parent, running this
+/// very executable ([`crate::grant::runner_stream`]). A caller's switch
+/// without both is refused before anything is read: a well-formed nonce on
+/// the caller's own pipe, file, terminal or socket forwards nothing, so the
+/// wrapper never hands a CLI's raw stdout to any sink but the runner's
+/// bounded in-memory reader. Linux alone carries that peer evidence;
+/// elsewhere the switch refuses and the runner never issues it.
+fn issued_tap() -> Result<String, String> {
+    let nonce = std::env::var(ENV_TRANSCRIPT_TAP)
+        .ok()
+        .filter(|n| {
+            n.len() == 32
+                && n.bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        })
+        .ok_or("wrapper_transcript_unissued")?;
+    if !crate::grant::runner_stream(libc::STDOUT_FILENO) {
+        return Err("wrapper_transcript_sink_invalid".into());
+    }
+    Ok(nonce)
 }
 
 /// dsh's driver runs `BROKKR_DSH_BIN` as one program, so the pinned entry
@@ -2012,6 +2145,7 @@ fn nested_session(
     inputs: &Inputs,
     cwd: &Path,
     reporting: bool,
+    transcript: bool,
 ) -> Result<Result<(), String>, String> {
     use std::io::Write as _;
     let attempt_id = crate::runner::new_trial_id();
@@ -2079,6 +2213,9 @@ fn nested_session(
     if !launched {
         return Err(code.into());
     }
+    if transcript {
+        nested_projection(family, inputs, &exchange);
+    }
     let receipt = crate::usage::Receipt {
         disposition: code.into(),
         attempt_id,
@@ -2091,6 +2228,36 @@ fn nested_session(
     } else {
         Err(code.into())
     })
+}
+
+/// Hand a nested session back to the runner (decision 0143): the accepted,
+/// identity-validated checkpoints projected here with this wrapper's local
+/// roster, written as one closed projection line on this process's stdout,
+/// the runner's private pipe. Nothing raw crosses: no checkpoint, no text,
+/// no source id. A projection that cannot be built or written is simply
+/// absent, and the runner keeps the session's unobserved record.
+fn nested_projection(family: &str, inputs: &Inputs, exchange: &crate::driver::Exchange) {
+    use std::io::Write as _;
+    let url = |k: &str| std::env::var(k).unwrap_or_default();
+    let own = crate::transcript::Assigned {
+        identity: inputs.identity.to_str().unwrap_or_default().to_string(),
+        inbox: inputs.inbox.clone(),
+    };
+    let agents = crate::tasks::find(&inputs.task).map_or(0, |t| t.agent_count as usize);
+    let Ok(roster) = crate::transcript::Roster::local(own, agents, url(INPUTS[1]), url(INPUTS[2]))
+    else {
+        return;
+    };
+    let session = crate::transcript::capture::nested(
+        &roster,
+        family,
+        exchange.checkpoints(),
+        exchange.finished(),
+    );
+    if let Some(line) = crate::transcript::capture::nested_line(&session) {
+        let mut out = std::io::stdout().lock();
+        let _ = out.write_all(&line).and_then(|()| out.flush());
+    }
 }
 
 /// How long a driver has, after its stdin closes, to exit before it is
@@ -2319,13 +2486,23 @@ mod tests {
                 Some(driver),
                 None,
                 true,
+                false,
             )
         };
         assert_eq!(run_with(Path::new("rel")), Err("driver_invalid".into()));
         assert_eq!(run_with(&plain), Err("driver_invalid".into()));
         // A well-shaped driver goes on to the inputs, which this process
         // lacks: the same refusal as without the flag.
-        let direct = run("claude", "claude-sonnet-5-5", config, None, None, false).unwrap_err();
+        let direct = run(
+            "claude",
+            "claude-sonnet-5-5",
+            config,
+            None,
+            None,
+            false,
+            false,
+        )
+        .unwrap_err();
         assert_eq!(run_with(&exe).unwrap_err(), direct);
         assert_ne!(direct, "driver_invalid");
     }
@@ -2625,6 +2802,116 @@ mod tests {
             "--config"
         ])));
         assert!(argv_selects_paid(&argv(&["/x", "agent-claude"])));
+    }
+    #[test]
+    fn a_seam_build_withholds_the_capture_of_a_real_credential_on_every_route() {
+        let root = crate::runner::private_tempdir("seam-capture-").unwrap();
+        let write = |name: &str, body: &serde_json::Value| {
+            let path = root.path().join(name);
+            std::fs::write(&path, body.to_string()).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+            path
+        };
+        let config = |name: &str, credential: &Path| {
+            let family = json!({"executable": "/bin/true", "credential_file": credential});
+            let path = write(
+                name,
+                &json!({"version": 1, "families": {"claude": family, "codex": family, "dsh": family}}),
+            );
+            path.to_str().unwrap().to_string()
+        };
+        let argv = |words: &[&str]| words.iter().map(|w| w.to_string()).collect::<Vec<_>>();
+        let launch = |family: &str, model: &str, cfg: &str| {
+            argv(&[
+                "/x",
+                &format!("agent-{family}"),
+                "--model",
+                model,
+                "--config",
+                cfg,
+            ])
+        };
+        // Direct dsh (the free selection's flat keys): the key of the
+        // model's provider decides, the other provider's real key withholds.
+        let flat = config(
+            "flat.json",
+            &write(
+                "flat-key.json",
+                &json!({"DASHSCOPE_API_KEY":"SYNTHETIC-D","SPARK_API_KEY":"sk-real"}),
+            ),
+        );
+        assert!(!capture_withheld(
+            &launch("dsh", "dashscope/glm-5.3", &flat),
+            true
+        ));
+        assert!(capture_withheld(
+            &launch("dsh", "spark-glm/glm-flash", &flat),
+            true
+        ));
+        assert!(capture_withheld(&launch("dsh", "other/m", &flat), true));
+        // A key that is not a string, or a credential that cannot be read.
+        let odd = config(
+            "odd.json",
+            &write(
+                "odd-key.json",
+                &json!({"DASHSCOPE_API_KEY": {"key": "SYNTHETIC-D"}}),
+            ),
+        );
+        assert!(capture_withheld(
+            &launch("dsh", "dashscope/glm-5.3", &odd),
+            true
+        ));
+        let gone = config("gone.json", &root.path().join("no-credential"));
+        assert!(capture_withheld(
+            &launch("dsh", "dashscope/glm-5.3", &gone),
+            true
+        ));
+        // Claude and Codex: the spend check's authorizing fields decide.
+        let real = config(
+            "real.json",
+            &write(
+                "real-key.json",
+                &json!({"claudeAiOauth":{"accessToken":"sk-ant-oat01-real"}}),
+            ),
+        );
+        let offline = config(
+            "offline.json",
+            &write(
+                "offline-key.json",
+                &json!({"claudeAiOauth":{"accessToken":"SYNTHETIC-C"}}),
+            ),
+        );
+        assert!(capture_withheld(
+            &launch("claude", "claude-opus-5-5", &real),
+            true
+        ));
+        assert!(!capture_withheld(
+            &launch("claude", "claude-opus-5-5", &offline),
+            true
+        ));
+        // A release build withholds nothing here, whatever the credential.
+        assert!(!capture_withheld(
+            &launch("dsh", "spark-glm/glm-flash", &flat),
+            false
+        ));
+        // Failing closed: no wrapper, no config, no model, no selection.
+        assert!(capture_withheld(
+            &argv(&["/bin/agent", "--model", "m"]),
+            true
+        ));
+        assert!(capture_withheld(
+            &argv(&["/x", "agent-dsh", "--model", "dashscope/m"]),
+            true
+        ));
+        assert!(capture_withheld(
+            &argv(&["/x", "agent-dsh", "--config", &flat]),
+            true
+        ));
+        assert!(capture_withheld(
+            &launch("dsh", "dashscope/m", "/absent"),
+            true
+        ));
+        assert_eq!(seam_capture_withheld(&argv(&["/x"])), SEAM_BUILD);
     }
     #[test]
     fn a_dsh_entry_must_start_the_pinned_runtime_itself() {

@@ -9,7 +9,7 @@ use swarmail_evals::usage::{Fact, Reason};
 
 /// The session-final checkpoint of each family, as the 2026-11-23 smoke
 /// recorded it.
-fn smoke_final(family: &str) -> Value {
+pub(super) fn smoke_final(family: &str) -> Value {
     match family {
         "claude" => {
             json!({"step": "claude-code-session-finished", "input_tokens": 41871, "output_tokens": 180, "cache_read_tokens": 41867, "cache_write_tokens": 18455, "num_turns": 2, "total_cost_usd": 0.0798147, "exit_code": 0})
@@ -25,11 +25,11 @@ fn smoke_final(family: &str) -> Value {
 
 pub(super) struct Nested {
     pub(super) c: Case,
-    family: &'static str,
-    model: &'static str,
+    pub(super) family: &'static str,
+    pub(super) model: &'static str,
     pub(super) driver: PathBuf,
     record: PathBuf,
-    mode: PathBuf,
+    pub(super) mode: PathBuf,
     pub(super) cli: PathBuf,
 }
 
@@ -1119,7 +1119,7 @@ fn duplicate_owners_refuse_over_a_baseline_root(
         s.trial_id = twin.trial_id.clone();
         s
     });
-    artifacts::retain_trial(&twins, &twin, state.as_ref(), Some(&usage)).unwrap();
+    artifacts::retain_trial(&twins, &twin, state.as_ref(), Some(&usage), None).unwrap();
     assert!(artifacts::trial(&twins.join(&twin.trial_id)).is_ok());
     assert_eq!(read(std::slice::from_ref(&twin)).unwrap().len(), 1);
     assert_eq!(

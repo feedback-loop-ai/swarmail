@@ -89,6 +89,15 @@ else:
         sys.exit(0)
     send(dict(pair, type='checkpoint', data={'step': 'transcript', 'model': 'not reported', 'effort': 'not reported'}))
     send(dict(pair, type='checkpoint', data={'step': 'harness-started', 'harness': FAMILY, 'launch': 'cold'}))
+    # Checkpoints carrying the family's native session records (the
+    # candidate transcript shape of accepted 0143): `{MINE}` is the
+    # assigned inbox the start's goal names.
+    events = mode.get('events_by_family', {}).get(FAMILY, [])
+    if events:
+        import re
+        mine = re.search(r'eval-[0-9a-f]{8}-(?:ada|grace|barbara)', inp['feature']).group(0)
+        for data in json.loads(json.dumps(events).replace('{MINE}', mine)):
+            send(dict(pair, type='checkpoint', data=data))
     # A per-turn row with a larger bill than the session: it must not count.
     send(dict(pair, type='checkpoint', data={'step': mode.get('turn_step', 'seat-turn'), 'input_tokens': 999999, 'output_tokens': 999999}))
     for final in mode.get('finals_by_family', {}).get(FAMILY, mode.get('finals', [])):

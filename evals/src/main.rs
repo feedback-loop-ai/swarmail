@@ -120,6 +120,10 @@ enum Cmd {
         /// is the launch report pipe that carries the session's usage.
         #[arg(long, hide = true)]
         launch_report: bool,
+        /// Set by a retained trial only (accepted 0143): stdout is the
+        /// runner's private transcript pipe.
+        #[arg(long, hide = true)]
+        transcript: bool,
     },
     /// Launch Codex with private selected ChatGPT authentication.
     AgentCodex {
@@ -139,6 +143,10 @@ enum Cmd {
         /// is the launch report pipe that carries the session's usage.
         #[arg(long, hide = true)]
         launch_report: bool,
+        /// Set by a retained trial only (accepted 0143): stdout is the
+        /// runner's private transcript pipe.
+        #[arg(long, hide = true)]
+        transcript: bool,
     },
     /// Launch dsh with the selected private route credential.
     AgentDsh {
@@ -158,6 +166,10 @@ enum Cmd {
         /// is the launch report pipe that carries the session's usage.
         #[arg(long, hide = true)]
         launch_report: bool,
+        /// Set by a retained trial only (accepted 0143): stdout is the
+        /// runner's private transcript pipe.
+        #[arg(long, hide = true)]
+        transcript: bool,
     },
     /// Print an interpreted CLI's paid pin (accepted 0137, 2026-11-23
     /// amendment) for the selection's dsh family: its `executable`,
@@ -420,6 +432,20 @@ enum Cmd {
         #[arg(long)]
         matrix: Option<PathBuf>,
     },
+    /// Emit one retained trial's transcript on stdout, only after the
+    /// redaction proof passes on the exact committed bytes (accepted 0143).
+    /// A refusal is named on stderr, exits 2 and writes nothing to stdout.
+    PublishTranscript {
+        #[arg(long)]
+        trial_dir: PathBuf,
+    },
+    /// Choose up to three publishable transcripts per failure class of a
+    /// retained cohort (a matrix root or a `trial --artifacts-dir` root).
+    /// Prints trial ids and counts only, never session content.
+    SelectTranscripts {
+        #[arg(long)]
+        artifacts_dir: PathBuf,
+    },
     /// Aggregate JSONL result rows (`-` reads stdin).
     Report {
         #[arg(long)]
@@ -613,7 +639,7 @@ fn refuse(req: &TrialRequest, reason: &str, out: &mut impl Write, err: &mut impl
         artifacts_dir: None,
         ..req.clone()
     };
-    let row = runner::finalize(&bare, runner::refused_row(&bare, &id), None, None);
+    let row = runner::finalize(&bare, runner::refused_row(&bare, &id), None, None, None);
     let _ = writeln!(out, "{}", serde_json::to_string(&row).expect("serializes"));
     let _ = out.flush();
     row.exit_code() as u8
@@ -982,6 +1008,7 @@ fn main() -> ExitCode {
             via_brokkr,
             paid_launch,
             launch_report,
+            transcript,
         } => wrapper_result(
             "claude",
             model,
@@ -989,6 +1016,7 @@ fn main() -> ExitCode {
             via_brokkr.as_deref(),
             paid_launch.as_deref(),
             launch_report,
+            transcript,
         ),
         Cmd::AgentCodex {
             model,
@@ -996,6 +1024,7 @@ fn main() -> ExitCode {
             via_brokkr,
             paid_launch,
             launch_report,
+            transcript,
         } => wrapper_result(
             "codex",
             model,
@@ -1003,6 +1032,7 @@ fn main() -> ExitCode {
             via_brokkr.as_deref(),
             paid_launch.as_deref(),
             launch_report,
+            transcript,
         ),
         Cmd::AgentDsh {
             model,
@@ -1010,6 +1040,7 @@ fn main() -> ExitCode {
             via_brokkr,
             paid_launch,
             launch_report,
+            transcript,
         } => wrapper_result(
             "dsh",
             model,
@@ -1017,6 +1048,7 @@ fn main() -> ExitCode {
             via_brokkr.as_deref(),
             paid_launch.as_deref(),
             launch_report,
+            transcript,
         ),
         Cmd::PinInterpreted {
             runtime,
@@ -1343,6 +1375,34 @@ fn main() -> ExitCode {
                     ExitCode::SUCCESS
                 }
                 Err(e) => comparison_refusal(format!("rows_uncitable: {e}")),
+            }
+        }
+        Cmd::PublishTranscript { trial_dir } => {
+            match artifacts::publish_transcript(
+                &trial_dir,
+                artifacts::AUTHORITY,
+                &mut std::io::stdout().lock(),
+            ) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("swarmail-evals: transcript refused: {e}");
+                    ExitCode::from(2)
+                }
+            }
+        }
+        Cmd::SelectTranscripts { artifacts_dir } => {
+            match artifacts::transcript_cohort(&artifacts_dir) {
+                Ok(cohort) => {
+                    print_line(&serde_json::json!({
+                        "schema_version": 1,
+                        "classes": swarmail_evals::transcript::select(&cohort),
+                    }));
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("swarmail-evals: transcript selection refused: {e}");
+                    ExitCode::from(2)
+                }
             }
         }
         Cmd::Check {
@@ -1981,7 +2041,7 @@ impl MatrixEvidence {
         let result = (|| {
             match std::fs::symlink_metadata(&leaf) {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                    artifacts::retain_trial(&trials, row, None, None)?;
+                    artifacts::retain_trial(&trials, row, None, None, None)?;
                 }
                 Err(_) => return Err("artifact_unavailable".into()),
                 Ok(_) => {}
@@ -3570,6 +3630,8 @@ async fn matrix_run(invocation: MatrixInvocation, resources: &mut MatrixResource
         agents: specs.iter().map(|s| s.label.clone()).collect(),
         repetitions: trials,
         nominal: nominal.cloned(),
+        // Accepted 0143: every new plan requires transcript-bound leaves.
+        evidence_generation: artifacts::new_plan_generation(artifacts::AUTHORITY),
         cells: (0..total_slots)
             .map(|i| {
                 assigned_cell(
@@ -3933,6 +3995,7 @@ fn wrapper_result(
     via_brokkr: Option<&std::path::Path>,
     paid_launch: Option<&str>,
     launch_report: bool,
+    transcript: bool,
 ) -> ExitCode {
     match wrappers::run(
         harness,
@@ -3941,6 +4004,7 @@ fn wrapper_result(
         via_brokkr,
         paid_launch,
         launch_report,
+        transcript,
     ) {
         Ok(()) => ExitCode::SUCCESS,
         Err(code) => {
@@ -4082,6 +4146,13 @@ struct Assignment {
     task: String,
     agent: String,
     repetitions: Vec<u32>,
+    /// The evidence generation the attempt's matrix plan must record
+    /// (accepted 0143), outside product identity: the witness that a plan
+    /// stripped of its generation before `matrix.json` exists is a
+    /// downgrade. Absent from every assignment published before 0143's
+    /// acceptance, which reads under its original contract.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    evidence_generation: Option<u32>,
 }
 /// Published once an attempt's owned cleanup returned, or once the operator
 /// confirmed cleanup of an attempt whose coordinator died.
@@ -4345,6 +4416,15 @@ impl Ledger<'_> {
             };
         artifacts::validate_plan(&matrix)
             .map_err(|_| format!("attempt {id}: matrix_plan_invalid"))?;
+        // The assignment, published before the attempt launched, witnesses
+        // the generation its plan must record (accepted 0143): a plan whose
+        // generation was stripped or altered refuses before any leaf is
+        // read, and never authorizes a retry.
+        if a.evidence_generation.is_some() && matrix.evidence_generation != a.evidence_generation {
+            return Err(format!(
+                "attempt {id}: transcript_integrity: downgraded plan"
+            ));
+        }
         // The attempt's cells must stand for exactly its assignment's slots,
         // seeded from the run's master: an edit to either side refuses.
         if matrix.matrix_id != id
@@ -4401,6 +4481,8 @@ impl Ledger<'_> {
             // names what failed (a companion owning another slot, a broken
             // digest) rather than only which trial.
             let retained = artifacts::trial(&leaf).map_err(|e| format!("{}: {e}", invalid()))?;
+            // A plan that requires transcripts refuses a leaf without one.
+            artifacts::downgrade(&matrix, &retained).map_err(|e| format!("{}: {e}", invalid()))?;
             // One owner set across every committed leaf of the whole paid
             // ledger, unscored ones included (part of #404): a companion
             // copied into a second leaf never lets two slots own one driver
@@ -4411,8 +4493,19 @@ impl Ledger<'_> {
                 .map_err(|e| format!("attempt {id}: {e}"))?;
             if retained.row.outcome == Outcome::HarnessError {
                 // Evidence of an unscored attempt: kept and counted by the
-                // report, but it consumes no slot.
+                // report, but it consumes no slot. A verified proof_failed
+                // record or an old format grants no retry (accepted 0143):
+                // the slot is withheld, and the run stops by name only if
+                // that slot is still outstanding when it would relaunch.
+                // A slot a later attempt scored is not a retry: the run
+                // still verifies, reports and resumes its other slots.
                 artifacts::matches_cell(&retained.row, cell).map_err(|_| invalid())?;
+                if let Err(e) = artifacts::retry_authority(&retained) {
+                    ledger
+                        .withheld
+                        .entry((a.task.clone(), a.agent.clone(), repetition))
+                        .or_insert_with(|| format!("attempt {id}: trial {}: {e}", cell.trial_id));
+                }
                 ledger.unscored.push(retained.row);
                 continue;
             }
@@ -4441,6 +4534,28 @@ struct Evidence {
     scored: std::collections::BTreeMap<SlotKey, TrialResult>,
     unscored: Vec<TrialResult>,
     owners: artifacts::UsageOwners,
+    /// Slots an unscored leaf holds no retry authority for (accepted 0143),
+    /// with the refusal that names it: a relaunch of one is refused.
+    withheld: std::collections::BTreeMap<SlotKey, String>,
+}
+/// The first outstanding slot no retained evidence may relaunch, refused by
+/// name with what the operator does about it. Slots already scored are not
+/// in question, so a complete or partly scored run is never refused here.
+fn withheld_retry(outstanding: &[baseline::Chunk], evidence: &Evidence) -> Result<(), String> {
+    for c in outstanding {
+        for r in &c.repetitions {
+            if let Some(e) = evidence
+                .withheld
+                .get(&(c.task.clone(), c.agent.clone(), *r))
+            {
+                return Err(format!(
+                    "{e}; slot task={} agent={} repetition={r} stays unscored: committed scores are kept, and the operator rules on the slot (a fresh baseline run under the current evidence format)",
+                    c.task, c.agent
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 fn publish_closure(dir: &std::path::Path, id: &str, cause: &str) -> Result<(), String> {
     artifacts::publish(
@@ -4649,6 +4764,7 @@ async fn baseline_execute(args: &BaselineArgs, plan: &baseline::Plan) -> Result<
         if outstanding.is_empty() {
             break evidence;
         }
+        withheld_retry(&outstanding, &evidence)?;
         if let Some(name) = derived_output(&root) {
             return Err(format!("output_conflict {name}"));
         }
@@ -4794,6 +4910,7 @@ async fn baseline_chunk(
                 task: chunk.task.clone(),
                 agent: chunk.agent.clone(),
                 repetitions: chunk.repetitions.clone(),
+                evidence_generation: artifacts::new_plan_generation(artifacts::AUTHORITY),
             },
             artifacts::PLAN_LIMIT,
         )?,
@@ -7252,6 +7369,7 @@ mod baseline_tests {
                 &ids, &specs, 1, 0, &master, &matrix_id, None, None,
             )],
             nominal: None,
+            evidence_generation: None,
         };
         assert!(MatrixEvidence::start(&base.join("link").join("evidence"), &plan).is_err());
         assert!(!real.join("evidence").exists(), "nothing under the target");

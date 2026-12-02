@@ -382,6 +382,8 @@ mod tests {
             "--paid-launch=x:0",
             "--launch-report",
             "--launch-report=1",
+            "--transcript",
+            "--transcript=1",
         ] {
             let text = format!(r#"[{{"label":"x","argv":["/bin/x","--a",{word:?}]}}]"#);
             assert_eq!(
@@ -393,7 +395,7 @@ mod tests {
         // The program itself and look-alike words are not switches.
         assert!(
             parse_agents(
-                r#"[{"label":"x","argv":["--paid-launch","--paid-launcher","--launch-reports"]}]"#
+                r#"[{"label":"x","argv":["--paid-launch","--paid-launcher","--launch-reports","--transcripts"]}]"#
             )
             .is_ok()
         );
