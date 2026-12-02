@@ -3703,10 +3703,13 @@ async fn the_candidates_native_cells_are_exact_end_to_end() {
 /// fixture send to a closed port is a refusal of preparation, by name.
 #[tokio::test]
 async fn preparation_refuses_when_the_target_does_not_answer() {
-    let dead = std::net::TcpListener::bind("127.0.0.1:0")
-        .unwrap()
-        .local_addr()
-        .unwrap();
+    // The port stays owned for the whole test: bound, never listening, so
+    // the kernel refuses every connect and no parallel test can take the
+    // port in between. A port freed after a probe bind is reused under a
+    // loaded suite, and the send then reaches another test's server.
+    let closed = tokio::net::TcpSocket::new_v4().unwrap();
+    closed.bind("127.0.0.1:0".parse().unwrap()).unwrap();
+    let dead = closed.local_addr().unwrap();
     let client = clients::Client::new("mailpit", dead).unwrap();
     let mut fixtures = vec![api::author(1, api::Role::Read, 0, &api::read_scope())];
     let w = api::prepare(dead, &client, &mut fixtures, None)
@@ -3730,6 +3733,7 @@ async fn preparation_refuses_when_the_target_does_not_answer() {
     assert_eq!(w, "chunk_deadline");
     assert!(tokio::time::Instant::now() < end + api::SMTP_STEP);
     held.abort();
+    drop(closed);
 }
 
 // ---- host proofs (AC10, R9) -------------------------------------------------
