@@ -892,6 +892,45 @@ fn one_command_gates_on_controls_defers_stale_logins_and_resumes_by_slot() {
     std::fs::write(&plan_path, &plan_bytes).unwrap();
     std::fs::write(leaf.join("metadata.json"), &meta_bytes).unwrap();
     std::fs::write(leaf.join("transcript.json"), &transcript).unwrap();
+    // An unscored (harness-error) leaf whose companion is a verified
+    // `proof_failed` record holds no retry authority either: the resume
+    // refuses by name before any launch rather than reopening the slot.
+    let unscored = std::fs::read_dir(p.output.join("paid"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|a| a.join("trials").is_dir())
+        .flat_map(|a| std::fs::read_dir(a.join("trials")).unwrap())
+        .map(|e| e.unwrap().path())
+        .find(|l| {
+            l.join("transcript.json").exists()
+                && swarmail_evals::artifacts::trial(l)
+                    .is_ok_and(|v| v.row.outcome == swarmail_evals::tasks::Outcome::HarnessError)
+        })
+        .expect("a committed version-2 unscored leaf");
+    let unscored_meta = std::fs::read(unscored.join("metadata.json")).unwrap();
+    let unscored_transcript = std::fs::read(unscored.join("transcript.json")).unwrap();
+    let row = swarmail_evals::artifacts::trial(&unscored).unwrap().row;
+    let failed =
+        swarmail_evals::transcript::encode(&swarmail_evals::transcript::proof_failed(&row))
+            .unwrap();
+    let mut rebound: Value = serde_json::from_slice(&unscored_meta).unwrap();
+    rebound["transcript"]["length"] = json!(failed.len());
+    rebound["transcript"]["sha256"] = json!(swarmail_evals::provenance::sha256(&failed));
+    std::fs::write(unscored.join("transcript.json"), &failed).unwrap();
+    std::fs::write(unscored.join("metadata.json"), rebound.to_string()).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2), "{err}");
+    assert!(
+        err.contains("transcript_proof_failed: an unscored slot holds no retry authority"),
+        "{err}"
+    );
+    assert_eq!(
+        p.launches().len(),
+        n,
+        "an unscored proof_failed record grants no retry"
+    );
+    std::fs::write(unscored.join("metadata.json"), &unscored_meta).unwrap();
+    std::fs::write(unscored.join("transcript.json"), &unscored_transcript).unwrap();
     // A closure must name how cleanup was proved.
     let closure = resumed.with_extension("closed");
     let original = std::fs::read(&closure).unwrap();

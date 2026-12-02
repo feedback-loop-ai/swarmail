@@ -424,6 +424,18 @@ pub struct Transcript {
     pub sessions: Vec<Session>,
 }
 
+impl Transcript {
+    /// Whether this is a verified `proof_failed` fallback: some session's
+    /// candidate failed the proof and was discarded before retention.
+    pub fn failed_proof(&self) -> bool {
+        self.sessions.iter().any(|s| {
+            s.coverage
+                .all()
+                .contains(&Component::Unavailable(Reason::ProofFailed))
+        })
+    }
+}
+
 /// The source kind and route a row's agent stands for.
 pub fn source_of(row: &TrialResult) -> (SourceKind, Route) {
     use crate::provenance::{AgentKind, ToolSurface};
@@ -1531,9 +1543,20 @@ pub mod capture {
     /// reader kept. A stream the reader did not see end (a writer that
     /// outlived the deadline) keeps its proved prefix as `interrupted`.
     pub fn direct(roster: &Roster, index: usize, family: &str, r: &Reader) -> Session {
+        direct_bytes(roster, index, family, r.kept(), r.eof)
+    }
+    /// [`direct`] over a reader's kept bytes past the runner's capability
+    /// line; `eof` is whether the writer closed the stream.
+    pub fn direct_bytes(
+        roster: &Roster,
+        index: usize,
+        family: &str,
+        bytes: &[u8],
+        eof: bool,
+    ) -> Session {
         let mut p = SessionProjector::new(roster, index as u32);
-        p.stream(r.kept(), parser(family));
-        if !r.eof {
+        p.stream(bytes, parser(family));
+        if !eof {
             p.interrupted();
         }
         p.finish()

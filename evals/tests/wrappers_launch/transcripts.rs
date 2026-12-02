@@ -184,6 +184,103 @@ fn direct_routes_retain_a_projection_only_under_harness_admission() {
     }
 }
 
+/// The transcript switch is a runner-issued capability (accepted 0143): a
+/// caller who sets it without the runner's nonce, or with it on a sink that
+/// is not a pipe, is refused before any private read or launch, and no CLI
+/// byte reaches the caller's stdout.
+#[test]
+fn a_caller_set_transcript_switch_is_refused_and_forwards_nothing() {
+    for (family, model) in [
+        ("claude", "claude-opus-5-5"),
+        ("codex", "gpt-6.1-sol"),
+        ("dsh", "dashscope/glm-5.3"),
+    ] {
+        for nonce in [None, Some("not-a-runner-nonce"), Some(&"A".repeat(32)[..])] {
+            let c = Case::with(family, true);
+            let mut command = c.command(family, model);
+            command.arg("--transcript");
+            if let Some(n) = nonce {
+                command.env(swarmail_evals::wrappers::ENV_TRANSCRIPT_TAP, n);
+            }
+            let out = command.output().unwrap();
+            let err = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "{family}: {err}");
+            assert!(
+                err.contains("wrapper_transcript_unissued"),
+                "{family}: {err}"
+            );
+            assert!(out.stdout.is_empty(), "{family}");
+            assert!(!c.capture.exists(), "{family}: the CLI never ran");
+        }
+        // A well-formed nonce on a sink that is not a pipe: a regular file.
+        let c = Case::with(family, true);
+        let sink = c.root.path().join("caller-sink");
+        let out = c
+            .command(family, model)
+            .arg("--transcript")
+            .env(
+                swarmail_evals::wrappers::ENV_TRANSCRIPT_TAP,
+                "0123456789abcdef0123456789abcdef",
+            )
+            .stdout(std::fs::File::create(&sink).unwrap())
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{family}: {err}");
+        assert!(
+            err.contains("wrapper_transcript_sink_invalid"),
+            "{family}: {err}"
+        );
+        assert!(std::fs::read(&sink).unwrap().is_empty(), "{family}");
+        assert!(!c.capture.exists(), "{family}: the CLI never ran");
+    }
+}
+
+/// A retained trial that declares a direct Claude profile over a program
+/// that is not the wrapper: the program's stdout never opens with the
+/// launch's nonce, so even under the harness admission nothing of it is
+/// projected and the session records `source_unsupported`.
+#[test]
+fn a_stream_without_the_issued_nonce_is_never_projected() {
+    let _scope = common::trial_scope();
+    let root = runner::private_tempdir("transcript-unissued-").unwrap();
+    let script = root.path().join("not-the-wrapper");
+    private(
+        &script,
+        format!(
+            "#!{}\nimport json, sys\nsys.stdin.read()\nfor r in [{{'type':'assistant','message':{{'content':[{{'type':'text','text':'Done.'}}]}}}}, {{'type':'result','subtype':'success'}}]:\n    print(json.dumps(r), flush=True)\n",
+            standin_python()
+        )
+        .as_bytes(),
+    );
+    std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let evidence = root.path().join("retained");
+    let out = common::cli()
+        .args(["trial", "--task", "signup", "--agent", "selected"])
+        .args(["--agent-model", "claude-opus-5-5"])
+        .args(["--wrapper-profile", "claude_2_1_329"])
+        .args(["--deadline-ms", "60000", "--artifacts-dir"])
+        .arg(&evidence)
+        .arg("--")
+        .arg(&script)
+        .env(ADMIT.0, ADMIT.1)
+        .output()
+        .unwrap();
+    let row = common::one_row(&out);
+    let leaf = evidence.join(&row.trial_id);
+    let v = artifacts::trial(&leaf).unwrap();
+    let artifacts::TranscriptEvidence::Recorded(rec) = &v.transcript else {
+        panic!("a version-2 leaf: {}", String::from_utf8_lossy(&out.stderr))
+    };
+    let s = &rec.sessions[0];
+    assert_eq!(
+        s.coverage,
+        t::Coverage::unavailable(t::Reason::SourceUnsupported),
+        "{s:?}"
+    );
+    assert!(s.events.is_empty());
+}
+
 /// Each family's native records for the wrong-inbox failure, carried in
 /// checkpoint `data.event` by the stand-in driver, between usage steps.
 fn nested_events() -> Value {

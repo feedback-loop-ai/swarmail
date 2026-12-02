@@ -316,12 +316,23 @@ and what remains to be proved live.
 It amends 0075 §4, 0083 §5, 0137's direct null sink and 0063 §2's metadata
 envelope, narrowly. On a *recognized retained launch* (a trial with
 `--artifacts-dir` whose agent declares a pinned wrapper profile), the runner
-appends the reserved `--transcript` switch. A caller's argv naming it refuses
-as `agent_argv_reserved_flag`. The switch connects exactly one source per
-route:
+connects exactly one source per route. For direct Claude and Codex and for
+the three nested routes it appends the reserved `--transcript` switch, and
+beside it a fresh 128-bit nonce in the wrapper's own environment
+(`EVAL_TRANSCRIPT_TAP`): the switch is a runner-issued capability. A caller's
+argv naming the switch refuses as `agent_argv_reserved_flag`; a wrapper given
+the switch without a well-formed nonce refuses as
+`wrapper_transcript_unissued`, and with one on a stdout that is not a pipe as
+`wrapper_transcript_sink_invalid`, both before any private read and with
+nothing written to stdout. Direct dsh takes no switch: the runner's locator
+reads its session file.
 
-- Direct Claude and Codex: the exec'd CLI inherits the wrapper's stdout,
-  which is the runner's private pipe. The runner owns a bounded in-memory
+- Direct Claude and Codex: after every refusal, the wrapper writes the nonce
+  as the first line of its stdout, then the exec'd CLI inherits that stdout,
+  which is the runner's private pipe. The runner projects only a stream that
+  opens with the nonce it issued; any other program's stdout under a declared
+  profile records `source_unsupported` and nothing of it is kept. The runner
+  owns a bounded in-memory
   reader. It keeps at most 4 MiB + 1 byte, stops keeping one byte past a
   64 KiB frame, then drains and discards to EOF under the group's existing
   cleanup deadline.
@@ -358,13 +369,16 @@ harness-only admission:
 - `direct_routes_retain_a_projection_only_under_harness_admission`;
 - `nested_routes_hand_back_only_a_closed_projection`;
 - `a_live_reader_bounds_an_unterminated_flood_from_a_surviving_writer`;
-- `transcript_truncation_never_costs_the_later_usage_checkpoint`.
+- `transcript_truncation_never_costs_the_later_usage_checkpoint`;
+- `a_caller_set_transcript_switch_is_refused_and_forwards_nothing`;
+- `a_stream_without_the_issued_nonce_is_never_projected`.
 
-All four are in `tests/wrappers_launch/transcripts.rs`.
+All six are in `tests/wrappers_launch/transcripts.rs`.
 
 The shipped decision (`transcript::live_proved`) admits none of these routes.
-So in production every started wrapper session records
-`unavailable: live_contract_unproved`, and the projection is discarded. The
+So in production every wrapper session that ran to an observed exit records
+`unavailable: live_contract_unproved` (one without an observed exit records
+`interrupted`), and the projection is discarded. The
 reader, locator and handoff still run, so their bounds and teardown are the
 production ones.
 

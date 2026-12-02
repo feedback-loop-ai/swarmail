@@ -537,8 +537,20 @@ pub enum LaunchReport {
 pub const LAUNCH_REPORT_ARG: &str = "--launch-report";
 /// The flag that tells a wrapper its stdout is the runner's private
 /// transcript pipe (accepted 0143): appended only on a recognized retained
-/// launch of a pinned wrapper profile.
+/// launch of a pinned wrapper profile, beside the fresh nonce in
+/// [`crate::wrappers::ENV_TRANSCRIPT_TAP`] without which the wrapper refuses
+/// it.
 pub const TRANSCRIPT_ARG: &str = "--transcript";
+/// A fresh 128-bit transcript capability, lowercase hex, from the OS; `None`
+/// if no entropy could be read, and the launch then keeps its null sink.
+fn transcript_nonce() -> Option<String> {
+    use std::io::Read as _;
+    let mut b = [0u8; 16];
+    std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut b))
+        .ok()?;
+    Some(crate::provenance::hex(&b))
+}
 /// Classify the bytes a wrapper wrote on its launch pipe.
 pub fn launch_report_of(out: &[u8]) -> LaunchReport {
     if out == LAUNCH_READY {
@@ -2285,8 +2297,9 @@ struct Trial {
 enum Tap {
     /// Not a retained pinned wrapper launch: the null sink stays.
     None,
-    /// A direct Claude or Codex CLI's stdout, through the runner's reader.
-    Stdout(&'static str, TranscriptTap),
+    /// A direct Claude or Codex CLI's stdout, through the runner's reader,
+    /// opened by the nonce this launch issued.
+    Stdout(&'static str, TranscriptTap, String),
     /// A nested wrapper's one closed projection line on its stdout.
     Wrapper(TranscriptTap),
     /// A direct dsh session's private `HOME`, read after reap.
@@ -2305,12 +2318,21 @@ fn project_tap(
     use crate::transcript::{Reason, capture};
     match tap {
         Tap::None => None,
-        Tap::Stdout(family, r) => Some(capture::direct(
-            roster,
-            index,
-            family,
-            &r.lock().unwrap_or_else(|e| e.into_inner()),
-        )),
+        // Only a stream that opens with this launch's nonce is the issued
+        // wrapper's: any other program's stdout is not a producer source.
+        // An empty stream (the wrapper refused before the CLI ran) projects
+        // as nothing observed.
+        Tap::Stdout(family, r, nonce) => {
+            let r = r.lock().unwrap_or_else(|e| e.into_inner());
+            let header = format!("{nonce}\n");
+            Some(match r.kept() {
+                [] => capture::direct_bytes(roster, index, family, &[], r.eof),
+                kept => match kept.strip_prefix(header.as_bytes()) {
+                    Some(rest) => capture::direct_bytes(roster, index, family, rest, r.eof),
+                    None => capture::absent(index, Reason::SourceUnsupported),
+                },
+            })
+        }
         // A started session whose wrapper wrote no projection keeps its
         // unobserved record; a malformed or unreconcilable one is refused
         // as `format_unknown`, its bytes dropped.
@@ -3250,14 +3272,24 @@ async fn run_body(
             (Some(_), Some(_)) => Tap::Wrapper(Arc::new(Mutex::new(
                 crate::transcript::capture::Reader::projection(),
             ))),
-            (Some(family @ ("claude" | "codex")), None) => {
-                Tap::Stdout(family, TranscriptTap::default())
-            }
+            (Some(family @ ("claude" | "codex")), None) => match transcript_nonce() {
+                Some(nonce) => Tap::Stdout(family, TranscriptTap::default(), nonce),
+                None => Tap::None,
+            },
             (Some(_), None) => Tap::DshFile(dirs.home.clone()),
             (None, _) => Tap::None,
         };
-        if matches!(tap, Tap::Wrapper(..) | Tap::Stdout(..)) {
-            cmd.arg(TRANSCRIPT_ARG);
+        // The switch travels with its capability: the direct tap's own
+        // nonce, or a fresh one for the nested wrapper, which hands back only
+        // its closed projection.
+        let issued = match &tap {
+            Tap::Stdout(_, _, nonce) => Some(nonce.clone()),
+            Tap::Wrapper(_) => transcript_nonce(),
+            Tap::DshFile(_) | Tap::None => None,
+        };
+        if let Some(nonce) = issued {
+            cmd.arg(TRANSCRIPT_ARG)
+                .env(crate::wrappers::ENV_TRANSCRIPT_TAP, nonce);
         }
         if let Some(end) = grant_ends.get(index).copied() {
             // This agent's endpoint, alone, at the descriptor its wrapper
@@ -3274,7 +3306,7 @@ async fn run_body(
             }
         }
         let reader = match &tap {
-            Tap::Stdout(_, r) | Tap::Wrapper(r) => Some(r.clone()),
+            Tap::Stdout(_, r, _) | Tap::Wrapper(r) => Some(r.clone()),
             Tap::DshFile(_) | Tap::None => None,
         };
         taps.push(tap);

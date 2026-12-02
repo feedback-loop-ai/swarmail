@@ -1444,7 +1444,7 @@ the capture is connected on all six wrapper routes, within 0143's limits (see
 producer's source format has been proved yet against a real signed-in CLI, and
 no paid or authenticated session ran in the change that connected the capture.
 So the shipped availability decision (`transcript::live_proved`) admits no
-route. Every started wrapper session records
+route. Every wrapper session that ran to an observed exit records
 `unavailable: live_contract_unproved` in place of its projection until the
 operator's paid live proof for that route is recorded in wrappers.md. A child
 flag, environment or self-reported version cannot promote a route. The
@@ -1544,8 +1544,11 @@ paid-ledger readers) and at export, in this order:
 1. It refuses duplicate keys and nesting deeper than 16.
 2. It decodes every key and string value and refuses an unsafe one by name.
    From worst to least:
-   - `secret_present`: the fixture's planted canary, or a registered private
-     literal;
+   - `secret_present`: the fixture's planted canary. Registered private
+     literals are withheld by the projector at capture and reconcile, where
+     the sealed registry is present; the verifier at retention, read and
+     export does not receive the registry, so there it relies on the canary
+     and the generic patterns below;
    - `credential_present`;
    - `address_outside_fixture`: anything outside `example.test`,
      `swarmail.test` and `fixture.eval`;
@@ -1634,7 +1637,14 @@ recorded contract, so a resumed legacy run can commit new version-2 leaves.
 Experimental version-2 leaves written offline before acceptance are validated
 against the full contract like any other. An old format, a downgrade, a
 failed proof or a verified `proof_failed` record never authorizes another paid
-attempt, unscored slots included. A standalone leaf rewritten entirely as
+attempt, unscored slots included: a corrupt or downgraded leaf refuses by its
+`transcript_integrity` reason, and an unscored (harness-error) leaf whose
+companion is a verified `proof_failed` record stops `baseline` by name
+(`transcript_proof_failed: an unscored slot holds no retry authority`) before
+any launch, for the operator to rule. A version-1 harness-error leaf in a plan
+written before acceptance reads under its original contract: its slot stays
+open because the attempt was unscored, which is the rule it was committed
+under, not because of its format. A standalone leaf rewritten entirely as
 valid legacy evidence has no external generation witness. A bound matrix plan,
 or a paid assignment, supplies that witness within its cohort.
 

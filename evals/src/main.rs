@@ -4493,8 +4493,12 @@ impl Ledger<'_> {
                 .map_err(|e| format!("attempt {id}: {e}"))?;
             if retained.row.outcome == Outcome::HarnessError {
                 // Evidence of an unscored attempt: kept and counted by the
-                // report, but it consumes no slot.
+                // report, but it consumes no slot. A verified proof_failed
+                // record grants no retry (accepted 0143): the run stops by
+                // name for the operator instead of relaunching the slot.
                 artifacts::matches_cell(&retained.row, cell).map_err(|_| invalid())?;
+                artifacts::retry_authority(&retained)
+                    .map_err(|e| format!("attempt {id}: trial {}: {e}", cell.trial_id))?;
                 ledger.unscored.push(retained.row);
                 continue;
             }

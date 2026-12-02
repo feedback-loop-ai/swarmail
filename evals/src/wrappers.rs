@@ -217,6 +217,12 @@ pub const SWARMAIL_SERVER: &str = "swarmail";
 /// announced tool names, comma-separated. Neither set means Swarmail's.
 pub const ENV_MCP_SERVER: &str = "EVAL_MCP_SERVER";
 pub const ENV_MCP_TOOLS: &str = "EVAL_MCP_TOOLS";
+/// The runner-issued capability that admits the reserved transcript switch
+/// (accepted 0143): a fresh 128-bit nonce, lowercase hex, in the wrapper's
+/// own environment. The switch without it is refused, and a direct Claude
+/// or Codex launch writes it as the first line of the runner's pipe, so the
+/// runner projects only a stream its own launch issued.
+pub const ENV_TRANSCRIPT_TAP: &str = "EVAL_TRANSCRIPT_TAP";
 
 /// The MCP surface an agent is configured with: a server key and the tool
 /// names its allowlist admits. Both inputs or neither; every name is
@@ -1511,6 +1517,11 @@ fn launch(
     transcript: bool,
 ) -> Result<Launched, String> {
     validate_model(harness, model)?;
+    let tap = if transcript {
+        Some(issued_tap()?)
+    } else {
+        None
+    };
     if !config.is_absolute() {
         return Err("wrapper_config_locator_invalid".into());
     }
@@ -1653,9 +1664,13 @@ fn launch(
     // inherits this process's stdout, the runner's private pipe, which only
     // the runner's bounded in-memory reader drains. stderr stays discarded;
     // dsh and the nested driver keep their null or protocol stdout.
-    if transcript && nested.is_none() && matches!(harness, "claude" | "codex") {
-        cmd.stdout(Stdio::inherit());
-    }
+    let header = match &tap {
+        Some(nonce) if nested.is_none() && matches!(harness, "claude" | "codex") => {
+            cmd.stdout(Stdio::inherit());
+            Some(nonce)
+        }
+        _ => None,
+    };
     // The driver finds the CLI by name on PATH: the pinned program's own
     // directory comes first, ahead of the fixed system path.
     if nested.is_some() {
@@ -1932,8 +1947,45 @@ fn launch(
         cmd.stdin(f);
     }
     report(paid_launch.is_some(), crate::runner::LAUNCH_READY);
+    // Every refusal is behind us: the issued nonce opens the runner's pipe,
+    // then the CLI's own stdout follows it.
+    if let Some(nonce) = header {
+        let mut out = std::io::stdout().lock();
+        out.write_all(format!("{nonce}\n").as_bytes())
+            .and_then(|()| out.flush())
+            .map_err(|_| "wrapper_transcript_sink_invalid")?;
+    }
     let _error = cmd.exec();
     Err("wrapper_exec_failed".into())
+}
+
+/// The transcript switch's capability (accepted 0143): the runner's nonce in
+/// this process's own environment and a pipe on stdout. A caller's switch
+/// without them is refused before anything is read, so the wrapper never
+/// forwards a CLI's raw stdout to a terminal, a file or a caller the runner
+/// did not issue it to.
+fn issued_tap() -> Result<String, String> {
+    use std::os::{fd::AsFd as _, unix::fs::FileTypeExt as _};
+    let nonce = std::env::var(ENV_TRANSCRIPT_TAP)
+        .ok()
+        .filter(|n| {
+            n.len() == 32
+                && n.bytes()
+                    .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+        })
+        .ok_or("wrapper_transcript_unissued")?;
+    let stdout = std::io::stdout();
+    let fd = stdout
+        .as_fd()
+        .try_clone_to_owned()
+        .map_err(|_| "wrapper_transcript_sink_invalid")?;
+    let pipe = std::fs::File::from(fd)
+        .metadata()
+        .is_ok_and(|m| m.file_type().is_fifo());
+    if !pipe {
+        return Err("wrapper_transcript_sink_invalid".into());
+    }
+    Ok(nonce)
 }
 
 /// dsh's driver runs `BROKKR_DSH_BIN` as one program, so the pinned entry

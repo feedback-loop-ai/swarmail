@@ -830,6 +830,17 @@ pub fn downgrade(plan: &MatrixPlan, v: &ValidatedTrial) -> Result<(), String> {
     }
     Ok(())
 }
+/// Accepted 0143: a verified `proof_failed` record supplies no paid retry
+/// authority, unscored slots included. A paid ledger asks this of every
+/// unscored leaf before the slot may stay outstanding, and refuses by name.
+pub fn retry_authority(v: &ValidatedTrial) -> Result<(), String> {
+    match &v.transcript {
+        TranscriptEvidence::Recorded(t) if t.failed_proof() => {
+            Err("transcript_proof_failed: an unscored slot holds no retry authority".into())
+        }
+        _ => Ok(()),
+    }
+}
 pub fn matches_cell(row: &TrialResult, c: &PlannedCell) -> Result<(), String> {
     row.validate().map_err(|e| {
         if e.starts_with("schema_version ") {
@@ -1016,8 +1027,8 @@ mod tests {
             deliveries: vec![],
             events: vec![],
         };
-        // The transcript stage exists only under the pending generation's
-        // offline authority; production (pending) never publishes one.
+        // The transcript stage exists only under the accepted generation,
+        // production's authority; a pending authority never publishes one.
         let stages = |a: Authority| {
             [
                 "result.json",
