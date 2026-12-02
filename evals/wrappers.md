@@ -337,14 +337,23 @@ locator reads its session file.
 A seam (debug) build forwards a transcript only from offline equipment. When
 the selected credential is not synthetic, the wrapper keeps the runner's
 stream unwritten and the CLI's stdout on the null sink; the launch itself is
-unchanged. The harness-only admission therefore can never retain a real
-producer's session (`a_seam_build_withholds_the_stream_of_a_real_credential`).
+unchanged. The runner applies the same check itself, at admission, on every
+route (`wrappers::seam_capture_withheld`): a seam build admits a session only
+when the agent argv names a wrapper, its `--config` and `--model`, and the
+selected credential's authorizing value for that model is synthetic. That
+covers direct dsh, whose session file the runner reads past the wrapper's
+filter, and any argv that is not the wrapper. The harness-only admission
+therefore can never retain a real producer's session
+(`a_seam_build_withholds_the_stream_of_a_real_credential`,
+`a_seam_build_withholds_the_dsh_session_of_a_real_credential`).
 
 - Direct Claude and Codex: after every refusal, the wrapper writes the nonce
   as the first line of its stdout, then the exec'd CLI inherits that stdout,
   which is the runner's private stream. The runner projects only a stream that
   opens with the nonce it issued; any other program's stdout under a declared
-  profile records `source_unsupported` and nothing of it is kept. The runner
+  profile is never projected and nothing of it is kept (in a seam build such
+  an argv is not admitted at all, so the session keeps its unobserved
+  record). The runner
   owns a bounded in-memory
   reader. It keeps the 33-byte nonce line and at most 4 MiB + 1 byte after it, stops keeping one byte past a
   64 KiB frame, then drains and discards to EOF under the group's existing
@@ -387,9 +396,10 @@ harness-only admission:
 - `transcript_truncation_never_costs_the_later_usage_checkpoint`;
 - `a_caller_set_transcript_switch_is_refused_and_forwards_nothing`;
 - `a_stream_without_the_issued_nonce_is_never_projected`;
-- `a_seam_build_withholds_the_stream_of_a_real_credential`.
+- `a_seam_build_withholds_the_stream_of_a_real_credential`;
+- `a_seam_build_withholds_the_dsh_session_of_a_real_credential`.
 
-All seven are in `tests/wrappers_launch/transcripts.rs`.
+All eight are in `tests/wrappers_launch/transcripts.rs`.
 
 The shipped decision (`transcript::live_proved`) admits none of these routes.
 So in production every wrapper session that ran to an observed exit records

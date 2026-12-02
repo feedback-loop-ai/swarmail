@@ -295,8 +295,9 @@ fn a_caller_set_transcript_switch_is_refused_and_forwards_nothing() {
 
 /// A retained trial that declares a direct Claude profile over a program
 /// that is not the wrapper: the program's stdout never opens with the
-/// launch's nonce, so even under the harness admission nothing of it is
-/// projected and the session records `source_unsupported`.
+/// launch's nonce, and a seam build admits no argv that does not name a
+/// wrapper over offline equipment, so even under the harness admission
+/// nothing of it is projected and the session keeps its unobserved record.
 #[test]
 fn a_stream_without_the_issued_nonce_is_never_projected() {
     let _scope = common::trial_scope();
@@ -332,7 +333,7 @@ fn a_stream_without_the_issued_nonce_is_never_projected() {
     let s = &rec.sessions[0];
     assert_eq!(
         s.coverage,
-        t::Coverage::unavailable(t::Reason::SourceUnsupported),
+        t::Coverage::unavailable(t::Reason::LiveContractUnproved),
         "{s:?}"
     );
     assert!(s.events.is_empty());
@@ -754,4 +755,49 @@ open(CAPTURE, 'w').write(json.dumps({'stdout': os.readlink('/proc/self/fd/1')}))
     let s = &rec.sessions[0];
     assert!(s.events.is_empty(), "{s:?}");
     assert!(!s.coverage.messages.eq(&t::Component::Observed), "{s:?}");
+}
+
+/// The same withholding on direct dsh, whose session file the runner reads
+/// itself, past the wrapper's filter (the review's low on 794e412a): with
+/// the harness admission set and a key that is not offline equipment, the
+/// stand-in's session is written and the launch runs, yet the retained
+/// leaf carries no event of it.
+#[test]
+fn a_seam_build_withholds_the_dsh_session_of_a_real_credential() {
+    let _scope = common::trial_scope();
+    let c = Case::with("dsh", true);
+    replace_private(
+        &c.root.path().join("selected private.json"),
+        json!({"DASHSCOPE_API_KEY":"sk-not-offline-equipment","SPARK_API_KEY":"SYNTHETIC-SPARK"})
+            .to_string()
+            .as_bytes(),
+    );
+    let evidence = c.root.path().join("retained");
+    let out = common::cli()
+        .args(["trial", "--task", "signup", "--agent", "selected"])
+        .args(["--agent-model", "dashscope/glm-5.3"])
+        .args(["--wrapper-profile", "dsh_0_2_2_rc_1"])
+        .args(["--deadline-ms", "60000", "--artifacts-dir"])
+        .arg(&evidence)
+        .args(["--", common::exe(), "agent-dsh"])
+        .args(["--model", "dashscope/glm-5.3", "--config"])
+        .arg(&c.manifest)
+        .env(ADMIT.0, ADMIT.1)
+        .output()
+        .unwrap();
+    let row = common::one_row(&out);
+    let err = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!(row.outcome, Outcome::Fail, "the stand-in ran: {err}");
+    let leaf = evidence.join(&row.trial_id);
+    let artifacts::TranscriptEvidence::Recorded(rec) = artifacts::trial(&leaf).unwrap().transcript
+    else {
+        panic!("a version-2 leaf: {err}")
+    };
+    let s = &rec.sessions[0];
+    assert!(s.events.is_empty(), "{s:?}");
+    assert_eq!(
+        s.coverage,
+        t::Coverage::unavailable(t::Reason::LiveContractUnproved),
+        "{s:?}"
+    );
 }

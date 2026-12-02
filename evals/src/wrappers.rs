@@ -995,6 +995,53 @@ pub fn argv_codex_class<S: AsRef<std::ffi::OsStr>>(argv: &[S]) -> Option<&'stati
         .filter(|class| *class != CodexSandbox::DangerFullAccess)
         .map(CodexSandbox::name)
 }
+/// Whether a seam build must withhold the transcript of the launch `argv`
+/// names (the review's security-adjacent low on 794e412a): the runner's own
+/// check, applied to every route at admission, so the harness-only
+/// admission retains offline equipment's sessions alone. Direct dsh needs
+/// it most: its session file is read by the runner, not forwarded by the
+/// wrapper, so the wrapper's own filter never sees it. A release build
+/// withholds nothing here (it has no harness admission); a seam build
+/// withholds unless the argv names a wrapper, its `--config` and `--model`,
+/// and the selected credential's authorizing fields are all synthetic.
+pub fn seam_capture_withheld<S: AsRef<std::ffi::OsStr>>(argv: &[S]) -> bool {
+    capture_withheld(argv, SEAM_BUILD)
+}
+fn capture_withheld<S: AsRef<std::ffi::OsStr>>(argv: &[S], seam: bool) -> bool {
+    if !seam {
+        return false;
+    }
+    let Some((family, Some(config))) = argv_selection(argv) else {
+        return true;
+    };
+    let words: Vec<&std::ffi::OsStr> = argv.iter().map(AsRef::as_ref).collect();
+    let model = words
+        .windows(2)
+        .find(|w| w[0] == "--model")
+        .and_then(|w| w[1].to_str());
+    let Some(model) = model else {
+        return true;
+    };
+    let key = credential_key(family, model);
+    match selection(&config, family) {
+        Err(_) => true,
+        // The free dsh selection keeps each provider's key flat (`DshAuth`),
+        // not in the paid attested shape the spend check reads.
+        Ok(s) if s.paid.is_none() && family == "dsh" => {
+            let field = match key.as_str() {
+                "dsh:dashscope" => "/DASHSCOPE_API_KEY",
+                "dsh:spark-glm" => "/SPARK_API_KEY",
+                _ => return true,
+            };
+            !private_bytes(&s.credential_file)
+                .ok()
+                .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+                .and_then(|doc| doc.pointer(field)?.as_str().map(synthetic_value))
+                .unwrap_or(false)
+        }
+        Ok(s) => seam_build_refuses_real_spend(&s.credential_file, &key, true).is_err(),
+    }
+}
 /// The wrapper family and `--config` an agent argv names, if it runs a
 /// wrapper subcommand of this executable.
 fn argv_selection<S: AsRef<std::ffi::OsStr>>(
@@ -2755,6 +2802,116 @@ mod tests {
             "--config"
         ])));
         assert!(argv_selects_paid(&argv(&["/x", "agent-claude"])));
+    }
+    #[test]
+    fn a_seam_build_withholds_the_capture_of_a_real_credential_on_every_route() {
+        let root = crate::runner::private_tempdir("seam-capture-").unwrap();
+        let write = |name: &str, body: &serde_json::Value| {
+            let path = root.path().join(name);
+            std::fs::write(&path, body.to_string()).unwrap();
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+            path
+        };
+        let config = |name: &str, credential: &Path| {
+            let family = json!({"executable": "/bin/true", "credential_file": credential});
+            let path = write(
+                name,
+                &json!({"version": 1, "families": {"claude": family, "codex": family, "dsh": family}}),
+            );
+            path.to_str().unwrap().to_string()
+        };
+        let argv = |words: &[&str]| words.iter().map(|w| w.to_string()).collect::<Vec<_>>();
+        let launch = |family: &str, model: &str, cfg: &str| {
+            argv(&[
+                "/x",
+                &format!("agent-{family}"),
+                "--model",
+                model,
+                "--config",
+                cfg,
+            ])
+        };
+        // Direct dsh (the free selection's flat keys): the key of the
+        // model's provider decides, the other provider's real key withholds.
+        let flat = config(
+            "flat.json",
+            &write(
+                "flat-key.json",
+                &json!({"DASHSCOPE_API_KEY":"SYNTHETIC-D","SPARK_API_KEY":"sk-real"}),
+            ),
+        );
+        assert!(!capture_withheld(
+            &launch("dsh", "dashscope/glm-5.3", &flat),
+            true
+        ));
+        assert!(capture_withheld(
+            &launch("dsh", "spark-glm/glm-flash", &flat),
+            true
+        ));
+        assert!(capture_withheld(&launch("dsh", "other/m", &flat), true));
+        // A key that is not a string, or a credential that cannot be read.
+        let odd = config(
+            "odd.json",
+            &write(
+                "odd-key.json",
+                &json!({"DASHSCOPE_API_KEY": {"key": "SYNTHETIC-D"}}),
+            ),
+        );
+        assert!(capture_withheld(
+            &launch("dsh", "dashscope/glm-5.3", &odd),
+            true
+        ));
+        let gone = config("gone.json", &root.path().join("no-credential"));
+        assert!(capture_withheld(
+            &launch("dsh", "dashscope/glm-5.3", &gone),
+            true
+        ));
+        // Claude and Codex: the spend check's authorizing fields decide.
+        let real = config(
+            "real.json",
+            &write(
+                "real-key.json",
+                &json!({"claudeAiOauth":{"accessToken":"sk-ant-oat01-real"}}),
+            ),
+        );
+        let offline = config(
+            "offline.json",
+            &write(
+                "offline-key.json",
+                &json!({"claudeAiOauth":{"accessToken":"SYNTHETIC-C"}}),
+            ),
+        );
+        assert!(capture_withheld(
+            &launch("claude", "claude-opus-5-5", &real),
+            true
+        ));
+        assert!(!capture_withheld(
+            &launch("claude", "claude-opus-5-5", &offline),
+            true
+        ));
+        // A release build withholds nothing here, whatever the credential.
+        assert!(!capture_withheld(
+            &launch("dsh", "spark-glm/glm-flash", &flat),
+            false
+        ));
+        // Failing closed: no wrapper, no config, no model, no selection.
+        assert!(capture_withheld(
+            &argv(&["/bin/agent", "--model", "m"]),
+            true
+        ));
+        assert!(capture_withheld(
+            &argv(&["/x", "agent-dsh", "--model", "dashscope/m"]),
+            true
+        ));
+        assert!(capture_withheld(
+            &argv(&["/x", "agent-dsh", "--config", &flat]),
+            true
+        ));
+        assert!(capture_withheld(
+            &launch("dsh", "dashscope/m", "/absent"),
+            true
+        ));
+        assert_eq!(seam_capture_withheld(&argv(&["/x"])), SEAM_BUILD);
     }
     #[test]
     fn a_dsh_entry_must_start_the_pinned_runtime_itself() {

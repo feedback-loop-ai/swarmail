@@ -3798,7 +3798,11 @@ pub fn finalize(
     // (accepted 0143). Retention proves it before anything is written.
     let candidate = transcript.map(|captured| {
         let (source, route) = crate::transcript::source_of(&row);
-        crate::transcript::observed(&row, captured, crate::transcript::admitted(source, route))
+        // A seam build admits offline equipment's sessions alone, on every
+        // route: direct dsh's file is read here, past the wrapper's filter.
+        let admitted = crate::transcript::admitted(source, route)
+            && !crate::wrappers::seam_capture_withheld(&req.argv);
+        crate::transcript::observed(&row, captured, admitted)
     });
     if let Some(root) = &req.artifacts_dir
         && crate::artifacts::resolve_root(root)

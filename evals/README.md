@@ -595,7 +595,8 @@ the mail read surface".
 - *Tight budgets.* Not built. The approved paid plan pins a 600 s deadline,
   `--deadline-ms` writes over every task's own deadline, and the baseline
   validator refuses any other value; no agent's tool calls or turns are
-  counted, because the wrappers keep no transcript. A wall-clock cap near the
+  counted: the retained transcript (accepted 0143) is evidence that feeds no
+  score, and no route is proved live yet. A wall-clock cap near the
   oracle's sub-second cost would measure provider latency (glm-spark's
   published p95 is 91 s). **Cost:** `budget` stays unexercised and
   wasteful-exploration is not measured. **Derivation for a follow-up:** the cap
@@ -1083,8 +1084,10 @@ $E report --input rows.jsonl --journal facts.json --evidence-dir "$PWD/evidence"
   name or string, the same layers a value is searched through) are written (each leaf at most 128 KiB; one
   over is skipped as `leaf_too_large` and the next takes its place). A leaf
   holds the row, the class and the redacted call sequence. **Model text and
-  reasoning are not retained** (0075 §1): a transcript shows which tools were
-  called with which redacted arguments, never why. #151's "three transcripts
+  reasoning are not retained** (0075 §1): a value excerpt shows which tools
+  were called with which redacted arguments, never why. The separate trial
+  transcript (accepted 0143, below) keeps no free model text either, only
+  its closed projection. #151's "three transcripts
   per dominant class, redacted to the fixture's synthetic data" is met in that
   narrower sense only.
 - **Never scored.** Values feed no verdict, row, outcome or accounting figure;
@@ -1212,7 +1215,9 @@ holds. For each family (claude, codex, dsh):
    `harness_error` with `driver_result_missing`: that would mean the class
    could not write the result. Record only typed, sanitized facts: the family,
    the versions, the profile, the disposition and which facts are present.
-   Never record a transcript or a credential.
+   Never copy transcript content or a credential into that record: the
+   leaf's own bound `transcript.json` is the only place a transcript lives,
+   and it leaves only through `publish-transcript`.
 
 The prospective reference is a separate measurement: 0136's 16 default tasks
 × six models × five trials. It runs as the nested paid product,
@@ -1452,9 +1457,11 @@ projection is proved offline only: inert stand-ins drive actual wrapper argv
 and driver exchanges through the normal retained trial path, under a
 harness-only admission that only a seam (debug) build reads, from the
 runner's own environment (`EVAL_TEST_TRANSCRIPT_ADMISSION=harness`). A seam
-build refuses every real paid selection, and forwards no transcript from a
-credential that is not synthetic, so the harness admission never retains a
-real producer's session. This change delivers part of #391,
+build refuses every real paid selection, and admits no session, on any of
+the six routes, whose agent argv does not name a wrapper selection with a
+synthetic credential (the wrapper withholds its stream, and the runner
+withholds direct dsh's session file and every other capture at admission),
+so the harness admission never retains a real producer's session. This change delivers part of #391,
 not all of it.
 
 **The companion.** Every newly committed leaf holds one private

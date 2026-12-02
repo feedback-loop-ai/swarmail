@@ -56,3 +56,15 @@ The operator ruled on 2026-12-01, choosing the Codex installation for #404: "I'd
 **Evidence.** On 2026-12-01 a nested gpt-6.1-sol session ran through the brokkr v0.15.2 Codex driver with codex-cli 0.172.0. It ran in an empty Git work directory with `codex-code-mode-host` beside the executable, succeeded, and reported input and output tokens. That observation covers one installation and one model. The other contract paths are proved offline with inert stand-ins.
 
 **Old-profile rows.** Rows recorded under `codex_0_166_0` and `codex_0_166_0_via_brokkr` stay readable as historical data, under their original names and bytes. They are never rewritten or migrated. The readers check them against the contract they were written under: the CLI binding names version 0.166.0 and a well-formed digest. A nested row keeps the declared descriptors 0.166.0 admitted, including each sandbox class and an unread class, and still needs its digest-bound usage companion. Reports compute their token totals from those companions, as before. Proposed [0142](0142-codex-pin-172.md) records this evidence contract. The retired pair launches nothing. A paid selection naming it refuses `profile_superseded`, and so does a trial request naming either selector, on either route and with any argv. A paid run whose manifest recorded 0.166.0 cannot resume under 0.172.0. The changed contract refuses as `contract_drift` before any new work, and its committed slots are left as they are. Earlier generations (Claude 2.1.310, Codex 0.164.0, dsh 0.1.5-rc.1) keep their existing evidence rules.
+
+## Dated pointer — 2026-12-02 (0143, accepted)
+
+The operator accepted [0143](0143-trial-transcripts.md) on 2026-12-02
+("1. accept"). It amends this record's direct-trial null-sink provision in the same terms
+as 0083 §5: a retained paid launch's CLI stdout reaches the runner's bounded
+in-memory reader, and only the closed projection is retained. Scoring, token
+accounting, spend rules and the wrapper pins are unchanged, and an old-format
+leaf or a failed transcript proof gives no authority to retry a paid slot. No paid or authenticated session has proved a route live yet, so every
+wrapper session records `unavailable: live_contract_unproved` until the
+operator's live proof for its route is recorded in `evals/wrappers.md`. The
+text above is unchanged.

@@ -110,3 +110,17 @@ nothing beyond the acceptance.
   [2026-11-01 baseline](../evals/baseline-2026-11-01.md) records that
   `dashscope/glm-5.3` failed its authenticated smoke (HTTP 429
   `insufficient_quota`) and that five models ran.
+
+## Dated pointer — 2026-12-02 (0143, accepted)
+
+The operator accepted [0143](0143-trial-transcripts.md) on 2026-12-02
+("1. accept"). It amends §5 of this record: on a retained trial the runner issues the
+wrapper a transcript capability (a nonce and a runner-owned stream), and a
+recognized direct Claude or Codex CLI's stdout reaches the runner's bounded
+in-memory reader instead of the null sink; a nested wrapper returns only its
+closed projection. Unretained trials, dsh's own stdout, the driver's stdout
+and every non-wrapper agent keep the null sink, and stderr is still
+discarded. No paid or authenticated session has proved a route live yet, so every
+wrapper session records `unavailable: live_contract_unproved` until the
+operator's live proof for its route is recorded in `evals/wrappers.md`. The
+text above is unchanged.

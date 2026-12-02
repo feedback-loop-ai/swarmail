@@ -181,3 +181,17 @@ deny-by-default, per the operator's rulings of 2026-11-21:
 The 2026-11-06 pointer above ("authorized and not built") was true when it
 was written and is left as it was. 0119 §6's channel is still unobserved, so
 via-brokkr accounting stays unavailable.
+
+## Dated pointer — 2026-12-02 (0143, accepted)
+
+The operator accepted [0143](0143-trial-transcripts.md) on 2026-12-02
+("1. accept"). It amends §4 of this record: a retained trial may keep one private
+`transcript.json`, the closed, fixture-proven projection of the observed
+session (closed enums, harness ordinals and fixture-role labels, no free
+model text), read by a runner-owned bounded in-memory reader and exported only
+by the explicit `publish-transcript` command after the redaction proof.
+stderr disposal, closed environments and the narrow argument capture of 0119
+stand; no raw persistence and no general forwarding is authorized. No paid or authenticated session has proved a route live yet, so every
+wrapper session records `unavailable: live_contract_unproved` until the
+operator's live proof for its route is recorded in `evals/wrappers.md`. The
+text above is unchanged.

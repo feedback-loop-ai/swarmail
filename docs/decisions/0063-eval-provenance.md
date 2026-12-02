@@ -163,3 +163,16 @@ single proposed 0063 index row and dated integration belong to implementation
 T1; root inventory failure until then is explicit and not waived. A drafted
 result and structural design check are not implementation/full-gate success.
 Only the operator accepts decisions; the engine alone advances the sequence.
+
+## Dated pointer — 2026-12-02 (0143, accepted)
+
+The operator accepted [0143](0143-trial-transcripts.md) on 2026-12-02
+("1. accept"). It amends §2 of this record solely for the retained trial metadata
+envelope: every new leaf is metadata version 2 with a fixed binding of its
+`transcript.json` (path, length, SHA-256), still committed metadata-last, and
+matrix plans and paid assignments carry the bound evidence generation.
+Version-1 leaves stay readable as `legacy_not_recorded`. The schema versions
+of result rows, replay, projection and usage are unchanged. No paid or authenticated session has proved a route live yet, so every
+wrapper session records `unavailable: live_contract_unproved` until the
+operator's live proof for its route is recorded in `evals/wrappers.md`. The
+text above is unchanged.
