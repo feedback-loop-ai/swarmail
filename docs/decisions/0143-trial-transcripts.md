@@ -1,6 +1,6 @@
 # 0143 — Retain and explicitly export fixture-proven trial transcripts
 
-- **Status:** proposed
+- **Status:** accepted (operator, 2026-12-02 — "1. accept", given in chat in answer to the dispatcher's summary of this decision)
 - **Date:** 2026-12-01
 - **Scope:** Issue 391, transcript acceptance criterion. [Specification](../../specs/trial-transcripts/spec.md)
 
