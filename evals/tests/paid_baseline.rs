@@ -893,7 +893,10 @@ fn one_command_gates_on_controls_defers_stale_logins_and_resumes_by_slot() {
     std::fs::write(leaf.join("metadata.json"), &meta_bytes).unwrap();
     std::fs::write(leaf.join("transcript.json"), &transcript).unwrap();
     // An unscored (harness-error) leaf whose companion is a verified
-    // `proof_failed` record holds no retry authority either: the resume
+    // `proof_failed` record holds no retry authority either. While a later
+    // attempt scored its slot no retry is in question: the run verifies and
+    // reports as before. Once the slot is outstanding (the scoring leaf's
+    // marker withdrawn, which would otherwise relaunch it), the resume
     // refuses by name before any launch rather than reopening the slot.
     let unscored = std::fs::read_dir(p.output.join("paid"))
         .unwrap()
@@ -918,17 +921,47 @@ fn one_command_gates_on_controls_defers_stale_logins_and_resumes_by_slot() {
     rebound["transcript"]["sha256"] = json!(swarmail_evals::provenance::sha256(&failed));
     std::fs::write(unscored.join("transcript.json"), &failed).unwrap();
     std::fs::write(unscored.join("metadata.json"), rebound.to_string()).unwrap();
+    // The leaf that scored the same slot in a later attempt.
+    let slot = |r: &TrialResult| {
+        (
+            r.task.clone(),
+            r.agent.clone(),
+            r.provenance.matrix.as_ref().unwrap().repetition_index,
+        )
+    };
+    let scorer = std::fs::read_dir(p.output.join("paid"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|a| a.join("trials").is_dir())
+        .flat_map(|a| std::fs::read_dir(a.join("trials")).unwrap())
+        .map(|e| e.unwrap().path())
+        .find(|l| {
+            swarmail_evals::artifacts::trial(l).is_ok_and(|v| {
+                v.row.outcome != swarmail_evals::tasks::Outcome::HarnessError
+                    && slot(&v.row) == slot(&row)
+            })
+        })
+        .expect("the leaf that scored the unscored leaf's slot");
+    let scorer_meta = std::fs::read(scorer.join("metadata.json")).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(1), "a scored slot is no retry: {err}");
+    assert_eq!(p.launches().len(), n);
+    std::fs::remove_file(p.output.join("paid.jsonl")).unwrap();
+    std::fs::remove_file(p.output.join("report.json")).unwrap();
+    std::fs::remove_file(scorer.join("metadata.json")).unwrap();
     let (code, _, err) = run(&mut p.authorized(&["--resume"]));
     assert_eq!(code, Some(2), "{err}");
     assert!(
         err.contains("transcript_proof_failed: an unscored slot holds no retry authority"),
         "{err}"
     );
+    assert!(err.contains("stays unscored"), "{err}");
     assert_eq!(
         p.launches().len(),
         n,
         "an unscored proof_failed record grants no retry"
     );
+    std::fs::write(scorer.join("metadata.json"), &scorer_meta).unwrap();
     // An old format grants no retry either (accepted 0143, criterion 7): an
     // unscored leaf rewritten as valid version-1 evidence, under a plan and
     // assignment from before acceptance (no generation, so no downgrade
@@ -960,6 +993,14 @@ fn one_command_gates_on_controls_defers_stale_logins_and_resumes_by_slot() {
     v1.as_object_mut().unwrap().remove("transcript");
     std::fs::remove_file(unscored.join("transcript.json")).unwrap();
     std::fs::write(unscored.join("metadata.json"), v1.to_string()).unwrap();
+    // A complete run holding the legacy unscored leaf still verifies and
+    // reports under the leaf's original contract.
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(1), "a scored slot is no retry: {err}");
+    assert_eq!(p.launches().len(), n);
+    std::fs::remove_file(p.output.join("paid.jsonl")).unwrap();
+    std::fs::remove_file(p.output.join("report.json")).unwrap();
+    std::fs::remove_file(scorer.join("metadata.json")).unwrap();
     let (code, _, err) = run(&mut p.authorized(&["--resume"]));
     assert_eq!(code, Some(2), "{err}");
     assert!(
@@ -973,6 +1014,7 @@ fn one_command_gates_on_controls_defers_stale_logins_and_resumes_by_slot() {
         n,
         "an unscored legacy leaf grants no retry"
     );
+    std::fs::write(scorer.join("metadata.json"), &scorer_meta).unwrap();
     // The same legacy leaf still reads under its original contract.
     assert_eq!(
         swarmail_evals::artifacts::trial(&unscored)

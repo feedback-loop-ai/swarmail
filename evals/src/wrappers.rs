@@ -1618,6 +1618,21 @@ fn launch(
     if let Some((driver, pin)) = nested {
         pin.check(driver)?;
     }
+    // A seam build forwards a transcript only from offline equipment (the
+    // review's F5 on 20390ef1): with a credential that is not synthetic the
+    // runner's tap stays issued but nothing is written on it, so the
+    // harness-only admission can never retain a real producer's session.
+    // The launch itself goes on unchanged.
+    let tap = tap.filter(|_| {
+        !SEAM_BUILD
+            || seam_build_refuses_real_spend(
+                &selected.credential_file,
+                &credential_key(harness, model),
+                true,
+            )
+            .is_ok()
+    });
+    let transcript = tap.is_some();
     let paid = selected.paid.is_some();
     let cwd = std::env::current_dir().map_err(|_| "wrapper_workdir")?;
     preflight(harness, &cwd, Path::new("/etc"))?;
@@ -1960,12 +1975,15 @@ fn launch(
 }
 
 /// The transcript switch's capability (accepted 0143): the runner's nonce in
-/// this process's own environment and a pipe on stdout. A caller's switch
-/// without them is refused before anything is read, so the wrapper never
-/// forwards a CLI's raw stdout to a terminal, a file or a caller the runner
-/// did not issue it to.
+/// this process's own environment and, on stdout, the runner's own stream —
+/// a socket pair the kernel stamped with this process's parent, running this
+/// very executable ([`crate::grant::runner_stream`]). A caller's switch
+/// without both is refused before anything is read: a well-formed nonce on
+/// the caller's own pipe, file, terminal or socket forwards nothing, so the
+/// wrapper never hands a CLI's raw stdout to any sink but the runner's
+/// bounded in-memory reader. Linux alone carries that peer evidence;
+/// elsewhere the switch refuses and the runner never issues it.
 fn issued_tap() -> Result<String, String> {
-    use std::os::{fd::AsFd as _, unix::fs::FileTypeExt as _};
     let nonce = std::env::var(ENV_TRANSCRIPT_TAP)
         .ok()
         .filter(|n| {
@@ -1974,15 +1992,7 @@ fn issued_tap() -> Result<String, String> {
                     .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
         })
         .ok_or("wrapper_transcript_unissued")?;
-    let stdout = std::io::stdout();
-    let fd = stdout
-        .as_fd()
-        .try_clone_to_owned()
-        .map_err(|_| "wrapper_transcript_sink_invalid")?;
-    let pipe = std::fs::File::from(fd)
-        .metadata()
-        .is_ok_and(|m| m.file_type().is_fifo());
-    if !pipe {
+    if !crate::grant::runner_stream(libc::STDOUT_FILENO) {
         return Err("wrapper_transcript_sink_invalid".into());
     }
     Ok(nonce)

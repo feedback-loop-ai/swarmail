@@ -336,6 +336,19 @@ fn the_bounded_reader_keeps_within_the_caps_and_names_the_first_limit() {
         capture::direct(&r, 0, "claude", &big).truncation,
         Truncation::InputCap
     );
+    // Behind the runner's 33-byte nonce line the cap is the same: the
+    // header is kept past it, so what follows still reaches one byte over.
+    let mut tapped = capture::Reader::tapped(33);
+    tapped.feed(&[b'n'; 32]);
+    tapped.feed(b"\n");
+    tapped.feed(&lines(std::slice::from_ref(&rec)));
+    while tapped.kept().len() < capture::KEEP_LIMIT + 33 {
+        tapped.feed(&frame);
+    }
+    tapped.feed(&frame);
+    assert_eq!(tapped.kept().len(), capture::KEEP_LIMIT + 33);
+    let s = capture::direct_bytes(&r, 0, "claude", &tapped.kept()[33..], true);
+    assert_eq!(s.truncation, Truncation::InputCap);
     // A stream that reached its terminal record but not EOF is cut.
     let mut open = capture::Reader::default();
     open.feed(&lines(&[rec.clone(), json!({"type":"result"})]));
@@ -421,7 +434,9 @@ fn a_nested_projection_crosses_as_one_canonical_line_or_is_refused() {
     );
     // Reconciliation runs on what parses: another agent's projection.
     assert_eq!(read(&line, true, 1).unwrap_err(), "session_ordinal");
-    // An oversized projection is never written.
+    // A projection over the budget is never dropped whole (AC5): the line
+    // carries its ordered prefix within the budget, named `trial_budget`,
+    // and the runner reads it back as exactly that prefix.
     let mut huge = s.clone();
     huge.events = (0..EVENT_LIMIT as u32)
         .map(|seq| Event::Message {
@@ -430,7 +445,30 @@ fn a_nested_projection_crosses_as_one_canonical_line_or_is_refused() {
             parts: vec![Part::Inbox { agent: 0 }; 20],
         })
         .collect();
-    assert_eq!(capture::nested_line(&huge), None);
+    assert!(serde_json::to_vec(&huge).unwrap().len() > TRIAL_LIMIT);
+    let line = capture::nested_line(&huge).unwrap();
+    assert!(line.len() <= TRIAL_LIMIT);
+    let mut r = capture::Reader::projection();
+    r.feed(&line);
+    r.eof = true;
+    let back = capture::from_wrapper(&three, 0, &r).unwrap();
+    assert_eq!(back.truncation, Truncation::TrialBudget);
+    assert_eq!(
+        back.coverage.messages,
+        Component::Partial(Reason::Truncated)
+    );
+    assert!(!back.events.is_empty() && back.events.len() < huge.events.len());
+    assert_eq!(back.events[..], huge.events[..back.events.len()]);
+    // The next event would not have fitted: the prefix is the longest.
+    let mut one_more = back.clone();
+    one_more.events.push(huge.events[back.events.len()].clone());
+    assert!(serde_json::to_vec(&one_more).unwrap().len() + 1 > TRIAL_LIMIT - 1);
+    // A session that fits is written unchanged.
+    assert_eq!(fit_session(s.clone(), TRIAL_LIMIT - 1), s);
+    // A first event alone over the budget leaves an empty, named prefix.
+    let tiny = fit_session(huge.clone(), 64);
+    assert!(tiny.events.is_empty());
+    assert_eq!(tiny.truncation, Truncation::TrialBudget);
 }
 
 /// The dsh session file: one attributable regular file under `sessions/`,

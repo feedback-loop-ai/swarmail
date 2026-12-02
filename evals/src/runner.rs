@@ -1905,18 +1905,25 @@ fn spawn_extended(
     runtime: Option<Arc<tempfile::TempDir>>,
     cargo: bool,
     capture: bool,
-    transcript: Option<TranscriptTap>,
+    transcript: Option<(TranscriptTap, std::os::unix::net::UnixStream)>,
 ) -> std::io::Result<Proc> {
     cmd.process_group(0)
         .stdin(Stdio::null())
-        .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
+    // A tapped launch's stdout is already the child's end of the runner's
+    // stream pair (placed by the caller); every other launch's is a pipe.
+    if transcript.is_none() {
+        cmd.stdout(Stdio::piped());
+    }
     let mut child = cmd.spawn()?;
+    // The child's end of a tapped stream closes here, with the command, so
+    // the reader sees EOF once the child's group lets go of it.
+    drop(cmd);
     let pid = child
         .id()
         .ok_or_else(|| std::io::Error::other("spawn_pid_missing"))? as i32;
-    let stdout = child.stdout.take().expect("stdout is piped");
+    let stdout = child.stdout.take();
     let stderr = child.stderr.take().expect("stderr is piped");
     let identity = proc_identity(pid);
     let (status_tx, status) = tokio::sync::watch::channel(None);
@@ -1959,7 +1966,7 @@ fn spawn_extended(
         captured = Some(rx);
         drains.push(tokio::spawn(async move {
             use tokio::io::AsyncReadExt;
-            let mut reader = stdout;
+            let mut reader = stdout.expect("stdout is piped");
             let mut bytes = Vec::new();
             let mut chunk = [0u8; 8192];
             let mut overflow = false;
@@ -1990,7 +1997,7 @@ fn spawn_extended(
     } else if cargo {
         let (tx, rx) = oneshot::channel();
         drains.push(tokio::spawn(async move {
-            let mut reader = stdout;
+            let mut reader = stdout.expect("stdout is piped");
             let mut records = CargoRecords::default();
             let mut chunk = [0u8; 8192];
             let result = loop {
@@ -2007,14 +2014,18 @@ fn spawn_extended(
             let _ = tx.send(result);
         }));
         Some(rx)
-    } else if let Some(tap) = transcript {
+    } else if let Some((tap, end)) = transcript {
         // Keep within the caps, then drain and discard to EOF; the group's
         // cleanup awaits this like any drain, bounded by its deadline. A
         // read error leaves `eof` unset: the stream is interrupted.
         let lifetime = (group._runtime.clone(), groups.1.clone());
+        // Nothing is ever written towards the child: a reader on its side
+        // of the pair sees EOF at once.
+        let _ = end.shutdown(std::net::Shutdown::Write);
+        end.set_nonblocking(true)?;
+        let mut reader = tokio::net::UnixStream::from_std(end)?;
         drains.push(tokio::spawn(async move {
             let _lifetime = lifetime;
-            let mut reader = stdout;
             let mut chunk = [0u8; 8192];
             loop {
                 match tokio::io::AsyncReadExt::read(&mut reader, &mut chunk).await {
@@ -2033,7 +2044,7 @@ fn spawn_extended(
         None
     } else {
         drains.push(drain(
-            stdout,
+            stdout.expect("stdout is piped"),
             role,
             sender,
             (group._runtime.clone(), groups.1.clone()),
@@ -2304,6 +2315,12 @@ enum Tap {
     Wrapper(TranscriptTap),
     /// A direct dsh session's private `HOME`, read after reap.
     DshFile(PathBuf),
+    /// A Claude or Codex launch, direct or nested, where no tap could be
+    /// issued: a platform without the kernel peer evidence the wrapper's
+    /// capability check needs ([`crate::grant::TAP_SUPPORTED`]), or no
+    /// entropy for the nonce. Nothing is read; the session records
+    /// `source_unsupported`.
+    Unsupported,
 }
 
 /// Project one tapped source with the trial's roster. Raw bytes stay in
@@ -2318,6 +2335,7 @@ fn project_tap(
     use crate::transcript::{Reason, capture};
     match tap {
         Tap::None => None,
+        Tap::Unsupported => Some(capture::absent(index, Reason::SourceUnsupported)),
         // Only a stream that opens with this launch's nonce is the issued
         // wrapper's: any other program's stdout is not a producer source.
         // An empty stream (the wrapper refused before the CLI ran) projects
@@ -3268,29 +3286,42 @@ async fn run_body(
         } else if nested.is_some() {
             cmd.arg(LAUNCH_REPORT_ARG);
         }
-        let tap = match (wrapper_family, nested) {
-            (Some(_), Some(_)) => Tap::Wrapper(Arc::new(Mutex::new(
-                crate::transcript::capture::Reader::projection(),
-            ))),
-            (Some(family @ ("claude" | "codex")), None) => match transcript_nonce() {
-                Some(nonce) => Tap::Stdout(family, TranscriptTap::default(), nonce),
-                None => Tap::None,
-            },
-            (Some(_), None) => Tap::DshFile(dirs.home.clone()),
-            (None, _) => Tap::None,
+        // The switch travels with its capability: a fresh nonce and, as the
+        // wrapper's stdout, this process's end of a stream pair the kernel
+        // stamps with the runner's credentials, which the wrapper checks
+        // before it forwards anything. The direct tap reads the CLI's
+        // stdout opened by that nonce; the nested wrapper hands back only its
+        // closed projection.
+        let issued = match (wrapper_family, nested) {
+            (Some("dsh"), None) | (None, _) => None,
+            _ if !crate::grant::TAP_SUPPORTED => Some(None),
+            _ => Some(
+                transcript_nonce()
+                    .and_then(|nonce| Some((nonce, std::os::unix::net::UnixStream::pair().ok()?))),
+            ),
         };
-        // The switch travels with its capability: the direct tap's own
-        // nonce, or a fresh one for the nested wrapper, which hands back only
-        // its closed projection.
-        let issued = match &tap {
-            Tap::Stdout(_, _, nonce) => Some(nonce.clone()),
-            Tap::Wrapper(_) => transcript_nonce(),
-            Tap::DshFile(_) | Tap::None => None,
+        let (tap, stream) = match (issued, wrapper_family, nested) {
+            (Some(None), ..) => (Tap::Unsupported, None),
+            (Some(Some((nonce, (runner_end, child_end)))), family, nested) => {
+                cmd.arg(TRANSCRIPT_ARG)
+                    .env(crate::wrappers::ENV_TRANSCRIPT_TAP, &nonce)
+                    .stdout(Stdio::from(std::os::fd::OwnedFd::from(child_end)));
+                let tap = match (family, nested) {
+                    (Some(family @ ("claude" | "codex")), None) => {
+                        // The nonce line opens the stream; it is kept past
+                        // the input cap so the projector still sees it.
+                        let reader = crate::transcript::capture::Reader::tapped(nonce.len() + 1);
+                        Tap::Stdout(family, Arc::new(Mutex::new(reader)), nonce)
+                    }
+                    _ => Tap::Wrapper(Arc::new(Mutex::new(
+                        crate::transcript::capture::Reader::projection(),
+                    ))),
+                };
+                (tap, Some(runner_end))
+            }
+            (None, Some(_), None) => (Tap::DshFile(dirs.home.clone()), None),
+            (None, ..) => (Tap::None, None),
         };
-        if let Some(nonce) = issued {
-            cmd.arg(TRANSCRIPT_ARG)
-                .env(crate::wrappers::ENV_TRANSCRIPT_TAP, nonce);
-        }
         if let Some(end) = grant_ends.get(index).copied() {
             // This agent's endpoint, alone, at the descriptor its wrapper
             // asks on; every other descriptor stays close-on-exec.
@@ -3305,9 +3336,9 @@ async fn run_body(
                 }
             }
         }
-        let reader = match &tap {
-            Tap::Stdout(_, r, _) | Tap::Wrapper(r) => Some(r.clone()),
-            Tap::DshFile(_) | Tap::None => None,
+        let reader = match (&tap, stream) {
+            (Tap::Stdout(_, r, _) | Tap::Wrapper(r), Some(end)) => Some((r.clone(), end)),
+            _ => None,
         };
         taps.push(tap);
         let spawned = spawn_extended(

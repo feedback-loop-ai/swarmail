@@ -74,7 +74,7 @@ HOME: files are exclusively created **0600 before payload**, directories **0700*
 The runner retains them through owned cleanup and then disposes them. No source
 credential is modified. Raw CLI stderr goes directly to `/dev/null`, on success
 or failure, and so does stdout, except on a recognized retained launch of a
-direct Claude or Codex CLI. There, stdout is the runner's private pipe, read
+direct Claude or Codex CLI. There, stdout is the runner's private stream, read
 only by its bounded in-memory transcript reader (accepted 0143, see
 [Trial transcripts](#trial-transcripts-accepted-0143)). There is no raw debug or
 redaction mode. CLI-created private session files are disposed with HOME, after
@@ -319,21 +319,34 @@ envelope, narrowly. On a *recognized retained launch* (a trial with
 connects exactly one source per route. For direct Claude and Codex and for
 the three nested routes it appends the reserved `--transcript` switch, and
 beside it a fresh 128-bit nonce in the wrapper's own environment
-(`EVAL_TRANSCRIPT_TAP`): the switch is a runner-issued capability. A caller's
-argv naming the switch refuses as `agent_argv_reserved_flag`; a wrapper given
-the switch without a well-formed nonce refuses as
-`wrapper_transcript_unissued`, and with one on a stdout that is not a pipe as
+(`EVAL_TRANSCRIPT_TAP`), with the wrapper's stdout the child end of a
+local stream socket pair the runner made (0143's runner-owned private pipe). The switch is a runner-issued
+capability in substance, not only in name: the wrapper forwards only when the
+kernel's peer credentials on its stdout (`SO_PEERCRED`) name its own parent,
+of the same uid, running this very executable (`grant::runner_stream`). A
+caller's argv naming the switch refuses as `agent_argv_reserved_flag`; a
+wrapper given the switch without a well-formed nonce refuses as
+`wrapper_transcript_unissued`, and with one on any other stdout (a terminal, a
+file, the caller's own pipe, or a socket pair any other program made) as
 `wrapper_transcript_sink_invalid`, both before any private read and with
-nothing written to stdout. Direct dsh takes no switch: the runner's locator
-reads its session file.
+nothing written to stdout. Only Linux carries that peer evidence. On other
+platforms the runner issues no switch, and an admitted Claude or Codex
+session records `source_unsupported`. Direct dsh takes no switch: the runner's
+locator reads its session file.
+
+A seam (debug) build forwards a transcript only from offline equipment. When
+the selected credential is not synthetic, the wrapper keeps the runner's
+stream unwritten and the CLI's stdout on the null sink; the launch itself is
+unchanged. The harness-only admission therefore can never retain a real
+producer's session (`a_seam_build_withholds_the_stream_of_a_real_credential`).
 
 - Direct Claude and Codex: after every refusal, the wrapper writes the nonce
   as the first line of its stdout, then the exec'd CLI inherits that stdout,
-  which is the runner's private pipe. The runner projects only a stream that
+  which is the runner's private stream. The runner projects only a stream that
   opens with the nonce it issued; any other program's stdout under a declared
   profile records `source_unsupported` and nothing of it is kept. The runner
   owns a bounded in-memory
-  reader. It keeps at most 4 MiB + 1 byte, stops keeping one byte past a
+  reader. It keeps the 33-byte nonce line and at most 4 MiB + 1 byte after it, stops keeping one byte past a
   64 KiB frame, then drains and discards to EOF under the group's existing
   cleanup deadline.
 - Direct dsh: after the group is reaped and before scratch disposal, the
@@ -345,7 +358,9 @@ reads its session file.
   accepted checkpoints, after protocol and identity validation. It projects
   them with a local roster: its own identity and inbox, the trial's inbox
   shape and the task's agent count. It writes only the closed projection,
-  one canonical line within 256 KiB, on its own stdout (the runner's pipe).
+  one canonical line within 256 KiB, on its own stdout (the runner's
+  stream). A session too large for the line keeps its ordered prefix and
+  records `trial_budget`; it is never dropped whole.
   The runner validates that line strictly. It must be the agent's own
   session ordinal and pass the verifier's session checks. The runner then
   reconciles it against the full roster and the sealed registry.
@@ -371,9 +386,10 @@ harness-only admission:
 - `a_live_reader_bounds_an_unterminated_flood_from_a_surviving_writer`;
 - `transcript_truncation_never_costs_the_later_usage_checkpoint`;
 - `a_caller_set_transcript_switch_is_refused_and_forwards_nothing`;
-- `a_stream_without_the_issued_nonce_is_never_projected`.
+- `a_stream_without_the_issued_nonce_is_never_projected`;
+- `a_seam_build_withholds_the_stream_of_a_real_credential`.
 
-All six are in `tests/wrappers_launch/transcripts.rs`.
+All seven are in `tests/wrappers_launch/transcripts.rs`.
 
 The shipped decision (`transcript::live_proved`) admits none of these routes.
 So in production every wrapper session that ran to an observed exit records
@@ -386,7 +402,7 @@ production ones.
 
 | Profile and route | Documented shape the capture reads | Offline evidence | Live status (messages / calls / arguments / results) and the operator's proof |
 |---|---|---|---|
-| Claude 2.1.329 direct | `-p --output-format stream-json --verbose` on the CLI's inherited stdout. `claude_stream` reads assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>`, `input`), user `tool_result` blocks (`tool_use_id`, `content`, `is_error`) and the terminal `result` record. `system`/`init` establishes nothing. Thinking blocks are dropped. | Stand-in CLI through `trial`: wrong-inbox sequence projected, pipe shown on fd 1, canary line refused as `format_unknown` after the terminal record. | All four unproved: `live_contract_unproved`. Run the pinned CLI signed in against an inert MCP fixture and record which blocks it emits for each component. |
+| Claude 2.1.329 direct | `-p --output-format stream-json --verbose` on the CLI's inherited stdout. `claude_stream` reads assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>`, `input`), user `tool_result` blocks (`tool_use_id`, `content`, `is_error`) and the terminal `result` record. `system`/`init` establishes nothing. Thinking blocks are dropped. | Stand-in CLI through `trial`: wrong-inbox sequence projected, the runner's stream shown on fd 1, canary line refused as `format_unknown` after the terminal record. | All four unproved: `live_contract_unproved`. Run the pinned CLI signed in against an inert MCP fixture and record which blocks it emits for each component. |
 | Codex 0.172.0 direct | `exec --json` on the inherited stdout. `codex_exec` reads `item.completed` `agent_message` text and the `mcp_tool_call` lifecycle (`item.started`/`item.updated`/`item.completed` by item `id`, with `server`, `tool`, `arguments`, `result`, `error`, `status`), and treats `turn.completed` as terminal. A later sighting revises arguments in place. `command_execution`, `file_change` and `web_search` are built-ins. | The same, with a started-then-completed MCP item. | All four unproved. Show the pinned CLI's item lifecycle for an MCP call, including revisions and failure. |
 | dsh 0.2.2-rc.1 direct | The configured fresh uncompressed session JSONL (`session-persistence-jsonl`), as pi-ai session records. `dsh_session` reads `message` records: assistant `text` and `toolCall` blocks (`id`, `mcp__<server>__<tool>` `name`, `arguments`; `thinking` dropped) and `toolResult` messages (`toolCallId`, `content`, `isError`). There is no terminal record: only the agent's observed exit completes the file. | Stand-in writes the file. Locator unit proofs cover traversal, links, a linked root, FIFOs, second and deeper entries, a group-writable `HOME` and the input cap. | All four unproved. Record the pinned release's session record fields and its MCP tool naming. If either differs, that component stays `format_unknown` or moves to `source_unsupported`. |
 | Claude via brokkr v0.15.2 | brokkr documents a checkpoint `step` and its facts in `data`, but no content field. The tap recognizes only a checkpoint whose `data.event` is an object holding the family's native record (the direct parser's shape). That is a candidate shape. Usage steps carry nothing. The exchange's terminal `result` completes the session. | Stand-in driver through a paid coordinator's `trial`: projection reconciled, usage unchanged, event-cap truncation keeps the later session-final checkpoint. | All four unproved. Drive the pinned driver signed in and inspect its checkpoints, and any attempt-bound locator, for exposed content blocks. If none exist, record `source_unsupported` with that evidence. |

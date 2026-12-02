@@ -129,11 +129,12 @@ fn direct_routes_retain_a_projection_only_under_harness_admission() {
             assert_eq!(row.outcome, Outcome::Fail, "{family}: {err}");
             let seen: Value = serde_json::from_slice(&std::fs::read(&c.capture).unwrap()).unwrap();
             let stdout = seen["stdout"].as_str().unwrap_or_default();
-            // Only a retained Claude or Codex launch gives the CLI the pipe;
-            // dsh and every unretained launch keep the null sink.
+            // Only a retained Claude or Codex launch gives the CLI the
+            // runner's stream; dsh and every unretained launch keep the null
+            // sink.
             if cfg!(target_os = "linux") {
                 if retained && family != "dsh" {
-                    assert!(stdout.starts_with("pipe:"), "{family}: {stdout}");
+                    assert!(stdout.starts_with("socket:"), "{family}: {stdout}");
                 } else {
                     assert_eq!(stdout, "/dev/null", "{family}");
                 }
@@ -151,10 +152,18 @@ fn direct_routes_retain_a_projection_only_under_harness_admission() {
             let work = seen["cwd"].as_str().unwrap();
             assert_no_raw(&leaf, &[&out.stdout, &out.stderr], &[work]);
             let exported = publish(&leaf);
-            if !admitted {
+            // Off Linux no tap is issued (the wrapper's capability check
+            // needs the kernel's peer evidence): the admitted record names
+            // the source unsupported, never an unproved capture.
+            let unsupported = !cfg!(target_os = "linux") && family != "dsh";
+            if !admitted || unsupported {
                 assert_eq!(
                     s.coverage,
-                    t::Coverage::unavailable(t::Reason::LiveContractUnproved),
+                    t::Coverage::unavailable(if admitted {
+                        t::Reason::SourceUnsupported
+                    } else {
+                        t::Reason::LiveContractUnproved
+                    }),
                     "{family}"
                 );
                 assert!(s.events.is_empty());
@@ -185,9 +194,11 @@ fn direct_routes_retain_a_projection_only_under_harness_admission() {
 }
 
 /// The transcript switch is a runner-issued capability (accepted 0143): a
-/// caller who sets it without the runner's nonce, or with it on a sink that
-/// is not a pipe, is refused before any private read or launch, and no CLI
-/// byte reaches the caller's stdout.
+/// caller who sets it without the runner's nonce, or with a well-formed
+/// nonce on any sink of its own (a file, its own pipe, a socket pair it
+/// made), is refused before any private read or launch, and no CLI byte
+/// reaches the caller. Only the runner's own stream pair, stamped by the
+/// kernel with the wrapper's parent running this executable, opens it.
 #[test]
 fn a_caller_set_transcript_switch_is_refused_and_forwards_nothing() {
     for (family, model) in [
@@ -212,6 +223,52 @@ fn a_caller_set_transcript_switch_is_refused_and_forwards_nothing() {
             assert!(out.stdout.is_empty(), "{family}");
             assert!(!c.capture.exists(), "{family}: the CLI never ran");
         }
+        // A well-formed nonce on the caller's own pipe: `output()` reads the
+        // child's stdout through one. Before the review of 20390ef1 this
+        // forwarded the raw stream to the caller.
+        let c = Case::with(family, true);
+        let out = c
+            .command(family, model)
+            .arg("--transcript")
+            .env(
+                swarmail_evals::wrappers::ENV_TRANSCRIPT_TAP,
+                "0123456789abcdef0123456789abcdef",
+            )
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{family}: {err}");
+        assert!(
+            err.contains("wrapper_transcript_sink_invalid"),
+            "{family}: {err}"
+        );
+        assert!(out.stdout.is_empty(), "{family}");
+        assert!(!c.capture.exists(), "{family}: the CLI never ran");
+        // A well-formed nonce on a stream socket pair the caller made: the
+        // kernel names the caller, which is not this executable.
+        let c = Case::with(family, true);
+        let (mut ours, theirs) = std::os::unix::net::UnixStream::pair().unwrap();
+        let out = c
+            .command(family, model)
+            .arg("--transcript")
+            .env(
+                swarmail_evals::wrappers::ENV_TRANSCRIPT_TAP,
+                "0123456789abcdef0123456789abcdef",
+            )
+            .stdout(std::os::fd::OwnedFd::from(theirs))
+            .stderr(std::process::Stdio::piped())
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{family}: {err}");
+        assert!(
+            err.contains("wrapper_transcript_sink_invalid"),
+            "{family}: {err}"
+        );
+        let mut forwarded = Vec::new();
+        std::io::Read::read_to_end(&mut ours, &mut forwarded).unwrap();
+        assert!(forwarded.is_empty(), "{family}");
+        assert!(!c.capture.exists(), "{family}: the CLI never ran");
         // A well-formed nonce on a sink that is not a pipe: a regular file.
         let c = Case::with(family, true);
         let sink = c.root.path().join("caller-sink");
@@ -467,6 +524,10 @@ fn nested_routes_hand_back_only_a_closed_projection() {
 /// the writer, the reader completes, the trial publishes, and the session
 /// keeps its proved prefix with the frame cap named; nothing of the flood
 /// is retained.
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the runner's tap rests on the kernel's peer evidence (Linux)"
+)]
 #[test]
 fn a_live_reader_bounds_an_unterminated_flood_from_a_surviving_writer() {
     let _scope = common::trial_scope();
@@ -627,4 +688,70 @@ fn transcript_truncation_never_costs_the_later_usage_checkpoint() {
         s.coverage.messages,
         t::Component::Partial(t::Reason::Truncated)
     );
+}
+
+/// A seam build (the debug profile the suites build) forwards a transcript
+/// only from offline equipment (the review's F5 on 20390ef1): with a
+/// credential that is not synthetic, even under the harness-only admission,
+/// the CLI still runs but its stdout is the null sink, so no real
+/// producer's session can be retained unproved.
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "the runner's tap rests on the kernel's peer evidence (Linux)"
+)]
+#[test]
+fn a_seam_build_withholds_the_stream_of_a_real_credential() {
+    let _scope = common::trial_scope();
+    let c = Case::with("claude", true);
+    replace_private(
+        &c.root.path().join("selected private.json"),
+        json!({"claudeAiOauth":{"accessToken":"sk-ant-oat01-not-offline-equipment","expiresAt":1999999999999u64,"scopes":["user:inference"]}})
+            .to_string()
+            .as_bytes(),
+    );
+    let body = format!(
+        "#!{}\nCAPTURE={}\n{}",
+        standin_python(),
+        json!(c.capture),
+        r#"import os, sys, json
+sys.stdin.read()
+for r in [{'type':'assistant','message':{'content':[{'type':'text','text':'Done.'}]}}, {'type':'result','subtype':'success'}]:
+    print(json.dumps(r), flush=True)
+open(CAPTURE, 'w').write(json.dumps({'stdout': os.readlink('/proc/self/fd/1')}))
+"#
+    );
+    replace_private(&c.root.path().join("standin"), body.as_bytes());
+    std::fs::set_permissions(
+        c.root.path().join("standin"),
+        std::fs::Permissions::from_mode(0o700),
+    )
+    .unwrap();
+    let evidence = c.root.path().join("retained");
+    let out = common::cli()
+        .args(["trial", "--task", "signup", "--agent", "selected"])
+        .args(["--agent-model", "claude-opus-5-5"])
+        .args(["--wrapper-profile", "claude_2_1_329"])
+        .args(["--deadline-ms", "60000", "--artifacts-dir"])
+        .arg(&evidence)
+        .args(["--", common::exe(), "agent-claude"])
+        .args(["--model", "claude-opus-5-5", "--config"])
+        .arg(&c.manifest)
+        .env(ADMIT.0, ADMIT.1)
+        .output()
+        .unwrap();
+    let row = common::one_row(&out);
+    let err = String::from_utf8_lossy(&out.stderr).into_owned();
+    let seen: Value = serde_json::from_slice(&std::fs::read(&c.capture).unwrap()).unwrap();
+    assert_eq!(
+        seen["stdout"], "/dev/null",
+        "the CLI ran, unforwarded: {err}"
+    );
+    let leaf = evidence.join(&row.trial_id);
+    let artifacts::TranscriptEvidence::Recorded(rec) = artifacts::trial(&leaf).unwrap().transcript
+    else {
+        panic!("a version-2 leaf: {err}")
+    };
+    let s = &rec.sessions[0];
+    assert!(s.events.is_empty(), "{s:?}");
+    assert!(!s.coverage.messages.eq(&t::Component::Observed), "{s:?}");
 }

@@ -4494,11 +4494,18 @@ impl Ledger<'_> {
             if retained.row.outcome == Outcome::HarnessError {
                 // Evidence of an unscored attempt: kept and counted by the
                 // report, but it consumes no slot. A verified proof_failed
-                // record grants no retry (accepted 0143): the run stops by
-                // name for the operator instead of relaunching the slot.
+                // record or an old format grants no retry (accepted 0143):
+                // the slot is withheld, and the run stops by name only if
+                // that slot is still outstanding when it would relaunch.
+                // A slot a later attempt scored is not a retry: the run
+                // still verifies, reports and resumes its other slots.
                 artifacts::matches_cell(&retained.row, cell).map_err(|_| invalid())?;
-                artifacts::retry_authority(&retained)
-                    .map_err(|e| format!("attempt {id}: trial {}: {e}", cell.trial_id))?;
+                if let Err(e) = artifacts::retry_authority(&retained) {
+                    ledger
+                        .withheld
+                        .entry((a.task.clone(), a.agent.clone(), repetition))
+                        .or_insert_with(|| format!("attempt {id}: trial {}: {e}", cell.trial_id));
+                }
                 ledger.unscored.push(retained.row);
                 continue;
             }
@@ -4527,6 +4534,28 @@ struct Evidence {
     scored: std::collections::BTreeMap<SlotKey, TrialResult>,
     unscored: Vec<TrialResult>,
     owners: artifacts::UsageOwners,
+    /// Slots an unscored leaf holds no retry authority for (accepted 0143),
+    /// with the refusal that names it: a relaunch of one is refused.
+    withheld: std::collections::BTreeMap<SlotKey, String>,
+}
+/// The first outstanding slot no retained evidence may relaunch, refused by
+/// name with what the operator does about it. Slots already scored are not
+/// in question, so a complete or partly scored run is never refused here.
+fn withheld_retry(outstanding: &[baseline::Chunk], evidence: &Evidence) -> Result<(), String> {
+    for c in outstanding {
+        for r in &c.repetitions {
+            if let Some(e) = evidence
+                .withheld
+                .get(&(c.task.clone(), c.agent.clone(), *r))
+            {
+                return Err(format!(
+                    "{e}; slot task={} agent={} repetition={r} stays unscored: committed scores are kept, and the operator rules on the slot (a fresh baseline run under the current evidence format)",
+                    c.task, c.agent
+                ));
+            }
+        }
+    }
+    Ok(())
 }
 fn publish_closure(dir: &std::path::Path, id: &str, cause: &str) -> Result<(), String> {
     artifacts::publish(
@@ -4735,6 +4764,7 @@ async fn baseline_execute(args: &BaselineArgs, plan: &baseline::Plan) -> Result<
         if outstanding.is_empty() {
             break evidence;
         }
+        withheld_retry(&outstanding, &evidence)?;
         if let Some(name) = derived_output(&root) {
             return Err(format!("output_conflict {name}"));
         }

@@ -1487,6 +1487,9 @@ pub mod capture {
         kept: Vec<u8>,
         line: usize,
         frame: usize,
+        /// How many bytes to keep: [`KEEP_LIMIT`] past any capability line
+        /// the runner strips before projecting.
+        keep: usize,
         full: bool,
         /// The writer closed the stream (EOF): the stream is complete.
         pub eof: bool,
@@ -1498,6 +1501,7 @@ pub mod capture {
                 kept: Vec::new(),
                 line: 0,
                 frame: FRAME_LIMIT,
+                keep: KEEP_LIMIT,
                 full: false,
                 eof: false,
             }
@@ -1512,6 +1516,15 @@ pub mod capture {
                 ..Self::default()
             }
         }
+        /// A source reader whose stream opens with a `header`-byte capability
+        /// line the runner strips: the header is kept beyond the input cap,
+        /// so the projector still sees one byte past it and names it.
+        pub fn tapped(header: usize) -> Self {
+            Self {
+                keep: KEEP_LIMIT + header,
+                ..Self::default()
+            }
+        }
         /// Feed one chunk: keep it while within the input and frame caps,
         /// then stop keeping for good (draining continues outside).
         pub fn feed(&mut self, chunk: &[u8]) {
@@ -1521,7 +1534,7 @@ pub mod capture {
                 }
                 self.kept.push(b);
                 self.line = if b == b'\n' { 0 } else { self.line + 1 };
-                if self.kept.len() >= KEEP_LIMIT || self.line > self.frame {
+                if self.kept.len() >= self.keep || self.line > self.frame {
                     self.full = true;
                 }
             }
@@ -1601,9 +1614,11 @@ pub mod capture {
         p.finish()
     }
     /// The one line a nested wrapper writes on its stdout: the closed
-    /// projection, newline-terminated, within [`TRIAL_LIMIT`].
+    /// projection, newline-terminated, within [`TRIAL_LIMIT`]. A session too
+    /// large for the line keeps its ordered prefix and records
+    /// `trial_budget` ([`fit_session`]); it is never dropped whole.
     pub fn nested_line(s: &Session) -> Option<Vec<u8>> {
-        let mut bytes = serde_json::to_vec(s).ok()?;
+        let mut bytes = serde_json::to_vec(&fit_session(s.clone(), TRIAL_LIMIT - 1)).ok()?;
         bytes.push(b'\n');
         (bytes.len() <= TRIAL_LIMIT).then_some(bytes)
     }
@@ -1724,6 +1739,32 @@ pub fn fit(mut t: Transcript) -> Transcript {
         }
     }
     t
+}
+/// One session bounded to `budget` encoded bytes, as [`fit`] bounds a
+/// trial: the skeleton first, then whole events in order until the first
+/// that does not fit; a shortened session keeps its ordered prefix and
+/// records `trial_budget`. The skeleton is costed already marked, and every
+/// event with its comma, so the result never exceeds the budget.
+pub fn fit_session(mut s: Session, budget: usize) -> Session {
+    let events = std::mem::take(&mut s.events);
+    let mut skeleton = s.clone();
+    if !events.is_empty() {
+        mark_budget(&mut skeleton);
+    }
+    let mut used = serde_json::to_vec(&skeleton).map_or(usize::MAX, |b| b.len());
+    let all = events.len();
+    for e in events {
+        let cost = serde_json::to_vec(&e).map_or(usize::MAX, |b| b.len()) + 1;
+        if used.saturating_add(cost) > budget {
+            break;
+        }
+        used += cost;
+        s.events.push(e);
+    }
+    if s.events.len() < all {
+        mark_budget(&mut s);
+    }
+    s
 }
 /// A session the budget shortens records `trial_budget`, unless an earlier
 /// cap already ended it: the first truncation reason survives the fit.

@@ -1452,7 +1452,9 @@ projection is proved offline only: inert stand-ins drive actual wrapper argv
 and driver exchanges through the normal retained trial path, under a
 harness-only admission that only a seam (debug) build reads, from the
 runner's own environment (`EVAL_TEST_TRANSCRIPT_ADMISSION=harness`). A seam
-build refuses every real paid selection. This change delivers part of #391,
+build refuses every real paid selection, and forwards no transcript from a
+credential that is not synthetic, so the harness admission never retains a
+real producer's session. This change delivers part of #391,
 not all of it.
 
 **The companion.** Every newly committed leaf holds one private
@@ -1639,14 +1641,20 @@ Experimental version-2 leaves written offline before acceptance are validated
 against the full contract like any other. An old format, a downgrade, a
 failed proof or a verified `proof_failed` record never authorizes another paid
 attempt, unscored slots included: a corrupt or downgraded leaf refuses by its
-`transcript_integrity` reason, and an unscored (harness-error) leaf whose
-companion is a verified `proof_failed` record stops `baseline` by name
+`transcript_integrity` reason. An unscored (harness-error) leaf whose
+companion is a verified `proof_failed` record withholds its slot: if that slot
+is still outstanding when `baseline` would relaunch it, the run stops by name
 (`transcript_proof_failed: an unscored slot holds no retry authority`) before
-any launch, for the operator to rule. A version-1 harness-error leaf, even in
-a plan written before acceptance, stops `baseline` the same way
+any launch. A version-1 harness-error leaf, even in a plan written before
+acceptance, withholds its slot the same way
 (`transcript_legacy_not_recorded: an unscored legacy slot holds no retry
-authority`): it still reads under its original contract for `report`,
-`replay` and `check`, but its format never reopens a paid slot. A standalone leaf rewritten entirely as
+authority`). Either leaf still reads under its original contract for
+`baseline`'s ledger, `report`, `replay` and `check`. A slot that a later
+attempt scored is not a retry, so a complete or partly scored run still
+verifies, reports and resumes its other slots. The refusal names the slot and
+keeps every committed score. The operator rules on that slot, for example with
+a fresh baseline run under the current evidence format; no format older than
+the plan's ever reopens it. A standalone leaf rewritten entirely as
 valid legacy evidence has no external generation witness. A bound matrix plan,
 or a paid assignment, supplies that witness within its cohort.
 

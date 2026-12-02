@@ -34,7 +34,7 @@ if not TRANSCRIPT:
     print(CANARY, flush=True)
 print(CANARY, file=sys.stderr, flush=True)
 result = {'argv':args, 'stdin':sys.stdin.read(), 'env':env, 'cwd':os.getcwd(), 'config':config}
-# Where this CLI's stdout leads: the runner's private pipe on a retained
+# Where this CLI's stdout leads: the runner's private stream on a retained
 # Claude or Codex launch (accepted 0143), the null sink everywhere else.
 result['stdout'] = os.readlink('/proc/self/fd/1') if os.path.exists('/proc/self/fd/1') else None
 if TRANSCRIPT:
