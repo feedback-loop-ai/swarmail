@@ -51,24 +51,24 @@ pub struct Metadata {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcript: Option<Binding>,
 }
-/// Who has authorized the transcript generation (proposed decision 0143).
+/// Who has authorized the transcript generation (decision 0143).
 ///
 /// Metadata version 2 amends accepted 0063 §2, and its live capture amends
-/// 0075 §4, 0083 §5 and 0137; under 0045 §8 only the operator accepts that.
-/// While [`AUTHORITY`] is `Pending`, production writes the accepted
-/// version-1 leaf with no transcript, new matrix plans record no evidence
-/// generation, and every reader refuses version-2 evidence and a plan that
-/// records a generation as `transcript_integrity: unsupported_generation`
-/// (never grounds to spend again). `Accepted` is reachable only through the
-/// explicit `*_under` entry points, so the generation is exercised offline.
+/// 0075 §4, 0083 §5 and 0137; under 0045 §8 only the operator accepts that,
+/// and the operator accepted 0143 on 2026-12-02. Production is therefore
+/// `Accepted`: every new leaf is version 2 with its bound transcript, and
+/// every new matrix plan records [`EVIDENCE_GENERATION`]. `Pending` stays
+/// as the explicit `*_under` contract the 2026-12-01 offline delivery ran
+/// under (version-1 writes, version-2 evidence refused as
+/// `transcript_integrity: unsupported_generation`, never grounds to spend
+/// again), so its proofs keep exercising that refusal.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Authority {
     Pending,
     Accepted,
 }
-/// The production authority: 0143 is proposed. Flipping this is the
-/// operator-approved change that enables the version-2 writer.
-pub const AUTHORITY: Authority = Authority::Pending;
+/// The production authority: the operator accepted 0143 on 2026-12-02.
+pub const AUTHORITY: Authority = Authority::Accepted;
 /// The accepted metadata version (0063 §2): no transcript binding.
 pub const METADATA_V1: u32 = 1;
 /// The transcript generation's metadata version (proposed 0143): version 1
@@ -339,13 +339,18 @@ pub fn publish(root: &Path, name: &str, bytes: &[u8]) -> Result<Binding, String>
         sha256: sha256(bytes),
     })
 }
+/// Retain a trial leaf under the production authority: metadata version 2
+/// binding the transcript companion (accepted 0143). The candidate, when
+/// the runner observed one, is budgeted and proved first; with none the
+/// row's unobserved record is committed.
 pub fn retain_trial(
     root: &Path,
     row: &TrialResult,
     snap: Option<&Snapshot>,
     usage: Option<&crate::usage::Companion>,
+    transcript: Option<&crate::transcript::Transcript>,
 ) -> Result<(), String> {
-    retain_with(root, row, snap, usage, None, AUTHORITY, publish)
+    retain_with(root, row, snap, usage, transcript, AUTHORITY, publish)
 }
 /// [`retain_trial`] under an explicit authority, with an optional observed
 /// transcript candidate. Under `Accepted` the leaf is version 2: the
@@ -1112,7 +1117,7 @@ mod tests {
         }
         let dir = tempfile::tempdir().unwrap();
         let root = artifact_root(&dir);
-        retain_trial(&root, &row, None, Some(&usage)).unwrap();
+        retain_trial(&root, &row, None, Some(&usage), None).unwrap();
         assert_eq!(trial(&root.join(&row.trial_id)).unwrap().usage, Some(usage));
     }
     fn transcript_row(id: char) -> TrialResult {
@@ -1124,27 +1129,36 @@ mod tests {
         crate::runner::refused_row(&req, &id.to_string().repeat(32))
     }
     #[test]
-    fn production_writes_version_one_and_refuses_the_pending_generation() {
+    fn production_writes_version_two_and_the_pending_contract_still_refuses() {
         use crate::transcript as t;
-        assert_eq!(AUTHORITY, Authority::Pending);
-        assert_eq!(new_plan_generation(AUTHORITY), None);
-        assert_eq!(
-            new_plan_generation(Authority::Accepted),
-            Some(EVIDENCE_GENERATION)
-        );
+        // The operator accepted 0143 on 2026-12-02.
+        assert_eq!(AUTHORITY, Authority::Accepted);
+        assert_eq!(new_plan_generation(AUTHORITY), Some(EVIDENCE_GENERATION));
+        assert_eq!(new_plan_generation(Authority::Pending), None);
         let row = transcript_row('2');
         let dir = tempfile::tempdir().unwrap();
         let root = artifact_root(&dir);
-        retain_trial(&root, &row, None, None).unwrap();
+        retain_trial(&root, &row, None, None, None).unwrap();
         let leaf = root.join(&row.trial_id);
         let meta: Metadata = decode(&std::fs::read(leaf.join("metadata.json")).unwrap()).unwrap();
-        assert_eq!(meta.schema_version, METADATA_V1);
-        assert!(meta.transcript.is_none());
-        assert!(!leaf.join(t::FILE).exists());
+        assert_eq!(meta.schema_version, METADATA_V2);
+        assert_eq!(meta.transcript.as_ref().unwrap().path, t::FILE);
         let v = trial(&leaf).unwrap();
-        assert_eq!(v.transcript, TranscriptEvidence::LegacyNotRecorded);
-        assert_eq!(export_transcript(&leaf).unwrap_err(), "legacy_not_recorded");
-        // A candidate under the pending authority is refused, never written.
+        assert_eq!(
+            v.transcript,
+            TranscriptEvidence::Recorded(t::unobserved(&row))
+        );
+        // An unavailable-only record is retained but never exported.
+        assert_eq!(
+            export_transcript(&leaf).unwrap_err(),
+            "transcript_unavailable"
+        );
+        // The pending contract the offline delivery ran under still refuses
+        // that generation by name, and writes the version-1 leaf.
+        assert_eq!(
+            trial_under(&leaf, Authority::Pending).unwrap_err(),
+            UNSUPPORTED_GENERATION
+        );
         let candidate = t::unobserved(&row);
         assert!(
             retain_trial_under(
@@ -1153,26 +1167,27 @@ mod tests {
                 None,
                 None,
                 Some(&candidate),
-                AUTHORITY
+                Authority::Pending
             )
             .is_err()
         );
         assert!(!root.join("3".repeat(32)).exists());
-        // Experimental version-2 evidence is preserved but refused by name
-        // at every production read; the offline authority reads it.
-        let v2 = transcript_row('4');
-        retain_trial_under(&root, &v2, None, None, None, Authority::Accepted).unwrap();
-        let leaf = root.join(&v2.trial_id);
-        assert_eq!(trial(&leaf).unwrap_err(), UNSUPPORTED_GENERATION);
+        // A version-1 leaf (written before acceptance) reads under its
+        // original contract as `legacy_not_recorded`, never backfilled.
+        let v1 = transcript_row('4');
+        retain_trial_under(&root, &v1, None, None, None, Authority::Pending).unwrap();
+        let legacy = root.join(&v1.trial_id);
+        let meta: Metadata = decode(&std::fs::read(legacy.join("metadata.json")).unwrap()).unwrap();
+        assert_eq!(meta.schema_version, METADATA_V1);
+        assert!(!legacy.join(t::FILE).exists());
         assert_eq!(
-            export_transcript(&leaf).unwrap_err(),
-            UNSUPPORTED_GENERATION
+            trial(&legacy).unwrap().transcript,
+            TranscriptEvidence::LegacyNotRecorded
         );
         assert_eq!(
-            transcript_cohort(&root).unwrap_err(),
-            UNSUPPORTED_GENERATION
+            export_transcript(&legacy).unwrap_err(),
+            "legacy_not_recorded"
         );
-        assert!(trial_under(&leaf, Authority::Accepted).is_ok());
         let mut plan = MatrixPlan {
             schema_version: 1,
             matrix_id: "3".repeat(32),
@@ -1184,7 +1199,11 @@ mod tests {
             nominal: None,
             evidence_generation: Some(EVIDENCE_GENERATION),
         };
-        assert_eq!(validate_plan(&plan).unwrap_err(), UNSUPPORTED_GENERATION);
+        assert_eq!(
+            validate_plan_under(&plan, Authority::Pending).unwrap_err(),
+            UNSUPPORTED_GENERATION
+        );
+        assert_ne!(validate_plan(&plan).unwrap_err(), UNSUPPORTED_GENERATION);
         plan.evidence_generation = None;
         assert_ne!(validate_plan(&plan).unwrap_err(), UNSUPPORTED_GENERATION);
     }
@@ -1312,7 +1331,7 @@ mod tests {
         assert_eq!(out, bytes);
         let mut out = Vec::new();
         assert_eq!(
-            publish_transcript(&leaf, AUTHORITY, &mut out).unwrap_err(),
+            publish_transcript(&leaf, Authority::Pending, &mut out).unwrap_err(),
             UNSUPPORTED_GENERATION
         );
         assert!(out.is_empty());
@@ -1343,9 +1362,9 @@ mod tests {
             ..Default::default()
         };
         let row = crate::runner::refused_row(&req, &"0".repeat(32));
-        retain_trial(&dir, &row, None, None).unwrap();
+        retain_trial(&dir, &row, None, None, None).unwrap();
         let before = read_file(&dir.join(&row.trial_id), "metadata.json", SMALL_LIMIT).unwrap();
-        assert!(retain_trial(&dir, &row, None, None).is_err());
+        assert!(retain_trial(&dir, &row, None, None, None).is_err());
         assert_eq!(
             read_file(&dir.join(&row.trial_id), "metadata.json", SMALL_LIMIT).unwrap(),
             before
@@ -1641,7 +1660,7 @@ mod tests {
         };
         let id = "1".repeat(32);
         let row = crate::runner::refused_row(&req, &id);
-        let result = retain_trial(&real, &row, None, None);
+        let result = retain_trial(&real, &row, None, None, None);
         let seen = real.join(&id).join("metadata.json");
         let through = named.join(&id).join("metadata.json");
         let same = std::fs::metadata(&seen).and_then(|a| {

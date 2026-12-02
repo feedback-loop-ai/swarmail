@@ -33,6 +33,12 @@ struct Case {
 }
 impl Case {
     fn new(family: &str) -> Self {
+        Self::with(family, false)
+    }
+    /// A case whose stand-in CLI also plays its family's documented source
+    /// format (accepted 0143): stream-json or exec JSON on stdout, or the
+    /// dsh session file, then a raw canary line.
+    fn with(family: &str, transcript: bool) -> Self {
         let root = runner::private_tempdir("wrapper-proof-").unwrap();
         let base = root.path();
         let work = base.join("work \" ;$(literal) 🦀");
@@ -71,11 +77,12 @@ impl Case {
         let capture = base.join("capture.json");
         let script = base.join("standin");
         let body = format!(
-            "#!{}\nFAMILY={}\nCAPTURE={}\nCANARY={}\n{}",
+            "#!{}\nFAMILY={}\nCAPTURE={}\nCANARY={}\nTRANSCRIPT={}\n{}",
             standin_python(),
             json!(family),
             json!(capture),
             json!(CANARY),
+            if transcript { "True" } else { "False" },
             include_str!("standin.py")
         );
         private(&script, body.as_bytes());
@@ -762,7 +769,34 @@ fn wrapper_exec_descendants_and_private_state_remain_owned_through_every_ending(
             for bytes in [&out.stdout, &out.stderr] {
                 assert!(!String::from_utf8_lossy(bytes).contains(CANARY));
             }
-            for name in ["result.json", "metadata.json", "diagnostics.log"] {
+            // Accepted 0143: a retained Claude or Codex CLI wrote to the
+            // runner's live reader, its descendants holding that stdout past
+            // the CLI's exit; the group's cleanup still ended them, and the
+            // verified transcript holds the typed absence, never a byte of
+            // what they wrote.
+            let swarmail_evals::artifacts::TranscriptEvidence::Recorded(rec) = &retained.transcript
+            else {
+                panic!("a version-2 leaf")
+            };
+            let started = row
+                .agent_exits
+                .first()
+                .is_some_and(|e| e.code.is_some() || e.signal.is_some());
+            if started {
+                assert_eq!(
+                    rec.sessions[0].coverage,
+                    swarmail_evals::transcript::Coverage::unavailable(
+                        swarmail_evals::transcript::Reason::LiveContractUnproved
+                    ),
+                    "{family} {ending}"
+                );
+            }
+            for name in [
+                "result.json",
+                "metadata.json",
+                "diagnostics.log",
+                "transcript.json",
+            ] {
                 let b = std::fs::read(evidence.join(&row.trial_id).join(name)).unwrap();
                 assert!(!String::from_utf8_lossy(&b).contains(CANARY));
                 assert!(!String::from_utf8_lossy(&b).contains(c.manifest.to_str().unwrap()));
@@ -843,7 +877,7 @@ fn declared_surfaces_are_required_canonical_model_bound_and_retained() {
         duplicate = duplicate.replacen("\"revision\":1", "\"revision\":1,\"revision\":1", 1);
         assert!(results::read(duplicate.as_bytes()).is_err());
         let root = runner::private_tempdir("surface-proof-").unwrap();
-        artifacts::retain_trial(root.path(), &row, None, None).unwrap();
+        artifacts::retain_trial(root.path(), &row, None, None, None).unwrap();
         assert_eq!(
             artifacts::trial(&root.path().join(&row.trial_id))
                 .unwrap()
@@ -1588,3 +1622,5 @@ mod nested;
 mod real_driver;
 #[path = "release_seam.rs"]
 mod release_seam;
+#[path = "transcripts.rs"]
+mod transcripts;

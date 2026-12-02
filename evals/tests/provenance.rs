@@ -580,7 +580,7 @@ fn helper_agent() {
                     ..Default::default()
                 };
                 let row = runner::refused_row(&req, &cell.trial_id);
-                a::retain_trial(&run.join("trials"), &row, None, None).unwrap();
+                a::retain_trial(&run.join("trials"), &row, None, None, None).unwrap();
                 std::fs::write(
                     root.join("original-metadata"),
                     std::fs::read(
@@ -1038,17 +1038,18 @@ fn retained_reader_enforces_fixed_paths_declared_lengths_and_all_size_boundaries
         assert!(out.stdout.is_empty());
     }
     save(&meta, &original);
-    // Version 1 is the accepted writer's (0063 §2); version 2 is the
-    // pending transcript generation (proposed 0143), refused by name while
-    // the operator has not accepted it; any other version refuses.
-    assert_eq!(original["schema_version"], json!(a::METADATA_V1));
-    for version in [0, a::METADATA_V2, a::METADATA_V2 + 1] {
+    // Version 2 is the production writer's (accepted 0143). The same
+    // marker relabelled version 1 still binds a transcript, which no
+    // version-1 leaf holds: refused, never read as legacy. Any other
+    // version refuses.
+    assert_eq!(original["schema_version"], json!(a::METADATA_V2));
+    for version in [0, a::METADATA_V1, a::METADATA_V2 + 1] {
         let mut m = original.clone();
         m["schema_version"] = json!(version);
         save(&meta, &m);
         let err = a::trial(&root).unwrap_err();
-        if version == a::METADATA_V2 {
-            assert_eq!(err, a::UNSUPPORTED_GENERATION);
+        if version == a::METADATA_V1 {
+            assert_eq!(err, "transcript_integrity: unexpected binding");
         }
     }
     save(
@@ -1421,7 +1422,7 @@ fn publication_guard_refuses_supplied_state_before_any_result_or_state_bytes() {
         ..Default::default()
     };
     assert_eq!(
-        a::retain_trial(root.path(), &row, Some(&snap), None).unwrap_err(),
+        a::retain_trial(root.path(), &row, Some(&snap), None, None).unwrap_err(),
         "noncanonical snapshot claim"
     );
     let dest = root.path().join(&row.trial_id);
@@ -1432,7 +1433,7 @@ fn publication_guard_refuses_supplied_state_before_any_result_or_state_bytes() {
         artifacts_dir: Some(root.path().into()),
         ..req
     };
-    let refused = runner::finalize(&req, row.clone(), Some(&snap), None);
+    let refused = runner::finalize(&req, row.clone(), Some(&snap), None, None);
     assert_eq!(refused.outcome, Outcome::HarnessError);
     assert_eq!(refused.exit_code(), 2);
     assert_eq!(

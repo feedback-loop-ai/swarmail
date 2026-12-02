@@ -120,6 +120,10 @@ enum Cmd {
         /// is the launch report pipe that carries the session's usage.
         #[arg(long, hide = true)]
         launch_report: bool,
+        /// Set by a retained trial only (accepted 0143): stdout is the
+        /// runner's private transcript pipe.
+        #[arg(long, hide = true)]
+        transcript: bool,
     },
     /// Launch Codex with private selected ChatGPT authentication.
     AgentCodex {
@@ -139,6 +143,10 @@ enum Cmd {
         /// is the launch report pipe that carries the session's usage.
         #[arg(long, hide = true)]
         launch_report: bool,
+        /// Set by a retained trial only (accepted 0143): stdout is the
+        /// runner's private transcript pipe.
+        #[arg(long, hide = true)]
+        transcript: bool,
     },
     /// Launch dsh with the selected private route credential.
     AgentDsh {
@@ -158,6 +166,10 @@ enum Cmd {
         /// is the launch report pipe that carries the session's usage.
         #[arg(long, hide = true)]
         launch_report: bool,
+        /// Set by a retained trial only (accepted 0143): stdout is the
+        /// runner's private transcript pipe.
+        #[arg(long, hide = true)]
+        transcript: bool,
     },
     /// Print an interpreted CLI's paid pin (accepted 0137, 2026-11-23
     /// amendment) for the selection's dsh family: its `executable`,
@@ -627,7 +639,7 @@ fn refuse(req: &TrialRequest, reason: &str, out: &mut impl Write, err: &mut impl
         artifacts_dir: None,
         ..req.clone()
     };
-    let row = runner::finalize(&bare, runner::refused_row(&bare, &id), None, None);
+    let row = runner::finalize(&bare, runner::refused_row(&bare, &id), None, None, None);
     let _ = writeln!(out, "{}", serde_json::to_string(&row).expect("serializes"));
     let _ = out.flush();
     row.exit_code() as u8
@@ -996,6 +1008,7 @@ fn main() -> ExitCode {
             via_brokkr,
             paid_launch,
             launch_report,
+            transcript,
         } => wrapper_result(
             "claude",
             model,
@@ -1003,6 +1016,7 @@ fn main() -> ExitCode {
             via_brokkr.as_deref(),
             paid_launch.as_deref(),
             launch_report,
+            transcript,
         ),
         Cmd::AgentCodex {
             model,
@@ -1010,6 +1024,7 @@ fn main() -> ExitCode {
             via_brokkr,
             paid_launch,
             launch_report,
+            transcript,
         } => wrapper_result(
             "codex",
             model,
@@ -1017,6 +1032,7 @@ fn main() -> ExitCode {
             via_brokkr.as_deref(),
             paid_launch.as_deref(),
             launch_report,
+            transcript,
         ),
         Cmd::AgentDsh {
             model,
@@ -1024,6 +1040,7 @@ fn main() -> ExitCode {
             via_brokkr,
             paid_launch,
             launch_report,
+            transcript,
         } => wrapper_result(
             "dsh",
             model,
@@ -1031,6 +1048,7 @@ fn main() -> ExitCode {
             via_brokkr.as_deref(),
             paid_launch.as_deref(),
             launch_report,
+            transcript,
         ),
         Cmd::PinInterpreted {
             runtime,
@@ -2023,7 +2041,7 @@ impl MatrixEvidence {
         let result = (|| {
             match std::fs::symlink_metadata(&leaf) {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                    artifacts::retain_trial(&trials, row, None, None)?;
+                    artifacts::retain_trial(&trials, row, None, None, None)?;
                 }
                 Err(_) => return Err("artifact_unavailable".into()),
                 Ok(_) => {}
@@ -3612,7 +3630,7 @@ async fn matrix_run(invocation: MatrixInvocation, resources: &mut MatrixResource
         agents: specs.iter().map(|s| s.label.clone()).collect(),
         repetitions: trials,
         nominal: nominal.cloned(),
-        // Proposed 0143: no generation until the operator accepts it.
+        // Accepted 0143: every new plan requires transcript-bound leaves.
         evidence_generation: artifacts::new_plan_generation(artifacts::AUTHORITY),
         cells: (0..total_slots)
             .map(|i| {
@@ -3977,6 +3995,7 @@ fn wrapper_result(
     via_brokkr: Option<&std::path::Path>,
     paid_launch: Option<&str>,
     launch_report: bool,
+    transcript: bool,
 ) -> ExitCode {
     match wrappers::run(
         harness,
@@ -3985,6 +4004,7 @@ fn wrapper_result(
         via_brokkr,
         paid_launch,
         launch_report,
+        transcript,
     ) {
         Ok(()) => ExitCode::SUCCESS,
         Err(code) => {
@@ -4126,6 +4146,13 @@ struct Assignment {
     task: String,
     agent: String,
     repetitions: Vec<u32>,
+    /// The evidence generation the attempt's matrix plan must record
+    /// (accepted 0143), outside product identity: the witness that a plan
+    /// stripped of its generation before `matrix.json` exists is a
+    /// downgrade. Absent from every assignment published before 0143's
+    /// acceptance, which reads under its original contract.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    evidence_generation: Option<u32>,
 }
 /// Published once an attempt's owned cleanup returned, or once the operator
 /// confirmed cleanup of an attempt whose coordinator died.
@@ -4389,6 +4416,15 @@ impl Ledger<'_> {
             };
         artifacts::validate_plan(&matrix)
             .map_err(|_| format!("attempt {id}: matrix_plan_invalid"))?;
+        // The assignment, published before the attempt launched, witnesses
+        // the generation its plan must record (accepted 0143): a plan whose
+        // generation was stripped or altered refuses before any leaf is
+        // read, and never authorizes a retry.
+        if a.evidence_generation.is_some() && matrix.evidence_generation != a.evidence_generation {
+            return Err(format!(
+                "attempt {id}: transcript_integrity: downgraded plan"
+            ));
+        }
         // The attempt's cells must stand for exactly its assignment's slots,
         // seeded from the run's master: an edit to either side refuses.
         if matrix.matrix_id != id
@@ -4840,6 +4876,7 @@ async fn baseline_chunk(
                 task: chunk.task.clone(),
                 agent: chunk.agent.clone(),
                 repetitions: chunk.repetitions.clone(),
+                evidence_generation: artifacts::new_plan_generation(artifacts::AUTHORITY),
             },
             artifacts::PLAN_LIMIT,
         )?,

@@ -793,6 +793,63 @@ fn one_command_gates_on_controls_defers_stale_logins_and_resumes_by_slot() {
     assert_eq!(code, Some(2));
     assert!(err.contains("matrix_plan_inconsistent"), "{err}");
     std::fs::write(&resumed, &original).unwrap();
+    // Accepted 0143: the assignment, published before launch, witnesses the
+    // evidence generation its plan must record. A plan stripped of it, or a
+    // committed leaf rewritten as valid version-1 evidence without its
+    // transcript, refuses by name before any launch: neither an old format
+    // nor a failed proof authorizes a paid retry.
+    let witness: Value = serde_json::from_slice(&std::fs::read(&resumed).unwrap()).unwrap();
+    assert_eq!(witness["evidence_generation"], json!(2));
+    let attempt_dir = p.output.join("paid").join(resumed.file_stem().unwrap());
+    let plan_path = attempt_dir.join("matrix-plan.json");
+    let plan_bytes = std::fs::read(&plan_path).unwrap();
+    let mut stripped: Value = serde_json::from_slice(&plan_bytes).unwrap();
+    assert_eq!(stripped["evidence_generation"], json!(2));
+    stripped
+        .as_object_mut()
+        .unwrap()
+        .remove("evidence_generation");
+    std::fs::write(&plan_path, stripped.to_string()).unwrap();
+    let n = p.launches().len();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2));
+    assert!(
+        err.contains("transcript_integrity: downgraded plan"),
+        "{err}"
+    );
+    assert_eq!(p.launches().len(), n, "no retry after a downgrade");
+    std::fs::write(&plan_path, &plan_bytes).unwrap();
+    let leaf = std::fs::read_dir(attempt_dir.join("trials"))
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .find(|l| l.join("metadata.json").exists())
+        .unwrap();
+    let meta_bytes = std::fs::read(leaf.join("metadata.json")).unwrap();
+    let transcript = std::fs::read(leaf.join("transcript.json")).unwrap();
+    let mut v1: Value = serde_json::from_slice(&meta_bytes).unwrap();
+    assert_eq!(v1["schema_version"], json!(2));
+    v1["schema_version"] = json!(1);
+    v1.as_object_mut().unwrap().remove("transcript");
+    std::fs::remove_file(leaf.join("transcript.json")).unwrap();
+    std::fs::write(leaf.join("metadata.json"), v1.to_string()).unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2));
+    assert!(
+        err.contains("transcript_integrity: downgraded leaf"),
+        "{err}"
+    );
+    assert_eq!(p.launches().len(), n, "no retry after a downgrade");
+    // A corrupted companion behind a valid marker refuses the same way.
+    std::fs::write(leaf.join("metadata.json"), &meta_bytes).unwrap();
+    std::fs::write(leaf.join("transcript.json"), b"{}").unwrap();
+    let (code, _, err) = run(&mut p.authorized(&["--resume"]));
+    assert_eq!(code, Some(2));
+    assert!(
+        err.contains("transcript_integrity: binding_mismatch"),
+        "{err}"
+    );
+    assert_eq!(p.launches().len(), n, "no retry after a failed proof");
+    std::fs::write(leaf.join("transcript.json"), &transcript).unwrap();
     // A closure must name how cleanup was proved.
     let closure = resumed.with_extension("closed");
     let original = std::fs::read(&closure).unwrap();

@@ -706,7 +706,12 @@ struct AttestedKey {
 fn cstring(s: &std::ffi::OsStr) -> Result<CString, String> {
     CString::new(s.as_bytes()).map_err(|_| "private_path_invalid".into())
 }
-fn fd_open(parent: &File, name: &std::ffi::OsStr, flags: i32, mode: u32) -> Result<File, String> {
+pub(crate) fn fd_open(
+    parent: &File,
+    name: &std::ffi::OsStr,
+    flags: i32,
+    mode: u32,
+) -> Result<File, String> {
     let name = cstring(name)?;
     let fd = unsafe {
         libc::openat(
@@ -733,7 +738,7 @@ fn safe_dir(file: &File, path: &Path) -> Result<(), String> {
     Ok(())
 }
 /// Walk descriptors rather than checking a path and reopening it for payload.
-fn directory(path: &Path) -> Result<File, String> {
+pub(crate) fn directory(path: &Path) -> Result<File, String> {
     if !path.is_absolute()
         || path.components().any(|c| {
             !matches!(
@@ -1467,11 +1472,21 @@ pub fn run(
     via_brokkr: Option<&Path>,
     paid_launch: Option<&str>,
     launch_report: bool,
+    transcript: bool,
 ) -> Result<(), String> {
     // A nested wrapper reports on the pipe with or without a paid binding;
     // a direct one only under a paid binding, as before.
     let reporting = paid_launch.is_some() || (launch_report && via_brokkr.is_some());
-    match launch(harness, model, config, via_brokkr, paid_launch, reporting) {
+    let launched = launch(
+        harness,
+        model,
+        config,
+        via_brokkr,
+        paid_launch,
+        reporting,
+        transcript,
+    );
+    match launched {
         // A nested session that began was reported `ready` and given its
         // receipt: never `unstarted` after work.
         Ok(Launched::Nested(end)) => end,
@@ -1493,6 +1508,7 @@ fn launch(
     via_brokkr: Option<&Path>,
     paid_launch: Option<&str>,
     reporting: bool,
+    transcript: bool,
 ) -> Result<Launched, String> {
     validate_model(harness, model)?;
     if !config.is_absolute() {
@@ -1632,6 +1648,14 @@ fn launch(
         .current_dir(&cwd)
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    // Decision 0143 (accepted 2026-12-02): on a recognized retained launch
+    // the runner asks for the transcript, and a direct Claude or Codex CLI
+    // inherits this process's stdout, the runner's private pipe, which only
+    // the runner's bounded in-memory reader drains. stderr stays discarded;
+    // dsh and the nested driver keep their null or protocol stdout.
+    if transcript && nested.is_none() && matches!(harness, "claude" | "codex") {
+        cmd.stdout(Stdio::inherit());
+    }
     // The driver finds the CLI by name on PATH: the pinned program's own
     // directory comes first, ahead of the fixed system path.
     if nested.is_some() {
@@ -1681,7 +1705,7 @@ fn launch(
                         "--effort",
                     ])
                     .arg(pin.effort.as_deref().expect("validated effort"));
-                return nested_session(harness, cmd, &inputs, &cwd, reporting)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting, transcript)
                     .map(Launched::Nested);
             }
             write_private(&home_fd, "mcp.json", &json_bytes(servers))?;
@@ -1755,7 +1779,7 @@ fn launch(
                 // The pinned driver does not pass --skip-git-repo-check, so
                 // Codex starts only inside a Git worktree (#404).
                 codex_workdir(&cwd, &map, reporting, &SYSTEM_GIT)?;
-                return nested_session(harness, cmd, &inputs, &cwd, reporting)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting, transcript)
                     .map(Launched::Nested);
             }
             cmd.args(["exec", "--json", "--model", model, "-C"])
@@ -1855,7 +1879,7 @@ fn launch(
                     .env("DSH_TELEMETRY_DISABLED", "1")
                     .env(key, token)
                     .args(["--model", model]);
-                return nested_session(harness, cmd, &inputs, &cwd, reporting)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting, transcript)
                     .map(Launched::Nested);
             }
             make_dir(&home_fd, "sessions")?;
@@ -2012,6 +2036,7 @@ fn nested_session(
     inputs: &Inputs,
     cwd: &Path,
     reporting: bool,
+    transcript: bool,
 ) -> Result<Result<(), String>, String> {
     use std::io::Write as _;
     let attempt_id = crate::runner::new_trial_id();
@@ -2079,6 +2104,9 @@ fn nested_session(
     if !launched {
         return Err(code.into());
     }
+    if transcript {
+        nested_projection(family, inputs, &exchange);
+    }
     let receipt = crate::usage::Receipt {
         disposition: code.into(),
         attempt_id,
@@ -2091,6 +2119,36 @@ fn nested_session(
     } else {
         Err(code.into())
     })
+}
+
+/// Hand a nested session back to the runner (decision 0143): the accepted,
+/// identity-validated checkpoints projected here with this wrapper's local
+/// roster, written as one closed projection line on this process's stdout,
+/// the runner's private pipe. Nothing raw crosses: no checkpoint, no text,
+/// no source id. A projection that cannot be built or written is simply
+/// absent, and the runner keeps the session's unobserved record.
+fn nested_projection(family: &str, inputs: &Inputs, exchange: &crate::driver::Exchange) {
+    use std::io::Write as _;
+    let url = |k: &str| std::env::var(k).unwrap_or_default();
+    let own = crate::transcript::Assigned {
+        identity: inputs.identity.to_str().unwrap_or_default().to_string(),
+        inbox: inputs.inbox.clone(),
+    };
+    let agents = crate::tasks::find(&inputs.task).map_or(0, |t| t.agent_count as usize);
+    let Ok(roster) = crate::transcript::Roster::local(own, agents, url(INPUTS[1]), url(INPUTS[2]))
+    else {
+        return;
+    };
+    let session = crate::transcript::capture::nested(
+        &roster,
+        family,
+        exchange.checkpoints(),
+        exchange.finished(),
+    );
+    if let Some(line) = crate::transcript::capture::nested_line(&session) {
+        let mut out = std::io::stdout().lock();
+        let _ = out.write_all(&line).and_then(|()| out.flush());
+    }
 }
 
 /// How long a driver has, after its stdin closes, to exit before it is
@@ -2319,13 +2377,23 @@ mod tests {
                 Some(driver),
                 None,
                 true,
+                false,
             )
         };
         assert_eq!(run_with(Path::new("rel")), Err("driver_invalid".into()));
         assert_eq!(run_with(&plain), Err("driver_invalid".into()));
         // A well-shaped driver goes on to the inputs, which this process
         // lacks: the same refusal as without the flag.
-        let direct = run("claude", "claude-sonnet-5-5", config, None, None, false).unwrap_err();
+        let direct = run(
+            "claude",
+            "claude-sonnet-5-5",
+            config,
+            None,
+            None,
+            false,
+            false,
+        )
+        .unwrap_err();
         assert_eq!(run_with(&exe).unwrap_err(), direct);
         assert_ne!(direct, "driver_invalid");
     }
