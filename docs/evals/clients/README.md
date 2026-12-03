@@ -30,3 +30,11 @@ all six steps at revision `2025-11-25`:
 [`2026-11-30-mcp-inspector.json`](2026-11-30-mcp-inspector.json), recorded by
 the dispatcher on the operator's approval. Claude Code, Codex and Claude
 Desktop have no receipt yet, so the criterion is still not met.
+
+**Update, 2026-12-03:** Claude Code 2.1.335 and Codex CLI 0.172.0 are
+recorded, each headless from one session and read from a loopback capture.
+Both passed all six steps, Claude Code at revision `2025-11-25` and Codex at
+`2025-06-18`: [`2026-12-03-claude-code.json`](2026-12-03-claude-code.json) and
+[`2026-12-03-codex.json`](2026-12-03-codex.json), recorded by the dispatcher
+on the operator's approval. Claude Desktop has no receipt yet, so the
+criterion is still not met.
