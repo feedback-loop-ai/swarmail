@@ -25,6 +25,13 @@ only with an offline stand-in client, so there are still no receipts.
 all six steps at revision `2025-11-25`:
 [`2026-11-30-mcp-inspector.json`](../evals/clients/2026-11-30-mcp-inspector.json).
 The other three clients have no receipt yet.
+**Update, 2026-12-03:** Claude Code 2.1.335 and Codex CLI 0.172.0 are
+recorded, each headless from one session against its own fresh server, read
+from a loopback capture of port 8025. Both passed all six steps. Claude Code
+negotiated `2025-11-25` and Codex negotiated `2025-06-18`:
+[`2026-12-03-claude-code.json`](../evals/clients/2026-12-03-claude-code.json),
+[`2026-12-03-codex.json`](../evals/clients/2026-12-03-codex.json). Claude
+Desktop has no receipt yet. The headless commands that were run are in § 4.
 
 ## Routes at a glance
 
@@ -218,6 +225,11 @@ Headless (**unverified** flags), on a signed-in host:
 `claude -p "<the prompt>" --allowedTools mcp__swarmail__swarmail_get_latest_email,mcp__swarmail__swarmail_wait_for_code,mcp__swarmail__swarmail_search_emails,mcp__swarmail__swarmail_list_attachments`.
 The capture is read the same way.
 
+**Update, 2026-12-03:** the 2026-12-03 receipt was recorded with Claude Code
+2.1.335 using that command plus `--mcp-config .mcp.json --strict-mcp-config`,
+so that the non-interactive session loads only the project's `swarmail` entry
+without an approval prompt. Those flags are verified for that version only.
+
 ### Codex
 
 1. Add the table from [setup § 3](setup.md#3-codex). That section's caveat
@@ -231,6 +243,13 @@ The capture is read the same way.
 Headless (**unverified** flags), on a signed-in host: `codex exec "<the prompt>"`,
 with tool approval allowed for the swarmail server. The capture is read the
 same way.
+
+**Update, 2026-12-03:** the 2026-12-03 receipt was recorded with Codex CLI
+0.172.0 in a fresh, empty git repository. The table of setup § 3 was passed
+on the command line instead of the config file, and no approval flag was
+needed:
+`codex exec --skip-git-repo-check -c 'mcp_servers.swarmail.url="http://127.0.0.1:8025/mcp"' -c 'mcp_servers.swarmail.startup_timeout_sec=20' -c 'mcp_servers.swarmail.tool_timeout_sec=60' "<the prompt>"`.
+That is verified for that version only. The config file path stays unverified.
 
 ### MCP Inspector
 
