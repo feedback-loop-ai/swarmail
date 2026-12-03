@@ -599,7 +599,8 @@ the mail read surface".
   `--deadline-ms` writes over every task's own deadline, and the baseline
   validator refuses any other value; no agent's tool calls or turns are
   counted: the retained transcript (accepted 0143) is evidence that feeds no
-  score, and no route is proved live yet. A wall-clock cap near the
+  score, and only the three direct routes are proved live (2026-12-03,
+  `evals/wrappers.md`). A wall-clock cap near the
   oracle's sub-second cost would measure provider latency (glm-spark's
   published p95 is 91 s). **Cost:** `budget` stays unexercised and
   wasteful-exploration is not measured. **Derivation for a follow-up:** the cap
@@ -1530,9 +1531,11 @@ Today's shipped records:
 A live-proved route's started sessions carry their projection. Its components
 are `observed`, `partial` or `unavailable` exactly as the source showed them.
 A dsh session with no session file is `coverage_unknown`, and a refused
-session locator is `format_unknown`. `live_contract_unproved` is what a route
-records while its live proof is outstanding; no route records it today, and
-leaves that carry it stay readable.
+session locator is `format_unknown`. `live_contract_unproved` is what a
+direct wrapper profile records while its live proof is outstanding: none of
+the current pins does, but an older pin of a proved family (for example the
+retired `codex_0_166_0`) still records it, and leaves that carry it stay
+readable.
 
 **Bounds.**
 
@@ -1682,7 +1685,9 @@ arguments prove presence and owner, never inner fields. A new pin, a new
 route, or a nested route once #426 reads its locator, needs its own signed-in
 session of the pinned producer against an inert fixture, approved by the
 operator, compared component by component and recorded in the table before
-its `(source, route)` pair changes in `transcript::live_proved`. Until then
+its exact pin is added to `transcript::live_proved` (the `LIVE_PROVED`
+wrapper profiles; a nested route also needs `transcript::admitted` to stop
+refusing it). Until then
 such a route records `live_contract_unproved`, or `source_unsupported` where
 the source is shown to lack the field.
 

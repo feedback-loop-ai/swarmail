@@ -2322,7 +2322,10 @@ enum Tap {
 
 /// Project one tapped source with the trial's roster. Raw bytes stay in
 /// this call; only the closed session leaves it. A refused locator or
-/// projection leaves the session to its unobserved record.
+/// projection leaves the session to its unobserved record, and so does a
+/// source that captured nothing at all (an empty stream, no dsh session
+/// file) when no exit was observed: that session records its lifecycle
+/// reason, `interrupted`, not `coverage_unknown`.
 fn project_tap(
     tap: &Tap,
     roster: &crate::transcript::Roster,
@@ -2341,6 +2344,7 @@ fn project_tap(
             let r = r.lock().unwrap_or_else(|e| e.into_inner());
             let header = format!("{nonce}\n");
             Some(match r.kept() {
+                [] if !exited => return None,
                 [] => capture::direct_bytes(roster, index, family, &[], r.eof),
                 kept => match kept.strip_prefix(header.as_bytes()) {
                     Some(rest) => capture::direct_bytes(roster, index, family, rest, r.eof),
@@ -2350,6 +2354,8 @@ fn project_tap(
         }
         Tap::DshFile(home) => Some(match capture::dsh_file(home) {
             Ok(Some(bytes)) => capture::dsh(roster, index, &bytes, exited),
+            // No session file and no observed exit: the lifecycle stands.
+            Ok(None) if !exited => return None,
             // No session file: nothing established any component.
             Ok(None) => capture::absent(index, Reason::CoverageUnknown),
             // A link, a special file, a second or deeper entry.
@@ -3804,7 +3810,8 @@ pub fn finalize(
     // (accepted 0143). Retention proves it before anything is written.
     let candidate = transcript.map(|captured| {
         // A seam build admits offline equipment's sessions alone, on every
-        // route: direct dsh's file is read here, past the wrapper's filter.
+        // direct route (no build admits a nested one): direct dsh's file is
+        // read here, past the wrapper's filter.
         // Every build, after a route's live proof too: only the wrapper this
         // executable is, run as the declared profile's subcommand, has its
         // session retained; another program under a declared profile never.
@@ -6899,6 +6906,52 @@ mod transcript_tap_tests {
             s.coverage.messages,
             Component::Unavailable(Reason::SourceUnsupported)
         );
+    }
+
+    /// A launch with no observed exit whose source captured nothing (an
+    /// empty stream, no dsh session file) keeps its lifecycle reason: the
+    /// tap yields nothing, so the admitted record stays `interrupted`
+    /// rather than `coverage_unknown`; after an observed exit the same
+    /// empty capture is `coverage_unknown`.
+    #[test]
+    fn an_empty_capture_without_an_exit_stays_interrupted() {
+        use crate::transcript::{Coverage, admitted, observed};
+        let r = roster();
+        let home = crate::runner::private_tempdir("tap-empty-").unwrap();
+        let dsh = Tap::DshFile(home.path().to_path_buf());
+        for (profile, tap) in [
+            (WrapperProfile::Codex0_172_0, tapped(b"")),
+            (WrapperProfile::Dsh0_2_2Rc1, dsh),
+        ] {
+            assert!(project_tap(&tap, &r, 0, false).is_none(), "{profile:?}");
+            let exited = project_tap(&tap, &r, 0, true).unwrap();
+            assert_eq!(
+                exited.coverage,
+                Coverage::unavailable(Reason::CoverageUnknown),
+                "{profile:?}"
+            );
+            let req = TrialRequest {
+                task: Some("signup".into()),
+                agent: Some("w".into()),
+                argv: vec!["/bin/agent".into()],
+                wrapper_profile: Some(profile),
+                ..Default::default()
+            };
+            let mut row = refused_row(&req, NONCE);
+            row.provenance.agent.tool_surface = ToolSurface::declared(profile);
+            row.agent_exits = vec![crate::runner::AgentExit {
+                identity: "x".into(),
+                code: None,
+                signal: None,
+            }];
+            assert!(admitted(&row), "{profile:?}");
+            let captured = [project_tap(&tap, &r, 0, false)];
+            assert_eq!(
+                observed(&row, &captured, true).sessions[0].coverage,
+                Coverage::unavailable(Reason::Interrupted),
+                "{profile:?}"
+            );
+        }
     }
 
     /// The tap is bound to the wrapper itself: this executable, run as the

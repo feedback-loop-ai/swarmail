@@ -24,8 +24,8 @@
 //!
 //! Authority: decision 0143 was accepted by the operator on 2026-12-02. It
 //! permits the runner-owned bounded stdout reader on direct Claude/Codex
-//! launches, the dsh private session read after reap and the nested driver
-//! handoff as a closed projection ([`capture`]), and metadata version 2
+//! launches and the dsh private session read after reap ([`capture`]); no
+//! nested driver checkpoint is read (see below), and metadata version 2
 //! binds the companion in every new leaf ([`crate::artifacts::AUTHORITY`]).
 //! The operator's live proof of 2026-12-03 (`evals/wrappers.md`, issue
 //! #427) proved the three direct routes' source formats against the real
