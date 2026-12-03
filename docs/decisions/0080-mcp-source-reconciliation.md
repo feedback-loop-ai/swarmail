@@ -129,3 +129,10 @@ Output safety is context-specific: owned tools project typed text/JSON data,
 omit raw mail, never render HTML, execute resources or fetch returned links;
 client/model consumers must preserve the untrusted-data boundary. This is not a
 claim that prompt injection can be solved by JSON escaping.
+
+## Dated pointer — 2026-12-03 (0144, accepted)
+
+The operator accepted [0144](0144-antigravity-fourth-client.md) on 2026-12-03.
+Where this decision names Claude Desktop as the fourth client whose receipt is
+owed, the Antigravity CLI receipt counts in its place. Nothing else here
+changes.

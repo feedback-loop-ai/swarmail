@@ -44,8 +44,16 @@ pub const TOOLS: [&str; 4] = [
     "swarmail_search_emails",
     "swarmail_list_attachments",
 ];
-/// The four client slugs, in the guide's order.
-pub const CLIENTS: [&str; 4] = ["claude-code", "codex", "mcp-inspector", "claude-desktop"];
+/// The client slugs, in the guide's order. `antigravity` is the fourth
+/// client of the compatibility criterion (decision 0144); `claude-desktop`
+/// stays recordable.
+pub const CLIENTS: [&str; 5] = [
+    "claude-code",
+    "codex",
+    "mcp-inspector",
+    "claude-desktop",
+    "antigravity",
+];
 /// The twelve receipt fields, in the handbook's order.
 pub const FIELDS: [&str; 12] = [
     "date",
@@ -114,6 +122,7 @@ pub enum Client {
     Codex,
     McpInspector,
     ClaudeDesktop,
+    Antigravity,
 }
 
 impl Client {
@@ -123,6 +132,7 @@ impl Client {
             Client::Codex => CLIENTS[1],
             Client::McpInspector => CLIENTS[2],
             Client::ClaudeDesktop => CLIENTS[3],
+            Client::Antigravity => CLIENTS[4],
         }
     }
 }

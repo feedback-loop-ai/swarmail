@@ -228,6 +228,23 @@ fn receipt_the_four_evidence_states_are_accepted() {
     assert!(scan(dir.path()).unwrap().starts_with("4 receipt(s)"));
 }
 
+/// Decision 0144: the Antigravity CLI is a named client, over stdio.
+#[test]
+fn an_antigravity_receipt_is_well_formed_and_an_unnamed_client_is_refused() {
+    let mut receipt = with(&modern_pass(), "/client", json!("antigravity"));
+    receipt["transport"] = json!("stdio");
+    let name = name_of(&receipt);
+    assert_eq!(
+        name,
+        format!("{}-antigravity.json", receipt["date"].as_str().unwrap())
+    );
+    let status = verdict_of(&name, &receipt).unwrap_or_else(|e| panic!("{e}"));
+    assert!(status.starts_with("1 receipt(s)"), "{status}");
+    assert_eq!(Client::Antigravity.slug(), "antigravity");
+    let other = with(&modern_pass(), "/client", json!("agy"));
+    assert!(verdict_of(&name_of(&other), &other).is_err());
+}
+
 #[test]
 fn receipt_removing_any_required_field_is_refused() {
     let pass = modern_pass();

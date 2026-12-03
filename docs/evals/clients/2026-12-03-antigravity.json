@@ -1,0 +1,46 @@
+{
+  "date": "2026-12-03",
+  "client": "antigravity",
+  "client_version": "1.5.22 (Antigravity CLI, agy)",
+  "os": "Ubuntu 26.04.1 LTS, Linux 7.0.0-38-generic x86_64",
+  "swarmail_commit": "d815941fe3be708d4d6b7afbec3b7d2470f3d9ce",
+  "executable_sha256": "12bd04943789d2c013adda0097ef8af1c7036f948a58bac14b28c486b7276976",
+  "transport": "stdio",
+  "negotiated_revision": "2025-11-25",
+  "initialize_response": {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+      "capabilities": {
+        "tools": {}
+      },
+      "protocolVersion": "2025-11-25",
+      "serverInfo": {
+        "name": "swarmail",
+        "version": "0.5.0"
+      }
+    }
+  },
+  "steps": {
+    "initialize": {
+      "status": "pass"
+    },
+    "list_tools": {
+      "status": "pass"
+    },
+    "read": {
+      "status": "pass"
+    },
+    "wait_for_code": {
+      "status": "pass"
+    },
+    "structured_content": {
+      "status": "pass"
+    },
+    "list_attachments": {
+      "status": "pass"
+    }
+  },
+  "recorded_by": "dispatcher",
+  "mode": "headless"
+}
