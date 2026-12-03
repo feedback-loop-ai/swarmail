@@ -106,22 +106,30 @@ content is untrusted data: tools return text containing JSON string fields,
 never active HTML, executable resources or fetched links. Consumers must retain
 that data boundary when displaying results or passing mail to a model.
 
-The metric is compatibility: actual Claude Code, Codex, MCP Inspector and
-Claude Desktop receipts remain operator-owned and owed (issue AC3). See the
+The metric is compatibility, and it is read from recorded receipts, not
+from local tests. The [client matrix](../agents/client-matrix.md) fixes a
+six-step checklist and a receipt format (part of #392). Each of the four
+clients of the criterion has a green receipt on main in
+[`docs/evals/clients/`](../evals/clients/README.md), six of six steps:
+
+| Client | Version | Transport | Negotiated revision | Receipt |
+|---|---|---|---|---|
+| MCP Inspector | 2.13.0 | `http` | `2025-11-25` | [`2026-11-30-mcp-inspector.json`](../evals/clients/2026-11-30-mcp-inspector.json) |
+| Claude Code | 2.1.335 | `http` | `2025-11-25` | [`2026-12-03-claude-code.json`](../evals/clients/2026-12-03-claude-code.json) |
+| Codex | codex-cli 0.172.0 | `http` | `2025-06-18` | [`2026-12-03-codex.json`](../evals/clients/2026-12-03-codex.json) |
+| Antigravity CLI | 1.5.22 | `stdio` | `2025-11-25` | [`2026-12-03-antigravity.json`](../evals/clients/2026-12-03-antigravity.json) |
+
+**Verdict, 2026-12-03:** the operator read the four receipts and accepted
+them as the four-client compatibility result. The Antigravity CLI is the
+fourth client in Claude Desktop's place
+([0144](../decisions/0144-antigravity-fourth-client.md)); Claude Desktop has
+no receipt. The claim is exactly what the receipts show: these clients, at
+these versions, completed the checklist against main `d815941f` in headless
+sessions. The Inspector set spans five launches
+([0140](../decisions/0140-inspector-cli-evidence.md)). Other versions and
+other clients are not covered, and full revision conformance is still not
+claimed. Earlier status notes are kept in the
 [implementation evidence](../../specs/mcp-version-negotiation/implementation.md).
-The [client matrix](../agents/client-matrix.md) fixes each client's checklist
-and the receipt format (part of #392). Receipts go in
-[`docs/evals/clients/`](../evals/clients/README.md), one JSON file per client
-and date. **Status, 2026-11-22: no receipts yet**, so no client compatibility
-is claimed. On 2026-11-24 the MCP Inspector gained a headless CLI route,
-`swarmail-evals client-matrix run` (proposed
-[0140](../decisions/0140-inspector-cli-evidence.md)). It has been proven only
-with an offline stand-in, so all four receipts remain owed.
-**Update, 2026-11-30:** the MCP Inspector receipt is recorded and green
-([`2026-11-30-mcp-inspector.json`](../evals/clients/2026-11-30-mcp-inspector.json):
-Inspector 2.13.0, headless CLI route under accepted 0140, six of six steps at
-revision `2025-11-25`). Claude Code, Codex and Claude Desktop receipts remain
-owed, so no four-client compatibility is claimed.
 The negotiation change merged (#288, `42f04f2`) before the #151 baseline;
 that baseline now exists ([`docs/evals/baseline-2026-11-01.md`](../evals/baseline-2026-11-01.md))
 and measured main `a4f552d`, which already carries it.

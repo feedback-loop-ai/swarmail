@@ -132,3 +132,15 @@ The operator accepted [0144](0144-antigravity-fourth-client.md) on 2026-12-03.
 Where this decision names Claude Desktop as the fourth client whose receipt is
 owed, the Antigravity CLI receipt counts in its place. Nothing else here
 changes.
+
+## Dated addendum — 2026-12-03 (the four client receipts)
+
+The four client receipts this decision calls owed are recorded and green on
+main: MCP Inspector, Claude Code, Codex and, in Claude Desktop's place under
+[0144](0144-antigravity-fourth-client.md), the Antigravity CLI
+([receipts](../evals/clients/README.md)). On 2026-12-03 the operator read
+them and accepted them as the four-client compatibility result ("satisfied
+with the four", in chat). The claim covers those clients at the recorded
+versions. Full revision conformance is still not claimed; the C1–C6
+deviations of [0080](0080-mcp-source-reconciliation.md) and the OPTIONS
+exception of [0101](0101-mcp-options-admission.md) remain.

@@ -194,6 +194,9 @@ $E baseline --tier deliverability --config /private/wrappers.json --output /priv
 **Update, 2026-11-30:** the runner has now recorded a real Inspector 2.13.0,
 six of six steps green (`docs/evals/clients/2026-11-30-mcp-inspector.json`).
 
+**Update, 2026-12-03:** the runner recorded the real MCP Inspector receipt on
+2026-11-30, and the four receipts of the criterion are on main and green.
+
 **Status, 2026-11-24: the runner is proven only with an offline stand-in;
 no client receipt exists.** `client-matrix run` drives an installed MCP
 Inspector CLI through the checklist in

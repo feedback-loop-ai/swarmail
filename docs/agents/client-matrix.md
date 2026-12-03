@@ -41,6 +41,9 @@ steps at revision `2025-11-25`:
 All four clients of the criterion now have a green receipt. The compatibility
 verdict is the operator's to read from them. Claude Desktop stays a recordable
 route and has no receipt.
+**Verdict, 2026-12-03:** the operator read the four receipts and accepted
+them as the four-client compatibility result, for these clients at the
+recorded versions ([MCP guide](../guide/mcp.md)).
 
 ## Routes at a glance
 
