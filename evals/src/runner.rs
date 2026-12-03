@@ -2311,12 +2311,9 @@ enum Tap {
     /// A direct Claude or Codex CLI's stdout, through the runner's reader,
     /// opened by the nonce this launch issued.
     Stdout(&'static str, TranscriptTap, String),
-    /// A nested wrapper's one closed projection line on its stdout.
-    Wrapper(TranscriptTap),
     /// A direct dsh session's private `HOME`, read after reap.
     DshFile(PathBuf),
-    /// A Claude or Codex launch, direct or nested, where no tap could be
-    /// issued: a platform without the kernel peer evidence the wrapper's
+    /// A direct Claude or Codex launch where no tap could be issued: a platform without the kernel peer evidence the wrapper's
     /// capability check needs ([`crate::grant::TAP_SUPPORTED`]), or no
     /// entropy for the nonce. Nothing is read; the session records
     /// `source_unsupported`.
@@ -2350,19 +2347,6 @@ fn project_tap(
                     None => capture::absent(index, Reason::SourceUnsupported),
                 },
             })
-        }
-        // A started session whose wrapper wrote no projection keeps its
-        // unobserved record; a malformed or unreconcilable one is refused
-        // as `format_unknown`, its bytes dropped.
-        Tap::Wrapper(r) => {
-            let r = r.lock().unwrap_or_else(|e| e.into_inner());
-            if r.kept().is_empty() {
-                return None;
-            }
-            Some(
-                capture::from_wrapper(roster, index, &r)
-                    .unwrap_or_else(|_| capture::absent(index, Reason::FormatUnknown)),
-            )
         }
         Tap::DshFile(home) => Some(match capture::dsh_file(home) {
             Ok(Some(bytes)) => capture::dsh(roster, index, &bytes, exited),
@@ -3290,10 +3274,12 @@ async fn run_body(
         // wrapper's stdout, this process's end of a stream pair the kernel
         // stamps with the runner's credentials, which the wrapper checks
         // before it forwards anything. The direct tap reads the CLI's
-        // stdout opened by that nonce; the nested wrapper hands back only its
-        // closed projection.
+        // stdout opened by that nonce. A nested launch is issued no switch:
+        // driver 0.15.2's checkpoints carry no content (the live proof of
+        // 2026-12-03), so the session records `source_unsupported` and no
+        // checkpoint, claimed native event or driver locator is read.
         let issued = match (wrapper_family, nested) {
-            (Some("dsh"), None) | (None, _) => None,
+            (Some("dsh"), None) | (None, _) | (_, Some(_)) => None,
             _ if !crate::grant::TAP_SUPPORTED => Some(None),
             _ => Some(
                 transcript_nonce()
@@ -3302,21 +3288,19 @@ async fn run_body(
         };
         let (tap, stream) = match (issued, wrapper_family, nested) {
             (Some(None), ..) => (Tap::Unsupported, None),
-            (Some(Some((nonce, (runner_end, child_end)))), family, nested) => {
+            (Some(Some((nonce, (runner_end, child_end)))), family, _) => {
                 cmd.arg(TRANSCRIPT_ARG)
                     .env(crate::wrappers::ENV_TRANSCRIPT_TAP, &nonce)
                     .stdout(Stdio::from(std::os::fd::OwnedFd::from(child_end)));
-                let tap = match (family, nested) {
-                    (Some(family @ ("claude" | "codex")), None) => {
-                        // The nonce line opens the stream; it is kept past
-                        // the input cap so the projector still sees it.
-                        let reader = crate::transcript::capture::Reader::tapped(nonce.len() + 1);
-                        Tap::Stdout(family, Arc::new(Mutex::new(reader)), nonce)
-                    }
-                    _ => Tap::Wrapper(Arc::new(Mutex::new(
-                        crate::transcript::capture::Reader::projection(),
-                    ))),
+                // Only a direct Claude or Codex launch is issued a switch.
+                let family = match family {
+                    Some("codex") => "codex",
+                    _ => "claude",
                 };
+                // The nonce line opens the stream; it is kept past the
+                // input cap so the projector still sees it.
+                let reader = crate::transcript::capture::Reader::tapped(nonce.len() + 1);
+                let tap = Tap::Stdout(family, Arc::new(Mutex::new(reader)), nonce);
                 (tap, Some(runner_end))
             }
             (None, Some(_), None) => (Tap::DshFile(dirs.home.clone()), None),
@@ -3337,7 +3321,7 @@ async fn run_body(
             }
         }
         let reader = match (&tap, stream) {
-            (Tap::Stdout(_, r, _) | Tap::Wrapper(r), Some(end)) => Some((r.clone(), end)),
+            (Tap::Stdout(_, r, _), Some(end)) => Some((r.clone(), end)),
             _ => None,
         };
         taps.push(tap);
@@ -3819,13 +3803,12 @@ pub fn finalize(
     // sessions where the route is admitted, its unobserved record elsewhere
     // (accepted 0143). Retention proves it before anything is written.
     let candidate = transcript.map(|captured| {
-        let (source, route) = crate::transcript::source_of(&row);
         // A seam build admits offline equipment's sessions alone, on every
         // route: direct dsh's file is read here, past the wrapper's filter.
         // Every build, after a route's live proof too: only the wrapper this
         // executable is, run as the declared profile's subcommand, has its
         // session retained; another program under a declared profile never.
-        let admitted = crate::transcript::admitted(source, route)
+        let admitted = crate::transcript::admitted(&row)
             && runs_the_wrapper(&row, &req.argv)
             && !crate::wrappers::seam_capture_withheld(&req.argv);
         crate::transcript::observed(&row, captured, admitted)

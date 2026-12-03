@@ -310,14 +310,14 @@ receipts, including carried failures, must be assessed separately from smoke.
 The README's [Trial transcripts](README.md#trial-transcripts-391-accepted-0143)
 section covers the schema, bounds, proof, export and legacy reads. This section
 covers the wrapper side: what each pinned source exposes, how it is connected,
-and what remains to be proved live.
+and what the operator's live proof of 2026-12-03 showed (#427).
 
 **The operator boundary.** The operator accepted decision 0143 on 2026-12-02.
 It amends 0075 §4, 0083 §5, 0137's direct null sink and 0063 §2's metadata
 envelope, narrowly. On a *recognized retained launch* (a trial with
 `--artifacts-dir` whose agent declares a pinned wrapper profile), the runner
-connects exactly one source per route. For direct Claude and Codex and for
-the three nested routes it appends the reserved `--transcript` switch, and
+connects at most one source per route. For direct Claude and Codex it appends
+the reserved `--transcript` switch, and
 beside it a fresh 128-bit nonce in the wrapper's own environment
 (`EVAL_TRANSCRIPT_TAP`), with the wrapper's stdout the child end of a
 local stream socket pair the runner made (0143's runner-owned private pipe). The switch is a runner-issued
@@ -332,7 +332,10 @@ file, the caller's own pipe, or a socket pair any other program made) as
 nothing written to stdout. Only Linux carries that peer evidence. On other
 platforms the runner issues no switch, and an admitted Claude or Codex
 session records `source_unsupported`. Direct dsh takes no switch: the runner's
-locator reads its session file.
+locator reads its session file. A nested launch takes none either: driver
+0.15.2's checkpoints carry no content (below), so the runner issues no switch
+and reads nothing, and a wrapper given the switch beside `--via-brokkr`
+refuses as `wrapper_transcript_unsupported` before anything private is read.
 
 A seam (debug) build forwards a transcript only from offline equipment. When
 the selected credential is not synthetic, the wrapper keeps the runner's
@@ -364,19 +367,20 @@ therefore can never retain a real producer's session
   cleanup deadline.
 - Direct dsh: after the group is reaped and before scratch disposal, the
   runner reads the single attributable session file under the attempt's
-  private `HOME/sessions/`. It uses directory-relative no-follow opens,
-  requires a regular file, allows at most one directory level, and requires
-  each entry to be the only one at its level.
-- Nested, all three families: the wrapper taps the driver `Exchange`'s
-  accepted checkpoints, after protocol and identity validation. It projects
-  them with a local roster: its own identity and inbox, the trial's inbox
-  shape and the task's agent count. It writes only the closed projection,
-  one canonical line within 256 KiB, on its own stdout (the runner's
-  stream). A session too large for the line keeps its ordered prefix and
-  records `trial_budget`; it is never dropped whole.
-  The runner validates that line strictly. It must be the agent's own
-  session ordinal and pass the verifier's session checks. The runner then
-  reconciles it against the full roster and the sealed registry.
+  private `HOME`: exactly `sessions/<cwd slug>/session-<id>/session.v4.jsonl`,
+  the layout 0.2.2-rc.1 wrote live. Each component is opened relative to its
+  parent's descriptor without following a link. Each variable level (the
+  slug, the session directory) must hold exactly one entry, a directory; the
+  session directory must be named `session-<id>` (1 to 128 ASCII letters,
+  digits, `-`, `_`); the fixed leaf is opened non-blocking and must be a
+  regular file. No root, an empty level or no leaf is no evidence; a link, a
+  special file, a second entry, a file where a directory belongs or a
+  misnamed directory refuses. Reading stops one byte past the 4 MiB cap.
+- Nested, all three families: nothing is read. The validated driver launch
+  and the usage exchange run as before; no checkpoint, no claimed native
+  record in `data.event` and no `transcript` locator a checkpoint names ever
+  supplies transcript content. Reading the session file through the
+  driver's locator is #426.
 
 Everything else stays as it was:
 
@@ -388,53 +392,79 @@ Everything else stays as it was:
 - Raw bytes never reach a spool, log, journal, diagnostic, receipt or leaf.
 - No general forwarding and no provider-side retention.
 
-**Live proof is outstanding on every route.** This delivery had no pinned
-producer installed and ran no paid or authenticated session. Each route below
-is implemented against its documented shape and proved offline with inert
-stand-ins through the normal retained path, under the seam build's
-harness-only admission:
+**Live proof, 2026-12-03 (#427).** The operator approved the proof sessions
+on 2026-12-03 and the dispatcher ran them: one signed-in session per route,
+on the cheaper model of each family (`claude-sonnet-5-5`, `gpt-6-luna`,
+`spark-glm/GLM-5.3-Flash-EXL3`), against a fresh memory-only Swarmail with one
+synthetic mail. Each session wrote one sentence, called
+`swarmail_get_latest_email`, `swarmail_wait_for_code` and
+`swarmail_list_attachments` with an unknown id (which fails), and wrote one
+closing sentence. The direct CLIs were run by hand with the recipe's flags,
+not through the wrapper; Claude was also run once on 2.1.335, without
+`--permission-prompts none` and `--restricted`. The sample is one session per
+route (two for Claude), so it proves the shapes it shows and nothing it does
+not. Shape-only copies of the four direct captures (keys, types, tool names
+and id linkage kept; every other value replaced) and the observations are in
+[`specs/trial-transcripts/live-proof-2026-12-03/`](../specs/trial-transcripts/live-proof-2026-12-03/README.md).
+No capture of a nested route was kept: its checkpoints hold no content. No
+pin changed; Claude stays at 2.1.329 (the operator's ruling of 2026-12-03).
 
-- `direct_routes_retain_a_projection_only_under_harness_admission`;
-- `nested_routes_hand_back_only_a_closed_projection`;
+The shipped decision (`transcript::live_proved`) admits the three direct
+routes by exact pin (`transcript::LIVE_PROVED`: `claude_2_1_329`,
+`codex_0_172_0`, `dsh_0_2_2_rc_1`; any other producer of a family records
+`live_contract_unproved` until its own proof is recorded). Each committed
+fixture, replayed through the production parser,
+projects every assistant message in file order, exactly one call each to the
+three tools in that order with its arguments projected, and a reply
+correlated to each call ordinal, the first two succeeding and the third a
+tool error with its content scanned
+(`the_live_claude_captures_project_all_four_components`,
+`the_live_codex_capture_projects_all_four_components`,
+`the_live_dsh_session_projects_all_four_components`, in
+`src/transcript/capture_tests.rs`). A direct session that ran to an observed
+exit carries its projection; one with no capture records `coverage_unknown`,
+and a more specific capture failure (`format_unknown`, `source_unsupported`)
+stands. The three nested routes record `source_unsupported` on messages,
+calls, arguments and results, under the operator's ruling of 2026-12-03: the
+checkpoints show a call id and the tool's identity, but no ordered call
+lifecycle, no text, no arguments and no result. A session without an observed
+exit records `interrupted`; one never started, `not_started`.
+
+The same routes run offline with inert stand-ins through the normal retained
+path, the harness admission unset (`tests/wrappers_launch/transcripts.rs`):
+
+- `direct_routes_retain_their_projection_under_the_shipped_decision`;
+- `nested_routes_record_source_unsupported_and_keep_their_usage` (the
+  stand-in driver injects native records in `data.event` and names a
+  `transcript` locator; neither reaches the leaf);
 - `a_live_reader_bounds_an_unterminated_flood_from_a_surviving_writer`;
-- `transcript_truncation_never_costs_the_later_usage_checkpoint`;
+- `a_flood_of_checkpoint_events_never_reaches_the_transcript_or_costs_usage`;
 - `a_caller_set_transcript_switch_is_refused_and_forwards_nothing`;
 - `a_program_that_is_not_the_wrapper_is_never_retained`;
 - `a_seam_build_withholds_the_stream_of_a_real_credential`;
 - `a_seam_build_withholds_the_dsh_session_of_a_real_credential`.
 
-All eight are in `tests/wrappers_launch/transcripts.rs`.
+**The six routes.** Outcomes are messages / calls / arguments / results.
 
-The shipped decision (`transcript::live_proved`) admits none of these routes.
-So in production every wrapper session that ran to an observed exit records
-`unavailable: live_contract_unproved` (one without an observed exit records
-`interrupted`), and the projection is discarded. The
-reader, locator and handoff still run, so their bounds and teardown are the
-production ones.
-
-**The six source contracts.**
-
-| Profile and route | Documented shape the capture reads | Offline evidence | Live status (messages / calls / arguments / results) and the operator's proof |
+| Route, producer, date | Source the capture reads | Live result, 2026-12-03 | Outcome |
 |---|---|---|---|
-| Claude 2.1.329 direct | `-p --output-format stream-json --verbose` on the CLI's inherited stdout. `claude_stream` reads assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>`, `input`), user `tool_result` blocks (`tool_use_id`, `content`, `is_error`) and the terminal `result` record. `system`/`init` establishes nothing. Thinking blocks are dropped. | Stand-in CLI through `trial`: wrong-inbox sequence projected, the runner's stream shown on fd 1, canary line refused as `format_unknown` after the terminal record. | All four unproved: `live_contract_unproved`. Run the pinned CLI signed in against an inert MCP fixture and record which blocks it emits for each component. |
-| Codex 0.172.0 direct | `exec --json` on the inherited stdout. `codex_exec` reads `item.completed` `agent_message` text and the `mcp_tool_call` lifecycle (`item.started`/`item.updated`/`item.completed` by item `id`, with `server`, `tool`, `arguments`, `result`, `error`, `status`), and treats `turn.completed` as terminal. A later sighting revises arguments in place. `command_execution`, `file_change` and `web_search` are built-ins. | The same, with a started-then-completed MCP item. | All four unproved. Show the pinned CLI's item lifecycle for an MCP call, including revisions and failure. |
-| dsh 0.2.2-rc.1 direct | The configured fresh uncompressed session JSONL (`session-persistence-jsonl`), as pi-ai session records. `dsh_session` reads `message` records: assistant `text` and `toolCall` blocks (`id`, `mcp__<server>__<tool>` `name`, `arguments`; `thinking` dropped) and `toolResult` messages (`toolCallId`, `content`, `isError`). There is no terminal record: only the agent's observed exit completes the file. | Stand-in writes the file. Locator unit proofs cover traversal, links, a linked root, FIFOs, second and deeper entries, a group-writable `HOME` and the input cap. | All four unproved. Record the pinned release's session record fields and its MCP tool naming. If either differs, that component stays `format_unknown` or moves to `source_unsupported`. |
-| Claude via brokkr v0.15.2 | brokkr documents a checkpoint `step` and its facts in `data`, but no content field. The tap recognizes only a checkpoint whose `data.event` is an object holding the family's native record (the direct parser's shape). That is a candidate shape. Usage steps carry nothing. The exchange's terminal `result` completes the session. | Stand-in driver through a paid coordinator's `trial`: projection reconciled, usage unchanged, event-cap truncation keeps the later session-final checkpoint. | All four unproved. Drive the pinned driver signed in and inspect its checkpoints, and any attempt-bound locator, for exposed content blocks. If none exist, record `source_unsupported` with that evidence. |
-| Codex via brokkr v0.15.2 | The same tap, Codex items in `data.event`. | The same. | All four unproved. The same, for completed items and their lifecycle correlation. |
-| dsh via brokkr v0.15.2 | The same tap, dsh session records in `data.event`. No confined session locator is read. | The same. | All four unproved. The same, or a confined session locator under the attempt's scratch. |
-
-Some limitations are positive. When a source's field is shown to be absent, the
-row records that as `source_unsupported`, and the sample shortfall is reported.
+| Claude direct, Claude Code 2.1.329 (pinned; 2.1.335 corroborates) | `-p --output-format stream-json --verbose` on the CLI's inherited stdout. `claude_stream` reads assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>`, `input`), user `tool_result` blocks (`tool_use_id`, `content`, `is_error`) and the terminal `result` record. Init, thinking and `rate_limit_event` records carry nothing. | Matches the documented shape. `is_error` is absent on a successful `tool_result` and `true` on the failed one; `tool_result.content` was a string. A `rate_limit_event` record arrived between the first call and its reply. 2.1.335, run without `--permission-prompts none` and `--restricted`, showed the same records. | observed / observed / observed / observed. An absent or `false` `is_error` is a success, `true` a tool error; any other value establishes neither, and the call keeps waiting (`unknown_lifecycle`, then `missing_reply`). |
+| Codex direct, codex-cli 0.172.0 | `exec --json` on the inherited stdout. `codex_exec` reads `item.completed` `agent_message` text and the `mcp_tool_call` lifecycle by item `id` (`item.started`, `item.updated`, `item.completed`, with `server`, `tool`, `arguments`, `result`, `error`, `status`); `turn.completed` is terminal. | Matches. Each call arrived as `item.started` then `item.completed` under one id. The failed call completed with `status: failed`, `error: null` and its failure text in `result.content`. No `item.updated` record was seen. | observed / observed / observed / observed. A failed call's text is a non-empty `error.message`, else `result.content`. **Sample shortfall:** argument revision (`item.updated`) was not observed live; the in-place revision is proved offline only. |
+| dsh direct, dsh 0.2.2-rc.1 | The configured fresh uncompressed session file (`session-persistence-jsonl`), `sessions/<cwd slug>/session-<id>/session.v4.jsonl`. `dsh_session` reads `assistant/message` `text` blocks under `data.message.content`, `tool/call` (`data.callId`, the exact `mcp__<server>__<tool>` `name`, `arguments`), `tool/result` (`data.message.toolCallId`, boolean `isError`, `content`) and `turn/start`/`turn/end`. | Did not match the documented pi-ai shape (no `message` records with `toolCall` blocks); the parser and locator were rewritten for the observed v4 shape. The assistant message also carries `reasoning` blocks, a mirror of each call as a `tool-call` block, replay state and stream chunks, all ignored. `arguments` was a string. `turn/end` closed the turn. | observed / observed / observed / observed. Each string argument is one `untrusted` key with a `structured` omission: it proves the argument's presence and owner, never its inner fields, which are not decoded. Only an observed exit after the last turn closed completes the file; a later open turn or a lost exit is `interrupted`. |
+| Claude via brokkr, driver 0.15.2 | None. | Checkpoints carry no `data.event` and no content: a step name, model, effort, harness, launch, turn, profile, token counts, `num_turns`, exit code, cost, a tool name, an `observation` (call id, format, tool kind and server/name) and a `transcript` locator (`kind`, `locator`, `home`). | source_unsupported / source_unsupported / source_unsupported / source_unsupported. The call id and tool identity are exposed, but without an ordered call lifecycle no call is retained. Usage is unchanged. Reading the session through the locator is #426. |
+| Codex via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. | source_unsupported on all four, as above. |
+| dsh via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. | source_unsupported on all four, as above. |
 
 **Projection rules, applied to every source.** Each is proved offline in
 `src/transcript.rs` and `src/transcript/capture_tests.rs`.
 
 - Every component starts `unavailable: coverage_unknown`. A recognized event of
   a component establishes it. Recognized events are an assistant record
-  (Claude) or an item record (Codex), a call and a reply. A component is
+  (Claude, dsh) or an item record (Codex), a call and a reply. A component is
   observed empty only if the terminal record arrives after a recognized
-  assistant record. An empty input, a generic init or a final-only stream
-  leaves everything unknown.
+  assistant record; for dsh the terminal record is the observed exit after
+  the file's last turn closed. An empty input, a generic init or a
+  final-only stream leaves everything unknown.
 - A stream that ends without its terminal record keeps its proved prefix as
   `partial: interrupted`. If a completed session still has a call awaiting its
   reply, `results` is closed as `partial: missing_reply`.
@@ -460,12 +490,6 @@ row records that as `source_unsupported`, and the sample shortfall is reported.
 - Session locators must be opened relative to their directory, without
   following links, as regular files in this attempt's exclusive scratch root.
   Recursive search and following an arbitrary checkpoint path are both refused.
-- A nested wrapper resolves only what its local roster knows: its own
-  identity and inbox, a sibling's inbox (every assigned inbox is
-  `eval-<short>-<name>`), any other inbox-shaped value as `unassigned_inbox`,
-  and the URLs. A sibling's identity and any other fixture-domain address are
-  withheld. At the runner, a role whose value the sealed registry withholds
-  becomes `dynamic_value`. An incomplete registry withholds every role.
 
 **Unchanged.**
 

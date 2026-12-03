@@ -1,20 +1,23 @@
 //! The six transcript routes through the normal retained `trial` path
 //! (decision 0143, accepted 2026-12-02), offline: the real wrapper argv
-//! with inert stand-in CLIs and a stand-in brokkr driver. Each route's
-//! documented source projects into the retained, verified companion only
-//! under the seam build's harness-only admission; the shipped decision
-//! records `live_contract_unproved` for every started session. Raw source
-//! bytes (ids, host paths, thinking, the canary line) never reach a
-//! retained file, ordinary output or the export.
+//! with inert stand-in CLIs and a stand-in brokkr driver. The three direct
+//! routes, live-proved on 2026-12-03, project their source into the
+//! retained, verified companion under the shipped decision, the harness
+//! admission unset; the three nested routes record `source_unsupported`
+//! whatever the driver's checkpoints claim. Raw source bytes (ids, host
+//! paths, thinking, the canary line) never reach a retained file, ordinary
+//! output or the export.
 use super::*;
 use swarmail_evals::{artifacts, tasks::Outcome, transcript as t};
 
 pub(super) const ADMIT: (&str, &str) = (t::HARNESS_ADMISSION_ENV, "harness");
 
-/// The wrong-inbox failure every route's stand-in plays, as the closed
-/// projection must show it: the call names an unassigned inbox, the reply
-/// is the fixture's empty one, and the next message names agent 0's inbox.
-pub(super) fn assert_wrong_inbox_sequence(s: &t::Session) {
+/// The wrong-inbox failure every direct stand-in plays, as the closed
+/// projection must show it: the call names an unassigned inbox (dsh's
+/// string arguments are one `structured` omission, never decoded), the
+/// reply is the fixture's empty one, and the next message names agent 0's
+/// inbox.
+pub(super) fn assert_wrong_inbox_sequence(s: &t::Session, family: &str) {
     use t::{Event, Outcome as O, Part, Tool, Value as V};
     assert_eq!(s.events.len(), 4, "{s:?}");
     assert!(
@@ -30,12 +33,26 @@ pub(super) fn assert_wrong_inbox_sequence(s: &t::Session) {
         panic!("{s:?}")
     };
     assert_eq!(*tool, Tool::SwarmailSearchEmails);
-    assert_eq!(
-        arguments[0].value,
-        V::Fact {
-            fact: Part::UnassignedInbox
-        }
-    );
+    if family == "dsh" {
+        assert_eq!(
+            arguments,
+            &vec![t::Argument {
+                key: t::Key::Untrusted,
+                value: V::Fact {
+                    fact: Part::Omitted {
+                        reason: t::Omission::Structured
+                    }
+                }
+            }]
+        );
+    } else {
+        assert_eq!(
+            arguments[0].value,
+            V::Fact {
+                fact: Part::UnassignedInbox
+            }
+        );
+    }
     assert!(matches!(
         &s.events[2],
         Event::Result {
@@ -96,9 +113,12 @@ pub(super) fn publish(leaf: &Path) -> std::process::Output {
 }
 
 /// Direct Claude, Codex and dsh: the runner's bounded reader on the CLI's
-/// inherited stdout, and the dsh session file read after reap.
+/// inherited stdout, and the dsh v4 session file read after reap. Each is
+/// live-proved, so the shipped decision retains the verified projection
+/// with the harness admission unset, exactly as with it set; an unretained
+/// trial keeps the null sinks.
 #[test]
-fn direct_routes_retain_a_projection_only_under_harness_admission() {
+fn direct_routes_retain_their_projection_under_the_shipped_decision() {
     let _scope = common::trial_scope();
     for (family, model, profile) in [
         ("claude", "claude-opus-5-5", "claude_2_1_329"),
@@ -153,17 +173,12 @@ fn direct_routes_retain_a_projection_only_under_harness_admission() {
             assert_no_raw(&leaf, &[&out.stdout, &out.stderr], &[work]);
             let exported = publish(&leaf);
             // Off Linux no tap is issued (the wrapper's capability check
-            // needs the kernel's peer evidence): the admitted record names
-            // the source unsupported, never an unproved capture.
-            let unsupported = !cfg!(target_os = "linux") && family != "dsh";
-            if !admitted || unsupported {
+            // needs the kernel's peer evidence): the record names the
+            // source unsupported, never an unproved capture.
+            if !cfg!(target_os = "linux") && family != "dsh" {
                 assert_eq!(
                     s.coverage,
-                    t::Coverage::unavailable(if admitted {
-                        t::Reason::SourceUnsupported
-                    } else {
-                        t::Reason::LiveContractUnproved
-                    }),
+                    t::Coverage::unavailable(t::Reason::SourceUnsupported),
                     "{family}"
                 );
                 assert!(s.events.is_empty());
@@ -171,9 +186,10 @@ fn direct_routes_retain_a_projection_only_under_harness_admission() {
                 assert!(exported.stdout.is_empty());
                 continue;
             }
-            assert_wrong_inbox_sequence(s);
+            assert_wrong_inbox_sequence(s, family);
             // The canary line after the terminal record ends the stream as
             // an unreadable frame: the proved prefix stays, its limit named.
+            // dsh's file closes its turn and the exit completes it.
             let tail = if family == "dsh" {
                 t::Component::Observed
             } else {
@@ -290,6 +306,27 @@ fn a_caller_set_transcript_switch_is_refused_and_forwards_nothing() {
         );
         assert!(std::fs::read(&sink).unwrap().is_empty(), "{family}");
         assert!(!c.capture.exists(), "{family}: the CLI never ran");
+        // A nested launch has no transcript source: the switch refuses
+        // there before the capability, the driver or anything private is
+        // read, even with a well-formed nonce.
+        let c = Case::with(family, true);
+        let out = c
+            .command(family, model)
+            .args(["--via-brokkr", "/nonexistent/brokkr", "--transcript"])
+            .env(
+                swarmail_evals::wrappers::ENV_TRANSCRIPT_TAP,
+                "0123456789abcdef0123456789abcdef",
+            )
+            .output()
+            .unwrap();
+        let err = String::from_utf8_lossy(&out.stderr);
+        assert_eq!(out.status.code(), Some(2), "{family}: {err}");
+        assert!(
+            err.contains("wrapper_transcript_unsupported"),
+            "{family}: {err}"
+        );
+        assert!(out.stdout.is_empty(), "{family}");
+        assert!(!c.capture.exists(), "{family}: the CLI never ran");
     }
 }
 
@@ -297,7 +334,8 @@ fn a_caller_set_transcript_switch_is_refused_and_forwards_nothing() {
 /// that is not the wrapper: the runner binds the tap to the wrapper itself
 /// (this executable, run as the declared subcommand), so even under the
 /// harness admission nothing of the program is retained and the session
-/// keeps its unobserved record. The nonce check behind that binding is
+/// keeps its unobserved record: an exited session of a live-proved route
+/// with nothing captured, `coverage_unknown`. The nonce check behind that binding is
 /// proved on its own by `runner::transcript_tap_tests`.
 #[test]
 fn a_program_that_is_not_the_wrapper_is_never_retained() {
@@ -334,16 +372,22 @@ fn a_program_that_is_not_the_wrapper_is_never_retained() {
     let s = &rec.sessions[0];
     assert_eq!(
         s.coverage,
-        t::Coverage::unavailable(t::Reason::LiveContractUnproved),
+        t::Coverage::unavailable(t::Reason::CoverageUnknown),
         "{s:?}"
     );
     assert!(s.events.is_empty());
 }
 
-/// Each family's native records for the wrong-inbox failure, carried in
-/// checkpoint `data.event` by the stand-in driver, between usage steps.
+/// Each family's native records for the wrong-inbox failure, injected as
+/// checkpoint `data.event` by the stand-in driver between usage steps, and
+/// a checkpoint naming a `transcript` locator as driver 0.15.2 did live
+/// (here an unusable one): neither may supply transcript content.
 fn nested_events() -> Value {
     let wrong = "eval-00000000-grace";
+    let locator = json!({"step": "transcript", "transcript": {"kind": "file",
+        "locator": "/home/someone/.brokkr/sessions/raw.jsonl", "home": "/home/someone"},
+        "observation": {"call": "call_raw_1", "format": "s", "tool": {"kind": "mcp",
+        "server": "swarmail", "tool": "swarmail_search_emails"}}});
     let claude = json!([
         {"step": "transcript", "event": {"type":"system","subtype":"init","cwd":"/home/someone/work"}},
         {"step": "seat-turn", "input_tokens": 5, "event": {"type":"assistant","message":{"content":[
@@ -353,6 +397,7 @@ fn nested_events() -> Value {
         {"step": "x", "event": {"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"toolu_raw_1","content":"[]"}]}}},
         {"step": "x", "event": {"type":"assistant","message":{"content":[{"type":"text","text":"Mine is {MINE}."}]}}},
         {"step": "x", "event": "an opaque string is not a record"},
+        locator.clone(),
     ]);
     let call = json!({"id":"item_raw_1","type":"mcp_tool_call","server":"swarmail","tool":"swarmail_search_emails","arguments":{"inbox":wrong,"limit":123456789012u64}});
     let mut done = call.clone();
@@ -364,13 +409,19 @@ fn nested_events() -> Value {
         {"step": "x", "event": {"type":"item.completed","item":done}},
         {"step": "x", "event": {"type":"item.completed","item":{"id":"item_raw_2","type":"agent_message","text":"Mine is {MINE}."}}},
         {"step": "turn-completed", "input_tokens": 9},
+        locator.clone(),
     ]);
+    let args = json!({"inbox":wrong,"limit":123456789012u64}).to_string();
+    let name = "mcp__swarmail__swarmail_search_emails";
+    let say = |text: String| json!({"type":"assistant/message","data":{"message":{"role":"assistant","content":[{"type":"text","text":text}]}}});
     let dsh = json!([
-        {"step": "x", "event": {"type":"message","message":{"role":"assistant","content":[
-            {"type":"text","text":format!("Searching {wrong}")},
-            {"type":"toolCall","id":"call_raw_1","name":"mcp__swarmail__swarmail_search_emails","arguments":{"inbox":wrong,"limit":123456789012u64}}]}}},
-        {"step": "x", "event": {"type":"message","message":{"role":"toolResult","toolCallId":"call_raw_1","content":[{"type":"text","text":"[]"}],"isError":false}}},
-        {"step": "x", "event": {"type":"message","message":{"role":"assistant","content":[{"type":"text","text":"Mine is {MINE}."}]}}},
+        {"step": "x", "event": {"type":"turn/start","data":{"turn":0}}},
+        {"step": "x", "event": say(format!("Searching {wrong}"))},
+        {"step": "x", "event": {"type":"tool/call","data":{"callId":"call_raw_1","name":name,"arguments":args}}},
+        {"step": "x", "event": {"type":"tool/result","data":{"message":{"toolCallId":"call_raw_1","isError":false,"content":[{"type":"text","text":"[]"}]}}}},
+        {"step": "x", "event": say("Mine is {MINE}.".into())},
+        {"step": "x", "event": {"type":"turn/end","data":{"turn":0}}},
+        locator,
     ]);
     json!({"claude": claude, "codex": codex, "dsh": dsh})
 }
@@ -420,16 +471,19 @@ fn worker_context(
     .to_string()
 }
 
-/// Nested Claude, Codex and dsh: the wrapper taps the identity-validated
-/// driver exchange, projects it with its local roster and hands only the
-/// closed projection back on its stdout; the runner reconciles it with the
-/// full roster before retention. Usage is untouched.
+/// Nested Claude, Codex and dsh: driver 0.15.2's checkpoints carry no
+/// content (the live proof of 2026-12-03), so the runner issues the wrapper
+/// no transcript switch and every session that ran records all four
+/// components `source_unsupported` with no event, with or without the
+/// harness admission, even when the driver injects native records in
+/// `data.event` and names a locator. The validated launch and the usage
+/// companion are untouched.
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "bind ownership is read from /proc (Linux)"
 )]
 #[test]
-fn nested_routes_hand_back_only_a_closed_projection() {
+fn nested_routes_record_source_unsupported_and_keep_their_usage() {
     use swarmail_evals::provenance::WrapperProfile as W;
     let _scope = common::trial_scope();
     for ((family, model), profile) in nested::CASES.into_iter().zip([
@@ -503,19 +557,16 @@ fn nested_routes_hand_back_only_a_closed_projection() {
             assert_eq!(rec.route, t::Route::ViaBrokkr);
             let s = &rec.sessions[0];
             assert_no_raw(&leaf, &[&out.stdout, &out.stderr], &["/home/someone"]);
-            if !admitted {
-                assert_eq!(
-                    s.coverage,
-                    t::Coverage::unavailable(t::Reason::LiveContractUnproved),
-                    "{family}"
-                );
-                continue;
-            }
-            assert_wrong_inbox_sequence(s);
-            assert_eq!(s.coverage, t::Coverage::observed(), "{family}");
+            assert_eq!(
+                s.coverage,
+                t::Coverage::unavailable(t::Reason::SourceUnsupported),
+                "{family} admitted: {admitted}"
+            );
+            assert!(s.events.is_empty(), "{family}");
+            // Nothing diagnostic to export.
             let exported = publish(&leaf);
-            assert!(exported.status.success(), "{family}");
-            assert_eq!(exported.stdout, std::fs::read(leaf.join(t::FILE)).unwrap());
+            assert_eq!(exported.status.code(), Some(2), "{family}");
+            assert!(exported.stdout.is_empty());
         }
     }
 }
@@ -606,15 +657,16 @@ sys.exit(0)
     assert_no_raw(&leaf, &[&out.stdout, &out.stderr], &[]);
 }
 
-/// A nested session whose transcript stops at the event cap still
-/// delivers its later session-final usage checkpoint: the usage totals are
-/// the checkpoint's, the transcript an ordered prefix naming the cap.
+/// A nested exchange flooded with more `data.event` checkpoints than a
+/// session's event cap still delivers its later session-final usage
+/// checkpoint: the usage totals are the checkpoint's, and none of the flood
+/// reaches the transcript, which records `source_unsupported`.
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "bind ownership is read from /proc (Linux)"
 )]
 #[test]
-fn transcript_truncation_never_costs_the_later_usage_checkpoint() {
+fn a_flood_of_checkpoint_events_never_reaches_the_transcript_or_costs_usage() {
     use swarmail_evals::provenance::WrapperProfile as W;
     let _scope = common::trial_scope();
     let n = nested::Nested::new("claude", "claude-sonnet-5-5");
@@ -684,11 +736,11 @@ fn transcript_truncation_never_costs_the_later_usage_checkpoint() {
         panic!("a version-2 leaf")
     };
     let s = &rec.sessions[0];
-    assert_eq!(s.truncation, t::Truncation::EventCap, "{:?}", s.coverage);
-    assert_eq!(s.events.len(), t::EVENT_LIMIT);
+    assert_eq!(s.truncation, t::Truncation::None);
+    assert!(s.events.is_empty());
     assert_eq!(
-        s.coverage.messages,
-        t::Component::Partial(t::Reason::Truncated)
+        s.coverage,
+        t::Coverage::unavailable(t::Reason::SourceUnsupported)
     );
 }
 
@@ -798,7 +850,7 @@ fn a_seam_build_withholds_the_dsh_session_of_a_real_credential() {
     assert!(s.events.is_empty(), "{s:?}");
     assert_eq!(
         s.coverage,
-        t::Coverage::unavailable(t::Reason::LiveContractUnproved),
+        t::Coverage::unavailable(t::Reason::CoverageUnknown),
         "{s:?}"
     );
 }

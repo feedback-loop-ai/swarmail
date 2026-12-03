@@ -1447,25 +1447,28 @@ product limits and report statistics remain unchanged.
 
 **Status.** The operator accepted decision 0143 on 2026-12-02. Production
 retention writes metadata version 2 (`artifacts::AUTHORITY` is `Accepted`), and
-the capture is connected on all six wrapper routes, within 0143's limits (see
-[wrappers.md](wrappers.md#trial-transcripts-accepted-0143)). No pinned
-producer's source format has been proved yet against a real signed-in CLI, and
-no paid or authenticated session ran in the change that connected the capture.
-So the shipped availability decision (`transcript::live_proved`) admits no
-route. Every wrapper session that ran to an observed exit records
-`unavailable: live_contract_unproved` in place of its projection until the
-operator's paid live proof for that route is recorded in wrappers.md. A child
-flag, environment or self-reported version cannot promote a route. The
-projection is proved offline only: inert stand-ins drive actual wrapper argv
-and driver exchanges through the normal retained trial path, under a
-harness-only admission that only a seam (debug) build reads, from the
-runner's own environment (`EVAL_TEST_TRANSCRIPT_ADMISSION=harness`). A seam
-build refuses every real paid selection, and admits no session, on any of
-the six routes, whose agent argv does not name a wrapper selection with a
-synthetic credential (the wrapper withholds its stream, and the runner
-withholds direct dsh's session file and every other capture at admission),
-so the harness admission never retains a real producer's session. This change delivers part of #391,
-not all of it.
+the capture is connected on the three direct wrapper routes, within 0143's
+limits (see [wrappers.md](wrappers.md#trial-transcripts-accepted-0143)). The
+operator's live proof of 2026-12-03 (#427) ran one signed-in session per route
+against an inert fixture and is recorded in wrappers.md, with shape-only
+fixtures under `specs/trial-transcripts/live-proof-2026-12-03/`. It proved the
+Claude 2.1.329, Codex 0.172.0 and dsh 0.2.2-rc.1 direct formats, so the
+shipped availability decision (`transcript::live_proved`) admits those three
+routes, and their sessions carry the verified projection. brokkr driver
+0.15.2 exposed no content on its checkpoints, so the three nested routes
+record `source_unsupported` on all four components and nothing of a
+checkpoint is read (reading the driver's session locator is #426). A child
+flag, environment or self-reported version cannot promote a route. Offline,
+inert stand-ins drive actual wrapper argv and driver exchanges through the
+normal retained trial path. A seam (debug) build also reads a harness-only
+admission from the runner's own environment
+(`EVAL_TEST_TRANSCRIPT_ADMISSION=harness`); it never admits a nested route. A
+seam build refuses every real paid selection, and admits no session whose
+agent argv does not name a wrapper selection with a synthetic credential (the
+wrapper withholds its stream, and the runner withholds direct dsh's session
+file and every other capture at admission), so offline equipment never
+retains a real producer's session. This change delivers part of #391, not all
+of it.
 
 **The companion.** Every newly committed leaf holds one private
 `transcript.json` beside `result.json` (and `usage.json` on a nested row). Its
@@ -1517,17 +1520,19 @@ Today's shipped records:
 
 | Agent | Session record |
 |---|---|
-| Wrapper profile, either route, ran to an exit | `unavailable: live_contract_unproved` (route not yet proved live) |
+| Live-proved direct profile (`claude_2_1_329`, `codex_0_172_0`, `dsh_0_2_2_rc_1`), ran to an exit | its projection; `unavailable: coverage_unknown` when nothing was captured |
+| Wrapper profile, via brokkr, ran to an exit | `unavailable: source_unsupported` (driver 0.15.2 exposes no content) |
 | Oracle and null | `unavailable: builtin` |
 | Generic external commands | `unavailable: source_unsupported` |
 | Launched, no exit observed (an exit entry with neither code nor signal) | `unavailable: interrupted` |
 | No launch evidence (synthesized, cancelled or refused slots) | `unavailable: not_started` |
 
-Once a route's live proof is recorded, its started sessions carry their
-projection instead. Its components are then `observed`, `partial` or
-`unavailable` exactly as the source showed them. A dsh session with no session
-file is `coverage_unknown`. A refused session locator, or a nested projection
-that fails reconciliation, is `format_unknown`.
+A live-proved route's started sessions carry their projection. Its components
+are `observed`, `partial` or `unavailable` exactly as the source showed them.
+A dsh session with no session file is `coverage_unknown`, and a refused
+session locator is `format_unknown`. `live_contract_unproved` is what a route
+records while its live proof is outstanding; no route records it today, and
+leaves that carry it stay readable.
 
 **Bounds.**
 
@@ -1596,8 +1601,7 @@ does it write those exact bytes to stdout. Otherwise it prints
 `transcript refused: <name>` on stderr, exits 2 and leaves stdout empty. It
 also refuses `legacy_not_recorded`, and `transcript_unavailable` for a
 transcript with no diagnostic evidence. Today that covers every free control
-and every wrapper session that ran to an observed exit
-(`live_contract_unproved`; an interrupted session records `interrupted`). Nothing is published
+and every nested wrapper session (`source_unsupported`). Nothing is published
 automatically, and nothing is sent anywhere.
 
 **Selecting three per failure class.** `select-transcripts` reads a cohort and
@@ -1668,14 +1672,19 @@ the plan's ever reopens it. A standalone leaf rewritten entirely as
 valid legacy evidence has no external generation witness. A bound matrix plan,
 or a paid assignment, supplies that witness within its cohort.
 
-**Operator live proof, per route.** For each route in the wrappers.md table,
-run one signed-in session of the pinned producer against an inert fixture
-and compare its source records with the documented shape, component by
-component. Record the result in the table. Then add that `(source, route)`
-pair to `transcript::live_proved` in a reviewed change. A field shown to be
-absent is recorded as `source_unsupported`, and the sample shortfall is
-reported. Until that is done, that route's sessions stay
-`live_contract_unproved`.
+**Operator live proof, per route.** The 2026-12-03 proof is recorded in the
+wrappers.md table: Claude, Codex and dsh direct are admitted, and the three
+via-brokkr routes record `source_unsupported` (operator's ruling of
+2026-12-03). The sample was one session per route (two Claude versions), so
+what it did not show stays a shortfall: Codex's `item.updated` argument
+revision was not observed and is proved offline only, and dsh's string
+arguments prove presence and owner, never inner fields. A new pin, a new
+route, or a nested route once #426 reads its locator, needs its own signed-in
+session of the pinned producer against an inert fixture, approved by the
+operator, compared component by component and recorded in the table before
+its `(source, route)` pair changes in `transcript::live_proved`. Until then
+such a route records `live_contract_unproved`, or `source_unsupported` where
+the source is shown to lack the field.
 
 Scores, result schema 2, #404 usage companions, wrapper pins and 0137
 product/slot identity are unchanged. The argument-only `tool-values` capture
