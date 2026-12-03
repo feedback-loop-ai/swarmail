@@ -261,3 +261,19 @@ operator-owned and owed. The runner has run only against an offline stand-in,
 so it makes none of the four rows green, and
 [`docs/evals/clients/`](../../docs/evals/clients/README.md) still holds no
 receipt.
+
+## Client matrix verdict — 2026-12-03
+
+Part of #392. The sections above stay as recorded; where they call the
+client receipts owed, this section supersedes them. Four green receipts are
+on main in [`docs/evals/clients/`](../../docs/evals/clients/README.md), six
+of six steps each: MCP Inspector 2.13.0 (2026-11-30, revision `2025-11-25`),
+Claude Code 2.1.335 (`2025-11-25`), Codex CLI 0.172.0 (`2025-06-18`) and
+Antigravity CLI 1.5.22 over stdio (`2025-11-25`), the last three recorded on
+2026-12-03 against main `d815941f`. The Antigravity CLI is the fourth client
+in Claude Desktop's place under accepted
+[0144](../../docs/decisions/0144-antigravity-fourth-client.md). On 2026-12-03
+the operator read the four receipts and accepted them as the four-client
+compatibility result ("satisfied with the four", in chat). Original issue AC3
+is met for these clients at these versions. Full revision conformance is
+still not claimed, and deviations C1–C6 remain.

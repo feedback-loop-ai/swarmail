@@ -153,12 +153,15 @@ fn client_matrix_every_status_page_links_the_matrix_and_dates_the_empty_state() 
             text.contains(link),
             "{page} does not link the matrix with {link}"
         );
+        // A page either keeps its dated empty-state note or, once rewritten
+        // around the recorded receipts, carries the operator's dated verdict.
+        let verdict = text.contains("**Verdict, 2026-12-03:**");
         assert!(
-            text.contains("2026-11-22"),
+            text.contains("2026-11-22") || verdict,
             "{page} carries no dated status"
         );
         assert!(
-            text.contains("no receipts yet") || text.contains("no receipt exists"),
+            text.contains("no receipts yet") || text.contains("no receipt exists") || verdict,
             "{page}"
         );
         assert!(
@@ -196,8 +199,18 @@ fn client_matrix_the_inspector_cli_route_is_documented_with_its_limits() {
         assert!(guide.contains(needle), "{MATRIX} lacks {needle:?}");
     }
     for (page, needle) in [
-        ("docs/guide/mcp.md", "remain operator-owned and owed"),
-        ("docs/guide/mcp.md", "all four receipts remain owed"),
+        (
+            "docs/guide/mcp.md",
+            "**Verdict, 2026-12-03:** the operator read the four receipts",
+        ),
+        (
+            "docs/guide/mcp.md",
+            "full revision conformance is still not",
+        ),
+        (
+            "specs/mcp-version-negotiation/implementation.md",
+            "## Client matrix verdict — 2026-12-03",
+        ),
         (
             "specs/mcp-version-negotiation/implementation.md",
             "## Client matrix runner — 2026-11-24",

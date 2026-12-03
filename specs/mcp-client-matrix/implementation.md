@@ -200,3 +200,13 @@ with this runner after merge. Claude Code and Codex are paid sessions that
 need the operator's approval. Desktop needs a person. Epic #164's
 compatibility exit criterion is not met.
 
+## Receipts and verdict — 2026-12-03
+
+The sections above stay as recorded; this one supersedes "Owed by the
+operator". All four receipts of the criterion are on main and green: MCP
+Inspector (2026-11-30), Claude Code, Codex and the Antigravity CLI
+(2026-12-03). The Antigravity CLI stands in Claude Desktop's place under
+accepted [0144](../../docs/decisions/0144-antigravity-fourth-client.md). The
+operator read the four on 2026-12-03 and accepted them as the compatibility
+result, so epic #164's compatibility exit criterion is met for these clients
+at the recorded versions.

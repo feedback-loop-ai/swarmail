@@ -48,3 +48,7 @@ counts as the fourth client in Claude Desktop's place (accepted
 recorded by the dispatcher on the operator's approval. All four clients of
 the criterion now have a green receipt. The compatibility verdict is the
 operator's to read from them.
+
+**Verdict, 2026-12-03:** the operator read the four receipts and accepted
+them as the four-client compatibility result, for these clients at the
+recorded versions. The compatibility exit criterion of epic #164 is met.
