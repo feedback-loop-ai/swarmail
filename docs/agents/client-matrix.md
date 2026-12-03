@@ -32,6 +32,15 @@ negotiated `2025-11-25` and Codex negotiated `2025-06-18`:
 [`2026-12-03-claude-code.json`](../evals/clients/2026-12-03-claude-code.json),
 [`2026-12-03-codex.json`](../evals/clients/2026-12-03-codex.json). Claude
 Desktop has no receipt yet. The headless commands that were run are in § 4.
+**Update, 2026-12-03 (0144):** the operator ruled that the Antigravity CLI
+(`antigravity`) counts as the fourth client in Claude Desktop's place
+(accepted [0144](../decisions/0144-antigravity-fourth-client.md)). Antigravity
+CLI 1.5.22 is recorded, headless over stdio in one session, and passed all six
+steps at revision `2025-11-25`:
+[`2026-12-03-antigravity.json`](../evals/clients/2026-12-03-antigravity.json).
+All four clients of the criterion now have a green receipt. The compatibility
+verdict is the operator's to read from them. Claude Desktop stays a recordable
+route and has no receipt.
 
 ## Routes at a glance
 
@@ -41,6 +50,7 @@ Desktop has no receipt yet. The headless commands that were run are in § 4.
 | Codex (`codex`) | [setup § 3](setup.md#3-codex) | `http` | a person, or headless (`codex exec`) on a host where the operator has signed the CLI in |
 | MCP Inspector (`mcp-inspector`) | the URL from [setup § 1](setup.md#1-start-the-server) | `http` | a person through the Inspector's web UI, or headless through its CLI and the runner (§ 4) |
 | Claude Desktop (`claude-desktop`) | [setup § 2](setup.md#2-claude-code), the stdio entry | `stdio` | needs a person: the route goes through the Desktop app |
+| Antigravity CLI (`antigravity`) | `agy mcp add`, the stdio bridge (§ 4) | `stdio` | a person, or headless (`agy -p`) on a host where the operator has signed the CLI in; the fourth client since 0144 |
 
 The headless commands for Claude Code and Codex are given below. They are
 **unverified**: this repository holds no source for either CLI's flags, and
@@ -350,11 +360,31 @@ pass.
 
 This route needs a person. There is no headless form.
 
+### Antigravity CLI
+
+Added on 2026-12-03 under accepted
+[0144](../decisions/0144-antigravity-fourth-client.md). The route is the
+stdio bridge, observed with the wrapper of § 3.
+
+1. Write the capture wrapper (§ 3, stdio) with the absolute path of `$BIN`.
+2. Record `agy --version` as `client_version`.
+3. Register the wrapper: `agy mcp add swarmail /absolute/path/to/swarmail-mcp-capture`.
+   `agy mcp add` defaults to stdio.
+4. In a fresh, empty directory, start `agy`, paste the prompt from § 2 and
+   allow each call. Headless, on a signed-in host:
+   `agy -p "<the prompt>" --dangerously-skip-permissions`. That flag approves
+   every tool call, so use it only in the empty directory with this prompt.
+5. Remove the entry again: `agy mcp remove swarmail`.
+6. Read each step's request and reply from `stdin.ndjson` and `stdout.ndjson`.
+
+The headless command is verified for Antigravity CLI 1.5.22 only, by the
+2026-12-03 receipt.
+
 ## 5. The receipt
 
 Write one UTF-8 JSON file per client and date:
 `docs/evals/clients/YYYY-MM-DD-<client>.json`, where `<client>` is
-`claude-code`, `codex`, `mcp-inspector` or `claude-desktop`. Never overwrite
+`claude-code`, `codex`, `mcp-inspector`, `claude-desktop` or `antigravity`. Never overwrite
 an existing receipt. A second run of the same client on the same day waits
 for the next date. A failed run is recorded too: each step has its own
 status, and the reason says why it failed.
@@ -362,7 +392,7 @@ status, and the reason says why it failed.
 | Field | Value |
 |---|---|
 | `date` | The day of the observation, `YYYY-MM-DD`. It must be a real date and match the file name. |
-| `client` | `claude-code`, `codex`, `mcp-inspector` or `claude-desktop`. It must match the file name. |
+| `client` | `claude-code`, `codex`, `mcp-inspector`, `claude-desktop` or `antigravity`. It must match the file name. |
 | `client_version` | The exact installed version or build, nonblank. |
 | `os` | The operating system and its version, nonblank. |
 | `swarmail_commit` | The full commit of main that was built, 40 lowercase hex digits. |

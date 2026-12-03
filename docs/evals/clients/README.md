@@ -1,7 +1,8 @@
 # MCP client receipts
 
 One receipt per client and date, named `YYYY-MM-DD-<client>.json`, where
-`<client>` is `claude-code`, `codex`, `mcp-inspector` or `claude-desktop`.
+`<client>` is `claude-code`, `codex`, `mcp-inspector`, `claude-desktop` or
+`antigravity`.
 The checklist, the capture procedure and the field table are in
 [`docs/agents/client-matrix.md`](../../agents/client-matrix.md). Part of
 issue #392.
@@ -38,3 +39,12 @@ Both passed all six steps, Claude Code at revision `2025-11-25` and Codex at
 [`2026-12-03-codex.json`](2026-12-03-codex.json), recorded by the dispatcher
 on the operator's approval. Claude Desktop has no receipt yet, so the
 criterion is still not met.
+
+**Update, 2026-12-03 (0144):** the operator ruled that the Antigravity CLI
+counts as the fourth client in Claude Desktop's place (accepted
+[0144](../../decisions/0144-antigravity-fourth-client.md)). Antigravity CLI
+1.5.22, headless over stdio in one session, passed all six steps at revision
+`2025-11-25`: [`2026-12-03-antigravity.json`](2026-12-03-antigravity.json),
+recorded by the dispatcher on the operator's approval. All four clients of
+the criterion now have a green receipt. The compatibility verdict is the
+operator's to read from them.

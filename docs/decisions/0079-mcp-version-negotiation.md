@@ -125,3 +125,10 @@ nothing beyond the acceptance.
   compatibility nor full revision conformance; the C1–C6 deviations of
   [0080](0080-mcp-source-reconciliation.md) and the OPTIONS exception of
   [0101](0101-mcp-options-admission.md) remain.
+
+## Dated pointer — 2026-12-03 (0144, accepted)
+
+The operator accepted [0144](0144-antigravity-fourth-client.md) on 2026-12-03.
+Where this decision names Claude Desktop as the fourth client whose receipt is
+owed, the Antigravity CLI receipt counts in its place. Nothing else here
+changes.
