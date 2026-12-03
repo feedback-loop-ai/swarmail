@@ -30,3 +30,15 @@ wired offline. Every route's live contract stays unproved until the
 operator's paid live proof for it is recorded in `evals/wrappers.md`; until
 then a started session that ran to an observed exit records
 `unavailable: live_contract_unproved`.
+
+## Dated addendum, 2026-12-03: live proof recorded (#427)
+
+The operator approved the proof sessions on 2026-12-03 and the dispatcher ran
+them; the results are in `evals/wrappers.md`. Claude 2.1.329, Codex 0.172.0
+and dsh 0.2.2-rc.1 direct are admitted by exact pin, and dsh's reader was
+rewritten for the `session.v4.jsonl` shape the session showed. brokkr driver
+0.15.2's checkpoints carry no content, so by the operator's ruling of that
+date ("record unsupported, file the issue") the three via-brokkr routes
+record `source_unsupported` and the nested checkpoint tap is removed; reading
+the session the driver's locator names is #426. The decision text above is
+unchanged.
