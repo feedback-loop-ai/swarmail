@@ -123,7 +123,20 @@ mod tests {
             Err("concurrent_trials_refused")
         ));
         drop(first);
-        drop(Admission::at(&root, uid).unwrap());
+        // A fork in a test outside the scope can hold a copy of the closed
+        // descriptor until its exec, so the lock outlives the drop by that
+        // window; under host load it reached this line (#421). Wait for it,
+        // bounded.
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let again = loop {
+            match Admission::at(&root, uid) {
+                Err("concurrent_trials_refused") if std::time::Instant::now() < deadline => {
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                other => break other,
+            }
+        };
+        drop(again.unwrap());
         assert!(Admission::at(&root, uid.wrapping_add(1)).is_err());
         std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o755)).unwrap();
         assert!(Admission::at(&root, uid).is_err());
