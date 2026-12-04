@@ -1,0 +1,11 @@
+{"thread_id": "id-1", "type": "thread.started"}
+{"type": "turn.started"}
+{"item": {"id": "id-2", "text": "s", "type": "agent_message"}, "type": "item.completed"}
+{"item": {"arguments": {"_": "redacted-object"}, "error": null, "id": "id-3", "result": null, "server": "swarmail", "status": "in_progress", "tool": "swarmail_get_latest_email", "type": "mcp_tool_call"}, "type": "item.started"}
+{"item": {"arguments": {"_": "redacted-object"}, "error": null, "id": "id-3", "result": {"content": [{"text": "s", "type": "text"}], "structured_content": {"_": "redacted-object"}}, "server": "swarmail", "status": "completed", "tool": "swarmail_get_latest_email", "type": "mcp_tool_call"}, "type": "item.completed"}
+{"item": {"arguments": {"_": "redacted-object"}, "error": null, "id": "id-4", "result": null, "server": "swarmail", "status": "in_progress", "tool": "swarmail_wait_for_code", "type": "mcp_tool_call"}, "type": "item.started"}
+{"item": {"arguments": {"_": "redacted-object"}, "error": null, "id": "id-4", "result": {"content": [{"text": "s", "type": "text"}], "structured_content": {"_": "redacted-object"}}, "server": "swarmail", "status": "completed", "tool": "swarmail_wait_for_code", "type": "mcp_tool_call"}, "type": "item.completed"}
+{"item": {"arguments": {"_": "redacted-object"}, "error": null, "id": "id-5", "result": null, "server": "swarmail", "status": "in_progress", "tool": "swarmail_list_attachments", "type": "mcp_tool_call"}, "type": "item.started"}
+{"item": {"arguments": {"_": "redacted-object"}, "error": null, "id": "id-5", "result": {"content": [{"text": "s", "type": "text"}], "structured_content": null}, "server": "swarmail", "status": "failed", "tool": "swarmail_list_attachments", "type": "mcp_tool_call"}, "type": "item.completed"}
+{"item": {"id": "id-6", "text": "s", "type": "agent_message"}, "type": "item.completed"}
+{"type": "turn.completed", "usage": {"cache_write_input_tokens": 0, "cached_input_tokens": 0, "input_tokens": 0, "output_tokens": 0, "reasoning_output_tokens": 0}}

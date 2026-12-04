@@ -68,18 +68,31 @@ if TRANSCRIPT:
             {'type':'turn.completed','usage':{'input_tokens':1}},
         ]
     else:
+        # dsh 0.2.2-rc.1's session.v4.jsonl, as the live proof of
+        # 2026-12-03 recorded it: the call from `tool/call`, the mirrored
+        # assistant `tool-call` block ignored, a closed turn.
+        args = json.dumps({'inbox':wrong,'limit':123456789012})
+        name = 'mcp__swarmail__swarmail_search_emails'
+        def say(*content):
+            return {'type':'assistant/message','data':{'message':{'role':'assistant','content':list(content),
+                'source':{'replayState':{'response':{'responseId':'sess-raw-id'}}}},
+                'stream':[{'type':'reasoning-chunks','texts':[CANARY]}]}}
         records = [
-            {'type':'session','id':'sess-raw-id','cwd':os.getcwd()},
-            {'type':'message','message':{'role':'assistant','content':[
-                {'type':'thinking','thinking':CANARY},
-                {'type':'text','text':'Searching ' + wrong},
-                {'type':'toolCall','id':'call_raw_1','name':'mcp__swarmail__swarmail_search_emails','arguments':{'inbox':wrong,'limit':123456789012}}]}},
-            {'type':'message','message':{'role':'toolResult','toolCallId':'call_raw_1','content':[{'type':'text','text':'[]'}],'isError':False}},
-            {'type':'message','message':{'role':'assistant','content':[{'type':'text','text':'Mine is ' + mine + '.'}]}},
+            {'type':'session','id':'sess-raw-id','cwd':os.getcwd(),'version':4},
+            {'type':'turn/start','data':{'turn':0}},
+            say({'type':'reasoning','text':CANARY}, {'type':'text','text':'Searching ' + wrong},
+                {'type':'tool-call','id':'call_raw_1','name':name,'arguments':args}),
+            {'type':'tool/call','data':{'callId':'call_raw_1','name':name,'arguments':args}},
+            {'type':'tool/result','data':{'message':{'role':'tool','toolCallId':'call_raw_1','isError':False,
+                'content':[{'type':'text','text':'[]'}]}}},
+            say({'type':'text','text':'Mine is ' + mine + '.'}),
+            {'type':'turn/end','data':{'turn':0,'reason':{'kind':'s'}}},
         ]
     text = ''.join(json.dumps(r) + '\n' for r in records)
     if FAMILY == 'dsh':
-        f = home/'sessions'/'session-raw.jsonl'
+        d = home/'sessions'/('-' + os.getcwd().replace('/', '-') + '-')/'session-sess-raw-id'
+        d.mkdir(mode=0o700, parents=True)
+        f = d/'session.v4.jsonl'
         f.write_text(text)
         os.chmod(f, 0o600)
     else:

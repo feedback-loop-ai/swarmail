@@ -1564,6 +1564,13 @@ fn launch(
     transcript: bool,
 ) -> Result<Launched, String> {
     validate_model(harness, model)?;
+    // A nested session has no transcript source (driver 0.15.2's
+    // checkpoints carry no content, the live proof of 2026-12-03): the
+    // runner never issues the switch there, and a caller's is refused
+    // before anything is read.
+    if transcript && via_brokkr.is_some() {
+        return Err("wrapper_transcript_unsupported".into());
+    }
     let tap = if transcript {
         Some(issued_tap()?)
     } else {
@@ -1679,7 +1686,6 @@ fn launch(
             )
             .is_ok()
     });
-    let transcript = tap.is_some();
     let paid = selected.paid.is_some();
     let cwd = std::env::current_dir().map_err(|_| "wrapper_workdir")?;
     preflight(harness, &cwd, Path::new("/etc"))?;
@@ -1782,7 +1788,7 @@ fn launch(
                         "--effort",
                     ])
                     .arg(pin.effort.as_deref().expect("validated effort"));
-                return nested_session(harness, cmd, &inputs, &cwd, reporting, transcript)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting)
                     .map(Launched::Nested);
             }
             write_private(&home_fd, "mcp.json", &json_bytes(servers))?;
@@ -1856,7 +1862,7 @@ fn launch(
                 // The pinned driver does not pass --skip-git-repo-check, so
                 // Codex starts only inside a Git worktree (#404).
                 codex_workdir(&cwd, &map, reporting, &SYSTEM_GIT)?;
-                return nested_session(harness, cmd, &inputs, &cwd, reporting, transcript)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting)
                     .map(Launched::Nested);
             }
             cmd.args(["exec", "--json", "--model", model, "-C"])
@@ -1956,7 +1962,7 @@ fn launch(
                     .env("DSH_TELEMETRY_DISABLED", "1")
                     .env(key, token)
                     .args(["--model", model]);
-                return nested_session(harness, cmd, &inputs, &cwd, reporting, transcript)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting)
                     .map(Launched::Nested);
             }
             make_dir(&home_fd, "sessions")?;
@@ -2145,7 +2151,6 @@ fn nested_session(
     inputs: &Inputs,
     cwd: &Path,
     reporting: bool,
-    transcript: bool,
 ) -> Result<Result<(), String>, String> {
     use std::io::Write as _;
     let attempt_id = crate::runner::new_trial_id();
@@ -2213,9 +2218,6 @@ fn nested_session(
     if !launched {
         return Err(code.into());
     }
-    if transcript {
-        nested_projection(family, inputs, &exchange);
-    }
     let receipt = crate::usage::Receipt {
         disposition: code.into(),
         attempt_id,
@@ -2228,36 +2230,6 @@ fn nested_session(
     } else {
         Err(code.into())
     })
-}
-
-/// Hand a nested session back to the runner (decision 0143): the accepted,
-/// identity-validated checkpoints projected here with this wrapper's local
-/// roster, written as one closed projection line on this process's stdout,
-/// the runner's private pipe. Nothing raw crosses: no checkpoint, no text,
-/// no source id. A projection that cannot be built or written is simply
-/// absent, and the runner keeps the session's unobserved record.
-fn nested_projection(family: &str, inputs: &Inputs, exchange: &crate::driver::Exchange) {
-    use std::io::Write as _;
-    let url = |k: &str| std::env::var(k).unwrap_or_default();
-    let own = crate::transcript::Assigned {
-        identity: inputs.identity.to_str().unwrap_or_default().to_string(),
-        inbox: inputs.inbox.clone(),
-    };
-    let agents = crate::tasks::find(&inputs.task).map_or(0, |t| t.agent_count as usize);
-    let Ok(roster) = crate::transcript::Roster::local(own, agents, url(INPUTS[1]), url(INPUTS[2]))
-    else {
-        return;
-    };
-    let session = crate::transcript::capture::nested(
-        &roster,
-        family,
-        exchange.checkpoints(),
-        exchange.finished(),
-    );
-    if let Some(line) = crate::transcript::capture::nested_line(&session) {
-        let mut out = std::io::stdout().lock();
-        let _ = out.write_all(&line).and_then(|()| out.flush());
-    }
 }
 
 /// How long a driver has, after its stdin closes, to exit before it is

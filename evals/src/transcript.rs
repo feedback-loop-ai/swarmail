@@ -12,7 +12,7 @@
 //! Three owners, kept apart:
 //!
 //! - the **projector** ([`SessionProjector`], [`claude_stream`],
-//!   [`codex_exec`]) turns a source's events into closed events, under the
+//!   [`codex_exec`], [`dsh_session`]) turns a source's events into closed events, under the
 //!   input, frame, depth, event and in-flight caps, stopping at the first
 //!   exceeded limit with the limit recorded;
 //! - [`fit`] budgets the encoded trial to [`TRIAL_LIMIT`] deterministically,
@@ -24,15 +24,16 @@
 //!
 //! Authority: decision 0143 was accepted by the operator on 2026-12-02. It
 //! permits the runner-owned bounded stdout reader on direct Claude/Codex
-//! launches, the dsh private session read after reap and the nested driver
-//! handoff as a closed projection ([`capture`]), and metadata version 2
+//! launches and the dsh private session read after reap ([`capture`]); no
+//! nested driver checkpoint is read (see below), and metadata version 2
 //! binds the companion in every new leaf ([`crate::artifacts::AUTHORITY`]).
-//! No pinned producer's source format has yet been proved against a real
-//! signed-in CLI, so the shipped availability decision ([`live_proved`])
-//! admits no route: a started wrapper session records
-//! `live_contract_unproved` until the operator's paid live proof for that
-//! route is recorded, and a child flag, environment or self-reported
-//! version cannot promote it.
+//! The operator's live proof of 2026-12-03 (`evals/wrappers.md`, issue
+//! #427) proved the three direct routes' source formats against the real
+//! signed-in CLIs, so the shipped availability decision ([`live_proved`])
+//! admits them. Driver 0.15.2's checkpoints carry no content, so the three
+//! nested routes record `source_unsupported` and no checkpoint is read as a
+//! transcript source. A child flag, environment or self-reported version
+//! cannot promote a route.
 use crate::runner::TrialResult;
 use serde::{Deserialize, Serialize};
 
@@ -498,14 +499,19 @@ pub fn lifecycle(row: &TrialResult, index: usize) -> Lifecycle {
 }
 /// The record of a trial whose sources were not observed: one session per
 /// assigned agent, in assignment order, each typed `unavailable` with its
-/// reason. A started wrapper session's reason is `live_contract_unproved`
-/// while its route's live proof is outstanding ([`live_proved`]).
+/// reason. A wrapper session that ran to an observed exit records
+/// `source_unsupported` on a nested route (driver 0.15.2 exposes no
+/// content), `coverage_unknown` on a live-proved direct route (no capture
+/// established anything), and `live_contract_unproved` on a route whose
+/// live proof is outstanding ([`live_proved`]).
 pub fn unobserved(row: &TrialResult) -> Transcript {
     let (source, route) = source_of(row);
-    let reason = match source {
-        SourceKind::Builtin => Reason::Builtin,
-        SourceKind::External | SourceKind::None => Reason::SourceUnsupported,
-        SourceKind::Claude | SourceKind::Codex | SourceKind::Dsh => Reason::LiveContractUnproved,
+    let reason = match (source, route) {
+        (SourceKind::Builtin, _) => Reason::Builtin,
+        (SourceKind::External | SourceKind::None, _) => Reason::SourceUnsupported,
+        (_, Route::ViaBrokkr) => Reason::SourceUnsupported,
+        _ if profile_of(row).is_some_and(live_proved) => Reason::CoverageUnknown,
+        _ => Reason::LiveContractUnproved,
     };
     let (task, definition_sha256) = task_binding(row);
     Transcript {
@@ -563,12 +569,6 @@ pub struct Roster {
     app_url: String,
     mcp_url: String,
     registry: crate::toolvalues::Registry,
-    /// A wrapper's own view ([`Roster::local`]): it knows only its own
-    /// agent, at this roster index, so every other inbox or identity is
-    /// unresolved there and withheld rather than guessed.
-    local: Option<u8>,
-    /// The task's agent count, for a local roster's sibling inboxes.
-    siblings: u8,
 }
 const INBOX_NAMES: [&str; 3] = ["ada", "grace", "barbara"];
 /// The fixture's synthetic mail domains (the runner's single-agent domain,
@@ -616,38 +616,6 @@ impl Roster {
             app_url,
             mcp_url,
             registry,
-            local: None,
-            siblings: 0,
-        })
-    }
-    /// A nested wrapper's roster: its own agent at the index its assigned
-    /// inbox names (`ada` 0, `grace` 1, `barbara` 2), the task's agent
-    /// count and the trial's URLs. Every assigned inbox is
-    /// `eval-<short>-<name>` with the trial's one `short` (the runner's
-    /// `identities`), so a sibling's inbox resolves to its agent and any
-    /// other inbox-shaped value is unassigned. A sibling's login identity
-    /// is random and unknown here, so it, and any fixture-domain address
-    /// not the wrapper's own, is withheld as a `dynamic_value` omission.
-    /// The wrapper holds no registry: the runner reconciles the projection
-    /// against the full roster and its sealed registry ([`reconcile`]).
-    pub fn local(
-        own: Assigned,
-        agents: usize,
-        app_url: String,
-        mcp_url: String,
-    ) -> Result<Self, &'static str> {
-        let index = INBOX_NAMES
-            .iter()
-            .position(|n| own.inbox.ends_with(&format!("-{n}")))
-            .filter(|i| inbox_shaped(&own.inbox) && *i < agents && agents <= INBOX_NAMES.len())
-            .ok_or("roster_assignment")?;
-        Ok(Self {
-            agents: vec![own],
-            app_url,
-            mcp_url,
-            registry: crate::toolvalues::Registry::new(),
-            local: Some(index as u8),
-            siblings: agents as u8,
         })
     }
     /// How many agents the roster assigns.
@@ -669,26 +637,13 @@ impl Roster {
             return Some(Part::AppUrl);
         }
         for (i, a) in self.agents.iter().enumerate() {
-            let agent = self.local.unwrap_or(i as u8);
+            let agent = i as u8;
             if value == a.identity {
                 return Some(Part::Identity { agent });
             }
             if value == a.inbox {
                 return Some(Part::Inbox { agent });
             }
-        }
-        if self.local.is_some() {
-            if !inbox_shaped(value) {
-                return None;
-            }
-            let short = &self.agents[0].inbox[..self.agents[0].inbox.len()
-                - INBOX_NAMES[self.local.unwrap_or(0) as usize].len()];
-            return Some(
-                INBOX_NAMES[..self.siblings as usize]
-                    .iter()
-                    .position(|n| value.strip_prefix(short) == Some(n))
-                    .map_or(Part::UnassignedInbox, |j| Part::Inbox { agent: j as u8 }),
-            );
         }
         if inbox_shaped(value) {
             return Some(Part::UnassignedInbox);
@@ -782,6 +737,12 @@ pub enum SourceEvent {
     /// The source's terminal record: the session completed, so components
     /// it established with no event are observed empty.
     End,
+    /// A turn opened (dsh's `turn/start`): the session is not complete
+    /// until that turn closes.
+    TurnStart,
+    /// The open turn closed (dsh's `turn/end`). It closes only the turn
+    /// before it: a later `turn/start` opens the session again.
+    TurnEnd,
     /// A lifecycle record the parser does not know.
     Unknown,
 }
@@ -819,6 +780,9 @@ pub struct SessionProjector<'a> {
     input: usize,
     stopped: bool,
     ended: bool,
+    /// The last turn boundary seen: `Some(true)` while a turn is open,
+    /// `Some(false)` once the last one closed, `None` before any.
+    turn_open: Option<bool>,
     saw_builtin: bool,
     saw_unknown: bool,
     saw_orphan: bool,
@@ -841,6 +805,7 @@ impl<'a> SessionProjector<'a> {
             input: 0,
             stopped: false,
             ended: false,
+            turn_open: None,
             saw_builtin: false,
             saw_unknown: false,
             saw_orphan: false,
@@ -937,6 +902,12 @@ impl<'a> SessionProjector<'a> {
             self.frame(line, &parse);
         }
     }
+    /// Whether the source's last turn boundary closed a turn: a stream
+    /// cut after a later `turn/start`, or one with no boundary at all, has
+    /// no closed final turn.
+    pub fn turn_closed(&self) -> bool {
+        self.turn_open == Some(false)
+    }
     fn establish(c: &mut Component) {
         if *c == Component::Unavailable(Reason::CoverageUnknown) {
             *c = Component::Observed;
@@ -946,6 +917,8 @@ impl<'a> SessionProjector<'a> {
         self.ended = matches!(e, SourceEvent::End);
         match e {
             SourceEvent::End => {}
+            SourceEvent::TurnStart => self.turn_open = Some(true),
+            SourceEvent::TurnEnd => self.turn_open = Some(false),
             SourceEvent::Assistant => Self::establish(&mut self.session.coverage.messages),
             SourceEvent::Message(text) => {
                 Self::establish(&mut self.session.coverage.messages);
@@ -1185,10 +1158,17 @@ fn claude_tool(name: &str) -> Option<(&str, &str)> {
         .filter(|(s, t)| !s.is_empty() && !t.is_empty())
 }
 /// Claude Code's `--output-format stream-json` records (the pinned 2.1.329
-/// shape; live proof outstanding, `evals/wrappers.md`): assistant `text` and
-/// `tool_use` blocks, user `tool_result` blocks, and the terminal `result`
-/// record. A recognized assistant record establishes `messages`; init,
-/// thinking and diagnostic records carry nothing and establish nothing.
+/// shape, proved live on 2026-12-03 with 2.1.329 and 2.1.335,
+/// `evals/wrappers.md`): assistant `text` and `tool_use` blocks, user
+/// `tool_result` blocks, and the terminal `result` record. A recognized
+/// assistant record establishes `messages`; init, thinking, `rate_limit_event`
+/// and other diagnostic records carry nothing and establish nothing, so a
+/// call stays awaiting its reply across them.
+///
+/// A `tool_result` with no `is_error` is a success (the live shape: the CLI
+/// omits the flag on success), `true` a tool error. Any other flag value
+/// (a string, a number, `null`) establishes neither: the record is an
+/// unknown lifecycle and the call keeps waiting for a reply it never gets.
 pub fn claude_stream(v: &serde_json::Value) -> Vec<SourceEvent> {
     let blocks = v["message"]["content"].as_array();
     match (v["type"].as_str(), blocks) {
@@ -1217,23 +1197,36 @@ pub fn claude_stream(v: &serde_json::Value) -> Vec<SourceEvent> {
         (Some("user"), Some(blocks)) => blocks
             .iter()
             .filter(|b| b["type"].as_str() == Some("tool_result"))
-            .map(|b| SourceEvent::Result {
-                id: b["tool_use_id"].as_str().unwrap_or_default().into(),
-                is_error: b["is_error"].as_bool().unwrap_or(false),
-                content: b["content"].clone(),
+            .map(|b| {
+                let is_error = match b.get("is_error") {
+                    None => false,
+                    Some(serde_json::Value::Bool(e)) => *e,
+                    Some(_) => return SourceEvent::Unknown,
+                };
+                SourceEvent::Result {
+                    id: b["tool_use_id"].as_str().unwrap_or_default().into(),
+                    is_error,
+                    content: b["content"].clone(),
+                }
             })
             .collect(),
         (Some("result"), _) => vec![SourceEvent::End],
         _ => Vec::new(),
     }
 }
-/// Codex `exec --json` records (the pinned 0.172.0 shape; live proof
-/// outstanding, `evals/wrappers.md`): completed `agent_message` items, and the
+/// Codex `exec --json` records (the pinned 0.172.0 shape, proved live on
+/// 2026-12-03, `evals/wrappers.md`): completed `agent_message` items, and the
 /// `mcp_tool_call` item lifecycle — the call at its first sighting, a later
 /// sighting revising its arguments in place, its result at completion.
 /// Every item record establishes `messages`; `turn.completed` is terminal.
 /// Command execution and file changes are the CLI's own tools; reasoning,
 /// plan, thread and turn-start records carry nothing.
+///
+/// A failed call (`status: failed`, or a non-null `error`) is a tool error.
+/// Its text is `error.message` when that is a non-empty string; otherwise the
+/// completion's `result` content, which is where 0.172.0 put the failure text
+/// live (`error: null`). The live sample showed no `item.updated` record, so
+/// the in-place revision is proved offline only.
 pub fn codex_exec(v: &serde_json::Value) -> Vec<SourceEvent> {
     let item = &v["item"];
     let kind = v["type"].as_str();
@@ -1265,9 +1258,10 @@ pub fn codex_exec(v: &serde_json::Value) -> Vec<SourceEvent> {
             });
             if completed {
                 let failed = !item["error"].is_null() || item["status"].as_str() == Some("failed");
-                let content = match failed {
-                    true => item["error"]["message"].clone(),
-                    false => item["result"].clone(),
+                let message = &item["error"]["message"];
+                let content = match message.as_str() {
+                    Some(m) if failed && !m.is_empty() => message.clone(),
+                    _ => item["result"].clone(),
                 };
                 out.push(SourceEvent::Result {
                     id,
@@ -1284,74 +1278,77 @@ pub fn codex_exec(v: &serde_json::Value) -> Vec<SourceEvent> {
     out
 }
 
-/// dsh 0.2.2-rc.1's private session JSONL, as the wrapper configures it
-/// (`session-persistence-jsonl`, uncompressed, unpacked). The shape read
-/// here is the pi-ai session record the configuration names, implemented
-/// against that documented format and proved only offline with inert
-/// stand-ins (`evals/wrappers.md`): `message` records whose `message` is an
-/// assistant turn (`text` blocks, `toolCall` blocks with `id`, an
-/// `mcp__<server>__<tool>` `name` and `arguments`; `thinking` dropped) or a
-/// `toolResult` (`toolCallId`, `content`, `isError`). Every other record
-/// (the session header, model changes) carries nothing. A session file has
-/// no terminal record: completeness comes from the writer's observed exit,
-/// which the runner records after reap ([`capture::dsh`]).
+/// dsh 0.2.2-rc.1's private session file, `session.v4.jsonl`, as the
+/// wrapper configures it (`session-persistence-jsonl`, uncompressed,
+/// unpacked) and as the live proof of 2026-12-03 recorded it
+/// (`specs/trial-transcripts/live-proof-2026-12-03/`). Records are typed by
+/// `type` with their facts under `data`:
+///
+/// - `assistant/message`: the assistant turn under `data.message`
+///   (`role: assistant`). Its `text` blocks are the messages. `reasoning`
+///   blocks are dropped, and its `tool-call` blocks are a mirror of the
+///   `tool/call` records and are ignored, so no call is counted twice; the
+///   replay state and stream chunks beside the message are never read.
+/// - `tool/call`: one call, `data.callId`, the exact `mcp__<server>__<tool>`
+///   `data.name` and `data.arguments` (a string in the live shape, kept as
+///   one `structured` omission: its inner fields are never inferred).
+/// - `tool/result`: its reply under `data.message`, joined by `toolCallId`,
+///   with a boolean `isError` and `content`. A result without both is an
+///   unknown lifecycle.
+/// - `turn/start` and `turn/end` bound a turn.
+///
+/// Every other record (the session header, settings, user and system
+/// messages, title requests, steps) carries nothing. The file has no
+/// terminal record: only the writer's observed exit with its last turn
+/// closed completes it ([`capture::dsh`]).
 pub fn dsh_session(v: &serde_json::Value) -> Vec<SourceEvent> {
-    let m = &v["message"];
-    let blocks = m["content"].as_array();
-    match (v["type"].as_str(), m["role"].as_str(), blocks) {
-        (Some("message"), Some("assistant"), Some(blocks)) => {
-            std::iter::once(SourceEvent::Assistant)
-                .chain(blocks.iter().filter_map(|b| match b["type"].as_str() {
-                    Some("text") => b["text"].as_str().map(|t| SourceEvent::Message(t.into())),
-                    Some("toolCall") => {
-                        let name = b["name"].as_str().unwrap_or_default();
-                        let id = b["id"].as_str().filter(|i| !i.is_empty());
-                        Some(match (claude_tool(name), id) {
-                            (Some((server, tool)), Some(id)) => SourceEvent::Call {
-                                id: id.into(),
-                                server: server.into(),
-                                tool: tool.into(),
-                                arguments: b["arguments"].clone(),
-                            },
-                            (_, id) => SourceEvent::Builtin {
-                                id: id.map(String::from),
-                            },
-                        })
-                    }
-                    Some("thinking") => None,
-                    _ => Some(SourceEvent::Unknown),
-                }))
-                .collect()
+    let data = &v["data"];
+    match v["type"].as_str() {
+        Some("assistant/message") => {
+            let m = &data["message"];
+            match (m["role"].as_str(), m["content"].as_array()) {
+                (Some("assistant"), Some(blocks)) => std::iter::once(SourceEvent::Assistant)
+                    .chain(blocks.iter().filter_map(|b| match b["type"].as_str() {
+                        Some("text") => b["text"].as_str().map(|t| SourceEvent::Message(t.into())),
+                        Some("reasoning" | "tool-call") => None,
+                        _ => Some(SourceEvent::Unknown),
+                    }))
+                    .collect(),
+                _ => vec![SourceEvent::Unknown],
+            }
         }
-        (Some("message"), Some("toolResult"), _) => vec![SourceEvent::Result {
-            id: m["toolCallId"].as_str().unwrap_or_default().into(),
-            is_error: m["isError"].as_bool().unwrap_or(false),
-            content: m["content"].clone(),
-        }],
-        (Some("message"), Some("user"), _) => Vec::new(),
-        (Some("message"), _, _) => vec![SourceEvent::Unknown],
+        Some("tool/call") => {
+            let name = data["name"].as_str().unwrap_or_default();
+            let id = data["callId"].as_str().filter(|i| !i.is_empty());
+            vec![match (claude_tool(name), id) {
+                (Some((server, tool)), Some(id)) => SourceEvent::Call {
+                    id: id.into(),
+                    server: server.into(),
+                    tool: tool.into(),
+                    arguments: data["arguments"].clone(),
+                },
+                (_, id) => SourceEvent::Builtin {
+                    id: id.map(String::from),
+                },
+            }]
+        }
+        Some("tool/result") => {
+            let m = &data["message"];
+            match (
+                m["toolCallId"].as_str().filter(|i| !i.is_empty()),
+                m["isError"].as_bool(),
+            ) {
+                (Some(id), Some(is_error)) => vec![SourceEvent::Result {
+                    id: id.into(),
+                    is_error,
+                    content: m["content"].clone(),
+                }],
+                _ => vec![SourceEvent::Unknown],
+            }
+        }
+        Some("turn/start") => vec![SourceEvent::TurnStart],
+        Some("turn/end") => vec![SourceEvent::TurnEnd],
         _ => Vec::new(),
-    }
-}
-/// One accepted checkpoint of a nested driver exchange (brokkr v0.15.2),
-/// after protocol and identity validation. brokkr's documented checkpoint
-/// carries a `step` and its facts in `data`; it documents no content field.
-/// The tap recognizes only a checkpoint whose `data.event` is an object
-/// holding the family's own native record, read by that family's direct
-/// parser — a candidate shape, proved offline with an inert driver and
-/// unproved live (`evals/wrappers.md`). Usage steps (`seat-turn`, the
-/// session-final steps) and every other checkpoint carry nothing.
-pub fn nested_checkpoint(
-    family: &str,
-    data: &serde_json::Map<String, serde_json::Value>,
-) -> Vec<SourceEvent> {
-    let Some(event) = data.get("event").filter(|e| e.is_object()) else {
-        return Vec::new();
-    };
-    match family {
-        "claude" => claude_stream(event),
-        "codex" => codex_exec(event),
-        _ => dsh_session(event),
     }
 }
 /// The source parser of a wrapper family on its direct route.
@@ -1368,15 +1365,31 @@ pub fn parser(family: &str) -> fn(&serde_json::Value) -> Vec<SourceEvent> {
 /// Whether the shipped policy admits a route's projected observations into
 /// a retained leaf: only a route whose pinned producer's source contract
 /// has been proved live against the real signed-in CLI, recorded in
-/// `evals/wrappers.md`. None has been (no paid or authenticated session ran
-/// in the delivery that connected the capture), so every wrapper route
-/// records `live_contract_unproved`. The decision reads the row's
-/// harness-resolved profile alone: no child flag, environment or
-/// self-reported version reaches it.
-pub fn live_proved(source: SourceKind, route: Route) -> bool {
-    // Add a (source, route) pair here only with its recorded live proof.
-    let proved: [(SourceKind, Route); 0] = [];
-    proved.contains(&(source, route))
+/// `evals/wrappers.md`. The operator's live proof of 2026-12-03 proved the
+/// three direct routes' pinned producers: each committed shape-only fixture
+/// (`specs/trial-transcripts/live-proof-2026-12-03/`) projects messages,
+/// calls, arguments and results through the shipped parser. The nested
+/// routes are not here: driver 0.15.2's checkpoints carry no content, so
+/// they record `source_unsupported` (the operator's ruling of 2026-12-03).
+/// The decision reads the row's harness-resolved profile alone, by exact
+/// pin: no child flag, environment or self-reported version reaches it.
+pub fn live_proved(profile: crate::provenance::WrapperProfile) -> bool {
+    LIVE_PROVED.contains(&profile)
+}
+/// The pinned direct profiles whose live proof is recorded (2026-12-03):
+/// exactly these producers, so a later pin of the same family records
+/// `live_contract_unproved` until its own proof is recorded here.
+pub const LIVE_PROVED: [crate::provenance::WrapperProfile; 3] = [
+    crate::provenance::WrapperProfile::Claude2_1_329,
+    crate::provenance::WrapperProfile::Codex0_172_0,
+    crate::provenance::WrapperProfile::Dsh0_2_2Rc1,
+];
+/// The wrapper profile a row's agent declares, if any.
+fn profile_of(row: &TrialResult) -> Option<crate::provenance::WrapperProfile> {
+    match &row.provenance.agent.tool_surface {
+        crate::provenance::ToolSurface::Wrapper { profile, .. } => Some(*profile),
+        _ => None,
+    }
 }
 /// Test equipment, seam builds alone (debug builds, which refuse every real
 /// paid selection, `crate::wrappers::SEAM_BUILD`): the runner's own
@@ -1385,10 +1398,13 @@ pub fn live_proved(source: SourceKind, route: Route) -> bool {
 /// release build never reads it, and the agent's closed environment never
 /// carries it to the runner.
 pub const HARNESS_ADMISSION_ENV: &str = "EVAL_TEST_TRANSCRIPT_ADMISSION";
-/// The admission the runner applies: the shipped policy, or the
-/// harness-only admission in a seam build.
-pub fn admitted(source: SourceKind, route: Route) -> bool {
-    live_proved(source, route) || harness_admission()
+/// The admission the runner applies to `row`: the shipped policy for its
+/// declared profile, or the harness-only admission in a seam build. Neither
+/// ever admits a nested route: nothing of a driver's checkpoints is a
+/// transcript source.
+pub fn admitted(row: &TrialResult) -> bool {
+    source_of(row).1 == Route::Direct
+        && (profile_of(row).is_some_and(live_proved) || harness_admission())
 }
 #[cfg(debug_assertions)]
 fn harness_admission() -> bool {
@@ -1401,8 +1417,9 @@ fn harness_admission() -> bool {
 /// The candidate transcript of `row`: its unobserved record, with each
 /// started session's captured projection in its place when the route is
 /// admitted. A session with no launch evidence stays `not_started`, one
-/// with launch evidence and no capture keeps its lifecycle reason, and an
-/// unadmitted route keeps `live_contract_unproved` whatever was captured.
+/// with launch evidence and no capture keeps its lifecycle reason
+/// (`interrupted`, or `coverage_unknown` after an observed exit), and an
+/// unadmitted route keeps its unobserved record whatever was captured.
 pub fn observed(row: &TrialResult, captured: &[Option<Session>], admitted: bool) -> Transcript {
     let mut t = unobserved(row);
     if !admitted {
@@ -1419,56 +1436,6 @@ pub fn observed(row: &TrialResult, captured: &[Option<Session>], admitted: bool)
         }
     }
     t
-}
-
-/// A nested wrapper's projection, reconciled at the runner against the
-/// trial's full roster and sealed registry: the session must be roster
-/// agent `index`'s and pass the verifier's session checks. The wrapper can
-/// name any assigned agent's inbox (they share the trial's shape), its own
-/// identity and an unassigned inbox, which carries no value bytes; a
-/// sibling's identity or an unassigned address it cannot know refuses. A
-/// role whose value the registry withholds becomes a `dynamic_value`
-/// omission. Errors are finite labels.
-pub fn reconcile(mut s: Session, index: usize, roster: &Roster) -> Result<Session, &'static str> {
-    session(&s, index, roster.len())?;
-    let fix = |p: &mut Part| -> Result<(), &'static str> {
-        let value = match *p {
-            Part::Identity { agent } if agent as usize != index => {
-                return Err("foreign_reference");
-            }
-            Part::Inbox { agent } => roster.agents[agent as usize].inbox.clone(),
-            Part::Identity { .. } => roster.agents[index].identity.clone(),
-            Part::AppUrl => roster.app_url.clone(),
-            Part::McpUrl => roster.mcp_url.clone(),
-            Part::UnassignedIdentity => return Err("unresolved_reference"),
-            // No value to look up: an incomplete registry withholds it as it
-            // withholds every fact.
-            Part::UnassignedInbox if !roster.registry.is_complete() => {
-                *p = omitted(Omission::DynamicValue);
-                return Ok(());
-            }
-            Part::UnassignedInbox | Part::Omitted { .. } => return Ok(()),
-        };
-        if roster.registry.withholds(&value) {
-            *p = omitted(Omission::DynamicValue);
-        }
-        Ok(())
-    };
-    for e in &mut s.events {
-        match e {
-            Event::Message { parts, .. } | Event::Result { parts, .. } => {
-                parts.iter_mut().try_for_each(fix)?
-            }
-            Event::Call { arguments, .. } => {
-                for a in arguments {
-                    if let Value::Fact { fact } = &mut a.value {
-                        fix(fact)?;
-                    }
-                }
-            }
-        }
-    }
-    Ok(s)
 }
 
 /// The runner-owned capture: what crosses from a recognized retained launch
@@ -1508,14 +1475,6 @@ pub mod capture {
         }
     }
     impl Reader {
-        /// The reader of a nested wrapper's one projection line, which the
-        /// trial budget bounds rather than the source frame cap.
-        pub fn projection() -> Self {
-            Self {
-                frame: TRIAL_LIMIT,
-                ..Self::default()
-            }
-        }
         /// A source reader whose stream opens with a `header`-byte capability
         /// line the runner strips: the header is kept beyond the input cap,
         /// so the projector still sees one byte past it and names it.
@@ -1576,82 +1535,45 @@ pub mod capture {
     }
     /// A direct dsh session from its single attributable private session
     /// file, read after the writer's group was reaped. `exited` is the
-    /// runner's lifecycle evidence: only an observed exit completes the
-    /// file; without one the prefix is `interrupted`.
+    /// runner's lifecycle evidence. Only an observed exit whose file's last
+    /// turn boundary closed a turn completes the session: an earlier
+    /// `turn/end` never completes a later open turn, and a lost exit, a cut
+    /// turn or a file with no turn at all keeps its proved prefix as
+    /// `interrupted`.
     pub fn dsh(roster: &Roster, index: usize, bytes: &[u8], exited: bool) -> Session {
         let mut p = SessionProjector::new(roster, index as u32);
         p.stream(bytes, dsh_session);
-        if exited {
+        if exited && p.turn_closed() {
             p.record(vec![SourceEvent::End]);
+        } else {
+            p.interrupted();
         }
         p.finish()
     }
-    /// A nested session from the driver's accepted checkpoints, projected
-    /// in the wrapper with its local roster ([`Roster::local`]). `finished`
-    /// is the exchange's terminal `result`.
-    pub fn nested(
-        roster: &Roster,
-        family: &str,
-        checkpoints: &[serde_json::Map<String, serde_json::Value>],
-        finished: bool,
-    ) -> Session {
-        let index = roster.local.unwrap_or(0) as u32;
-        let mut p = SessionProjector::new(roster, index);
-        let mut input = 0usize;
-        for c in checkpoints {
-            // The exchange already bounded every frame (64 KiB, 4 MiB, depth
-            // 16); the session's input cap still applies to what it reads.
-            input = input.saturating_add(serde_json::to_vec(c).map_or(usize::MAX, |b| b.len()));
-            if input > INPUT_LIMIT {
-                p.stop(Truncation::InputCap);
-                break;
-            }
-            p.record(nested_checkpoint(family, c));
-        }
-        if finished {
-            p.record(vec![SourceEvent::End]);
-        }
-        p.finish()
+    /// The session file's fixed name inside its session directory.
+    pub const DSH_LEAF: &str = "session.v4.jsonl";
+    /// A dsh session directory's name: `session-<id>`, the id one to 128
+    /// ASCII letters, digits, `-` or `_`.
+    fn dsh_session_dir(name: &std::ffi::OsStr) -> bool {
+        name.to_str()
+            .and_then(|n| n.strip_prefix("session-"))
+            .is_some_and(|id| {
+                (1..=128).contains(&id.len())
+                    && id
+                        .bytes()
+                        .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+            })
     }
-    /// The one line a nested wrapper writes on its stdout: the closed
-    /// projection, newline-terminated, within [`TRIAL_LIMIT`]. A session too
-    /// large for the line keeps its ordered prefix and records
-    /// `trial_budget` ([`fit_session`]); it is never dropped whole.
-    pub fn nested_line(s: &Session) -> Option<Vec<u8>> {
-        let mut bytes = serde_json::to_vec(&fit_session(s.clone(), TRIAL_LIMIT - 1)).ok()?;
-        bytes.push(b'\n');
-        (bytes.len() <= TRIAL_LIMIT).then_some(bytes)
-    }
-    /// The runner's read of a nested wrapper's stdout: exactly one strict,
-    /// canonical, newline-terminated session line, reconciled against the
-    /// full roster. Anything else is a finite refusal and the session keeps
-    /// its unobserved record.
-    pub fn from_wrapper(
-        roster: &Roster,
-        index: usize,
-        r: &Reader,
-    ) -> Result<Session, &'static str> {
-        let line = r
-            .kept()
-            .strip_suffix(b"\n")
-            .filter(|l| r.eof && !l.contains(&b'\n') && l.len() < TRIAL_LIMIT)
-            .ok_or("projection_framing")?;
-        let raw: Raw = serde_json::from_slice(line).map_err(|_| "projection_invalid")?;
-        if raw.depth() > DEPTH_LIMIT {
-            return Err("projection_invalid");
-        }
-        let s: Session = serde_json::from_slice(line).map_err(|_| "projection_invalid")?;
-        if serde_json::to_vec(&s).ok().as_deref() != Some(line) {
-            return Err("projection_invalid");
-        }
-        reconcile(s, index, roster)
-    }
-    /// The single attributable session file under a dsh private `HOME`'s
-    /// `sessions/` root: opened relative to its directory without following
-    /// a link, a regular file, at most one directory level down, the only
-    /// entry at each level. No session written is `Ok(None)`; a link, a
-    /// special file, a second entry or a deeper tree refuses; reading stops
-    /// one past the input cap.
+    /// The single attributable session file under a dsh private `HOME`:
+    /// `sessions/<cwd slug>/session-<id>/session.v4.jsonl`, the layout dsh
+    /// 0.2.2-rc.1 wrote live (2026-12-03). Each component is opened relative
+    /// to its parent's descriptor without following a link; each variable
+    /// level (the slug, the session directory) must hold exactly one entry,
+    /// a directory, and the session directory must have the `session-<id>`
+    /// shape; the leaf is opened non-blocking and must be a regular file.
+    /// No session written (no root, an empty level, no leaf) is `Ok(None)`;
+    /// a link, a special file, a second entry, a misplaced file or a
+    /// misnamed directory refuses; reading stops one past the input cap.
     pub fn dsh_file(home: &std::path::Path) -> Result<Option<Vec<u8>>, &'static str> {
         use std::io::Read as _;
         let refuse = |_| "session_locator_refused";
@@ -1667,7 +1589,7 @@ pub mod capture {
             Err(_) if std::fs::symlink_metadata(&at).is_err() => return Ok(None),
             Err(e) => return Err(refuse(e)),
         };
-        for depth in 0..2 {
+        for level in 0..2 {
             let mut names = std::fs::read_dir(&at).map_err(|_| "session_locator_refused")?;
             let Some(first) = names.next() else {
                 return Ok(None);
@@ -1678,26 +1600,26 @@ pub mod capture {
             let first = first.map_err(|_| "session_locator_refused")?;
             let name = first.file_name();
             let kind = first.file_type().map_err(|_| "session_locator_refused")?;
-            if kind.is_dir() && depth == 0 {
-                dir = crate::wrappers::fd_open(&dir, &name, libc::O_RDONLY | libc::O_DIRECTORY, 0)
-                    .map_err(refuse)?;
-                at.push(&name);
-                continue;
-            }
-            if !kind.is_file() {
+            if !kind.is_dir() || (level == 1 && !dsh_session_dir(&name)) {
                 return Err("session_locator_refused");
             }
-            let f = crate::wrappers::fd_open(&dir, &name, libc::O_RDONLY, 0).map_err(refuse)?;
-            if !f.metadata().is_ok_and(|m| m.is_file()) {
-                return Err("session_locator_refused");
-            }
-            let mut bytes = Vec::new();
-            f.take(KEEP_LIMIT as u64)
-                .read_to_end(&mut bytes)
-                .map_err(|_| "session_locator_refused")?;
-            return Ok(Some(bytes));
+            dir = crate::wrappers::fd_open(&dir, &name, libc::O_RDONLY | libc::O_DIRECTORY, 0)
+                .map_err(refuse)?;
+            at.push(&name);
         }
-        Err("session_locator_refused")
+        let f = match crate::wrappers::fd_open(&dir, DSH_LEAF.as_ref(), libc::O_RDONLY, 0) {
+            Ok(f) => f,
+            Err(_) if std::fs::symlink_metadata(at.join(DSH_LEAF)).is_err() => return Ok(None),
+            Err(e) => return Err(refuse(e)),
+        };
+        if !f.metadata().is_ok_and(|m| m.is_file()) {
+            return Err("session_locator_refused");
+        }
+        let mut bytes = Vec::new();
+        f.take(KEEP_LIMIT as u64)
+            .read_to_end(&mut bytes)
+            .map_err(|_| "session_locator_refused")?;
+        Ok(Some(bytes))
     }
 }
 
@@ -2823,28 +2745,38 @@ mod tests {
                 Component::Unavailable(Reason::NotStarted)
             ]
         );
-        for (p, kind, route) in [
-            (W::Claude2_1_329, SourceKind::Claude, Route::Direct),
-            (W::Codex0_172_0, SourceKind::Codex, Route::Direct),
+        // An exited session with no capture: a live-proved direct route
+        // established nothing; a nested route has no source at all.
+        let unknown = Reason::CoverageUnknown;
+        let unsupported = Reason::SourceUnsupported;
+        for (p, kind, route, why) in [
+            (W::Claude2_1_329, SourceKind::Claude, Route::Direct, unknown),
+            (W::Codex0_172_0, SourceKind::Codex, Route::Direct, unknown),
             (
                 W::Claude2_1_329ViaBrokkr,
                 SourceKind::Claude,
                 Route::ViaBrokkr,
+                unsupported,
             ),
-            (W::Dsh0_2_2Rc1, SourceKind::Dsh, Route::Direct),
+            (
+                W::Codex0_172_0ViaBrokkr,
+                SourceKind::Codex,
+                Route::ViaBrokkr,
+                unsupported,
+            ),
+            (W::Dsh0_2_2Rc1, SourceKind::Dsh, Route::Direct, unknown),
+            (
+                W::Dsh0_2_2Rc1ViaBrokkr,
+                SourceKind::Dsh,
+                Route::ViaBrokkr,
+                unsupported,
+            ),
         ] {
             // The source follows the row's declared surface alone.
             let mut r = row("signup", "w", Some(W::Claude2_1_329));
             r.provenance.agent.tool_surface = crate::provenance::ToolSurface::declared(p);
             r.agent_exits = started.agent_exits.clone();
-            assert_eq!(
-                reason(&r),
-                (
-                    kind,
-                    route,
-                    vec![Component::Unavailable(Reason::LiveContractUnproved)]
-                )
-            );
+            assert_eq!(reason(&r), (kind, route, vec![Component::Unavailable(why)]));
         }
         let mut ext = row("signup", "ext", None);
         ext.agent_exits = started.agent_exits.clone();
