@@ -336,7 +336,7 @@ locator reads its session file. A nested launch takes none either: driver
 0.15.2's checkpoints carry no content (below), so the runner issues no switch
 and reads nothing, and a wrapper given the switch beside `--via-brokkr`
 refuses as `wrapper_transcript_unsupported` before anything private is read.
-That holds until an exact nested pair is admitted under proposed decision 0145
+That holds until an exact nested pair is admitted under decision 0145 (accepted 2026-12-05)
 (see "Nested session files" below); none is.
 
 A seam (debug) build forwards a transcript only from offline equipment. When
@@ -458,10 +458,10 @@ path, the harness admission unset (`tests/wrappers_launch/transcripts.rs`):
 | Codex via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. **File proof, 2026-12-04, driver 0.17.0, codex-cli 0.172.0 (the pin, `session_meta.cli_version`):** the locator is `codex-thread`, the thread UUID and the Codex home, naming `<home>/sessions/YYYY/MM/DD/rollout-<timestamp>-<UUID>.jsonl`. That is a rollout file, not the `exec --json` stream: `event_msg`/`item_completed` items `AgentMessage` and `McpToolCall` (`status` with `result.isError`), ended by `task_complete`; the model reached its tools through `custom_tool_call` records named `exec`, which are not MCP calls. The session finished. Replayed offline through `nested::codex_rollout`: all four components observed. | source_unsupported on all four, as above. **Outstanding:** operator acceptance of 0145 with the driver pin move to 0.17.0, and the file's placement inside the trial's private HOME under the eval wrapper. |
 | dsh via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. **File proof, 2026-12-04, driver 0.17.0, dsh 0.2.2-rc.1:** the locator is `dsh-session`, the literal `sessions/brokkr/seat-<token>` and the dsh home, naming `<home>/<locator>/<cwd slug>/session-<id>/session.v4.jsonl`: the direct v4 shape one level deeper. The session did not finish: the 300-second timeout ended it before its session-finished checkpoint. Replayed offline through the direct `dsh_session`: the three calls and their outcomes, an interrupted prefix. | source_unsupported on all four, as above. **Outstanding:** operator acceptance of 0145, a session that runs to an observed exit, and the file's placement inside the trial's private HOME under the eval wrapper. |
 
-**Nested session files (proposed 0145, #426).** The 2026-12-04 file proof
+**Nested session files (0145, accepted 2026-12-05, #426).** The 2026-12-04 file proof
 (`specs/trial-transcripts/driver-proof-2026-12-04/`) is recorded in the table
-above, separately from the 2026-12-03 checkpoint proof. While 0145 is
-proposed, production does not change: `transcript::nested::NESTED_LIVE_PROVED`
+above, separately from the 2026-12-03 checkpoint proof. Acceptance admitted no
+pair, so production does not change: `transcript::nested::NESTED_LIVE_PROVED`
 is empty, so no nested launch is issued a switch, no locator is handed over,
 no session file is read and the nested routes record `source_unsupported`.
 The readers are already connected behind that table and proved offline

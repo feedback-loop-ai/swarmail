@@ -1,4 +1,4 @@
-//! Proposed decision 0145 (#426), proved offline: the committed shape-only
+//! Decision 0145 (#426), proved offline: the committed shape-only
 //! session files of the 2026-12-04 driver proof
 //! (`specs/trial-transcripts/driver-proof-2026-12-04/`) replayed through the
 //! nested projections, each family's completion rule, the descriptor a

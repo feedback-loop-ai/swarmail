@@ -2313,7 +2313,7 @@ enum Tap {
     Stdout(&'static str, TranscriptTap, String),
     /// A direct dsh session's private `HOME`, read after reap.
     DshFile(PathBuf),
-    /// An admitted nested pair (proposed 0145; none ships): the wrapper's
+    /// An admitted nested pair (0145; none ships): the wrapper's
     /// one locator line opened by this launch's nonce, and the agent's
     /// private `HOME` the named session file is read under, after reap.
     Nested(&'static str, TranscriptTap, String, PathBuf),
@@ -3246,7 +3246,7 @@ async fn run_body(
         }
         _ => None,
     };
-    // Proposed 0145: only an exact admitted nested pair is issued a switch,
+    // 0145: only an exact admitted nested pair is issued a switch,
     // to hand over its driver's session locator. The table ships empty.
     let nested_admitted = matches!(
         &provenance.agent.tool_surface,
@@ -3308,7 +3308,7 @@ async fn run_body(
         // driver 0.15.2's checkpoints carry no content (the live proof of
         // 2026-12-03), so the session records `source_unsupported` and no
         // checkpoint, claimed native event or driver locator is read. Only
-        // an exact admitted pair of proposed 0145 would be issued one, for
+        // an exact admitted pair of 0145 would be issued one, for
         // its wrapper's single locator line; none ships.
         let issued = match (wrapper_family, nested) {
             (Some(_), Some(_)) if nested_admitted && !crate::grant::TAP_SUPPORTED => Some(None),
@@ -6922,7 +6922,7 @@ mod transcript_tap_tests {
     }
     const CODEX: &[u8] = b"{\"type\":\"item.completed\",\"item\":{\"id\":\"i0\",\"type\":\"agent_message\",\"text\":\"eval-89abcdef-ada\"}}\n{\"type\":\"turn.completed\"}\n";
 
-    /// A nested tap (proposed 0145; no shipped pair is issued one): only a
+    /// A nested tap (0145; no shipped pair is issued one): only a
     /// handoff opened by this launch's nonce reaches the confined read, its
     /// named file under this agent's private HOME projects, a foreign
     /// stream is not a producer source, and an empty one with no exit

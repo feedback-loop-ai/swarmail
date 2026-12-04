@@ -1,6 +1,6 @@
 # 0145 — Read a nested trial's session through its validated driver locator
 
-- **Status:** proposed
+- **Status:** accepted (operator, 2026-12-05 — "approve 0145", given in chat in answer to the dispatcher's summary of this decision)
 - **Date:** 2026-12-04
 - **Scope:** Issue #426, part of #391. [Specification](../../specs/nested-session-locators/spec.md)
 
@@ -23,3 +23,14 @@ Anchor lookup at the runner's private HOME descriptor. Compare the claimed home 
 Move the nested driver launch pin from 0.15.2 to 0.17.0 in a subsequent reviewed change following operator acceptance. Apply [0142's retained-evidence pattern](0142-codex-pin-172.md) to all nested profiles. Keep paid 0.15.2 rows readable with their original product identity, bindings and required usage proof. Resume requires the original identity. Historical evidence grants neither new launch eligibility nor retroactive transcript capture.
 
 On driver 0.17.0, Codex 0.172.0 has a matching on-disk proof and observed finish. Claude's proof used 2.1.336 and still requires the pinned 2.1.329. dsh 0.2.2-rc.1 timed out at 300 seconds and still requires an observed exit. No file proof used the eval wrapper. Establish the wrapper's private HOME placement for each eligible family. Enable only proved pairs. This costs a separate driver generation for retained reads and can forfeit diagnostic evidence whenever attribution is ambiguous.
+
+## Acceptance, 2026-12-05
+
+The operator accepted this decision on 2026-12-05 (status line above). The
+text above is as proposed and reads in the proposal's voice. Acceptance
+admits no nested pair by itself: the admission table still ships empty, and
+the via-brokkr routes keep recording `source_unsupported`. The driver pin
+move to 0.17.0 is now permitted as its own reviewed change. Each pair is
+admitted only after its proof is recorded in `evals/wrappers.md`: Claude on
+the pinned 2.1.329, dsh with an observed exit, and every family's private
+HOME placement under the eval wrapper.

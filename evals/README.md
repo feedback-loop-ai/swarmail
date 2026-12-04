@@ -1459,7 +1459,7 @@ routes, and their sessions carry the verified projection. brokkr driver
 0.15.2 exposed no content on its checkpoints, so the three nested routes
 record `source_unsupported` on all four components and nothing of a
 checkpoint is read. Reading the session file a driver's locator names is
-proposed in decision 0145 (#426): the readers are built and proved offline
+allowed by decision 0145 (accepted 2026-12-05, #426), for an admitted pair: the readers are built and proved offline
 behind an exact nested-pair table that ships empty, so no driver locator is
 handed over and no session file is read (`evals/wrappers.md`, "Nested session
 files"). A child
@@ -1526,7 +1526,7 @@ Today's shipped records:
 | Agent | Session record |
 |---|---|
 | Live-proved direct profile (`claude_2_1_329`, `codex_0_172_0`, `dsh_0_2_2_rc_1`), ran to an exit | its projection; `unavailable: coverage_unknown` when nothing was captured |
-| Wrapper profile, via brokkr, ran to an exit | `unavailable: source_unsupported` (driver 0.15.2 exposes no content; no nested pair is admitted under proposed 0145) |
+| Wrapper profile, via brokkr, ran to an exit | `unavailable: source_unsupported` (driver 0.15.2 exposes no content; no nested pair is admitted yet under 0145) |
 | Oracle and null | `unavailable: builtin` |
 | Generic external commands | `unavailable: source_unsupported` |
 | Launched, no exit observed (an exit entry with neither code nor signal) | `unavailable: interrupted` |
@@ -1699,9 +1699,9 @@ signed-in session per family through brokkr driver 0.17.0, outside the eval
 wrapper. Its checkpoints still carry no content, but each family's
 `transcript` locator names a session file that holds the messages, calls,
 arguments and results. Its shape-only copies replay through the nested
-readers offline. Proposed decision 0145 would let the runner read that file
-under the trial's private HOME, and would move the nested driver pin to
-0.17.0. Until the operator accepts it and the exact pair is added to
+readers offline. Decision 0145 (accepted 2026-12-05) lets the runner read that file
+under the trial's private HOME, and permits moving the nested driver pin to
+0.17.0. Until the pin moves and the exact proved pair is added to
 `transcript::nested::NESTED_LIVE_PROVED`, the nested routes keep recording
 `source_unsupported`. Codex 0.172.0 matched its pin and finished. Claude ran
 as 2.1.336, not the pinned 2.1.329, and still needs a pinned on-disk proof.

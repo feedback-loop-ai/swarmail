@@ -1578,7 +1578,7 @@ fn launch(
     // A nested session has no transcript source (driver 0.15.2's
     // checkpoints carry no content, the live proof of 2026-12-03): the
     // runner never issues the switch there, and a caller's is refused
-    // before anything is read. Proposed 0145 would let an admitted nested
+    // before anything is read. 0145 lets an admitted nested
     // pair hand over its driver's session locator; that table ships empty.
     if transcript && via_brokkr.is_some() && !crate::transcript::nested::family_proved(harness) {
         return Err("wrapper_transcript_unsupported".into());
@@ -1684,7 +1684,7 @@ fn launch(
     if let Some((driver, pin)) = nested {
         pin.check(driver)?;
     }
-    // A nested switch is the admitted pair's alone (proposed 0145): the
+    // A nested switch is the admitted pair's alone (0145): the
     // selected (direct) profile's via-brokkr twin under this build's driver
     // pin, the same profile the runner reads from provenance.
     if nested_switch_refused(
@@ -2251,7 +2251,7 @@ fn nested_session(
         facts: crate::usage::project(family, exchange.checkpoints()),
     };
     report(reporting, &crate::usage::receipt_line(&receipt));
-    // An admitted pair's handoff (proposed 0145): after the exchange and
+    // An admitted pair's handoff (0145): after the exchange and
     // the driver's reap, the issued nonce, then the one locator the
     // validated exchange names, on the runner's own stream. Neither the
     // driver nor anything it started held that stream. Nothing of a

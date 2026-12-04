@@ -1,5 +1,5 @@
 //! A nested trial's session file, named by its brokkr driver's transcript
-//! locator (proposed decision 0145, #426). Dormant while 0145 is proposed:
+//! locator (decision 0145, accepted 2026-12-05, #426). Dormant until a pair is admitted:
 //! [`NESTED_LIVE_PROVED`] ships empty, so no nested launch is issued a
 //! transcript switch, nothing here runs in production, and the via-brokkr
 //! routes record `source_unsupported` as the operator ruled on 2026-12-03.
@@ -25,8 +25,8 @@ use std::path::Path;
 
 /// The exact nested pairs whose on-disk session proof is recorded and
 /// accepted: a via-brokkr wrapper profile (the pinned CLI) and the launch
-/// driver's version. Empty while decision 0145 is proposed. Activation is
-/// one reviewed change after the operator accepts 0145: the driver pin moves
+/// driver's version. Empty until a pair's proof is recorded. Activation is
+/// one reviewed change under accepted 0145: the driver pin moves
 /// to the proved version and the proved pair is listed here
 /// (`evals/wrappers.md`, "Trial transcripts").
 pub const NESTED_LIVE_PROVED: &[(crate::provenance::WrapperProfile, &str)] = &[];
@@ -399,7 +399,7 @@ fn rollout(name: &str, (y, m, d): (&str, &str, &str), thread: &str) -> bool {
 }
 
 /// The session file a validated locator names, read under the agent's
-/// private `home` and nowhere else (proposed 0145). The claimed home must
+/// private `home` and nowhere else (0145). The claimed home must
 /// be, component for component, the family's root under `home`; the
 /// locator must have the observed shape. Then each component is opened
 /// relative to its parent's descriptor without following a link, each
