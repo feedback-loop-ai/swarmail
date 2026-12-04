@@ -423,7 +423,32 @@ fn nested_events() -> Value {
         {"step": "x", "event": {"type":"turn/end","data":{"turn":0}}},
         locator,
     ]);
-    json!({"claude": claude, "codex": codex, "dsh": dsh})
+    // Driver 0.17.0's locator shape (the file proof of 2026-12-04), valid
+    // for each family: still no read while 0145 admits no pair.
+    let shaped = |kind: &str, locator: &str, home: &str| json!({"step": "transcript", "transcript": {"kind": kind, "locator": locator, "home": home}});
+    let uuid = "0f8e7d6c-5b4a-4321-8fed-cba987654321";
+    let mut all = json!({"claude": claude, "codex": codex, "dsh": dsh});
+    for (family, kind, locator, home) in [
+        (
+            "claude",
+            "claude-session",
+            uuid,
+            "/home/someone/.claude/projects",
+        ),
+        ("codex", "codex-thread", uuid, "/home/someone/.codex"),
+        (
+            "dsh",
+            "dsh-session",
+            "sessions/brokkr/seat-a1",
+            "/home/someone/.dsh",
+        ),
+    ] {
+        all[family]
+            .as_array_mut()
+            .unwrap()
+            .push(shaped(kind, locator, home));
+    }
+    all
 }
 
 /// The worker context a paid coordinator hands one nested trial of
@@ -476,8 +501,9 @@ fn worker_context(
 /// no transcript switch and every session that ran records all four
 /// components `source_unsupported` with no event, with or without the
 /// harness admission, even when the driver injects native records in
-/// `data.event` and names a locator. The validated launch and the usage
-/// companion are untouched.
+/// `data.event` and names a locator — driver 0.15.2's, or one in driver
+/// 0.17.0's observed shape (0145 admits no pair, so nothing is
+/// read). The validated launch and the usage companion are untouched.
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "bind ownership is read from /proc (Linux)"
