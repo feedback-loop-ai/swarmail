@@ -1458,7 +1458,11 @@ shipped availability decision (`transcript::live_proved`) admits those three
 routes, and their sessions carry the verified projection. brokkr driver
 0.15.2 exposed no content on its checkpoints, so the three nested routes
 record `source_unsupported` on all four components and nothing of a
-checkpoint is read (reading the driver's session locator is #426). A child
+checkpoint is read. Reading the session file a driver's locator names is
+proposed in decision 0145 (#426): the readers are built and proved offline
+behind an exact nested-pair table that ships empty, so no driver locator is
+handed over and no session file is read (`evals/wrappers.md`, "Nested session
+files"). A child
 flag, environment or self-reported version cannot promote a route. Offline,
 inert stand-ins drive actual wrapper argv and driver exchanges through the
 normal retained trial path. A seam (debug) build also reads a harness-only
@@ -1522,7 +1526,7 @@ Today's shipped records:
 | Agent | Session record |
 |---|---|
 | Live-proved direct profile (`claude_2_1_329`, `codex_0_172_0`, `dsh_0_2_2_rc_1`), ran to an exit | its projection; `unavailable: coverage_unknown` when nothing was captured |
-| Wrapper profile, via brokkr, ran to an exit | `unavailable: source_unsupported` (driver 0.15.2 exposes no content) |
+| Wrapper profile, via brokkr, ran to an exit | `unavailable: source_unsupported` (driver 0.15.2 exposes no content; no nested pair is admitted under proposed 0145) |
 | Oracle and null | `unavailable: builtin` |
 | Generic external commands | `unavailable: source_unsupported` |
 | Launched, no exit observed (an exit entry with neither code nor signal) | `unavailable: interrupted` |
@@ -1681,15 +1685,30 @@ via-brokkr routes record `source_unsupported` (operator's ruling of
 2026-12-03). The sample was one session per route (two Claude versions), so
 what it did not show stays a shortfall: Codex's `item.updated` argument
 revision was not observed and is proved offline only, and dsh's string
-arguments prove presence and owner, never inner fields. A new pin, a new
-route, or a nested route once #426 reads its locator, needs its own signed-in
-session of the pinned producer against an inert fixture, approved by the
-operator, compared component by component and recorded in the table before
-its exact pin is added to `transcript::live_proved` (the `LIVE_PROVED`
-wrapper profiles; a nested route also needs `transcript::admitted` to stop
-refusing it). Until then
+arguments prove presence and owner, never inner fields. A new pin or a new
+direct route needs its own signed-in session of the pinned producer against
+an inert fixture, approved by the operator, compared component by component
+and recorded in the table before its exact pin is added to
+`transcript::live_proved` (the `LIVE_PROVED` wrapper profiles). Until then
 such a route records `live_contract_unproved`, or `source_unsupported` where
 the source is shown to lack the field.
+
+The nested routes have a second, separate record: the dispatcher's file proof
+of 2026-12-04 (`specs/trial-transcripts/driver-proof-2026-12-04/`), one
+signed-in session per family through brokkr driver 0.17.0, outside the eval
+wrapper. Its checkpoints still carry no content, but each family's
+`transcript` locator names a session file that holds the messages, calls,
+arguments and results. Its shape-only copies replay through the nested
+readers offline. Proposed decision 0145 would let the runner read that file
+under the trial's private HOME, and would move the nested driver pin to
+0.17.0. Until the operator accepts it and the exact pair is added to
+`transcript::nested::NESTED_LIVE_PROVED`, the nested routes keep recording
+`source_unsupported`. Codex 0.172.0 matched its pin and finished. Claude ran
+as 2.1.336, not the pinned 2.1.329, and still needs a pinned on-disk proof.
+dsh's session was ended by the timeout and still needs one that runs to an
+observed exit. None of the three showed where the file lands under the eval
+wrapper's private HOME. `evals/wrappers.md` records each row, what is
+outstanding, and the exact activation change.
 
 Scores, result schema 2, #404 usage companions, wrapper pins and 0137
 product/slot identity are unchanged. The argument-only `tool-values` capture

@@ -2313,6 +2313,10 @@ enum Tap {
     Stdout(&'static str, TranscriptTap, String),
     /// A direct dsh session's private `HOME`, read after reap.
     DshFile(PathBuf),
+    /// An admitted nested pair (proposed 0145; none ships): the wrapper's
+    /// one locator line opened by this launch's nonce, and the agent's
+    /// private `HOME` the named session file is read under, after reap.
+    Nested(&'static str, TranscriptTap, String, PathBuf),
     /// A direct Claude or Codex launch where no tap could be issued: a platform without the kernel peer evidence the wrapper's
     /// capability check needs ([`crate::grant::TAP_SUPPORTED`]), or no
     /// entropy for the nonce. Nothing is read; the session records
@@ -2351,6 +2355,19 @@ fn project_tap(
                     None => capture::absent(index, Reason::SourceUnsupported),
                 },
             })
+        }
+        Tap::Nested(family, r, nonce, home) => {
+            let r = r.lock().unwrap_or_else(|e| e.into_inner());
+            let header = format!("{nonce}\n");
+            match r.kept() {
+                [] => crate::transcript::nested::project(roster, index, family, home, &[], exited),
+                kept => match kept.strip_prefix(header.as_bytes()) {
+                    Some(rest) => crate::transcript::nested::project(
+                        roster, index, family, home, rest, exited,
+                    ),
+                    None => Some(capture::absent(index, Reason::SourceUnsupported)),
+                },
+            }
         }
         Tap::DshFile(home) => Some(match capture::dsh_file(home) {
             Ok(Some(bytes)) => capture::dsh(roster, index, &bytes, exited),
@@ -3229,6 +3246,13 @@ async fn run_body(
         }
         _ => None,
     };
+    // Proposed 0145: only an exact admitted nested pair is issued a switch,
+    // to hand over its driver's session locator. The table ships empty.
+    let nested_admitted = matches!(
+        &provenance.agent.tool_surface,
+        crate::provenance::ToolSurface::Wrapper { profile, .. }
+            if retained && crate::transcript::nested::proved(*profile)
+    );
     let mut taps: Vec<Tap> = Vec::new();
     for (index, id) in ids.iter().enumerate() {
         let vars = PromptVars {
@@ -3283,8 +3307,15 @@ async fn run_body(
         // stdout opened by that nonce. A nested launch is issued no switch:
         // driver 0.15.2's checkpoints carry no content (the live proof of
         // 2026-12-03), so the session records `source_unsupported` and no
-        // checkpoint, claimed native event or driver locator is read.
+        // checkpoint, claimed native event or driver locator is read. Only
+        // an exact admitted pair of proposed 0145 would be issued one, for
+        // its wrapper's single locator line; none ships.
         let issued = match (wrapper_family, nested) {
+            (Some(_), Some(_)) if nested_admitted && !crate::grant::TAP_SUPPORTED => Some(None),
+            (Some(_), Some(_)) if nested_admitted => Some(
+                transcript_nonce()
+                    .and_then(|nonce| Some((nonce, std::os::unix::net::UnixStream::pair().ok()?))),
+            ),
             (Some("dsh"), None) | (None, _) | (_, Some(_)) => None,
             _ if !crate::grant::TAP_SUPPORTED => Some(None),
             _ => Some(
@@ -3298,16 +3329,30 @@ async fn run_body(
                 cmd.arg(TRANSCRIPT_ARG)
                     .env(crate::wrappers::ENV_TRANSCRIPT_TAP, &nonce)
                     .stdout(Stdio::from(std::os::fd::OwnedFd::from(child_end)));
-                // Only a direct Claude or Codex launch is issued a switch.
-                let family = match family {
-                    Some("codex") => "codex",
-                    _ => "claude",
-                };
-                // The nonce line opens the stream; it is kept past the
-                // input cap so the projector still sees it.
-                let reader = crate::transcript::capture::Reader::tapped(nonce.len() + 1);
-                let tap = Tap::Stdout(family, Arc::new(Mutex::new(reader)), nonce);
-                (tap, Some(runner_end))
+                // An admitted nested pair's wrapper writes one locator line;
+                // its session file is read from this agent's private HOME.
+                if nested.is_some() {
+                    let family = match family {
+                        Some("claude") => "claude",
+                        Some("codex") => "codex",
+                        _ => "dsh",
+                    };
+                    let reader = crate::transcript::capture::Reader::tapped(nonce.len() + 1);
+                    let r = Arc::new(Mutex::new(reader));
+                    let tap = Tap::Nested(family, r, nonce, dirs.home.clone());
+                    (tap, Some(runner_end))
+                } else {
+                    // Only a direct Claude or Codex launch is issued a switch.
+                    let family = match family {
+                        Some("codex") => "codex",
+                        _ => "claude",
+                    };
+                    // The nonce line opens the stream; it is kept past the
+                    // input cap so the projector still sees it.
+                    let reader = crate::transcript::capture::Reader::tapped(nonce.len() + 1);
+                    let tap = Tap::Stdout(family, Arc::new(Mutex::new(reader)), nonce);
+                    (tap, Some(runner_end))
+                }
             }
             (None, Some(_), None) => (Tap::DshFile(dirs.home.clone()), None),
             (None, ..) => (Tap::None, None),
@@ -3327,7 +3372,7 @@ async fn run_body(
             }
         }
         let reader = match (&tap, stream) {
-            (Tap::Stdout(_, r, _), Some(end)) => Some((r.clone(), end)),
+            (Tap::Stdout(_, r, _) | Tap::Nested(_, r, _, _), Some(end)) => Some((r.clone(), end)),
             _ => None,
         };
         taps.push(tap);
@@ -6876,6 +6921,60 @@ mod transcript_tap_tests {
         Tap::Stdout("codex", Arc::new(Mutex::new(r)), NONCE.into())
     }
     const CODEX: &[u8] = b"{\"type\":\"item.completed\",\"item\":{\"id\":\"i0\",\"type\":\"agent_message\",\"text\":\"eval-89abcdef-ada\"}}\n{\"type\":\"turn.completed\"}\n";
+
+    /// A nested tap (proposed 0145; no shipped pair is issued one): only a
+    /// handoff opened by this launch's nonce reaches the confined read, its
+    /// named file under this agent's private HOME projects, a foreign
+    /// stream is not a producer source, and an empty one with no exit
+    /// leaves the lifecycle standing.
+    #[test]
+    fn a_nested_tap_reads_only_its_nonce_opened_locator() {
+        use crate::transcript::nested::{Descriptor, encode};
+        let r = roster();
+        let d = crate::runner::private_tempdir("nested-tap-").unwrap();
+        let home = std::fs::canonicalize(d.path()).unwrap();
+        let id = "0f8e7d6c-5b4a-4321-8fed-cba987654321";
+        let dir = home.join(".codex/sessions/2026/12/04");
+        std::fs::create_dir_all(&dir).unwrap();
+        let rollout = b"{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_started\"}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"item_completed\",\"item\":{\"type\":\"AgentMessage\",\"id\":\"m\",\"content\":[{\"type\":\"Text\",\"text\":\"eval-89abcdef-ada\"}]}}}\n{\"type\":\"event_msg\",\"payload\":{\"type\":\"task_complete\"}}\n";
+        std::fs::write(
+            dir.join(format!("rollout-2026-12-04T10-11-12-{id}.jsonl")),
+            rollout,
+        )
+        .unwrap();
+        let handoff = encode(&Descriptor::Named {
+            kind: "codex-thread".into(),
+            locator: id.into(),
+            home: home.join(".codex").to_str().unwrap().into(),
+            finished: true,
+        });
+        let tap = |bytes: &[u8]| {
+            let mut reader = capture::Reader::tapped(NONCE.len() + 1);
+            reader.feed(bytes);
+            reader.eof = true;
+            Tap::Nested(
+                "codex",
+                Arc::new(Mutex::new(reader)),
+                NONCE.into(),
+                home.clone(),
+            )
+        };
+        let opened = [format!("{NONCE}\n").as_bytes(), &handoff].concat();
+        let s = project_tap(&tap(&opened), &r, 0, true).unwrap();
+        assert_eq!(s.events.len(), 1, "{s:?}");
+        assert_eq!(s.coverage.messages, Component::Observed);
+        let foreign = project_tap(&tap(&handoff), &r, 0, true).unwrap();
+        assert_eq!(
+            foreign.coverage.messages,
+            Component::Unavailable(Reason::SourceUnsupported)
+        );
+        assert!(project_tap(&tap(b""), &r, 0, false).is_none());
+        let empty = project_tap(&tap(b""), &r, 0, true).unwrap();
+        assert_eq!(
+            empty.coverage.messages,
+            Component::Unavailable(Reason::CoverageUnknown)
+        );
+    }
 
     /// The runner's nonce check on the direct tap, with no admission in
     /// play: a stream the issued wrapper opened with this launch's nonce is

@@ -336,6 +336,8 @@ locator reads its session file. A nested launch takes none either: driver
 0.15.2's checkpoints carry no content (below), so the runner issues no switch
 and reads nothing, and a wrapper given the switch beside `--via-brokkr`
 refuses as `wrapper_transcript_unsupported` before anything private is read.
+That holds until an exact nested pair is admitted under proposed decision 0145
+(see "Nested session files" below); none is.
 
 A seam (debug) build forwards a transcript only from offline equipment. When
 the selected credential is not synthetic, the wrapper keeps the runner's
@@ -436,7 +438,8 @@ path, the harness admission unset (`tests/wrappers_launch/transcripts.rs`):
 - `direct_routes_retain_their_projection_under_the_shipped_decision`;
 - `nested_routes_record_source_unsupported_and_keep_their_usage` (the
   stand-in driver injects native records in `data.event` and names a
-  `transcript` locator; neither reaches the leaf);
+  `transcript` locator, driver 0.15.2's and one in driver 0.17.0's observed
+  shape; none reaches the leaf);
 - `a_live_reader_bounds_an_unterminated_flood_from_a_surviving_writer`;
 - `a_flood_of_checkpoint_events_never_reaches_the_transcript_or_costs_usage`;
 - `a_caller_set_transcript_switch_is_refused_and_forwards_nothing`;
@@ -451,9 +454,59 @@ path, the harness admission unset (`tests/wrappers_launch/transcripts.rs`):
 | Claude direct, Claude Code 2.1.329 (pinned; 2.1.335 corroborates) | `-p --output-format stream-json --verbose` on the CLI's inherited stdout. `claude_stream` reads assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>`, `input`), user `tool_result` blocks (`tool_use_id`, `content`, `is_error`) and the terminal `result` record. Init, thinking and `rate_limit_event` records carry nothing. | Matches the documented shape. `is_error` is absent on a successful `tool_result` and `true` on the failed one; `tool_result.content` was a string. A `rate_limit_event` record arrived between the first call and its reply. 2.1.335, run without `--permission-prompts none` and `--restricted`, showed the same records. | observed / observed / observed / observed. An absent or `false` `is_error` is a success, `true` a tool error; any other value establishes neither, and the call keeps waiting (`unknown_lifecycle`, then `missing_reply`). |
 | Codex direct, codex-cli 0.172.0 | `exec --json` on the inherited stdout. `codex_exec` reads `item.completed` `agent_message` text and the `mcp_tool_call` lifecycle by item `id` (`item.started`, `item.updated`, `item.completed`, with `server`, `tool`, `arguments`, `result`, `error`, `status`); `turn.completed` is terminal. | Matches. Each call arrived as `item.started` then `item.completed` under one id. The failed call completed with `status: failed`, `error: null` and its failure text in `result.content`. No `item.updated` record was seen. | observed / observed / observed / observed. A failed call's text is a non-empty `error.message`, else `result.content`. **Sample shortfall:** argument revision (`item.updated`) was not observed live; the in-place revision is proved offline only. |
 | dsh direct, dsh 0.2.2-rc.1 | The configured fresh uncompressed session file (`session-persistence-jsonl`), `sessions/<cwd slug>/session-<id>/session.v4.jsonl`. `dsh_session` reads `assistant/message` `text` blocks under `data.message.content`, `tool/call` (`data.callId`, the exact `mcp__<server>__<tool>` `name`, `arguments`), `tool/result` (`data.message.toolCallId`, boolean `isError`, `content`) and `turn/start`/`turn/end`. | Did not match the documented pi-ai shape (no `message` records with `toolCall` blocks); the parser and locator were rewritten for the observed v4 shape. The assistant message also carries `reasoning` blocks, a mirror of each call as a `tool-call` block, replay state and stream chunks, all ignored. `arguments` was a string. `turn/end` closed the turn. | observed / observed / observed / observed. Each string argument is one `untrusted` key with a `structured` omission: it proves the argument's presence and owner, never its inner fields, which are not decoded. Only an observed exit after the last turn closed completes the file; a later open turn or a lost exit is `interrupted`. |
-| Claude via brokkr, driver 0.15.2 | None. | Checkpoints carry no `data.event` and no content: a step name, model, effort, harness, launch, turn, profile, token counts, `num_turns`, exit code, cost, a tool name, an `observation` (call id, format, tool kind and server/name) and a `transcript` locator (`kind`, `locator`, `home`). | source_unsupported / source_unsupported / source_unsupported / source_unsupported. The call id and tool identity are exposed, but without an ordered call lifecycle no call is retained. Usage is unchanged. Reading the session through the locator is #426. |
-| Codex via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. | source_unsupported on all four, as above. |
-| dsh via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. | source_unsupported on all four, as above. |
+| Claude via brokkr, driver 0.15.2 | None. | Checkpoints carry no `data.event` and no content: a step name, model, effort, harness, launch, turn, profile, token counts, `num_turns`, exit code, cost, a tool name, an `observation` (call id, format, tool kind and server/name) and a `transcript` locator (`kind`, `locator`, `home`). **File proof, 2026-12-04, driver 0.17.0, Claude Code 2.1.336 (not the pinned 2.1.329):** the checkpoints still carry no content; the locator is `claude-session`, the session UUID and the Claude projects directory, naming `<home>/<cwd slug>/<UUID>.jsonl`. That file holds `assistant` and `user` records with the stream's blocks (`text`, `thinking`, `tool_use`, `tool_result`, `is_error` only when true) among many other record types, and no terminal `result` record (the last was `cost-state`). Replayed offline through `nested::claude_session`: the three calls in order, two successes and a tool error; two built-in tools add no event. | source_unsupported / source_unsupported / source_unsupported / source_unsupported. The call id and tool identity are exposed, but without an ordered call lifecycle no call is retained. Usage is unchanged. **Outstanding:** operator acceptance of 0145, an on-disk proof with the pinned Claude 2.1.329, and the file's placement inside the trial's private HOME under the eval wrapper. |
+| Codex via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. **File proof, 2026-12-04, driver 0.17.0, codex-cli 0.172.0 (the pin, `session_meta.cli_version`):** the locator is `codex-thread`, the thread UUID and the Codex home, naming `<home>/sessions/YYYY/MM/DD/rollout-<timestamp>-<UUID>.jsonl`. That is a rollout file, not the `exec --json` stream: `event_msg`/`item_completed` items `AgentMessage` and `McpToolCall` (`status` with `result.isError`), ended by `task_complete`; the model reached its tools through `custom_tool_call` records named `exec`, which are not MCP calls. The session finished. Replayed offline through `nested::codex_rollout`: all four components observed. | source_unsupported on all four, as above. **Outstanding:** operator acceptance of 0145 with the driver pin move to 0.17.0, and the file's placement inside the trial's private HOME under the eval wrapper. |
+| dsh via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. **File proof, 2026-12-04, driver 0.17.0, dsh 0.2.2-rc.1:** the locator is `dsh-session`, the literal `sessions/brokkr/seat-<token>` and the dsh home, naming `<home>/<locator>/<cwd slug>/session-<id>/session.v4.jsonl`: the direct v4 shape one level deeper. The session did not finish: the 300-second timeout ended it before its session-finished checkpoint. Replayed offline through the direct `dsh_session`: the three calls and their outcomes, an interrupted prefix. | source_unsupported on all four, as above. **Outstanding:** operator acceptance of 0145, a session that runs to an observed exit, and the file's placement inside the trial's private HOME under the eval wrapper. |
+
+**Nested session files (proposed 0145, #426).** The 2026-12-04 file proof
+(`specs/trial-transcripts/driver-proof-2026-12-04/`) is recorded in the table
+above, separately from the 2026-12-03 checkpoint proof. While 0145 is
+proposed, production does not change: `transcript::nested::NESTED_LIVE_PROVED`
+is empty, so no nested launch is issued a switch, no locator is handed over,
+no session file is read and the nested routes record `source_unsupported`.
+The readers are already connected behind that table and proved offline
+(`src/transcript/nested_tests.rs`, and the runner's
+`a_nested_tap_reads_only_its_nonce_opened_locator`):
+
+- The wrapper takes the locator only from its own driver exchange, validated
+  for stage, effect and attempt: the `transcript` checkpoint and the family's
+  session-finished checkpoint, nothing else, and never `data.event`
+  (`nested::descriptor`). Identical repeats collapse to one. A failed exchange,
+  conflicting locators, a malformed object, another family's kind, or an id or
+  path outside the observed shape refuse as `format_unknown`. After the driver
+  is reaped it writes the runner's nonce and one canonical descriptor line on
+  the issued stream. The driver never holds that stream.
+- The runner reads the named file under the agent's private HOME, after the
+  group's cleanup (`nested::file`). The claimed home must be, component for
+  component, `.claude/projects`, `.codex` or `.dsh` under that HOME. Every
+  component is opened relative to its parent's descriptor without following a
+  link, and each discovered level is enumerated from its descriptor and must
+  hold exactly one entry: the Claude cwd slug; the Codex year, month, day and
+  rollout file (whose stamp must match its day and whose suffix must be the
+  thread id); the dsh cwd slug and `session-<id>`. The leaf is opened without
+  waiting and must be a singly linked regular file. Input is capped at 4 MiB,
+  plus one byte the projector names as `input_cap`, under the same frame,
+  depth, event, in-flight and trial budgets as direct dsh. Traversal, links,
+  special files, a second entry and a foreign home all refuse as
+  `format_unknown`. A file that was never written is no evidence.
+- Completion: Claude completes on a validated finish and an observed exit at
+  a clean, fully read end, with recognized assistant activity and no call
+  awaiting its reply. Codex completes when its last turn boundary is
+  `task_complete`. dsh keeps the direct rule: its last turn closed before an
+  observed exit. Otherwise the session keeps an `interrupted` prefix.
+
+**Activation, once the operator accepts 0145.** This is one reviewed change.
+Move `wrappers::DRIVER_VERSION` (and its platform archive digest) to 0.17.0,
+keeping 0.15.2 rows readable under their original identity as 0142 did for
+retained paid evidence. Then add each proved pair, and only proved pairs, to
+`transcript::nested::NESTED_LIVE_PROVED`, for example
+`(WrapperProfile::Codex0_172_0ViaBrokkr, "0.17.0")`. Nothing else changes. The
+admission (`transcript::admitted`), the runner's switch, the wrapper's
+refusal and the handoff all read that one table. Before any pair is listed, a
+wrapper-launched session must show its file inside the trial's private HOME.
+Claude via brokkr stays out until an on-disk proof with the pinned 2.1.329 is
+recorded. dsh via brokkr stays out until a session that ran to an observed
+exit is recorded.
 
 **Projection rules, applied to every source.** Each is proved offline in
 `src/transcript.rs` and `src/transcript/capture_tests.rs`.

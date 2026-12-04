@@ -908,6 +908,14 @@ impl<'a> SessionProjector<'a> {
     pub fn turn_closed(&self) -> bool {
         self.turn_open == Some(false)
     }
+    /// Whether the projection so far is a clean, settled whole: nothing
+    /// cut it short, a recognized assistant record established `messages`,
+    /// and no call awaits its reply.
+    pub fn settled(&self) -> bool {
+        !self.stopped
+            && self.in_flight.is_empty()
+            && self.session.coverage.messages == Component::Observed
+    }
     fn establish(c: &mut Component) {
         if *c == Component::Unavailable(Reason::CoverageUnknown) {
             *c = Component::Observed;
@@ -1398,13 +1406,19 @@ fn profile_of(row: &TrialResult) -> Option<crate::provenance::WrapperProfile> {
 /// release build never reads it, and the agent's closed environment never
 /// carries it to the runner.
 pub const HARNESS_ADMISSION_ENV: &str = "EVAL_TEST_TRANSCRIPT_ADMISSION";
-/// The admission the runner applies to `row`: the shipped policy for its
-/// declared profile, or the harness-only admission in a seam build. Neither
-/// ever admits a nested route: nothing of a driver's checkpoints is a
-/// transcript source.
+/// The admission the runner applies to `row`: on a direct route, the
+/// shipped policy for its declared profile or the harness-only admission in
+/// a seam build; on a nested route, the exact admitted pair of proposed
+/// decision 0145 ([`nested::proved`]), which no harness admission widens.
+/// That table ships empty, so no nested route is admitted: nothing of a
+/// driver's checkpoints is a transcript source, and no session file a
+/// driver names is read.
 pub fn admitted(row: &TrialResult) -> bool {
-    source_of(row).1 == Route::Direct
-        && (profile_of(row).is_some_and(live_proved) || harness_admission())
+    match source_of(row).1 {
+        Route::Direct => profile_of(row).is_some_and(live_proved) || harness_admission(),
+        Route::ViaBrokkr => profile_of(row).is_some_and(nested::proved),
+        Route::NotApplicable => false,
+    }
 }
 #[cfg(debug_assertions)]
 fn harness_admission() -> bool {
@@ -1437,6 +1451,8 @@ pub fn observed(row: &TrialResult, captured: &[Option<Session>], admitted: bool)
     }
     t
 }
+
+pub mod nested;
 
 /// The runner-owned capture: what crosses from a recognized retained launch
 /// into the runner, bounded, in memory only.
@@ -2150,6 +2166,8 @@ pub fn select(cohort: &[Candidate]) -> Vec<ClassSelection> {
 
 #[cfg(test)]
 mod capture_tests;
+#[cfg(test)]
+mod nested_tests;
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -1567,8 +1567,9 @@ fn launch(
     // A nested session has no transcript source (driver 0.15.2's
     // checkpoints carry no content, the live proof of 2026-12-03): the
     // runner never issues the switch there, and a caller's is refused
-    // before anything is read.
-    if transcript && via_brokkr.is_some() {
+    // before anything is read. Proposed 0145 would let an admitted nested
+    // pair hand over its driver's session locator; that table ships empty.
+    if transcript && via_brokkr.is_some() && !crate::transcript::nested::family_proved(harness) {
         return Err("wrapper_transcript_unsupported".into());
     }
     let tap = if transcript {
@@ -1671,6 +1672,17 @@ fn launch(
     }
     if let Some((driver, pin)) = nested {
         pin.check(driver)?;
+    }
+    // A nested switch is the admitted pair's alone (proposed 0145): the
+    // selected profile under this build's driver pin.
+    if transcript
+        && nested.is_some()
+        && !selected
+            .paid
+            .as_ref()
+            .is_some_and(|p| crate::transcript::nested::proved(p.profile))
+    {
+        return Err("wrapper_transcript_unsupported".into());
     }
     // A seam build forwards a transcript only from offline equipment (the
     // review's F5 on 20390ef1): with a credential that is not synthetic the
@@ -1788,7 +1800,7 @@ fn launch(
                         "--effort",
                     ])
                     .arg(pin.effort.as_deref().expect("validated effort"));
-                return nested_session(harness, cmd, &inputs, &cwd, reporting)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting, tap.as_deref())
                     .map(Launched::Nested);
             }
             write_private(&home_fd, "mcp.json", &json_bytes(servers))?;
@@ -1862,7 +1874,7 @@ fn launch(
                 // The pinned driver does not pass --skip-git-repo-check, so
                 // Codex starts only inside a Git worktree (#404).
                 codex_workdir(&cwd, &map, reporting, &SYSTEM_GIT)?;
-                return nested_session(harness, cmd, &inputs, &cwd, reporting)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting, tap.as_deref())
                     .map(Launched::Nested);
             }
             cmd.args(["exec", "--json", "--model", model, "-C"])
@@ -1962,7 +1974,7 @@ fn launch(
                     .env("DSH_TELEMETRY_DISABLED", "1")
                     .env(key, token)
                     .args(["--model", model]);
-                return nested_session(harness, cmd, &inputs, &cwd, reporting)
+                return nested_session(harness, cmd, &inputs, &cwd, reporting, tap.as_deref())
                     .map(Launched::Nested);
             }
             make_dir(&home_fd, "sessions")?;
@@ -2151,6 +2163,7 @@ fn nested_session(
     inputs: &Inputs,
     cwd: &Path,
     reporting: bool,
+    tap: Option<&str>,
 ) -> Result<Result<(), String>, String> {
     use std::io::Write as _;
     let attempt_id = crate::runner::new_trial_id();
@@ -2225,6 +2238,26 @@ fn nested_session(
         facts: crate::usage::project(family, exchange.checkpoints()),
     };
     report(reporting, &crate::usage::receipt_line(&receipt));
+    // An admitted pair's handoff (proposed 0145): after the exchange and
+    // the driver's reap, the issued nonce, then the one locator the
+    // validated exchange names, on the runner's own stream. Neither the
+    // driver nor anything it started held that stream. Nothing of a
+    // checkpoint but its locator crosses.
+    if let Some(nonce) = tap {
+        let d = crate::transcript::nested::descriptor(
+            family,
+            exchange.checkpoints(),
+            code == "completed",
+        );
+        // The session already ran: a sink that fails here leaves the runner
+        // with no handoff, which is no evidence, never a relaunch.
+        let mut out = std::io::stdout().lock();
+        let line = [
+            format!("{nonce}\n").into_bytes(),
+            crate::transcript::nested::encode(&d),
+        ];
+        let _sent = out.write_all(&line.concat()).and_then(|()| out.flush());
+    }
     Ok(if code == "completed" {
         Ok(())
     } else {
