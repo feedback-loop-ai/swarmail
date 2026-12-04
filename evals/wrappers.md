@@ -471,9 +471,12 @@ The readers are already connected behind that table and proved offline
 - The wrapper takes the locator only from its own driver exchange, validated
   for stage, effect and attempt: the `transcript` checkpoint and the family's
   session-finished checkpoint, nothing else, and never `data.event`
-  (`nested::descriptor`). Identical repeats collapse to one. A failed exchange,
-  conflicting locators, a malformed object, another family's kind, or an id or
-  path outside the observed shape refuse as `format_unknown`. After the driver
+  (`nested::descriptor`). Identical repeats collapse to one. A broken exchange
+  (a protocol or identity failure after acceptance) supplies nothing and
+  nothing is read; a valid exchange whose session the driver reports failed,
+  a timeout for one, keeps its locator unfinished, so the file's prefix stays
+  `interrupted`. Conflicting locators, a malformed object, another family's
+  kind, or an id or path outside the observed shape refuse as `format_unknown`. After the driver
   is reaped it writes the runner's nonce and one canonical descriptor line on
   the issued stream. The driver never holds that stream.
 - The runner reads the named file under the agent's private HOME, after the
@@ -482,31 +485,54 @@ The readers are already connected behind that table and proved offline
   component is opened relative to its parent's descriptor without following a
   link, and each discovered level is enumerated from its descriptor and must
   hold exactly one entry: the Claude cwd slug; the Codex year, month, day and
-  rollout file (whose stamp must match its day and whose suffix must be the
-  thread id); the dsh cwd slug and `session-<id>`. The leaf is opened without
+  rollout file (whose stamp must match its day, with month, day and time in
+  their calendar ranges, and whose suffix must be the thread id); the dsh cwd slug and `session-<id>`. The leaf is opened without
   waiting and must be a singly linked regular file. Input is capped at 4 MiB,
   plus one byte the projector names as `input_cap`, under the same frame,
   depth, event, in-flight and trial budgets as direct dsh. Traversal, links,
   special files, a second entry and a foreign home all refuse as
   `format_unknown`. A file that was never written is no evidence.
-- Completion: Claude completes on a validated finish and an observed exit at
-  a clean, fully read end, with recognized assistant activity and no call
-  awaiting its reply. Codex completes when its last turn boundary is
-  `task_complete`. dsh keeps the direct rule: its last turn closed before an
-  observed exit. Otherwise the session keeps an `interrupted` prefix.
+- Completion: every family first needs the finish gate, the family's
+  session-finished checkpoint on an exchange the driver reported completed,
+  together with the runner's observed exit. Past that gate, Claude completes
+  at a clean, fully read end with recognized assistant activity and no call
+  awaiting its reply; Codex when its last turn boundary is `task_complete`;
+  dsh by the direct rule, its last turn closed. Otherwise the session keeps
+  an `interrupted` prefix: an observed dsh exit without the driver's finish
+  checkpoint stays interrupted.
 
-**Activation, once the operator accepts 0145.** This is one reviewed change.
-Move `wrappers::DRIVER_VERSION` (and its platform archive digest) to 0.17.0,
-keeping 0.15.2 rows readable under their original identity as 0142 did for
-retained paid evidence. Then add each proved pair, and only proved pairs, to
-`transcript::nested::NESTED_LIVE_PROVED`, for example
-`(WrapperProfile::Codex0_172_0ViaBrokkr, "0.17.0")`. Nothing else changes. The
-admission (`transcript::admitted`), the runner's switch, the wrapper's
-refusal and the handoff all read that one table. Before any pair is listed, a
-wrapper-launched session must show its file inside the trial's private HOME.
-Claude via brokkr stays out until an on-disk proof with the pinned 2.1.329 is
-recorded. dsh via brokkr stays out until a session that ran to an observed
-exit is recorded.
+**Activation, once the operator accepts 0145.** This is one reviewed change,
+and the operator holds it (it touches `.brokkr/`). It has two parts and
+nothing beyond them:
+
+1. *The driver pin moves to 0.17.0*, keeping 0.15.2 rows readable under
+   their original identity as 0142 did for retained paid evidence:
+   `wrappers::DRIVER_VERSION`, `DRIVER_ARCHIVE_SHA256` and
+   `DRIVER_RELEASE_SHA256`; the read-only bind of the driver release in
+   `evals/src/binds.rs` and `.brokkr/recipes/eval/bundle.json`
+   (`~/.local/share/brokkr-0.15.2`); the private selection's
+   `driver_version`, `driver_sha256` and `archive_sha256`; and the tests and
+   documents that name the 0.15.2 pin (`evals/tests/recipe.rs`,
+   `evals/tests/baseline.rs`, `evals/tests/common/paid.rs`,
+   `evals/tests/wrappers_launch/`, `evals/README.md` and this file).
+2. *The proved pairs are listed* in `transcript::nested::NESTED_LIVE_PROVED`
+   (a slice), and only proved pairs, for example
+   `(WrapperProfile::Codex0_172_0ViaBrokkr, "0.17.0")`. The tests that assert
+   the shipped table is empty and that every nested route records
+   `source_unsupported` (`no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself`,
+   `nested_routes_record_source_unsupported_and_keep_their_usage`) change
+   for the listed pairs.
+
+No reader, parser or bound changes. The admission (`transcript::admitted`),
+the runner's switch, the wrapper's refusal and the handoff all read that one
+table: the runner and admission by the trial's via-brokkr profile, the
+wrapper by its paid selection's direct profile through
+`nested::launch_admitted` (its via-brokkr twin), proved against a synthetic
+table by `an_admitted_nested_pair_keeps_the_switch_of_its_direct_selection`.
+Before any pair is listed, a wrapper-launched session must show its file
+inside the trial's private HOME. Claude via brokkr stays out until an
+on-disk proof with the pinned 2.1.329 is recorded. dsh via brokkr stays out
+until a session that ran to an observed exit is recorded.
 
 **Projection rules, applied to every source.** Each is proved offline in
 `src/transcript.rs` and `src/transcript/capture_tests.rs`.

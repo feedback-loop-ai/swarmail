@@ -29,17 +29,13 @@ use std::path::Path;
 /// one reviewed change after the operator accepts 0145: the driver pin moves
 /// to the proved version and the proved pair is listed here
 /// (`evals/wrappers.md`, "Trial transcripts").
-pub const NESTED_LIVE_PROVED: [(crate::provenance::WrapperProfile, &str); 0] = [];
+pub const NESTED_LIVE_PROVED: &[(crate::provenance::WrapperProfile, &str)] = &[];
 
 /// Whether `profile`, launched through this build's pinned driver, is an
 /// admitted nested pair. Read from the harness-resolved profile and the
 /// build's driver pin alone.
 pub fn proved(profile: crate::provenance::WrapperProfile) -> bool {
-    proved_in(
-        &NESTED_LIVE_PROVED,
-        profile,
-        crate::wrappers::DRIVER_VERSION,
-    )
+    proved_in(NESTED_LIVE_PROVED, profile, crate::wrappers::DRIVER_VERSION)
 }
 /// [`proved`] against an explicit table: the offline proofs inject a
 /// synthetic eligible pair here, never through an environment or flag.
@@ -49,6 +45,26 @@ pub fn proved_in(
     driver: &str,
 ) -> bool {
     profile.via_brokkr() && table.iter().any(|(p, d)| *p == profile && *d == driver)
+}
+/// Whether the wrapper may forward a nested transcript switch for the paid
+/// selection it launches. A selection always names the *direct* profile
+/// (`paid_selection` refuses a via-brokkr one); the nested launch is that
+/// profile's via-brokkr twin, which is what the table and the runner's
+/// provenance name.
+pub fn launch_admitted(selected: crate::provenance::WrapperProfile) -> bool {
+    launch_admitted_in(
+        NESTED_LIVE_PROVED,
+        selected,
+        crate::wrappers::DRIVER_VERSION,
+    )
+}
+/// [`launch_admitted`] against an explicit table, for the offline proofs.
+pub fn launch_admitted_in(
+    table: &[(crate::provenance::WrapperProfile, &str)],
+    selected: crate::provenance::WrapperProfile,
+    driver: &str,
+) -> bool {
+    proved_in(table, selected.via(), driver)
 }
 /// Whether any admitted pair names `family` under this build's driver: the
 /// wrapper refuses a nested transcript switch before reading anything when
@@ -94,6 +110,18 @@ pub enum Descriptor {
     },
 }
 
+/// How a launched driver exchange ended, for [`descriptor`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ending {
+    /// The driver reported the session completed.
+    Completed,
+    /// The exchange stayed valid to its end; the driver reported the
+    /// session failed.
+    Failed,
+    /// A protocol or identity failure after acceptance.
+    Broken,
+}
+
 /// A checkpoint's `transcript` object: exactly `kind`, `locator` and
 /// `home`, each a non-empty string of at most 4096 bytes.
 fn named(v: &serde_json::Value) -> Option<(String, String, String)> {
@@ -113,13 +141,20 @@ fn named(v: &serde_json::Value) -> Option<(String, String, String)> {
 /// checkpoint, and any `data.event`, is ignored. Identical repeats collapse
 /// to one; a malformed object, another family's kind, a locator outside
 /// the observed shape or two different locators are [`Descriptor::Invalid`].
-/// `completed` is whether the driver exchange itself completed: a protocol
-/// or identity failure supplies nothing that may be looked up.
+/// `ending` is how the driver exchange ended: a protocol or identity
+/// failure supplies nothing ([`Descriptor::Absent`], no evidence), and
+/// none of its checkpoints is read;
+/// a validated exchange whose session the driver reports failed (a
+/// timeout, a missing result) keeps its locator unfinished, so the file's
+/// proved prefix stays `interrupted`.
 pub fn descriptor(
     family: &str,
     checkpoints: &[serde_json::Map<String, serde_json::Value>],
-    completed: bool,
+    ending: Ending,
 ) -> Descriptor {
+    if ending == Ending::Broken {
+        return Descriptor::Absent;
+    }
     let finish = crate::usage::final_step(family);
     let mut found: Option<(String, String, String)> = None;
     let mut finished = false;
@@ -145,12 +180,11 @@ pub fn descriptor(
         }
     }
     match found {
-        Some(_) if !completed => Descriptor::Invalid,
         Some((kind, locator, home)) => Descriptor::Named {
             kind,
             locator,
             home,
-            finished,
+            finished: finished && ending == Ending::Completed,
         },
         None => Descriptor::Absent,
     }
@@ -332,6 +366,11 @@ fn plain(path: &str) -> bool {
 fn digits(n: usize) -> impl Fn(&str) -> bool {
     move |s: &str| s.len() == n && s.bytes().all(|b| b.is_ascii_digit())
 }
+/// Two digits within the calendar range `lo..=hi` (a month, a day, an
+/// hour, a minute or a second of a rollout's directories and stamp).
+fn ranged(lo: u8, hi: u8) -> impl Fn(&str) -> bool {
+    move |s: &str| digits(2)(s) && s.parse::<u8>().is_ok_and(|v| (lo..=hi).contains(&v))
+}
 /// A Codex rollout file name for the day `y/m/d` and `thread`:
 /// `rollout-YYYY-MM-DDThh-mm-ss-<thread>.jsonl`.
 fn rollout(name: &str, (y, m, d): (&str, &str, &str), thread: &str) -> bool {
@@ -350,6 +389,9 @@ fn rollout(name: &str, (y, m, d): (&str, &str, &str), thread: &str) -> bool {
         _ => c.is_ascii_digit(),
     });
     shaped
+        && ranged(0, 23)(&stamp[11..13])
+        && ranged(0, 59)(&stamp[14..16])
+        && ranged(0, 59)(&stamp[17..19])
         && stamp[..4] == *y
         && stamp[5..7] == *m
         && stamp[8..10] == *d
@@ -366,7 +408,9 @@ fn rollout(name: &str, (y, m, d): (&str, &str, &str), thread: &str) -> bool {
 ///
 /// - Claude: `<home>/.claude/projects/<cwd slug>/<locator>.jsonl`;
 /// - Codex: `<home>/.codex/sessions/YYYY/MM/DD/rollout-<YYYY-MM-DD>T<hh-mm-ss>-<locator>.jsonl`,
-///   the day's sole entry, its date matching its directories;
+///   the day's sole entry, its date matching its directories, month, day
+///   and time within their calendar ranges (lexical: a 31st of a short
+///   month is not refused);
 /// - dsh: `<home>/.dsh/<locator>/<cwd slug>/session-<id>/session.v4.jsonl`.
 ///
 /// Nothing written is `Ok(None)`; every refusal is [`REFUSED`] or
@@ -406,10 +450,10 @@ pub fn file(
             let Some((year, y)) = descend_sole(&sessions, digits(4))? else {
                 return Ok(None);
             };
-            let Some((month, m)) = descend_sole(&year, digits(2))? else {
+            let Some((month, m)) = descend_sole(&year, ranged(1, 12))? else {
                 return Ok(None);
             };
-            let Some((day, d)) = descend_sole(&month, digits(2))? else {
+            let Some((day, d)) = descend_sole(&month, ranged(1, 31))? else {
                 return Ok(None);
             };
             let Some(name) = sole(&day)? else {

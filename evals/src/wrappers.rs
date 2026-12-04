@@ -1094,6 +1094,17 @@ fn selection(config: &Path, family: &str) -> Result<Selected, String> {
         paid: Some(paid),
     })
 }
+/// Whether a launch refuses its transcript switch: a nested launch keeps
+/// one only when its paid selection's profile is admitted by `admitted`
+/// (production: [`crate::transcript::nested::launch_admitted`]).
+fn nested_switch_refused(
+    transcript: bool,
+    nested: bool,
+    selected: Option<crate::provenance::WrapperProfile>,
+    admitted: impl Fn(crate::provenance::WrapperProfile) -> bool,
+) -> bool {
+    transcript && nested && !selected.is_some_and(admitted)
+}
 fn paid_selection(bytes: &[u8], family: &str) -> Result<PaidSelection, String> {
     let manifest: PaidManifest =
         crate::provenance::decode(bytes).map_err(|_| "private_input_invalid")?;
@@ -1674,14 +1685,14 @@ fn launch(
         pin.check(driver)?;
     }
     // A nested switch is the admitted pair's alone (proposed 0145): the
-    // selected profile under this build's driver pin.
-    if transcript
-        && nested.is_some()
-        && !selected
-            .paid
-            .as_ref()
-            .is_some_and(|p| crate::transcript::nested::proved(p.profile))
-    {
+    // selected (direct) profile's via-brokkr twin under this build's driver
+    // pin, the same profile the runner reads from provenance.
+    if nested_switch_refused(
+        transcript,
+        nested.is_some(),
+        selected.paid.as_ref().map(|p| p.profile),
+        crate::transcript::nested::launch_admitted,
+    ) {
         return Err("wrapper_transcript_unsupported".into());
     }
     // A seam build forwards a transcript only from offline equipment (the
@@ -2224,9 +2235,11 @@ fn nested_session(
     drop(stdin);
     reaper.arm();
     reaper.reap(child);
-    let (launched, code) = match end {
-        Ok(d) => (d.launched(), d.code()),
-        Err(e) => (exchange.accepted(), e.code()),
+    use crate::transcript::nested::Ending;
+    let (launched, code, ending) = match end {
+        Ok(d) if d.code() == "completed" => (d.launched(), d.code(), Ending::Completed),
+        Ok(d) => (d.launched(), d.code(), Ending::Failed),
+        Err(e) => (exchange.accepted(), e.code(), Ending::Broken),
     };
     if !launched {
         return Err(code.into());
@@ -2244,11 +2257,7 @@ fn nested_session(
     // driver nor anything it started held that stream. Nothing of a
     // checkpoint but its locator crosses.
     if let Some(nonce) = tap {
-        let d = crate::transcript::nested::descriptor(
-            family,
-            exchange.checkpoints(),
-            code == "completed",
-        );
+        let d = crate::transcript::nested::descriptor(family, exchange.checkpoints(), ending);
         // The session already ran: a sink that fails here leaves the runner
         // with no handoff, which is no evidence, never a relaunch.
         let mut out = std::io::stdout().lock();
@@ -3039,6 +3048,48 @@ mod paid_tests {
     use super::*;
     use base64::Engine as _;
     use std::os::unix::fs::{PermissionsExt, symlink};
+
+    /// The wrapper's nested guard reads the paid selection's profile, which
+    /// is always the direct one; an admitted via-brokkr pair must let that
+    /// launch keep its switch (review of c4cf3f3e, finding 1), and the
+    /// shipped empty table refuses every family.
+    #[test]
+    fn an_admitted_nested_pair_keeps_the_switch_of_its_direct_selection() {
+        use crate::provenance::WrapperProfile as W;
+        use crate::transcript::nested;
+        let table = [(W::Codex0_172_0ViaBrokkr, "0.17.0")];
+        let synthetic = |p| nested::launch_admitted_in(&table, p, "0.17.0");
+        let direct = Some(W::Codex0_172_0);
+        assert!(!nested_switch_refused(true, true, direct, synthetic));
+        assert!(nested_switch_refused(
+            true,
+            true,
+            Some(W::Codex0_166_0),
+            synthetic
+        ));
+        assert!(nested_switch_refused(true, true, None, synthetic));
+        assert!(!nested_switch_refused(false, true, None, synthetic));
+        assert!(!nested_switch_refused(true, false, None, synthetic));
+        // The runner admits the same pair from provenance's via profile.
+        assert!(nested::proved_in(&table, W::Codex0_172_0.via(), "0.17.0"));
+        for p in [W::Claude2_1_329, W::Codex0_172_0, W::Dsh0_2_2Rc1] {
+            assert!(nested_switch_refused(
+                true,
+                true,
+                Some(p),
+                nested::launch_admitted
+            ));
+        }
+        // A via-brokkr profile is never a paid selection.
+        let manifest = serde_json::json!({"version": 2, "families": {"codex": {
+            "executable": "/x", "credential_file": "/y",
+            "profile": W::Codex0_172_0ViaBrokkr, "cli_version": "0.172.0",
+            "cli_sha256": "0".repeat(64), "auth_shape": "chatgpt"}}});
+        assert_eq!(
+            paid_selection(manifest.to_string().as_bytes(), "codex").err(),
+            Some("profile_mismatch".to_string())
+        );
+    }
 
     fn token(payload: &str) -> String {
         let e = base64::engine::general_purpose::URL_SAFE_NO_PAD;

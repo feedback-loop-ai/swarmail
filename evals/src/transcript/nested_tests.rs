@@ -4,7 +4,7 @@
 //! nested projections, each family's completion rule, the descriptor a
 //! validated exchange names, the handoff line, the confined file selection
 //! under a private `HOME`, and the admission that keeps all of it dormant.
-use super::nested::{self, Descriptor};
+use super::nested::{self, Descriptor, Ending};
 use super::*;
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -159,10 +159,10 @@ fn the_codex_rollout_file_projects_the_proof_exchange() {
 fn the_dsh_driver_session_file_projects_the_proof_exchange() {
     let r = roster();
     let s = nested::session(&r, 0, "dsh", DSH, false);
-    let calls: Vec<Sig> = sig(&s).into_iter().filter(|e| *e != Sig::M).collect();
-    let expected: Vec<Sig> = proof_sequence([0, 0, 0], 0);
-    assert_eq!(calls, expected, "{s:?}");
-    assert!(sig(&s).first() == Some(&Sig::M) && sig(&s).last() == Some(&Sig::M));
+    // Exactly the file's ten `assistant/message` records: one before each
+    // Swarmail call and seven after; the six built-in calls and the
+    // driver-only records (`approval/*`, `job/*`) add no event.
+    assert_eq!(sig(&s), proof_sequence([1, 1, 1], 7), "{s:?}");
     assert_eq!(s.coverage.messages, Component::Partial(Reason::Interrupted));
     assert_eq!(s.coverage.calls, Component::Partial(Reason::Interrupted));
     for e in &s.events {
@@ -357,7 +357,7 @@ fn named(kind: &str, locator: &str, home: &str) -> serde_json::Value {
 /// The descriptor reads only the `transcript` checkpoint and the family's
 /// session-finished checkpoint; identical repeats collapse to one, and
 /// every conflict, malformed field, foreign kind, out-of-shape locator or
-/// failed exchange refuses. Injected `data.event` content is never read.
+/// broken exchange refuses; a failed session stays unfinished. Injected `data.event` content is never read.
 #[test]
 fn the_descriptor_takes_one_locator_from_the_validated_exchange() {
     let home = "/h/.claude/projects";
@@ -370,7 +370,7 @@ fn the_descriptor_takes_one_locator_from_the_validated_exchange() {
     let d = nested::descriptor(
         "claude",
         &[start.clone(), event.clone(), finish.clone()],
-        true,
+        Ending::Completed,
     );
     assert_eq!(
         d,
@@ -382,7 +382,7 @@ fn the_descriptor_takes_one_locator_from_the_validated_exchange() {
         }
     );
     // The start alone: named, not finished.
-    let d = nested::descriptor("claude", std::slice::from_ref(&start), true);
+    let d = nested::descriptor("claude", std::slice::from_ref(&start), Ending::Completed);
     assert!(matches!(
         d,
         Descriptor::Named {
@@ -393,19 +393,43 @@ fn the_descriptor_takes_one_locator_from_the_validated_exchange() {
     // A finish without a locator still finishes the named one.
     let bare = cp(json!({"step":"claude-code-session-finished"}));
     assert!(matches!(
-        nested::descriptor("claude", &[start.clone(), bare.clone()], true),
+        nested::descriptor("claude", &[start.clone(), bare.clone()], Ending::Completed),
         Descriptor::Named { finished: true, .. }
     ));
     // Nothing named.
     assert_eq!(
-        nested::descriptor("claude", &[bare, event], true),
+        nested::descriptor("claude", &[bare, event], Ending::Completed),
         Descriptor::Absent
     );
-    assert_eq!(nested::descriptor("claude", &[], true), Descriptor::Absent);
-    // A failed exchange supplies nothing that may be looked up.
     assert_eq!(
-        nested::descriptor("claude", std::slice::from_ref(&start), false),
-        Descriptor::Invalid
+        nested::descriptor("claude", &[], Ending::Completed),
+        Descriptor::Absent
+    );
+    // A broken exchange supplies nothing, not even a format fault, whatever
+    // its checkpoints held; a valid one whose session the driver reports
+    // failed (a timeout) keeps its locator unfinished, even past a finish
+    // checkpoint.
+    assert_eq!(
+        nested::descriptor("claude", std::slice::from_ref(&start), Ending::Broken),
+        Descriptor::Absent
+    );
+    let malformed = cp(json!({"step":"transcript","transcript":{"kind":"x"}}));
+    assert_eq!(
+        nested::descriptor("claude", &[malformed], Ending::Broken),
+        Descriptor::Absent
+    );
+    assert_eq!(
+        nested::descriptor("claude", &[start.clone(), finish.clone()], Ending::Failed),
+        Descriptor::Named {
+            kind: "claude-session".into(),
+            locator: UUID.into(),
+            home: home.into(),
+            finished: false
+        }
+    );
+    assert_eq!(
+        nested::descriptor("claude", &[], Ending::Broken),
+        Descriptor::Absent
     );
     // Conflicts, malformed objects, foreign kinds and ids.
     let with = |t: serde_json::Value| cp(json!({"step":"transcript","transcript":t}));
@@ -433,7 +457,7 @@ fn the_descriptor_takes_one_locator_from_the_validated_exchange() {
         vec![with(named("claude-session", UUID, &"/a".repeat(3000)))],
     ] {
         assert_eq!(
-            nested::descriptor("claude", &bad, true),
+            nested::descriptor("claude", &bad, Ending::Completed),
             Descriptor::Invalid,
             "{bad:?}"
         );
@@ -443,13 +467,13 @@ fn the_descriptor_takes_one_locator_from_the_validated_exchange() {
         json!({"step":"codex-session-finished","transcript":named("codex-thread", UUID, "/h/.codex")}),
     );
     assert!(matches!(
-        nested::descriptor("codex", &[codex], true),
+        nested::descriptor("codex", &[codex], Ending::Completed),
         Descriptor::Named { finished: true, .. }
     ));
     let dsh =
         |l: &str| cp(json!({"step":"transcript","transcript":named("dsh-session", l, "/h/.dsh")}));
     assert!(matches!(
-        nested::descriptor("dsh", &[dsh(SEAT)], true),
+        nested::descriptor("dsh", &[dsh(SEAT)], Ending::Completed),
         Descriptor::Named {
             finished: false,
             ..
@@ -466,7 +490,7 @@ fn the_descriptor_takes_one_locator_from_the_validated_exchange() {
         long.as_str(),
     ] {
         assert_eq!(
-            nested::descriptor("dsh", &[dsh(l)], true),
+            nested::descriptor("dsh", &[dsh(l)], Ending::Completed),
             Descriptor::Invalid,
             "{l}"
         );
@@ -648,6 +672,9 @@ fn a_locator_outside_the_observed_shape_refuses() {
         format!("{ROLLOUT}{OTHER_UUID}.jsonl"),
         format!("rollout-2026-12-04-10-11-12-{UUID}.jsonl"),
         format!("{ROLLOUT}{UUID}.json"),
+        format!("rollout-2026-12-04T24-11-12-{UUID}.jsonl"),
+        format!("rollout-2026-12-04T10-60-12-{UUID}.jsonl"),
+        format!("rollout-2026-12-04T10-11-60-{UUID}.jsonl"),
         "notes.txt".into(),
     ] {
         let (_d, home) = fresh();
@@ -656,11 +683,19 @@ fn a_locator_outside_the_observed_shape_refuses() {
         std::fs::write(dirs[2].join(&name), b"{}\n").unwrap();
         assert_eq!(read(&home, "codex"), Err(nested::REFUSED), "{name}");
     }
-    // A misnamed Codex date level, a misnamed dsh session directory.
-    let (_d, home) = fresh();
-    std::fs::create_dir_all(PathBuf::from(claimed(&home, "codex")).join("sessions/26/12/04"))
-        .unwrap();
-    assert_eq!(read(&home, "codex"), Err(nested::REFUSED));
+    // A misnamed or out-of-calendar Codex date level, a misnamed dsh
+    // session directory.
+    for days in [
+        "sessions/26/12/04",
+        "sessions/2026/13/04",
+        "sessions/2026/00/04",
+        "sessions/2026/12/32",
+        "sessions/2026/12/00",
+    ] {
+        let (_d, home) = fresh();
+        std::fs::create_dir_all(PathBuf::from(claimed(&home, "codex")).join(days)).unwrap();
+        assert_eq!(read(&home, "codex"), Err(nested::REFUSED), "{days}");
+    }
     let (_d, home) = fresh();
     let (dirs, _) = levels(&home, "dsh");
     std::fs::create_dir_all(dirs[0].join("session-a.b")).unwrap();
@@ -715,6 +750,21 @@ fn links_special_files_and_second_entries_refuse() {
                 "{family}: twin at {level}"
             );
         }
+        // A second rollout beside the thread's in its day directory.
+        if family == "codex" {
+            let (_d, home) = fresh();
+            let leaf = tree(&home, family, b"{}\n");
+            std::fs::write(
+                leaf.with_file_name(format!("{ROLLOUT}{OTHER_UUID}.jsonl")),
+                b"{}\n",
+            )
+            .unwrap();
+            assert_eq!(
+                read(&home, family),
+                Err(nested::AMBIGUOUS),
+                "codex: second rollout"
+            );
+        }
         // The family root itself and the HOME's fixed components as links.
         let (_d, home) = fresh();
         let outside = home.join("outside");
@@ -754,9 +804,8 @@ fn links_special_files_and_second_entries_refuse() {
         std::fs::remove_dir(&leaf).unwrap();
         let fifo = std::ffi::CString::new(leaf.to_str().unwrap()).unwrap();
         assert_eq!(unsafe { libc::mkfifo(fifo.as_ptr(), 0o600) }, 0);
-        let started = std::time::Instant::now();
+        // A blocking open would hang here; the read refuses at once.
         assert_eq!(read(&home, family), Err(nested::REFUSED), "{family}: fifo");
-        assert!(started.elapsed() < std::time::Duration::from_secs(5));
         // A group-writable HOME is not the agent's private scratch.
         let (_d, home) = fresh();
         tree(&home, family, b"{}\n");

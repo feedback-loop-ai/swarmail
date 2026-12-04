@@ -8,7 +8,7 @@
 
 ## Proposed read authority
 
-On a recognized retained launch with an independently proved exact nested CLI and driver binding, permit the runner to open one file for that agent. Use only a transcript locator from that wrapper's stage-, effect- and attempt-validated driver exchange. Accept matching repeated descriptors. Conflicts, malformed fields, unexpected kind, id, home or path yield `format_unknown`. Never derive a locator from event content or an invalid exchange.
+On a recognized retained launch with an independently proved exact nested CLI and driver binding, permit the runner to open one file for that agent. Use only a transcript locator from that wrapper's stage-, effect- and attempt-validated driver exchange. Accept matching repeated descriptors. Conflicts, malformed fields, unexpected kind, id, home or path yield `format_unknown`. Never derive a locator from event content or an invalid exchange: a protocol or identity failure supplies no evidence. A valid exchange whose session the driver reports failed, a timeout for one, keeps its locator unfinished, so the file's proved prefix stays `interrupted`.
 
 | Family and kind | Locator and expected home beneath the agent's private HOME | Sole eligible file relative to that home |
 | --- | --- | --- |
