@@ -3305,8 +3305,8 @@ async fn run_body(
         // stamps with the runner's credentials, which the wrapper checks
         // before it forwards anything. The direct tap reads the CLI's
         // stdout opened by that nonce. A nested launch is issued no switch:
-        // driver 0.15.2's checkpoints carry no content (the live proof of
-        // 2026-12-03), so the session records `source_unsupported` and no
+        // the driver's checkpoints carry no content (0.15.2's live proof of
+        // 2026-12-03; 0.17.0's file proofs of 2026-12-04/05), so the session records `source_unsupported` and no
         // checkpoint, claimed native event or driver locator is read. Only
         // an exact admitted pair of 0145 would be issued one, for
         // its wrapper's single locator line; none ships.
