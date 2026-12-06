@@ -1,0 +1,9 @@
+22.09 16.93 20.72 29/5852 2107879
+
+running 1 test
+test api_section::api_native_real_swarmail ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 15.37s
+
+20.53 16.84 20.62 53/5902 2120059
+exit 0

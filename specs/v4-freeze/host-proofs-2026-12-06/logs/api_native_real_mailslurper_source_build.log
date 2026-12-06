@@ -1,0 +1,10 @@
+22.87 17.93 20.85 11/5907 2178550
+
+running 1 test
+test api_section::api_native_real_mailslurper_source_build ... host proof passed on fill_not_reached (0132 §6.4): no cell measured, routes not exercised: native mailslurper-source-build
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 305.62s
+
+26.14 25.45 23.49 7/5879 2491674
+exit 0

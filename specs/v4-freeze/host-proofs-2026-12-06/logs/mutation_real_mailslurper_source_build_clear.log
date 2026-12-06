@@ -1,0 +1,10 @@
+25.57 18.66 19.30 40/5986 2924602
+
+running 1 test
+test api_section::mutation_real_mailslurper_source_build_clear ... host proof passed: mutation mailslurper-source-build clear: 10 messages of two recipients, none left; leaf "target-0001" removed
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 0.79s
+
+25.57 18.66 19.30 41/5977 2925259
+exit 0

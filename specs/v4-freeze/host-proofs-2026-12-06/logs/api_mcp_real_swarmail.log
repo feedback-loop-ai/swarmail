@@ -1,0 +1,11 @@
+10.95 19.07 21.36 10/6005 2518412
+
+running 1 test
+test api_section::api_mcp_real_swarmail ... host proof api.mcp.swarmail.r0.f1000: client-judge exit Some(0): client scope mail-compare-hostproof-2518414-1796557039178424598-api.mcp.swarmail.r0.f1000-client.scope: clean, removed
+host proof client scope clean: mcp swarmail: client scope mail-compare-hostproof-2518414-1796557039178424598-api.mcp.swarmail.r0.f1000-client.scope: clean, removed
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 41.40s
+
+9.48 17.56 20.74 8/6004 2524362
+exit 0

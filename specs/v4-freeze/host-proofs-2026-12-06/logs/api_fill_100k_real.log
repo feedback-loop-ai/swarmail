@@ -1,0 +1,9 @@
+12.44 20.43 21.88 4/5859 2511353
+
+running 1 test
+test api_section::api_fill_100k_real ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 40.39s
+
+10.95 19.07 21.36 9/6005 2518395
+exit 0
