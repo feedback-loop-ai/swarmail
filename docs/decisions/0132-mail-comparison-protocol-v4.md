@@ -1074,9 +1074,10 @@ unchanged.
 ### The operator's ruling (2026-12-06)
 
 **What was asked.** Since #431's review the draft's `unresolved` list held
-one entry: whether the representation that `GET /mail/{id}/messageraw`
-returns meets the `raw_source` definition, for the MailSlurper release
-(`mailslurper`) and the source build (`mailslurper-source-build`). Both
+one entry on this question (one of three by the time of #433): whether the
+representation that `GET /mail/{id}/messageraw` returns meets the
+`raw_source` definition, for the MailSlurper release (`mailslurper`) and
+the source build (`mailslurper-source-build`). Both
 inherited v3 cells said `not_supported`, citing the listener that registers
 that very route, and both follow one ruling. The dispatcher put the
 question to the operator with the evidence below. Each statement was
