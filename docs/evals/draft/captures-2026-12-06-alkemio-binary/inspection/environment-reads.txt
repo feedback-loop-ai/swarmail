@@ -1,0 +1,26 @@
+# every call to os.Getenv, os.LookupEnv, os.Environ, syscall.Getenv, os.ExpandEnv
+# caller	call address	callee
+time.initLocal	4da965	syscall.Getenv
+time.LoadLocation.func1	4dabdf	syscall.Getenv
+os.Getenv	4e4f28	syscall.Getenv
+os.LookupEnv	4e4fa8	syscall.Getenv
+io/ioutil.TempFile	5838e9	os.Getenv
+net.initConfVal	59b93d	syscall.Getenv
+net.initConfVal	59b961	os.Getenv
+net.initConfVal	59bb3a	os.Getenv
+net.goDebugString	5c28a5	os.Getenv
+crypto/x509.loadSystemRoots	5ed715	os.Getenv
+crypto/x509.loadSystemRoots	5ed844	os.Getenv
+crypto/x509.init	606a93	os.Getenv
+crypto/tls.goDebugString	61d485	os.Getenv
+vendor/golang.org/x/net/http/httpproxy.FromEnvironment	69aa89	os.Getenv
+vendor/golang.org/x/net/http/httpproxy.getEnvAny	69abed	os.Getenv
+net/http.init.0	6b3585	os.Getenv
+net/http.(*Server).onceSetNextProtoDefaults	6ec785	os.Getenv
+net/http.(*Transport).onceSetNextProtoDefaults	6f7b2a	os.Getenv
+net/http.init	70c49d	os.Getenv
+github.com/sirupsen/logrus.(*TextFormatter).isColored	83d3df	os.LookupEnv
+github.com/sirupsen/logrus.(*TextFormatter).isColored	83d440	os.Getenv
+os/exec.LookPath	933e42	os.Getenv
+
+# of those, callers in package main or under github.com/mailslurper/mailslurper/: 0

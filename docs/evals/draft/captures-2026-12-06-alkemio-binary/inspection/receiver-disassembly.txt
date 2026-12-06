@@ -1,0 +1,133 @@
+000000000092ec00 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*DatabaseReceiver).Receive>: 149 bytes
+  92ec00:	mov    rcx,QWORD PTR fs:0xfffffffffffffff8
+  92ec09:	cmp    rsp,QWORD PTR [rcx+0x10]
+  92ec0d:	jbe    92ec7c <github.com/mailslurper/mailslurper/pkg/mailslurper.(*DatabaseReceiver).Receive+0x7c>
+  92ec0f:	sub    rsp,0x38
+  92ec13:	mov    QWORD PTR [rsp+0x30],rbp
+  92ec18:	lea    rbp,[rsp+0x30]
+  92ec1d:	mov    rbx,QWORD PTR [rcx+0x20]
+  92ec21:	test   rbx,rbx
+  92ec24:	jne    92ec86 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*DatabaseReceiver).Receive+0x86>
+  92ec26:	mov    rax,QWORD PTR [rsp+0x40]
+  92ec2b:	test   rax,rax
+  92ec2e:	je     92ec76 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*DatabaseReceiver).Receive+0x76>
+  92ec30:	mov    rcx,QWORD PTR [rax+0x10]
+  92ec34:	mov    rdx,QWORD PTR [rax]
+  92ec37:	mov    rax,QWORD PTR [rax+0x8]
+  92ec3b:	mov    QWORD PTR [rsp],rdx
+  92ec3f:	mov    QWORD PTR [rsp+0x8],rax
+  92ec44:	mov    QWORD PTR [rsp+0x10],rcx
+  92ec49:	mov    rax,QWORD PTR [rsp+0x48]
+  92ec4e:	mov    QWORD PTR [rsp+0x18],rax
+  92ec53:	call   9181e0 <github.com/mailslurper/mailslurper/pkg/mailslurper.DatabaseReceiver.Receive>
+  92ec58:	mov    rax,QWORD PTR [rsp+0x20]
+  92ec5d:	mov    rcx,QWORD PTR [rsp+0x28]
+  92ec62:	mov    QWORD PTR [rsp+0x50],rax
+  92ec67:	mov    QWORD PTR [rsp+0x58],rcx
+  92ec6c:	mov    rbp,QWORD PTR [rsp+0x30]
+  92ec71:	add    rsp,0x38
+  92ec75:	ret
+  92ec76:	call   40f9c0 <runtime.panicwrap>
+  92ec7b:	nop
+  92ec7c:	call   460980 <runtime.morestack_noctxt>
+  92ec81:	jmp    92ec00 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*DatabaseReceiver).Receive>
+  92ec86:	lea    rdi,[rsp+0x40]
+  92ec8b:	cmp    QWORD PTR [rbx],rdi
+  92ec8e:	jne    92ec26 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*DatabaseReceiver).Receive+0x26>
+  92ec90:	mov    QWORD PTR [rbx],rsp
+  92ec93:	jmp    92ec26 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*DatabaseReceiver).Receive+0x26>
+  92ec95:	int3
+  92ec96:	int3
+  92ec97:	int3
+  92ec98:	int3
+  92ec99:	int3
+  92ec9a:	int3
+  92ec9b:	int3
+  92ec9c:	int3
+  92ec9d:	int3
+  92ec9e:	int3
+  92ec9f:	int3
+
+00000000009181e0 <github.com/mailslurper/mailslurper/pkg/mailslurper.DatabaseReceiver.Receive>: 431 bytes
+  9181e0:	mov    rcx,QWORD PTR fs:0xfffffffffffffff8
+  9181e9:	cmp    rsp,QWORD PTR [rcx+0x10]
+  9181ed:	jbe    918385 <github.com/mailslurper/mailslurper/pkg/mailslurper.DatabaseReceiver.Receive+0x1a5>
+  9181f3:	sub    rsp,0x70
+  9181f7:	mov    QWORD PTR [rsp+0x68],rbp
+  9181fc:	lea    rbp,[rsp+0x68]
+  918201:	mov    rax,QWORD PTR [rsp+0x78]
+  918206:	mov    rax,QWORD PTR [rax+0x58]
+  91820a:	mov    rcx,QWORD PTR [rsp+0x80]
+  918212:	mov    QWORD PTR [rsp],rcx
+  918216:	mov    rcx,QWORD PTR [rsp+0x90]
+  91821e:	mov    QWORD PTR [rsp+0x8],rcx
+  918223:	call   rax
+  918225:	mov    rax,QWORD PTR [rsp+0x10]
+  91822a:	mov    rcx,QWORD PTR [rsp+0x18]
+  91822f:	mov    rdx,QWORD PTR [rsp+0x20]
+  918234:	mov    rbx,QWORD PTR [rsp+0x28]
+  918239:	test   rdx,rdx
+  91823c:	je     9182fa <github.com/mailslurper/mailslurper/pkg/mailslurper.DatabaseReceiver.Receive+0x11a>
+  918242:	mov    QWORD PTR [rsp+0x38],rdx
+  918247:	mov    QWORD PTR [rsp+0x40],rbx
+  91824c:	mov    rax,QWORD PTR [rdx+0x18]
+  918250:	mov    QWORD PTR [rsp],rbx
+  918254:	call   rax
+  918256:	mov    rax,QWORD PTR [rsp+0x10]
+  91825b:	mov    rcx,QWORD PTR [rsp+0x8]
+  918260:	mov    QWORD PTR [rsp],rcx
+  918264:	mov    QWORD PTR [rsp+0x8],rax
+  918269:	call   4113a0 <runtime.convTstring>
+  91826e:	mov    rax,QWORD PTR [rsp+0x10]
+  918273:	xorps  xmm0,xmm0
+  918276:	movups XMMWORD PTR [rsp+0x58],xmm0
+  91827b:	lea    rcx,[rip+0x15b73e]        # a739c0 <runtime.rodata+0x5d9c0>    ; runtime type: string string
+  918282:	mov    QWORD PTR [rsp+0x58],rcx
+  918287:	mov    QWORD PTR [rsp+0x60],rax
+  91828c:	mov    rax,QWORD PTR [rsp+0x88]
+  918294:	mov    QWORD PTR [rsp],rax
+  918298:	mov    DWORD PTR [rsp+0x8],0x2
+  9182a0:	lea    rax,[rip+0x25ba8e]        # b73d35 <go.string.*+0x22cf5>    ; string 51 bytes: "There was an error while storing your mail item: %s"
+  9182a7:	mov    QWORD PTR [rsp+0x10],rax
+  9182ac:	mov    QWORD PTR [rsp+0x18],0x33
+  9182b5:	lea    rax,[rsp+0x58]
+  9182ba:	mov    QWORD PTR [rsp+0x20],rax
+  9182bf:	mov    QWORD PTR [rsp+0x28],0x1
+  9182c8:	mov    QWORD PTR [rsp+0x30],0x1
+  9182d1:	call   838400 <github.com/sirupsen/logrus.(*Entry).Logf>
+  9182d6:	mov    rax,QWORD PTR [rsp+0x38]
+  9182db:	mov    QWORD PTR [rsp+0x98],rax
+  9182e3:	mov    rax,QWORD PTR [rsp+0x40]
+  9182e8:	mov    QWORD PTR [rsp+0xa0],rax
+  9182f0:	mov    rbp,QWORD PTR [rsp+0x68]
+  9182f5:	add    rsp,0x70
+  9182f9:	ret
+  9182fa:	mov    QWORD PTR [rsp],rax
+  9182fe:	mov    QWORD PTR [rsp+0x8],rcx
+  918303:	call   4113a0 <runtime.convTstring>
+  918308:	mov    rax,QWORD PTR [rsp+0x10]
+  91830d:	xorps  xmm0,xmm0
+  918310:	movups XMMWORD PTR [rsp+0x48],xmm0
+  918315:	lea    rcx,[rip+0x15b6a4]        # a739c0 <runtime.rodata+0x5d9c0>    ; runtime type: string string
+  91831c:	mov    QWORD PTR [rsp+0x48],rcx
+  918321:	mov    QWORD PTR [rsp+0x50],rax
+  918326:	mov    rax,QWORD PTR [rsp+0x88]
+  91832e:	mov    QWORD PTR [rsp],rax
+  918332:	mov    DWORD PTR [rsp+0x8],0x4
+  91833a:	lea    rax,[rip+0x2466bf]        # b5ea00 <go.string.*+0xd9c0>    ; string 20 bytes: "Mail item %s written"
+  918341:	mov    QWORD PTR [rsp+0x10],rax
+  918346:	mov    QWORD PTR [rsp+0x18],0x14
+  91834f:	lea    rax,[rsp+0x48]
+  918354:	mov    QWORD PTR [rsp+0x20],rax
+  918359:	mov    QWORD PTR [rsp+0x28],0x1
+  918362:	mov    QWORD PTR [rsp+0x30],0x1
+  91836b:	call   838400 <github.com/sirupsen/logrus.(*Entry).Logf>
+  918370:	xorps  xmm0,xmm0
+  918373:	movups XMMWORD PTR [rsp+0x98],xmm0
+  91837b:	mov    rbp,QWORD PTR [rsp+0x68]
+  918380:	add    rsp,0x70
+  918384:	ret
+  918385:	call   460980 <runtime.morestack_noctxt>
+  91838a:	jmp    9181e0 <github.com/mailslurper/mailslurper/pkg/mailslurper.DatabaseReceiver.Receive>
+  91838f:	int3
+
