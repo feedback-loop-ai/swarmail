@@ -195,7 +195,7 @@ fn rebind_usage(leaf: &Path, bytes: &[u8]) {
 #[test]
 fn retained_0_15_2_rows_read_and_report_under_their_original_identity() {
     let _scope = common::trial_scope();
-    let base = tempfile::tempdir().unwrap();
+    let base = common::tempdir();
     let state = signup_state(&base.path().join("oracle"));
     let paid = base.path().join("product").join("paid");
     let attempt = paid.join("a".repeat(32));
