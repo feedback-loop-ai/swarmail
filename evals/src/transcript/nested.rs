@@ -5,8 +5,8 @@
 //! routes record `source_unsupported` as the operator ruled on 2026-12-03.
 //!
 //! The pieces are the ones an admitted pair would use, proved offline
-//! against the shape-only files of the 2026-12-04 driver proof
-//! (`specs/trial-transcripts/driver-proof-2026-12-04/`):
+//! against the shape-only files of the 2026-12-04 and 2026-12-05 driver
+//! proofs (`specs/trial-transcripts/driver-proof-2026-12-0{4,5}/`):
 //!
 //! - [`descriptor`]: the one locator a wrapper's validated driver exchange
 //!   names, from its `transcript` and session-finished checkpoints alone;
@@ -25,10 +25,11 @@ use std::path::Path;
 
 /// The exact nested pairs whose on-disk session proof is recorded and
 /// accepted: a via-brokkr wrapper profile (the pinned CLI) and the launch
-/// driver's version. Empty until a pair's proof is recorded. Activation is
-/// one reviewed change under accepted 0145: the driver pin moves
-/// to the proved version and the proved pair is listed here
-/// (`evals/wrappers.md`, "Trial transcripts").
+/// driver's version. Empty until a pair's proof is recorded. The driver pin
+/// moved to 0.17.0 on 2026-12-05 (0145's addendum) and admitted nothing:
+/// activation is one reviewed change per pair, listing it here once its
+/// placement inside the trial's private HOME under the eval wrapper is
+/// proved live (`evals/wrappers.md`, "Trial transcripts").
 pub const NESTED_LIVE_PROVED: &[(crate::provenance::WrapperProfile, &str)] = &[];
 
 /// Whether `profile`, launched through this build's pinned driver, is an

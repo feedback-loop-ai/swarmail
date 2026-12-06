@@ -332,8 +332,9 @@ file, the caller's own pipe, or a socket pair any other program made) as
 nothing written to stdout. Only Linux carries that peer evidence. On other
 platforms the runner issues no switch, and an admitted Claude or Codex
 session records `source_unsupported`. Direct dsh takes no switch: the runner's
-locator reads its session file. A nested launch takes none either: driver
-0.15.2's checkpoints carry no content (below), so the runner issues no switch
+locator reads its session file. A nested launch takes none either: the
+driver's checkpoints carry no content (0.15.2 live, the pinned 0.17.0 by file
+proof; below), so the runner issues no switch
 and reads nothing, and a wrapper given the switch beside `--via-brokkr`
 refuses as `wrapper_transcript_unsupported` before anything private is read.
 That holds until an exact nested pair is admitted under decision 0145 (accepted 2026-12-05)
@@ -454,13 +455,15 @@ path, the harness admission unset (`tests/wrappers_launch/transcripts.rs`):
 | Claude direct, Claude Code 2.1.329 (pinned; 2.1.335 corroborates) | `-p --output-format stream-json --verbose` on the CLI's inherited stdout. `claude_stream` reads assistant `text` and `tool_use` blocks (`id`, `mcp__<server>__<tool>`, `input`), user `tool_result` blocks (`tool_use_id`, `content`, `is_error`) and the terminal `result` record. Init, thinking and `rate_limit_event` records carry nothing. | Matches the documented shape. `is_error` is absent on a successful `tool_result` and `true` on the failed one; `tool_result.content` was a string. A `rate_limit_event` record arrived between the first call and its reply. 2.1.335, run without `--permission-prompts none` and `--restricted`, showed the same records. | observed / observed / observed / observed. An absent or `false` `is_error` is a success, `true` a tool error; any other value establishes neither, and the call keeps waiting (`unknown_lifecycle`, then `missing_reply`). |
 | Codex direct, codex-cli 0.172.0 | `exec --json` on the inherited stdout. `codex_exec` reads `item.completed` `agent_message` text and the `mcp_tool_call` lifecycle by item `id` (`item.started`, `item.updated`, `item.completed`, with `server`, `tool`, `arguments`, `result`, `error`, `status`); `turn.completed` is terminal. | Matches. Each call arrived as `item.started` then `item.completed` under one id. The failed call completed with `status: failed`, `error: null` and its failure text in `result.content`. No `item.updated` record was seen. | observed / observed / observed / observed. A failed call's text is a non-empty `error.message`, else `result.content`. **Sample shortfall:** argument revision (`item.updated`) was not observed live; the in-place revision is proved offline only. |
 | dsh direct, dsh 0.2.2-rc.1 | The configured fresh uncompressed session file (`session-persistence-jsonl`), `sessions/<cwd slug>/session-<id>/session.v4.jsonl`. `dsh_session` reads `assistant/message` `text` blocks under `data.message.content`, `tool/call` (`data.callId`, the exact `mcp__<server>__<tool>` `name`, `arguments`), `tool/result` (`data.message.toolCallId`, boolean `isError`, `content`) and `turn/start`/`turn/end`. | Did not match the documented pi-ai shape (no `message` records with `toolCall` blocks); the parser and locator were rewritten for the observed v4 shape. The assistant message also carries `reasoning` blocks, a mirror of each call as a `tool-call` block, replay state and stream chunks, all ignored. `arguments` was a string. `turn/end` closed the turn. | observed / observed / observed / observed. Each string argument is one `untrusted` key with a `structured` omission: it proves the argument's presence and owner, never its inner fields, which are not decoded. Only an observed exit after the last turn closed completes the file; a later open turn or a lost exit is `interrupted`. |
-| Claude via brokkr, driver 0.15.2 | None. | Checkpoints carry no `data.event` and no content: a step name, model, effort, harness, launch, turn, profile, token counts, `num_turns`, exit code, cost, a tool name, an `observation` (call id, format, tool kind and server/name) and a `transcript` locator (`kind`, `locator`, `home`). **File proof, 2026-12-04, driver 0.17.0, Claude Code 2.1.336 (not the pinned 2.1.329):** the checkpoints still carry no content; the locator is `claude-session`, the session UUID and the Claude projects directory, naming `<home>/<cwd slug>/<UUID>.jsonl`. That file holds `assistant` and `user` records with the stream's blocks (`text`, `thinking`, `tool_use`, `tool_result`, `is_error` only when true) among many other record types, and no terminal `result` record (the last was `cost-state`). Replayed offline through `nested::claude_session`: the three calls in order, two successes and a tool error; two built-in tools add no event. | source_unsupported / source_unsupported / source_unsupported / source_unsupported. The call id and tool identity are exposed, but without an ordered call lifecycle no call is retained. Usage is unchanged. **Outstanding:** operator acceptance of 0145, an on-disk proof with the pinned Claude 2.1.329, and the file's placement inside the trial's private HOME under the eval wrapper. |
-| Codex via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. **File proof, 2026-12-04, driver 0.17.0, codex-cli 0.172.0 (the pin, `session_meta.cli_version`):** the locator is `codex-thread`, the thread UUID and the Codex home, naming `<home>/sessions/YYYY/MM/DD/rollout-<timestamp>-<UUID>.jsonl`. That is a rollout file, not the `exec --json` stream: `event_msg`/`item_completed` items `AgentMessage` and `McpToolCall` (`status` with `result.isError`), ended by `task_complete`; the model reached its tools through `custom_tool_call` records named `exec`, which are not MCP calls. The session finished. Replayed offline through `nested::codex_rollout`: all four components observed. | source_unsupported on all four, as above. **Outstanding:** operator acceptance of 0145 with the driver pin move to 0.17.0, and the file's placement inside the trial's private HOME under the eval wrapper. |
-| dsh via brokkr, driver 0.15.2 | None. | The same checkpoint fields; no content. **File proof, 2026-12-04, driver 0.17.0, dsh 0.2.2-rc.1:** the locator is `dsh-session`, the literal `sessions/brokkr/seat-<token>` and the dsh home, naming `<home>/<locator>/<cwd slug>/session-<id>/session.v4.jsonl`: the direct v4 shape one level deeper. The session did not finish: the 300-second timeout ended it before its session-finished checkpoint. Replayed offline through the direct `dsh_session`: the three calls and their outcomes, an interrupted prefix. | source_unsupported on all four, as above. **Outstanding:** operator acceptance of 0145, a session that runs to an observed exit, and the file's placement inside the trial's private HOME under the eval wrapper. |
+| Claude via brokkr, driver 0.17.0 (the pin since 2026-12-05; 0.15.2 before) | None. | Checkpoints carry no `data.event` and no content: a step name, model, effort, harness, launch, turn, profile, token counts, `num_turns`, exit code, cost, a tool name, an `observation` (call id, format, tool kind and server/name) and a `transcript` locator (`kind`, `locator`, `home`). **File proof, 2026-12-04, driver 0.17.0, Claude Code 2.1.336 (not the pinned 2.1.329):** the checkpoints still carry no content; the locator is `claude-session`, the session UUID and the Claude projects directory, naming `<home>/<cwd slug>/<UUID>.jsonl`. That file holds `assistant` and `user` records with the stream's blocks (`text`, `thinking`, `tool_use`, `tool_result`, `is_error` only when true) among many other record types, and no terminal `result` record (the last was `cost-state`). Replayed offline through `nested::claude_session`: the three calls in order, two successes and a tool error; two built-in tools add no event. **File proof, 2026-12-05, driver 0.17.0, Claude Code 2.1.329 (the pin, every record's `version`):** run by hand through `brokkr driver claude` with `BROKKR_CLAUDE_BIN` naming the pinned binary; `claude-code-session-finished` with exit code 0. The same locator and file layout, the same blocks as 2.1.336, slightly different record types around them, and again no terminal record (the last is `cost-state`). Replayed offline (`the_pinned_claude_session_file_completes_with_its_observed_finish`): the three calls in order, two successes and the attachment tool error; the two built-in calls add no event; the observed finish completes it. | source_unsupported / source_unsupported / source_unsupported / source_unsupported. The call id and tool identity are exposed, but without an ordered call lifecycle no call is retained. Usage is unchanged. **Outstanding (the one remaining proof):** the session file's placement inside the trial's private HOME under the eval wrapper, shown by a live session launched through the wrapper. That needs a paid baseline product (at least 30 paid trials), which the operator has not approved. |
+| Codex via brokkr, driver 0.17.0 (the pin since 2026-12-05; 0.15.2 before) | None. | The same checkpoint fields; no content. **File proof, 2026-12-04, driver 0.17.0, codex-cli 0.172.0 (the pin, `session_meta.cli_version`):** the locator is `codex-thread`, the thread UUID and the Codex home, naming `<home>/sessions/YYYY/MM/DD/rollout-<timestamp>-<UUID>.jsonl`. That is a rollout file, not the `exec --json` stream: `event_msg`/`item_completed` items `AgentMessage` and `McpToolCall` (`status` with `result.isError`), ended by `task_complete`; the model reached its tools through `custom_tool_call` records named `exec`, which are not MCP calls. The session finished. Replayed offline through `nested::codex_rollout`: all four components observed. | source_unsupported on all four, as above. **Outstanding (the one remaining proof):** the session file's placement inside the trial's private HOME under the eval wrapper, shown by a live session launched through the wrapper. That needs a paid baseline product (at least 30 paid trials), which the operator has not approved. |
+| dsh via brokkr, driver 0.17.0 (the pin since 2026-12-05; 0.15.2 before) | None. | The same checkpoint fields; no content. **File proof, 2026-12-04, driver 0.17.0, dsh 0.2.2-rc.1:** the locator is `dsh-session`, the literal `sessions/brokkr/seat-<token>` and the dsh home, naming `<home>/<locator>/<cwd slug>/session-<id>/session.v4.jsonl`: the direct v4 shape one level deeper. The session did not finish: the 300-second timeout ended it before its session-finished checkpoint. Replayed offline through the direct `dsh_session`: the three calls and their outcomes, an interrupted prefix. **File proof with an observed exit, 2026-12-05, driver 0.17.0, dsh 0.2.2-rc.1:** run by hand through `brokkr driver dsh` with the result path inside the work directory; `deepseek-harness-session-finished` with exit code 0 and a `succeeded` result. The same locator and layout; the file ends with `turn/end` and holds the three Swarmail calls and one built-in `write` call, each with its `tool/result`. Replayed offline (`the_exited_dsh_driver_session_file_completes_with_its_observed_finish`): the three calls and their outcomes; the built-in `write` adds no Swarmail call; the observed finish completes it. | source_unsupported on all four, as above. **Outstanding (the one remaining proof):** the session file's placement inside the trial's private HOME under the eval wrapper, shown by a live session launched through the wrapper. That needs a paid baseline product (at least 30 paid trials), which the operator has not approved. |
 
-**Nested session files (0145, accepted 2026-12-05, #426).** The 2026-12-04 file proof
-(`specs/trial-transcripts/driver-proof-2026-12-04/`) is recorded in the table
-above, separately from the 2026-12-03 checkpoint proof. Acceptance admitted no
+**Nested session files (0145, accepted 2026-12-05, #426).** The 2026-12-04
+and 2026-12-05 file proofs
+(`specs/trial-transcripts/driver-proof-2026-12-04/`, `driver-proof-2026-12-05/`)
+are recorded in the table above, separately from the 2026-12-03 checkpoint
+proof. None of them ran through the eval wrapper. Acceptance admitted no
 pair, so production does not change: `transcript::nested::NESTED_LIVE_PROVED`
 is empty, so no nested launch is issued a switch, no locator is handed over,
 no session file is read and the nested routes record `source_unsupported`.
@@ -501,27 +504,27 @@ The readers are already connected behind that table and proved offline
   an `interrupted` prefix: an observed dsh exit without the driver's finish
   checkpoint stays interrupted.
 
-**Activation, once the operator accepts 0145.** This is one reviewed change,
-and the operator holds it (it touches `.brokkr/`). It has two parts and
-nothing beyond them:
+**The driver pin moved to 0.17.0 (2026-12-05, #426).** The operator accepted
+0145 on 2026-12-05, and the pin move it permits is done:
+`wrappers::DRIVER_VERSION`, `DRIVER_ARCHIVE_SHA256` and
+`DRIVER_RELEASE_SHA256` name brokkr 0.17.0's release exactly as the
+2026-12-05 README records it, and the read-only bind of the release in
+`evals/src/binds.rs` and `.brokkr/recipes/eval/bundle.json` is
+`~/.local/share/brokkr-0.17.0`. A selection naming 0.15.2 refuses
+`driver_version_unsupported` before anything private is read. Paid rows and
+usage companions written under 0.15.2 stay readable under their original
+identity, as 0142 did for retained Codex evidence (see "Retained 0.15.2
+evidence" below). The move admits no pair.
 
-1. *The driver pin moves to 0.17.0*, keeping 0.15.2 rows readable under
-   their original identity as 0142 did for retained paid evidence:
-   `wrappers::DRIVER_VERSION`, `DRIVER_ARCHIVE_SHA256` and
-   `DRIVER_RELEASE_SHA256`; the read-only bind of the driver release in
-   `evals/src/binds.rs` and `.brokkr/recipes/eval/bundle.json`
-   (`~/.local/share/brokkr-0.15.2`); the private selection's
-   `driver_version`, `driver_sha256` and `archive_sha256`; and the tests and
-   documents that name the 0.15.2 pin (`evals/tests/recipe.rs`,
-   `evals/tests/baseline.rs`, `evals/tests/common/paid.rs`,
-   `evals/tests/wrappers_launch/`, `evals/README.md` and this file).
-2. *The proved pairs are listed* in `transcript::nested::NESTED_LIVE_PROVED`
-   (a slice), and only proved pairs, for example
-   `(WrapperProfile::Codex0_172_0ViaBrokkr, "0.17.0")`. The tests that assert
-   the shipped table is empty and that every nested route records
-   `source_unsupported` (`no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself`,
-   `nested_routes_record_source_unsupported_and_keep_their_usage`) change
-   for the listed pairs.
+**Activation of a nested pair, once its proof is recorded.** This is one
+reviewed change per proved pair, and nothing beyond it: the pair is listed in
+`transcript::nested::NESTED_LIVE_PROVED` (a slice), for example
+`(WrapperProfile::Codex0_172_0ViaBrokkr, "0.17.0")`. The tests that assert the
+shipped table is empty and that every nested route records
+`source_unsupported`
+(`no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself`,
+`nested_routes_record_source_unsupported_and_keep_their_usage`) change for
+the listed pairs.
 
 No reader, parser or bound changes. The admission (`transcript::admitted`),
 the runner's switch, the wrapper's refusal and the handoff all read that one
@@ -529,10 +532,44 @@ table: the runner and admission by the trial's via-brokkr profile, the
 wrapper by its paid selection's direct profile through
 `nested::launch_admitted` (its via-brokkr twin), proved against a synthetic
 table by `an_admitted_nested_pair_keeps_the_switch_of_its_direct_selection`.
-Before any pair is listed, a wrapper-launched session must show its file
-inside the trial's private HOME. Claude via brokkr stays out until an
-on-disk proof with the pinned 2.1.329 is recorded. dsh via brokkr stays out
-until a session that ran to an observed exit is recorded.
+
+**What remains, per family.** The 2026-12-05 proofs closed Claude's pinned
+2.1.329 on-disk proof and dsh's observed exit; Codex's on-disk proof and
+finish were recorded on 2026-12-04. Each family now lacks exactly one proof:
+a live session launched through the eval wrapper that shows the file its
+driver names lies inside that trial's private HOME (`.claude/projects`,
+`.codex` or `.dsh` beneath it). A paid wrapper launch runs only under the
+baseline coordinator's grant, and the smallest baseline product is 30 paid
+trials, which the operator has not approved. Until that proof is recorded
+for a family, its pair stays out of the table.
+
+| Family via brokkr 0.17.0 | On-disk file proof | Observed finish | Placement under the eval wrapper |
+|---|---|---|---|
+| Claude, Claude Code 2.1.329 | 2026-12-05 | 2026-12-05, exit 0 | outstanding (needs an approved paid baseline) |
+| Codex, codex-cli 0.172.0 | 2026-12-04 | 2026-12-04 | outstanding (needs an approved paid baseline) |
+| dsh, 0.2.2-rc.1 | 2026-12-04, 2026-12-05 | 2026-12-05, exit 0, `succeeded` | outstanding (needs an approved paid baseline) |
+
+An offline proof narrows, but does not replace, the live one:
+`the_release_driver_reports_each_familys_home_under_the_wrappers_environment`
+(ignored, `tests/wrappers_launch/real_driver.rs`) captures what the wrapper
+hands its driver (the cleared environment, argv, work directory and `start`,
+as the stand-in records them), replays exactly that to the digest-verified
+0.17.0 release over the inert stand-in CLIs, and requires every descriptor
+the release names to sit, component by component, at the trial's private
+HOME plus the family's root, after a completed exchange with a result inside
+the work directory. A family whose inert run names no descriptor is printed
+as not named and never counted. It shows where the release says the file is
+under the wrapper's environment, not that a paid session's file lands there.
+Its equipment is proved against the stand-in on every run
+(`a_replay_of_the_wrappers_driver_inputs_reads_the_reported_home`). Run it
+with the 0.17.0 executable:
+
+```bash
+cd evals && EVAL_BROKKR_DRIVER=/abs/brokkr-v0.17.0/brokkr SWARMAIL_BIN=... \
+  cargo test --locked --test wrappers real_driver -- --ignored --nocapture
+```
+
+No result of it is recorded here yet: this delivery had no staged release.
 
 **Projection rules, applied to every source.** Each is proved offline in
 `src/transcript.rs` and `src/transcript/capture_tests.rs`.
@@ -572,8 +609,9 @@ until a session that ran to an observed exit is recorded.
 
 **Unchanged.**
 
-- Wrapper argv, environment closure, credential handling and pins (Claude
-  2.1.329, Codex 0.172.0, dsh 0.2.2-rc.1, brokkr v0.15.2).
+- Wrapper argv, environment closure, credential handling and the CLI pins
+  (Claude 2.1.329, Codex 0.172.0, dsh 0.2.2-rc.1); the driver pin is brokkr
+  v0.17.0 since 2026-12-05 (above).
 - The launch receipt.
 - #404 usage companions and their aggregation.
 - 0137 product and slot identity.
@@ -582,7 +620,7 @@ until a session that ran to an observed exit is recorded.
 ## Launching through a brokkr driver (`--via-brokkr`, route (b) of 0119's 2026-11-23 addendum)
 
 `agent-claude|agent-codex|agent-dsh ... --via-brokkr /abs/brokkr` launches the
-family CLI through the pinned brokkr v0.15.2 driver, with `swarmail-evals`
+family CLI through the pinned brokkr v0.17.0 driver (v0.15.2 until 2026-12-05), with `swarmail-evals`
 acting as the driver's engine (proposed 0138, `specs/nested-driver-usage/`).
 The outer `exec` adapter drops a nested driver's stdout (brokkr#1289), so the
 wrapper reads the driver's protocol itself.
@@ -592,13 +630,13 @@ wrapper reads the driver's protocol itself.
 
 ```json
 "nested": {
-  "driver": "/abs/brokkr-v0.15.2/brokkr",
-  "driver_sha256": "61cba4ee438eb0bd0dbc223f7d394219238aeecc061250e36281a4989e455062",
-  "driver_version": "0.15.2",
+  "driver": "/abs/brokkr-v0.17.0/brokkr",
+  "driver_sha256": "e54ca62ade259152eeed91e0776ed1e65427fe6a21a977733b0724f62e18a8d6",
+  "driver_version": "0.17.0",
   "platform": "linux-x86_64",
-  "archive_sha256": "ecce9b5acea9e07eb5b9f978b87272aa87273add34f1f215cdc400aeb2f52eb3",
+  "archive_sha256": "77dc57a5f436b3001be82dc6f9401e824fd866f0677735e3df663b20c971ce0e",
   "effort": "medium",
-  "codex_sandbox": "danger-full-access"
+  "codex_sandbox": "workspace-write"
 }
 ```
 
@@ -616,9 +654,47 @@ refused elsewhere. Refusals, each before any private write or spawn:
 `driver_digest_invalid`, `driver_effort_invalid`, `driver_sandbox_invalid`,
 `driver_executable_unsafe`, `driver_executable_not_native` and
 `driver_digest_mismatch` (the bytes), and `driver_version_mismatch` (the
-bounded `--version` banner is not `brokkr 0.15.2`). The CLI's own pin
+bounded `--version` banner is not `brokkr 0.17.0`). A selection naming the
+retired 0.15.2 refuses `driver_version_unsupported`. The CLI's own pin
 (native binary, or dsh's interpreted pin) is rechecked exactly as for a direct
 launch.
+
+**Retained 0.15.2 evidence (0145, following 0142).** A nested paid row records
+its contract binding as the nested identity: a digest over the CLI's pin, the
+driver's executable digest, version and platform, and the family's driver
+flags. Rows and usage companions written while the pin was 0.15.2 keep that
+original identity, profile, assignment and contract binding: nothing at read
+time recomputes it from today's pin, so they read back (`artifacts::trial`)
+and report (`report --usage-from`) with their recorded totals, byte for
+byte, and a version-1 leaf stays without a transcript while a version-2 leaf
+keeps the record it committed. A missing companion, or another trial's valid
+companion re-bound in the marker, still refuses. History grants nothing
+new: a 0.15.2 selection refuses `driver_version_unsupported`; a resume
+rechecks its manifest's recorded contracts live before any chunk starts, and
+the current pin's identity differs from the retained one at the same CLI,
+flags and paths, so it refuses `contract_drift`; a launch bound to the
+retained identity refuses `wrapper_contract_drift` before the driver runs. The
+upgraded wrapper therefore cannot finish pending paid work that needs the
+retired release. Proved by
+`retained_0_15_2_rows_read_and_report_under_their_original_identity` and
+`a_retained_0_15_2_binding_never_launches_under_the_current_pin`
+(`tests/wrappers_launch/retained.rs`), over fixed old-generation inputs
+independent of the current pin.
+
+**Driver 0.17.0's exchange.** The forge-driver/v1 exchange was checked against
+the shapes the 2026-12-04 and 2026-12-05 driver proofs recorded:
+`capabilities` (`driver`, `version`, `supports`), `accepted`, the
+`transcript` checkpoint naming a `kind`/`locator`/`home` descriptor, the same
+descriptor repeated on the family's session-finished checkpoint
+(`claude-code-session-finished`, `codex-session-finished`,
+`deepseek-harness-session-finished`) with the session's usage and exit code,
+and one terminal `result`. They match what the wrapper already reads, so the
+wrapper's grammar, bounds, ordering, identity checks and usage projection
+are unchanged; only the stand-in's banner and `capabilities` version moved to
+0.17.0. `capabilities.version` is recorded, never compared with the pin: the
+pin is the measured executable and its `--version` banner. Proved by
+`the_pinned_drivers_recorded_exchange_completes_for_each_family`
+(`src/driver.rs`) and the stand-in launches in `tests/wrappers_launch/`.
 
 **The exchange.** The wrapper runs `brokkr driver <family> -- <flags>`. Only
 the family's flags follow the separator:
@@ -843,7 +919,8 @@ was given. Real codex enforcement is unproven until that session writes its
 result.
 
 **Codex's work directory (#404).** brokkr v0.15.2's codex driver does not
-pass `--skip-git-repo-check`, so the pinned codex-cli 0.172.0 is started in a
+pass `--skip-git-repo-check` (nothing recorded of v0.17.0's shows otherwise,
+and the wrapper keeps the repository), so the pinned codex-cli 0.172.0 is started in a
 Git repository: on 2026-12-01 the previous pin, 0.166.0, exited at once outside
 one ("Not inside a trusted directory and --skip-git-repo-check was not
 specified") and marking the project trusted did not help, while 0.172.0 ran
@@ -894,12 +971,15 @@ back by `report --usage-from`; without the endpoints the same worker refuses.
 The stand-in driver is admitted only by debug builds, as above.
 `real_driver.rs` runs the staged release itself over inert stand-in CLIs on
 the host route. It is ignored unless `EVAL_BROKKR_DRIVER` names the extracted
-v0.15.2 executable (its digest is asserted):
+v0.17.0 executable (its digest is asserted; the earlier runs used v0.15.2):
 
 ```bash
-cd evals && EVAL_BROKKR_DRIVER=/abs/brokkr-v0.15.2/brokkr SWARMAIL_BIN=... \
-  cargo test --locked --test wrappers real_driver -- --ignored
+cd evals && EVAL_BROKKR_DRIVER=/abs/brokkr-v0.17.0/brokkr SWARMAIL_BIN=... \
+  cargo test --locked --test wrappers real_driver -- --ignored --nocapture
 ```
+
+The same command runs the offline home proof described under "What remains,
+per family".
 
 It caught the `driver` subcommand the stand-in had accepted without. It
 shows claude's and codex's session-final tokens, dsh's pinned runtime given
@@ -938,7 +1018,7 @@ alone. The `trial` seat declares, besides `network: true`:
 |---|---|---|
 | `/etc/resolv.conf`, `/run/systemd/resolve`, `/etc/nsswitch.conf`, `/etc/hosts` | `ro` | DNS inputs |
 | `~/.config/swarmail-evals` | `ro` | the operator's version-2 selection |
-| `~/.local/share/brokkr-0.15.2` | `ro` | the extracted release driver |
+| `~/.local/share/brokkr-0.17.0` | `ro` | the extracted release driver (0.15.2's until 2026-12-05) |
 | `~/.local/share/claude` | `ro` | Claude Code's native install tree |
 | `~/.volta` | `ro` | codex-cli behind Volta, and the pinned Node runtime |
 | `~/.claude`, `~/.codex` | `ro` | Claude's and Codex's source auth and config |

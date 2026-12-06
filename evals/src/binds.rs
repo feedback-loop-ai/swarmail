@@ -28,7 +28,7 @@ pub const RECIPE_BINDS: [(&str, &str); 14] = [
     ("/etc/nsswitch.conf", "ro"),
     ("/etc/hosts", "ro"),
     ("~/.config/swarmail-evals", "ro"),
-    ("~/.local/share/brokkr-0.15.2", "ro"),
+    ("~/.local/share/brokkr-0.17.0", "ro"),
     ("~/.local/share/claude", "ro"),
     ("~/.volta", "ro"),
     ("~/.claude", "ro"),

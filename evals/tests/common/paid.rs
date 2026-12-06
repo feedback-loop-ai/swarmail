@@ -150,7 +150,7 @@ impl Paid {
     }
     fn build(tier: tasks::Tier, nested: bool) -> Self {
         let dir = runner::private_tempdir("paid-baseline-").unwrap();
-        let driver = nested.then(|| dir.path().join("brokkr-0.15.2").join("brokkr"));
+        let driver = nested.then(|| dir.path().join("brokkr-0.17.0").join("brokkr"));
         let p = Self {
             tier,
             driver,

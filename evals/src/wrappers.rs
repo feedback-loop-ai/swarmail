@@ -398,17 +398,23 @@ struct PaidSelection {
 }
 /// The brokkr release whose driver route (b) runs (proposed 0138), pinned
 /// apart from the delivery engine's `.brokkr/recipes/self/tooling.json`.
-pub const DRIVER_VERSION: &str = "0.15.2";
+/// Moved from 0.15.2 to 0.17.0 under accepted 0145 (its 2026-12-05
+/// addendum): the release of the 2026-12-04/05 session-file proofs. A
+/// selection naming 0.15.2 refuses `driver_version_unsupported`; rows
+/// retained under 0.15.2 keep the identity they recorded (0142's pattern),
+/// which grants no launch.
+pub const DRIVER_VERSION: &str = "0.17.0";
 /// The one platform the pinned release asset serves.
 pub const DRIVER_PLATFORM: &str = "linux-x86_64";
-/// The `SHA256SUMS` line of brokkr v0.15.2's `brokkr-linux-x86_64.tar.gz`:
-/// the provenance a selection's driver pin names.
+/// The `SHA256SUMS` line of brokkr v0.17.0's `brokkr-linux-x86_64.tar.gz`
+/// (`specs/trial-transcripts/driver-proof-2026-12-05/README.md`): the
+/// provenance a selection's driver pin names.
 pub const DRIVER_ARCHIVE_SHA256: &str =
-    "ecce9b5acea9e07eb5b9f978b87272aa87273add34f1f215cdc400aeb2f52eb3";
+    "77dc57a5f436b3001be82dc6f9401e824fd866f0677735e3df663b20c971ce0e";
 /// The `brokkr` executable extracted from that verified archive: the digest
 /// an operator's selection pins (`driver_sha256`).
 pub const DRIVER_RELEASE_SHA256: &str =
-    "61cba4ee438eb0bd0dbc223f7d394219238aeecc061250e36281a4989e455062";
+    "e54ca62ade259152eeed91e0776ed1e65427fe6a21a977733b0724f62e18a8d6";
 /// Whether a selection's driver digest is the published release executable.
 /// A release build trusts exactly [`DRIVER_RELEASE_SHA256`], whatever the
 /// environment says. A debug build (`debug_assertions`, the profile the
@@ -1575,8 +1581,8 @@ fn launch(
     transcript: bool,
 ) -> Result<Launched, String> {
     validate_model(harness, model)?;
-    // A nested session has no transcript source (driver 0.15.2's
-    // checkpoints carry no content, the live proof of 2026-12-03): the
+    // A nested session has no transcript source (the driver's checkpoints
+    // carry no content: 0.15.2 live on 2026-12-03, 0.17.0 by file proof): the
     // runner never issues the switch there, and a caller's is refused
     // before anything is read. 0145 lets an admitted nested
     // pair hand over its driver's session locator; that table ships empty.
@@ -2111,7 +2117,7 @@ pub const WORKDIR_INIT_FAILED: &str = "driver_workdir_init_failed";
 
 /// Make a nested Codex trial's private work directory a fresh, empty Git
 /// worktree before the driver starts (#404). brokkr v0.15.2's Codex driver
-/// does not pass `--skip-git-repo-check`, so the pinned codex-cli 0.172.0
+/// (and nothing recorded of v0.17.0's says otherwise) does not pass `--skip-git-repo-check`, so the pinned codex-cli 0.172.0
 /// starts inside a repository; 0.166.0 refused to start outside one even
 /// when the project was trusted, and 0.172.0 ran in an empty one. `.git` is
 /// reserved exclusively: anything already there (directory, file or
@@ -2529,6 +2535,61 @@ mod tests {
             archive_sha256: DRIVER_ARCHIVE_SHA256.into(),
             effort: (family != "dsh").then(|| "medium".into()),
             codex_sandbox: (family == "codex").then_some(CodexSandbox::WorkspaceWrite),
+        }
+    }
+    /// The pin is brokkr 0.17.0's release identity exactly as the
+    /// 2026-12-05 proof recorded it (accepted 0145's 2026-12-05 addendum).
+    /// A whole, well-formed selection of the retired 0.15.2 release, with
+    /// its own archive line and executable digest, refuses as an
+    /// unsupported version before its other fields are weighed; each of
+    /// the new release's fields alone refuses with its own reason.
+    #[test]
+    fn the_pin_is_the_recorded_0_17_0_release_and_0_15_2_refuses() {
+        assert_eq!(DRIVER_VERSION, "0.17.0");
+        assert_eq!(DRIVER_PLATFORM, "linux-x86_64");
+        assert_eq!(
+            DRIVER_ARCHIVE_SHA256,
+            "77dc57a5f436b3001be82dc6f9401e824fd866f0677735e3df663b20c971ce0e"
+        );
+        assert_eq!(
+            DRIVER_RELEASE_SHA256,
+            "e54ca62ade259152eeed91e0776ed1e65427fe6a21a977733b0724f62e18a8d6"
+        );
+        assert!(driver_admitted(
+            "e54ca62ade259152eeed91e0776ed1e65427fe6a21a977733b0724f62e18a8d6"
+        ));
+        for family in ["claude", "codex", "dsh"] {
+            let current = nested(family);
+            assert_eq!(current.validate(family), Ok(()));
+            assert_eq!(current.release(), Ok(()));
+            let mut retired = nested(family);
+            retired.driver_version = "0.15.2".into();
+            retired.archive_sha256 =
+                "ecce9b5acea9e07eb5b9f978b87272aa87273add34f1f215cdc400aeb2f52eb3".into();
+            retired.driver_sha256 =
+                "61cba4ee438eb0bd0dbc223f7d394219238aeecc061250e36281a4989e455062".into();
+            assert_eq!(
+                retired.validate(family),
+                Err("driver_version_unsupported".into()),
+                "{family}"
+            );
+            // The retired executable is no longer the admitted release.
+            assert_eq!(retired.release(), Err("driver_release_unrecognized".into()));
+            // The new version over the old archive line, and the old
+            // executable under the new pin, each refuse alone.
+            let mut archive = nested(family);
+            archive.archive_sha256 = retired.archive_sha256.clone();
+            assert_eq!(
+                archive.validate(family),
+                Err("driver_archive_unrecognized".into())
+            );
+            let mut executable = nested(family);
+            executable.driver_sha256 = retired.driver_sha256.clone();
+            assert_eq!(executable.validate(family), Ok(()));
+            assert_eq!(
+                executable.release(),
+                Err("driver_release_unrecognized".into())
+            );
         }
     }
     #[test]
