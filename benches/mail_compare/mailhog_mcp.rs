@@ -6,11 +6,17 @@
 //! release or delete operation is reachable. Results are MailHog's own JSON
 //! in text content blocks; a message's MIME stays raw.
 //!
-//! There is no read-by-id tool. MailHog's only route to one message,
-//! `GET /api/v1/messages/{id}`, is in no document the lock binds and no
-//! reviewed source states it, so it is not source-verified (0092 §3, 0129
-//! §5) and the adapter does not offer it. A list or search item already
-//! carries the message's headers, body and raw MIME.
+//! There is no read-by-id tool. When 0129 built this adapter against lock
+//! v3, MailHog's only route to one message, `GET /api/v1/messages/{id}`,
+//! was in no document that lock bound and no reviewed source stated it, so
+//! it was not source-verified (0092 §3, 0129 §5) and the adapter did not
+//! offer it. Lock v5 captures the tagged `docs/APIv1.md`
+//! (`sources/mailhog/mailhog-apiv1.md`, #431), and the native client now
+//! reads by id through it; the adapter's published inventory stays as 0129
+//! proved it, since a new tool would invalidate that inventory proof and
+//! change the bridged method. So the MCP surface's `get` remains a labelled
+//! scan of `mailhog_list` and its extractions pay for that scan. A list or
+//! search item already carries the message's headers, body and raw MIME.
 //!
 //! Routes, and what binds each:
 //! - `GET /api/v2/messages?start&limit` and
@@ -23,7 +29,8 @@
 //!   disagreement.
 //!
 //! The wire driver's fidelity read of `/api/v1/messages/{id}` is a separate
-//! matter: its attribution stays open and protocol v3 lists it unresolved.
+//! matter: protocol v3, frozen with lock v3, lists its attribution
+//! unresolved, and v3 stays as frozen.
 
 use crate::mcp::{Backend, Budget, begin, complete_scan};
 use crate::wire::{Http, query_value};
