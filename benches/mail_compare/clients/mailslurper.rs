@@ -12,8 +12,8 @@
 //! `clear` is `not_inspected` until a lock v5 capture states them.
 
 use super::{
-    Capability, Cite, Conn, Fetched, Method, OpError, Operation, Page, Paging, Scope, Spend,
-    Summary, addresses, escape, id_text, mime, scan, segment, supported,
+    Capability, Cite, ClearScope, Conn, Fetched, Method, OpError, Operation, Page, Paging, Scope,
+    Spend, Summary, addresses, escape, id_text, mime, scan, segment, supported,
 };
 use serde_json::Value;
 use tokio::time::Instant;
@@ -75,8 +75,45 @@ pub fn capability(target: &str, op: Operation) -> Capability {
                 cites,
             }
         }
-        Operation::Clear => Capability::NotInspected {
-            why: "the prune codes that would clear every message are not in a captured document",
+        Operation::Clear => match listener {
+            Some(listener) => Capability::Supported {
+                method: Method::ById,
+                routes: vec!["DELETE /mail {\"pruneCode\":\"all\"}"],
+                cites: vec![
+                    Cite {
+                        doc: listener,
+                        needle: "service.DELETE(\"/mail\", serviceController.DeleteMail",
+                    },
+                    Cite {
+                        doc: controller,
+                        needle: "if err = ctx.Bind(&deleteMailRequest); err != nil {",
+                    },
+                    Cite {
+                        doc: controller,
+                        needle: "return context.String(http.StatusOK, strconv.Itoa(int(rowsDeleted)))",
+                    },
+                    Cite {
+                        doc: "mailslurper-pkg-delete-mail-request.go",
+                        needle: "PruneCode PruneCode `json:\"pruneCode\"",
+                    },
+                    Cite {
+                        doc: "mailslurper-pkg-prune-options.go",
+                        needle: "{PruneCode(\"all\"), \"All emails\"},",
+                    },
+                    Cite {
+                        doc: "mailslurper-pkg-prune-code.go",
+                        needle: "startDate := \"\"",
+                    },
+                    Cite {
+                        doc: "mailslurper-pkg-s-q-lite-storage.go",
+                        needle: "if len(startDate) > 0 {\n\t\tparameters = append(parameters, startDate)",
+                    },
+                ],
+                scope: Some(ClearScope::All),
+            },
+            None => Capability::NotInspected {
+                why: "the image registers DELETE /mail, but its prune codes, request and all-mail semantics live in a pkg/mailslurper the image carries no source of",
+            },
         },
         _ => Capability::NotInspected {
             why: "derived elsewhere",
@@ -181,4 +218,33 @@ pub async fn get(
         .get_json(&format!("/mail/{}", segment(id)?), deadline, spend)
         .await?;
     decode_message(&v).ok_or(OpError::Malformed)
+}
+
+/// The clear: `DELETE /mail` with `{"pruneCode":"all"}`, the option the
+/// release lists as "All emails". Only the documented 200 succeeds, and its
+/// body must be the decimal count of deleted rows the controller writes;
+/// anything else is malformed, never a success.
+pub async fn clear(c: &Conn, deadline: Instant, spend: &mut Spend) -> Result<(), OpError> {
+    let (status, body) = c
+        .call(
+            reqwest::Method::DELETE,
+            "/mail",
+            Some(("application/json", br#"{"pruneCode":"all"}"#.to_vec())),
+            deadline,
+            spend,
+        )
+        .await?;
+    if status != 200 {
+        return Err(OpError::Status(status));
+    }
+    deleted_count(&body).map(|_| ()).ok_or(OpError::Malformed)
+}
+
+/// The controller's answer: `strconv.Itoa` of the deleted row count, ASCII
+/// digits and nothing else.
+pub fn deleted_count(body: &[u8]) -> Option<u64> {
+    if body.is_empty() || !body.iter().all(u8::is_ascii_digit) {
+        return None;
+    }
+    std::str::from_utf8(body).ok()?.parse().ok()
 }

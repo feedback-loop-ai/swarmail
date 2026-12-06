@@ -1083,18 +1083,12 @@ packages it already names directly (`reqwest`, `serde`, `serde_json`, `tokio`,
 crate holds neither. The frozen oracle extractors `six_digit_code` and
 `labelled_url` moved, unchanged, to `clients/extract.rs`; `evals/src/oracle.rs`
 re-exports them, so the oracle and the API clients run one function. The
-client digests, which `clients_sha256` freezes in story E (a test keeps this
-table equal to the files):
-
-| Client module | sha256 |
-|---|---|
-| `swarmail.rs` | `f2dca32df491471bdcd0509f4bcb0266d34385e86661c7daaa1b1f038bd3e143` |
-| `mailpit.rs` | `d852e93846009002f589d01516bd6104e398be892f05cf5b31926088d198801b` |
-| `mailhog.rs` | `3613f7f31277724083abca93b42e363f6bcaa888ba71aff99f9950967fa63702` |
-| `mailslurper.rs` | `cdee28bf7a4b67414e69424ab07328ec52c129ff83fb88615efd55bae25bc6f5` |
-| `smtp4dev.rs` | `122ca842737d847470fcfa713e16eb5b38944ce5b2e57c5e12a1297ef7496f9e` |
-| `inbucket.rs` | `77f5026c806aac85629160b6d02b9ddcef6d96ff9b0aa96c5be2ac0dc4a6b62c` |
-| `greenmail.rs` | `9fd00f29b47a020c582c1ef5f434ed2900f638f945815209e1fc5c76bd06e85d` |
+client digests are recorded once, in the draft protocol's `clients_sha256`
+(one sha256 per Rust module under `benches/mail_compare/clients/`, the shared
+transport, stream, SMTP, observation, MIME and extraction modules and
+`mod.rs` included; story E, #431). A test inventories the directory on its
+own and compares the whole map, so a changed, added or removed module
+without its record fails (`api_section::the_draft_records_every_client_modules_digest`).
 
 **Every route is cited and rechecked.** Each (target, surface, operation) is
 `supported` with its routes and citations, `not_supported` with a citation,
@@ -1117,14 +1111,24 @@ never published as `not_supported`. What the captured documents establish:
   filtered on the client; `search` sends the subject token to the documented
   search; delete by id and clear-everything are the documented
   `DELETE /api/v1/messages`.
-- **MailHog** (Swagger, v2 only): `search kind=to` lists and searches; no read
-  by id is captured, so `get` scans the store for the id (labelled
-  `client_scan`); delete and clear are `not_inspected`, because `APIv1.md`,
-  which its README names for them, is not captured.
+- **MailHog** (Swagger v2, and API v1 since #431): `search kind=to` lists and
+  searches; `get` scans the store for the id (labelled `client_scan`, the
+  frozen method); delete is the tagged `docs/APIv1.md`'s bodyless
+  `DELETE /api/v1/messages/{id}` and clear its bodyless
+  `DELETE /api/v1/messages`, each documented to return 200 and each
+  registered in the vendored `v1.go`. MailHog documents no per-recipient
+  clear, so its clear's scope is `all`.
 - **MailSlurper** (route registrations and service controller): the `to`
   filter and `pageNumber`; read by id; no delete by id (`not_supported`: the
-  only delete route prunes by date); clear is `not_inspected`, because the
-  prune codes are not captured. Its one decoded body is v3's documented
+  only delete route prunes by date). Since #431 the release-1.15.0 archive
+  members state that route whole, so the official release and the source
+  build carry a `supported` clear of scope `all`: `DELETE /mail` binds
+  `{"pruneCode": "all"}` (`DeleteMailRequest.go`), `all` is "All emails" in
+  `PruneOptions.go`, `PruneCode.go` converts it to the empty cutoff, and
+  `SQLiteStorage.go` then binds no date; the reply is 200 with the decimal
+  count of deleted rows. Only the source build is scheduled (the release
+  does not start). Alkemio's image registers the same route, but carries no
+  `pkg/mailslurper` source, so its clear stays `not_inspected`. Its one decoded body is v3's documented
   fidelity discrepancy, so exactly one absent body part, with everything
   else exact, is `inexact_fidelity`; under the operator's 2026-11-18 ruling
   (0132's addendum) that includes the one kept HTML body with
@@ -1322,12 +1326,11 @@ any `rate_limited` row is the cell's own load, never an earlier cell's.
 **Commands.** The wrapper's `collect-v4` runs the 96 native chunks
 (`api.native.<target>.r<n>.f<fill>`) as `mail_compare run` and the 48 MCP
 chunks (`api.mcp.<target>.r<n>.f<fill>`) as `swarmail-evals api-mcp`, each in
-its own scope under the same bound, after the 24 cost and 24 waits chunks.
-The full v4 collection still refuses: story D built the `testexec` section,
-story D's two host proofs passed on the dispatcher (PR #384), issue #388's
-three are open, and story E adds its chunks, and the draft
-lists every unresolved item, including the
-`not_inspected` API cells above. An adapter serves the draft lock from its
+its own scope under the same bound, after the 24 cost and 24 waits chunks,
+and the 72 test-execution chunks after them (story E, below). The full v4
+collection still refuses: the draft is not frozen, and its `unresolved` list
+names what is open, the Alkemio image's one `not_inspected` API cell
+among it. An adapter serves the draft lock from its
 documents root exactly as the chunk passes it:
 
 ```bash
@@ -1787,9 +1790,9 @@ table before the first claim and recorded:
 | Target | Policy |
 |---|---|
 | swarmail | `inbox_clear`: the test's own inbox |
-| mailpit, smtp4dev, inbucket | `delete_by_id`: every message the test owns, recovered from a fresh complete listing (decoys and a failed flow's leftovers included), deleted from its own mailbox, then verified gone; Mailpit's store-wide listing is read again while other workers move it (below) |
-| greenmail | only a global purge: `global_clear_per_test` at 1; at 8 and 32 `global_clear_after_suite`, once, after every worker settled and after the suite window |
-| mailhog, mailslurper-source-build, alkemio-mailslurper | `unavailable`: no captured document establishes a delete or clear (the API section's `not_inspected` and `not_supported` cells), so nothing is removed and every row says so |
+| mailpit, smtp4dev, inbucket, mailhog | `delete_by_id`: every message the test owns, recovered from a fresh complete listing (decoys and a failed flow's leftovers included), deleted from its own mailbox, then verified gone; Mailpit's store-wide listing is read again while other workers move it (below); MailHog's delete is API v1's since #431 |
+| greenmail, mailslurper-source-build | only a global clear (GreenMail's purge; since #431 the source build's `DELETE /mail` with `pruneCode` `all`): `global_clear_per_test` at 1; at 8 and 32 `global_clear_after_suite`, once, after every worker settled and after the suite window |
+| alkemio-mailslurper | `unavailable`: no captured document establishes its delete or clear (the API section's `not_supported` delete and `not_inspected` clear), so nothing is removed and every row says so |
 
 A failed narrow mutation stops there and never authorizes a broader one.
 
@@ -1879,10 +1882,9 @@ outcome, an unproved cleanup, an unstarted trial, a failed suite clear, or
 an OOM or exit in the window is the target's measured loss: sealed, exit 1.
 Infrastructure, a refused control line, interruption or an unproved
 teardown receipt (`cgroup_removed` included) exits 2 unsealed.
-`collect-v4` does not run these chunks yet: `runner::plan_testexec` plans
-the 72 beside the collected plan, and story E adds them to it and to the
-wrapper. `testexec` stays among `OWED_SECTIONS`, so protocol 4 still cannot
-freeze.
+Since story E (#431) `runner::plan_v4`, the plan `collect-v4` runs, ends
+with `runner::plan_testexec`'s 72 chunks, and the wrapper dispatches each
+(below). `OWED_SECTIONS` is empty.
 
 **Local proof.** `cd evals && SWARMAIL_BIN=… cargo test --locked --test
 testexec` (about 5 s) runs ten trials of all five flows against the real
@@ -2008,6 +2010,172 @@ run_one api_section::testexec_real_smtp4dev_p32
 A passing run prints `host proof passed: testexec.<target>.p<n>.r0: 100 of
 100 pass, …` with its `foreign_seen`, suite wall time, target CPU, peak
 memory and client CPU.
+
+## Protocol v4: story E's preparation for the freeze (#431, 2026-12-06)
+
+Story E of accepted decision
+[0132](../decisions/0132-mail-comparison-protocol-v4.md) freezes protocol v4
+and lock v5 and then collects. This section records the preparation, issue
+#431 (part of #351 and #349). It freezes nothing and collects nothing:
+`draft/protocol.v4.json` keeps `"status": "draft"`, `protocol.json` and
+`sources.lock.json` stay the active v3 pair, and no `FROZEN_PROTOCOL_V4_SHA`
+or `FROZEN_LOCK_V5_SHA` exists. 0132's addendum of 2026-12-06 records the
+same cell decisions with their citations.
+
+**Every cell decided from bytes in the repository.** The dispatcher's
+captures of 2026-12-06 were checked against their manifest (size, sha256,
+git blob or archive member). Each capture a cell cites moved under its
+consuming pin's `sources/<target>/` with a lock v5 document entry of its
+neighbours' shape. The uncited captures (`APIv2.md`, `IStorage.go`,
+`MailItem.go`, `MailSearch.go`, `PruneOption.go`) were removed with the
+staging directory.
+
+| Product and cell | Decision | Evidence |
+|---|---|---|
+| swarmail `raw_source` | supported | `repo:docs/guide/rest-api.md`: `GET /api/v1/messages/{id}/raw`, the RFC 5322 source |
+| mailhog `retention_cap` | not supported | `mailhog-config.md` (tagged `docs/CONFIG.md`) is the complete option table and names no cap; `mailhog-storage-memory.go` appends every message and removes one only by `DeleteOne` or `DeleteAll` |
+| mailhog `raw_source` | supported | `mailhog-apiv1.md`: `GET /api/v1/messages/{ message_id }/download`, "Download the complete message"; `mailhog-server-api-v1.go`'s `download` writes the stored headers and body. A whole-message read, with no claim of original-octet fidelity |
+| inbucket `server_search` | not supported | `inbucket-rest-routes.go` registers every REST route; the mailbox routes take a name and an id, never a recipient-and-subject filter. The client lists the mailbox and filters exactly |
+| greenmail `server_search` | not supported | `greenmail-openapi.yml` lists every path; the message read takes a user and a folder, no search parameter. The client reads the folder and filters exactly |
+| alkemio-mailslurper `raw_source` | not supported | `alkemio-setup-services-listener.go` and `alkemio-setup-admin-listener.go` inventory the routes; `alkemio-service-controller.go`'s message route answers the HTML body, and the rest are records, lists, counts and attachments |
+| alkemio-mailslurper `retention_cap` | **not inspected** | the image carries no source of its options; see the ledger below |
+| mailhog native `delete` | supported, by id | `mailhog-apiv1.md`: bodyless `DELETE /api/v1/messages/{ message_id }`, 200 on success; registered in `mailhog-server-api-v1.go` |
+| mailhog native `clear` | supported, scope `all` | `mailhog-apiv1.md`: bodyless `DELETE /api/v1/messages`, "Deletes all messages", 200; registered in `mailhog-server-api-v1.go` |
+| mailslurper (release) and mailslurper-source-build native `clear` | supported, scope `all` | the listener registers `DELETE /mail`; the controller binds a `DeleteMailRequest`, refuses a code outside `PruneOptions` and answers 200 with `strconv.Itoa` of the deleted rows; `mailslurper-pkg-delete-mail-request.go` (`pruneCode`), `mailslurper-pkg-prune-options.go` (`all`, "All emails"), `mailslurper-pkg-prune-code.go` (`all` converts to the empty cutoff) and `mailslurper-pkg-s-q-lite-storage.go` (an empty cutoff binds no date parameter). The SQL text itself (`getDeleteMailQuery`) is in a file no capture holds: "All emails" is the option list's statement, and the untimed postcheck proves the store empty. The release keeps its published `does_not_start`; only the source build is scheduled |
+| alkemio-mailslurper native `clear` | **not inspected** | the image registers `DELETE /mail`, and its controller hands the prune code to a `pkg/mailslurper` the image carries no source of; see the ledger below |
+
+The two Alkemio cells are left open on purpose. A launch that retained 600
+deliveries, a working `DELETE` on another product, or the release archive
+cannot stand in for the fork's own options. GreenMail's read paths are a
+recorded fact, not an open item: the API and test-execution sections read it
+over REST and the cost section's visibility check over POP3, as v3 does
+(acceptance answer 8, and 0132's 2026-12-06 addendum).
+
+One inherited cell is noted, not changed. v3's record, which v4 keeps, has
+the release and source build's `raw_source` as `not_supported`, citing the
+listener. That same listener registers `GET /mail/:id/messageraw`, and
+the controller's `GetMailMessageRaw` answers it. #431 decides only the
+`not_inspected` cells, so the operator rules on this one before the freeze.
+
+**Built.** The shared clients send the three new operations
+(`clients/mailhog.rs`, `clients/mailslurper.rs`, dispatched by
+`Client::delete` and `Client::clear`), each id one percent-encoded path
+segment and only the documented 200 a success. MailSlurper's reply must be
+its decimal count. The Alkemio client never sends a clear, and the 0129
+adapters still offer no delete or clear (`not_supported` on MCP). The API
+section plans, measures and postchecks them like every other destructive
+cell: MailHog's three delete cells and one global clear, and the source
+build's one global clear. A completed delete must leave its scope holding
+exactly the survivors, the global clear must leave a complete store listing
+empty, and the batch ledger reads every other id. A 200 that kept its victim
+or took a neighbour is a `wrong_result` with no successful latency. A listing
+that cannot be read completely stops the run unverified, never with a
+success. The suite's cleanup follows the capability table (0132 §8.4):
+MailHog is `delete_by_id`, and the source build clears per test at 1 worker
+and once after the suite at 8 and 32. The Alkemio image stays `unavailable`.
+
+**The collected plan is 264 chunks.** `runner::plan_v4` is unchanged for
+its first 192 coordinates: 24 cost, 24 waits, 96 native API and 48 MCP API.
+After them come the 72 `testexec.<target>.p<parallelism>.r<repetition>`
+chunks (eight launchable targets, parallelism 1, 8 and 32, three rotated
+repetitions). The wrapper runs each one as `swarmail-evals testexec`, in the
+API MCP chunks' discipline (issue #385). The eval client and its fixture
+workers run in a fresh client scope, entered through the driver's
+`client-enter`. The holder (`hold --control testexec-v1`, through the
+chunk's shim) is the only process of the chunk's delegated scope. Each chunk
+runs under the same bound (`timeout --kill-after=30 560`, `taskset` on at
+most nproc/4 CPUs and never more than 32), with the same load readings,
+client judgment, ledger entry and publication after both scopes are judged.
+Inside a chunk, the suite's own bounds are unchanged: 30 s per test, 540 s
+per suite, and the chunk deadline. A sealed measured loss exits 1. An
+interrupt, an infrastructure failure, a surviving client process or an
+unproved teardown exits 2 and leaves the run incomplete. `collect-v4
+--dry-run` prints all 264 commands once each, in plan order, and launches
+nothing (`v4::collect_v4_dry_run_prints_all_264_coordinates_with_their_owners`).
+
+**Admission covers every suite coordinate.** `admit-v4` recomputes the plan
+and requires exactly one sealed chunk and one ledger entry for each of the
+264 coordinates. A suite chunk is admitted like any other: its
+`testexec.json` is checked against its coordinate, the corpus seed and its
+target's `wait-best` row, and its `testexec` key is recomputed from the record
+and its suite window. Its launch and cleanup receipts and its executable
+digest are rechecked, and its ledger entry must carry the client scope
+receipt that proves its own unit clean. `admit-v4 --seal` also writes
+`report-testexec.json`: every suite chunk's recomputed section, in plan
+order, under the run's identity. The seal refuses an existing file, and
+verification names the first differing path. A missing, extra, duplicated,
+swapped, unsealed or tampered suite coordinate, or one with a missing or
+foreign receipt, refuses
+(`v4::admit_v4_refuses_each_missing_extra_swapped_unsealed_or_tampered_suite_coordinate`).
+
+**Records.** `clients_sha256` holds one digest per client module (above),
+and `OWED_SECTIONS` is empty. The draft's `unresolved` list holds four
+items: the two Alkemio cells, the freeze and the collection. A frozen
+protocol 4 is still refused for the Alkemio clear, which the validator reads
+from the client tables, even if the prose list were emptied.
+
+### What the freeze still needs (the dispatcher's ledger)
+
+1. **Alkemio `retention_cap`.** The digest-pinned image's complete
+   command-line and configuration option inventory. That includes automatic
+   retention, defaults, and how the configuration is loaded. Equivalent
+   documentation bound to the pinned binary that covers both flags and
+   configuration also serves.
+2. **Alkemio native `clear`.** One of two forms. Either the image-bound
+   request, prune options and all-mail storage semantics of its
+   `pkg/mailslurper`. Or a real-binary observation of the pinned image: the
+   binary and its loader, the complete `GET /pruneoptions` answer, the
+   `DELETE /mail` request and reply, and complete listings before and after
+   on a fresh instance that holds mail for two recipients.
+3. **The host proofs, at the final head, one at a time.** Story B's
+   `api_native_real_<target>` for the eight launchable targets and its four
+   MCP proofs (commands above). Story D's two testexec proofs passed 100 of
+   100 at `eb9e34c` (PR #384). Issue #388's three passed at `57a54ec`. Those
+   results are dated evidence of earlier trees, and every one is owed again
+   at the final head. #431 adds three mutation proofs, which have never run.
+   Each holds its pinned executable with the driver's `hold`, alone in a
+   delegated scope. Before launch it checks the executable against lock v5.
+   It then seeds ten messages for two recipients over SMTP, mutates through
+   the shared client and reads the whole store before and after. A pass
+   needs the hold's exit 0 and a receipt that proves the leaf removed. The
+   proofs need `MAIL_COMPARE_BIN` (the built driver) and
+   `MAIL_COMPARE_MAILHOG` or `MAIL_COMPARE_MAILSLURPER_SOURCE_BUILD` (the
+   pinned executable). Without them they fail, naming the missing variables
+   (`api_section::the_mutation_host_proofs_are_discovered_and_refuse_without_their_bytes`).
+   The test binary stays outside any scope. Each proof runs in its own
+   dispatcher invocation:
+
+```bash
+drv=$(cargo bench --locked --no-run --bench mail_compare --message-format=json \
+  | grep -o '"executable":"[^"]*mail_compare-[^"]*"' | tail -n1 | cut -d'"' -f4)
+bin=$(cargo test --locked --test mail_compare --no-run --message-format=json \
+  | grep -o '"executable":"[^"]*mail_compare-[^"]*"' | tail -n1 | cut -d'"' -f4)
+export MAIL_COMPARE_BIN="$drv"
+export MAIL_COMPARE_MAILHOG=/path/to/the/pinned/MailHog_linux_amd64
+export MAIL_COMPARE_MAILSLURPER_SOURCE_BUILD=/path/to/the/source-built/mailslurper
+run_one() (
+  cat /proc/loadavg || exit 2
+  rc=0
+  timeout 600 taskset -c 0-31 "$bin" --ignored --exact "$1" --test-threads=1 --nocapture || rc=$?
+  cat /proc/loadavg || exit 2
+  exit "$rc"
+)
+# issue #431: each in a separate dispatcher invocation
+run_one api_section::mutation_real_mailhog_delete
+run_one api_section::mutation_real_mailhog_clear
+run_one api_section::mutation_real_mailslurper_source_build_clear
+```
+
+   A pass prints `host proof passed: mutation <target> <operation>: …` with
+   the leaf it removed. The source build acknowledges mail before it stores
+   it (its README). For the clear proof, all ten seeded messages must be
+   visible within 60 s; a shortfall fails, naming the count.
+4. **The freeze.** Status `frozen`, `unresolved` empty, `FROZEN_PROTOCOL_V4_SHA`
+   and `FROZEN_LOCK_V5_SHA` in the tests, the v3 pair moved under
+   `history/`, and the operator's ruling on the inherited MailSlurper
+   `raw_source` cell above.
+5. **The collection.** `collect-v4` with its 264 chunks on committed, clean
+   `main`, then admission and publication (0132 §11, §12).
 
 ## What closes the remaining rows
 

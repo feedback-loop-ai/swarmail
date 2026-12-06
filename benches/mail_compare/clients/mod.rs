@@ -977,7 +977,8 @@ impl Client {
             Family::Mailpit => mailpit::delete(c, Some(id), deadline, spend).await,
             Family::Smtp4dev => smtp4dev::delete(c, id, deadline, spend).await,
             Family::Inbucket => inbucket::delete(c, scope, Some(id), deadline, spend).await,
-            Family::Mailhog | Family::Mailslurper | Family::Greenmail => Err(OpError::NotSupported),
+            Family::Mailhog => mailhog::delete(c, id, deadline, spend).await,
+            Family::Mailslurper | Family::Greenmail => Err(OpError::NotSupported),
         }
     }
 
@@ -996,7 +997,15 @@ impl Client {
             Family::Smtp4dev => smtp4dev::clear(c, deadline, spend).await,
             Family::Inbucket => inbucket::delete(c, scope, None, deadline, spend).await,
             Family::Greenmail => greenmail::clear(c, deadline, spend).await,
-            Family::Mailhog | Family::Mailslurper => Err(OpError::NotSupported),
+            Family::Mailhog => mailhog::clear(c, deadline, spend).await,
+            // Only where the product's own documents state the route: the
+            // Alkemio image's clear is not inspected, so it is never sent.
+            Family::Mailslurper
+                if native_capability(&self.target, Operation::Clear).supported() =>
+            {
+                mailslurper::clear(c, deadline, spend).await
+            }
+            Family::Mailslurper => Err(OpError::NotSupported),
         }
     }
 

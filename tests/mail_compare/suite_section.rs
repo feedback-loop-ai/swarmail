@@ -127,11 +127,14 @@ fn a_coordinate_is_parsed_against_the_section_and_owned_by_testexec_alone() {
     }
     let p = draft();
     let all = runner::plan_testexec(&p);
-    // 0132 §11.2: 72 test-execution chunks, beside (not inside) the plan
-    // collect-v4 runs today, which story E extends.
+    // 0132 §11.2: 72 test-execution chunks, the last of the plan collect-v4
+    // runs (story E, #431), in plan_testexec's order.
     assert_eq!(all.len(), 72);
+    let collected = runner::plan_v4(&p);
+    assert_eq!(collected.len(), 264);
+    assert_eq!(collected[192..], all[..]);
     assert!(
-        !runner::plan_v4(&p)
+        !collected[..192]
             .iter()
             .any(|c| matches!(c, runner::Chunk::Testexec { .. }))
     );
@@ -202,8 +205,8 @@ fn the_protocol_carries_0132s_section_and_nothing_else() {
         e.contains("a frozen protocol 4 needs its testexec section"),
         "{e}"
     );
-    // The section stays owed until its host proofs land (story E freezes).
-    assert_eq!(protocol::OWED_SECTIONS, ["testexec"]);
+    // Story E (#431) collects the section: it is no longer owed.
+    assert!(protocol::OWED_SECTIONS.is_empty());
     // An earlier protocol refuses the field by name.
     let mut v3: serde_json::Value = serde_json::from_slice(include_bytes!(
         "../../docs/evals/history/2026-11-07-protocol.v3.json"
@@ -231,12 +234,16 @@ fn every_target_has_its_narrowest_documented_cleanup_and_its_wait_best() {
             Policy::GlobalClearPerTest,
             Policy::GlobalClearAfterSuite,
         ),
-        ("mailhog", Policy::Unavailable, Policy::Unavailable),
+        // APIv1.md documents MailHog's delete by id (#431).
+        ("mailhog", Policy::DeleteById, Policy::DeleteById),
+        // release-1.15.0's prune package documents only a clear of all
+        // mail: per test at 1, once after the suite at 8 and 32 (0132 §8.4).
         (
             "mailslurper-source-build",
-            Policy::Unavailable,
-            Policy::Unavailable,
+            Policy::GlobalClearPerTest,
+            Policy::GlobalClearAfterSuite,
         ),
+        // The image's prune package is not captured: nothing is removed.
         (
             "alkemio-mailslurper",
             Policy::Unavailable,
@@ -264,7 +271,7 @@ fn every_target_has_its_narrowest_documented_cleanup_and_its_wait_best() {
 
 /// A clean, complete record of `coord`: a hundred scored passes, each
 /// cleaned under its policy, inside the suite window.
-fn clean(coord: &Coord) -> SuiteRecord {
+pub(crate) fn clean(coord: &Coord) -> SuiteRecord {
     let p = draft();
     let method = suite_chunk::wait_method(&p, TargetKind::parse(&coord.target).unwrap()).unwrap();
     let mut rec = SuiteRecord::new(coord, 163, method);
@@ -499,11 +506,12 @@ fn a_record_is_checked_whole_and_refused_one_corrupted_field_at_a_time() {
 
 #[test]
 fn an_unavailable_cleanup_policy_seals_rows_that_record_no_cleanup() {
-    // MailHog documents no narrow delete and no clear the suite may use:
-    // every row records the capability as unavailable, which is its
-    // policy's proof, and no suite clear is owed.
+    // Alkemio's image documents no narrow delete, and its clear is not
+    // inspected (the image carries no source of its prune package): every
+    // row records the capability as unavailable, which is its policy's
+    // proof, and no suite clear is owed.
     for par in [1, 8, 32] {
-        let c = coord("mailhog", par);
+        let c = coord("alkemio-mailslurper", par);
         let rec = clean(&c);
         assert_eq!(rec.policy, Policy::Unavailable);
         assert!(rec.rows.iter().all(|r| r.cleanup == Cleanup::NotAvailable));
