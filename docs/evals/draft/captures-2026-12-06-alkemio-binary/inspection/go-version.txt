@@ -1,0 +1,2 @@
+# the string runtime.buildVersion holds
+go1.13.15

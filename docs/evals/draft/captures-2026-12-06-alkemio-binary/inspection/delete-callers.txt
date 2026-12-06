@@ -1,0 +1,289 @@
+# every direct call to a function named DeleteMailsAfterDate
+# caller	call address	callee
+
+# every own function that loads slot 0x28 of an interface table and calls it
+# (an IStorage value's DeleteMailsAfterDate is called this way; so is the method
+# in the same slot of any other interface, so each site is shown with the
+# instructions before it)
+
+## github.com/mailslurper/mailslurper/pkg/mailslurper.(*ConnectionManager).isConnectionClosed: slot loaded at 915e34, called at 915e55
+  915dd0:	mov    rcx,QWORD PTR fs:0xfffffffffffffff8
+  915dd9:	cmp    rsp,QWORD PTR [rcx+0x10]
+  915ddd:	jbe    915eb8 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*ConnectionManager).isConnectionClosed+0xe8>
+  915de3:	sub    rsp,0x40
+  915de7:	mov    QWORD PTR [rsp+0x38],rbp
+  915dec:	lea    rbp,[rsp+0x38]
+  915df1:	call   4d5610 <time.Now>
+  915df6:	mov    rax,QWORD PTR [rsp+0x50]
+  915dfb:	mov    rcx,QWORD PTR [rax+0x40]
+  915dff:	mov    rdx,QWORD PTR [rsp+0x10]
+  915e04:	mov    rbx,QWORD PTR [rsp+0x8]
+  915e09:	mov    rsi,QWORD PTR [rsp]
+  915e0d:	mov    rdi,QWORD PTR [rsp+0x58]
+  915e12:	mov    QWORD PTR [rsp],rdi
+  915e16:	mov    QWORD PTR [rsp+0x8],rsi
+  915e1b:	mov    QWORD PTR [rsp+0x10],rbx
+  915e20:	mov    QWORD PTR [rsp+0x18],rdx
+  915e25:	call   rcx
+  915e27:	cmp    QWORD PTR [rsp+0x20],0x0
+  915e2d:	jne    915ea9 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*ConnectionManager).isConnectionClosed+0xd9>
+  915e2f:	mov    rax,QWORD PTR [rsp+0x50]
+  915e34:	mov    rax,QWORD PTR [rax+0x28]
+  915e38:	mov    rcx,QWORD PTR [rsp+0x58]
+  915e3d:	mov    QWORD PTR [rsp],rcx
+  915e41:	lea    rcx,[rip+0xa38530]        # 134e378 <runtime.zerobase>
+  915e48:	mov    QWORD PTR [rsp+0x8],rcx
+  915e4d:	xorps  xmm0,xmm0
+  915e50:	movups XMMWORD PTR [rsp+0x10],xmm0
+  915e55:	call   rax
+
+## github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPReader).Read: slot loaded at 921240, called at 92125f
+  92119b:	cmp    BYTE PTR [rsp+0x10],0x0
+  9211a0:	jne    92157e <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPReader).Read+0x46e>
+  9211a6:	call   4d5610 <time.Now>
+  9211ab:	movabs rax,0x8bb2c97000
+  9211b5:	mov    QWORD PTR [rsp+0x18],rax
+  9211ba:	call   4d4ca0 <time.Time.Add>
+  9211bf:	mov    rax,QWORD PTR [rsp+0xd0]
+  9211c7:	mov    rcx,QWORD PTR [rax]
+  9211ca:	mov    rdx,QWORD PTR [rax+0x8]
+  9211ce:	mov    rcx,QWORD PTR [rcx+0x40]
+  9211d2:	mov    rbx,QWORD PTR [rsp+0x30]
+  9211d7:	mov    rsi,QWORD PTR [rsp+0x28]
+  9211dc:	mov    rdi,QWORD PTR [rsp+0x20]
+  9211e1:	mov    QWORD PTR [rsp],rdx
+  9211e5:	mov    QWORD PTR [rsp+0x8],rdi
+  9211ea:	mov    QWORD PTR [rsp+0x10],rsi
+  9211ef:	mov    QWORD PTR [rsp+0x18],rbx
+  9211f4:	call   rcx
+  9211f6:	cmp    QWORD PTR [rsp+0x20],0x0
+  9211fc:	jne    9214ee <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPReader).Read+0x3de>
+  921202:	lea    rax,[rip+0x152a77]        # a73c80 <runtime.rodata+0x5dc80>    ; runtime type: uint8 uint8
+  921209:	mov    QWORD PTR [rsp],rax
+  92120d:	mov    QWORD PTR [rsp+0x8],0x400
+  921216:	mov    QWORD PTR [rsp+0x10],0x400
+  92121f:	call   44af00 <runtime.makeslice>
+  921224:	mov    rax,QWORD PTR [rsp+0xd0]
+  92122c:	mov    rcx,QWORD PTR [rax]
+  92122f:	mov    rdx,QWORD PTR [rsp+0x18]
+  921234:	mov    QWORD PTR [rsp+0x90],rdx
+  92123c:	mov    rbx,QWORD PTR [rax+0x8]
+  921240:	mov    rcx,QWORD PTR [rcx+0x28]
+  921244:	mov    QWORD PTR [rsp],rbx
+  921248:	mov    QWORD PTR [rsp+0x8],rdx
+  92124d:	mov    QWORD PTR [rsp+0x10],0x400
+  921256:	mov    QWORD PTR [rsp+0x18],0x400
+  92125f:	call   rcx
+
+## github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPWorker).Work.func1: slot loaded at 92bd4c, called at 92bd54
+  92bca2:	call   921110 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPReader).Read>
+  92bca7:	mov    rax,QWORD PTR [rsp+0x8]
+  92bcac:	mov    rcx,QWORD PTR [rsp+0x10]
+  92bcb1:	mov    rdx,QWORD PTR [rsp+0x20]
+  92bcb6:	mov    rbx,QWORD PTR [rsp+0x18]
+  92bcbb:	mov    QWORD PTR [rsp+0xd0],rbx
+  92bcc3:	mov    QWORD PTR [rsp+0xd8],rdx
+  92bccb:	test   rbx,rbx
+  92bcce:	je     92bf20 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPWorker).Work.func1+0x2f0>
+  92bcd4:	mov    QWORD PTR [rsp+0xb8],rdx
+  92bcdc:	mov    QWORD PTR [rsp+0x60],rbx
+  92bce1:	lea    rax,[rip+0x194098]        # abfd80 <runtime.rodata+0xa9d80>    ; runtime type: interface net.Error
+  92bce8:	mov    QWORD PTR [rsp],rax
+  92bcec:	mov    QWORD PTR [rsp+0x8],rbx
+  92bcf1:	mov    QWORD PTR [rsp+0x10],rdx
+  92bcf6:	call   411840 <runtime.assertI2I2>
+  92bcfb:	mov    rax,QWORD PTR [rsp+0x18]
+  92bd00:	mov    rcx,QWORD PTR [rsp+0x20]
+  92bd05:	cmp    BYTE PTR [rsp+0x28],0x0
+  92bd0a:	jne    92bd4c <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPWorker).Work.func1+0x11c>
+  92bd0c:	mov    rax,QWORD PTR [rsp+0x60]
+  92bd11:	mov    QWORD PTR [rsp+0xd0],rax
+  92bd19:	mov    rax,QWORD PTR [rsp+0xb8]
+  92bd21:	mov    QWORD PTR [rsp+0xd8],rax
+  92bd29:	mov    rax,QWORD PTR [rsp+0x620]
+  92bd31:	mov    QWORD PTR [rsp],rax
+  92bd35:	lea    rcx,[rsp+0xd0]
+  92bd3d:	mov    QWORD PTR [rsp+0x8],rcx
+  92bd42:	call   40c5e0 <runtime.chansend1>
+  92bd47:	jmp    92bc62 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPWorker).Work.func1+0x32>
+  92bd4c:	mov    rax,QWORD PTR [rax+0x28]
+  92bd50:	mov    QWORD PTR [rsp],rcx
+  92bd54:	call   rax
+
+## github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*AdminController).PerformLogin: slot loaded at 958189, called at 9581b5
+  9580e0:	mov    rdx,QWORD PTR [rsp+0x10]
+  9580e5:	mov    QWORD PTR [rsp+0x90],rdx
+  9580ed:	lea    rbx,[rip+0x13fa8c]        # a97b80 <runtime.rodata+0x81b80>    ; runtime type: map map[interface {}]interface {}
+  9580f4:	mov    QWORD PTR [rsp],rbx
+  9580f8:	mov    QWORD PTR [rsp+0x8],rcx
+  9580fd:	lea    rcx,[rsp+0xb0]
+  958105:	mov    QWORD PTR [rsp+0x10],rcx
+  95810a:	call   4157e0 <runtime.mapassign>
+  95810f:	mov    rax,QWORD PTR [rsp+0x18]
+  958114:	lea    rcx,[rip+0x11b8a5]        # a739c0 <runtime.rodata+0x5d9c0>    ; runtime type: string string
+  95811b:	mov    QWORD PTR [rax],rcx
+  95811e:	cmp    DWORD PTR [rip+0x9f648b],0x0        # 134e5b0 <runtime.writeBarrier>
+  958125:	jne    95821c <github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*AdminController).PerformLogin+0x57c>
+  95812b:	mov    rcx,QWORD PTR [rsp+0x90]
+  958133:	mov    QWORD PTR [rax+0x8],rcx
+  958137:	mov    rax,QWORD PTR [rsp+0x218]
+  95813f:	mov    rcx,QWORD PTR [rax+0x138]
+  958146:	mov    rdx,QWORD PTR [rsp+0x220]
+  95814e:	mov    QWORD PTR [rsp],rdx
+  958152:	call   rcx
+  958154:	mov    rax,QWORD PTR [rsp+0x8]
+  958159:	mov    QWORD PTR [rsp+0x70],rax
+  95815e:	mov    rcx,QWORD PTR [rsp+0x218]
+  958166:	mov    rdx,QWORD PTR [rcx+0x148]
+  95816d:	mov    rbx,QWORD PTR [rsp+0x220]
+  958175:	mov    QWORD PTR [rsp],rbx
+  958179:	call   rdx
+  95817b:	mov    rax,QWORD PTR [rsp+0x68]
+  958180:	mov    rcx,QWORD PTR [rax+0x28]
+  958184:	mov    rdx,QWORD PTR [rsp+0x8]
+  958189:	mov    rcx,QWORD PTR [rcx+0x28]
+  95818d:	mov    rbx,QWORD PTR [rax+0x30]
+  958191:	mov    QWORD PTR [rsp],rbx
+  958195:	mov    rbx,QWORD PTR [rsp+0x70]
+  95819a:	mov    QWORD PTR [rsp+0x8],rbx
+  95819f:	lea    rbx,[rip+0x44e77a]        # da6920 <go.itab.*github.com/labstack/echo/v4.Response,net/http.ResponseWriter>
+  9581a6:	mov    QWORD PTR [rsp+0x10],rbx
+  9581ab:	mov    QWORD PTR [rsp+0x18],rdx
+  9581b0:	mov    QWORD PTR [rsp+0x20],rax
+  9581b5:	call   rcx
+
+## github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*AdminController).Logout: slot loaded at 9583f2, called at 95841e
+  958358:	lea    rcx,[rip+0x1b6301]        # b0e660 <runtime.rodata+0xf8660>    ; runtime type: struct sessions.Options
+  95835f:	mov    QWORD PTR [rsp],rcx
+  958363:	call   413f60 <runtime.newobject>
+  958368:	mov    rax,QWORD PTR [rsp+0x8]
+  95836d:	mov    QWORD PTR [rax+0x8],0x1
+  958375:	cmp    DWORD PTR [rip+0x9f6234],0x0        # 134e5b0 <runtime.writeBarrier>
+  95837c:	jne    958481 <github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*AdminController).Logout+0x181>
+  958382:	lea    rcx,[rip+0x1f8cc4]        # b5104d <go.string.*+0xd>
+  958389:	mov    QWORD PTR [rax],rcx
+  95838c:	mov    QWORD PTR [rax+0x20],0xffffffffffffffff
+  958394:	mov    rcx,QWORD PTR [rsp+0x38]
+  958399:	test   BYTE PTR [rcx],al
+  95839b:	cmp    DWORD PTR [rip+0x9f620e],0x0        # 134e5b0 <runtime.writeBarrier>
+  9583a2:	jne    958473 <github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*AdminController).Logout+0x173>
+  9583a8:	mov    QWORD PTR [rcx+0x18],rax
+  9583ac:	mov    rax,QWORD PTR [rsp+0x60]
+  9583b1:	mov    rcx,QWORD PTR [rax+0x138]
+  9583b8:	mov    rdx,QWORD PTR [rsp+0x68]
+  9583bd:	mov    QWORD PTR [rsp],rdx
+  9583c1:	call   rcx
+  9583c3:	mov    rax,QWORD PTR [rsp+0x8]
+  9583c8:	mov    QWORD PTR [rsp+0x40],rax
+  9583cd:	mov    rcx,QWORD PTR [rsp+0x60]
+  9583d2:	mov    rdx,QWORD PTR [rcx+0x148]
+  9583d9:	mov    rbx,QWORD PTR [rsp+0x68]
+  9583de:	mov    QWORD PTR [rsp],rbx
+  9583e2:	call   rdx
+  9583e4:	mov    rax,QWORD PTR [rsp+0x38]
+  9583e9:	mov    rcx,QWORD PTR [rax+0x28]
+  9583ed:	mov    rdx,QWORD PTR [rsp+0x8]
+  9583f2:	mov    rcx,QWORD PTR [rcx+0x28]
+  9583f6:	mov    rbx,QWORD PTR [rax+0x30]
+  9583fa:	mov    QWORD PTR [rsp],rbx
+  9583fe:	mov    rbx,QWORD PTR [rsp+0x40]
+  958403:	mov    QWORD PTR [rsp+0x8],rbx
+  958408:	lea    rbx,[rip+0x44e511]        # da6920 <go.itab.*github.com/labstack/echo/v4.Response,net/http.ResponseWriter>
+  95840f:	mov    QWORD PTR [rsp+0x10],rbx
+  958414:	mov    QWORD PTR [rsp+0x18],rdx
+  958419:	mov    QWORD PTR [rsp+0x20],rax
+  95841e:	call   rcx
+
+## github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail: slot loaded at 9585cc, called at 9585de
+  95853e:	mov    QWORD PTR [rsp+0x8],rbx
+  958543:	mov    QWORD PTR [rsp+0x10],rax
+  958548:	call   rdx
+  95854a:	mov    rax,QWORD PTR [rsp+0x20]
+  95854f:	mov    rcx,QWORD PTR [rsp+0x18]
+  958554:	test   rcx,rcx
+  958557:	jne    958a30 <github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail+0x580>
+  95855d:	mov    rax,QWORD PTR [rsp+0xb8]
+  958565:	mov    rcx,QWORD PTR [rax]
+  958568:	mov    rdx,QWORD PTR [rcx]
+  95856b:	mov    rcx,QWORD PTR [rcx+0x8]
+  95856f:	mov    QWORD PTR [rsp],rdx
+  958573:	mov    QWORD PTR [rsp+0x8],rcx
+  958578:	call   920cc0 <github.com/mailslurper/mailslurper/pkg/mailslurper.PruneCode.IsValid>
+  95857d:	cmp    BYTE PTR [rsp+0x10],0x0
+  958582:	je     958924 <github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail+0x474>
+  958588:	mov    rax,QWORD PTR [rsp+0xb8]
+  958590:	mov    rcx,QWORD PTR [rax]
+  958593:	mov    rdx,QWORD PTR [rcx]
+  958596:	mov    rcx,QWORD PTR [rcx+0x8]
+  95859a:	mov    QWORD PTR [rsp],rdx
+  95859e:	mov    QWORD PTR [rsp+0x8],rcx
+  9585a3:	call   920a40 <github.com/mailslurper/mailslurper/pkg/mailslurper.PruneCode.ConvertToDate>
+  9585a8:	mov    rax,QWORD PTR [rsp+0x160]
+  9585b0:	mov    rcx,QWORD PTR [rax+0x28]
+  9585b4:	mov    rdx,QWORD PTR [rsp+0x10]
+  9585b9:	mov    QWORD PTR [rsp+0x70],rdx
+  9585be:	mov    rbx,QWORD PTR [rsp+0x18]
+  9585c3:	mov    QWORD PTR [rsp+0x48],rbx
+  9585c8:	mov    rsi,QWORD PTR [rax+0x30]
+  9585cc:	mov    rcx,QWORD PTR [rcx+0x28]
+  9585d0:	mov    QWORD PTR [rsp],rsi
+  9585d4:	mov    QWORD PTR [rsp+0x8],rdx
+  9585d9:	mov    QWORD PTR [rsp+0x10],rbx
+  9585de:	call   rcx
+
+## github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).Login: slot loaded at 95add9, called at 95adeb
+  95ad23:	lea    rax,[rip+0x21202e]        # b6cd58 <go.string.*+0x1bd18>
+  95ad2a:	mov    QWORD PTR [rsp+0x10],rax
+  95ad2f:	mov    QWORD PTR [rsp+0x18],0x27
+  95ad38:	xorps  xmm0,xmm0
+  95ad3b:	movups XMMWORD PTR [rsp+0x20],xmm0
+  95ad40:	mov    QWORD PTR [rsp+0x30],0x0
+  95ad49:	call   838400 <github.com/sirupsen/logrus.(*Entry).Logf>
+  95ad4e:	mov    rax,QWORD PTR [rsp+0x618]
+  95ad56:	mov    rax,QWORD PTR [rax+0x1a8]
+  95ad5d:	mov    rcx,QWORD PTR [rsp+0x620]
+  95ad65:	mov    QWORD PTR [rsp],rcx
+  95ad69:	mov    QWORD PTR [rsp+0x8],0x1f4
+  95ad72:	lea    rcx,[rip+0x208125]        # b62e9e <go.string.*+0x11e5e>
+  95ad79:	mov    QWORD PTR [rsp+0x10],rcx
+  95ad7e:	mov    QWORD PTR [rsp+0x18],0x1a
+  95ad87:	call   rax
+  95ad89:	mov    rax,QWORD PTR [rsp+0x20]
+  95ad8e:	mov    rcx,QWORD PTR [rsp+0x28]
+  95ad93:	mov    QWORD PTR [rsp+0x628],rax
+  95ad9b:	mov    QWORD PTR [rsp+0x630],rcx
+  95ada3:	mov    rbp,QWORD PTR [rsp+0x600]
+  95adab:	add    rsp,0x608
+  95adb2:	ret
+  95adb3:	lea    rdi,[rax+0x8]
+  95adb7:	mov    rax,QWORD PTR [rsp+0x90]
+  95adbf:	call   462900 <runtime.gcWriteBarrier>
+  95adc4:	jmp    95acf4 <github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).Login+0x4b4>
+  95adc9:	mov    rcx,QWORD PTR [rsp+0x610]
+  95add1:	mov    rbx,QWORD PTR [rcx+0x38]
+  95add5:	mov    rsi,QWORD PTR [rcx+0x40]
+  95add9:	mov    rbx,QWORD PTR [rbx+0x28]
+  95addd:	mov    QWORD PTR [rsp],rsi
+  95ade1:	mov    QWORD PTR [rsp+0x8],rax
+  95ade6:	mov    QWORD PTR [rsp+0x10],rdx
+  95adeb:	call   rbx
+
+# sites: 7
+
+# every symbol whose name holds DeleteMail
+# address	size	kind	name
+9584b0	1780	FUNC	github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail
+9611a0	99	FUNC	github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail-fm
+dace40	88	OBJECT	github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail.stkobj
+91bb00	1587	FUNC	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).DeleteMailsAfterDate
+d93f20	24	OBJECT	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).DeleteMailsAfterDate.stkobj
+91fc90	1587	FUNC	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).DeleteMailsAfterDate
+d93f80	24	OBJECT	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).DeleteMailsAfterDate.stkobj
+928900	1587	FUNC	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate
+d940a0	24	OBJECT	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate.stkobj
+
+# every function that calls github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail
+# or loads the address of it or of its method-value wrapper (-fm)
+# function	address	instruction
+main.setupServicesListener	95e119	lea    rcx,[rip+0x3080]        # 9611a0 <github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail-fm>
+github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail-fm	9611d9	call   9584b0 <github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail>

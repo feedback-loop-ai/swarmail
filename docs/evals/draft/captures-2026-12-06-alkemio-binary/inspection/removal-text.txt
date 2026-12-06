@@ -1,0 +1,36 @@
+# every occurrence of DELETE FROM, DROP TABLE or TRUNCATE, any letter case, in every
+# loaded section that is not code
+# section	address	text from there (60 bytes)	nearest loaded address at or before it (distance)	functions loading that address
+.rodata	b65ff9	DELETE FROM mailitem WHERE 1=1Error getting next SMTP worker	b65ff9 (0)	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).DeleteMailsAfterDate, github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).DeleteMailsAfterDate, github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate
+.rodata	b79b25	TRUNCATE PERSIST MEMORY WAL OFF'acme/autocert: unable to sat	b79af4 (49)	github.com/mattn/go-sqlite3.(*SQLiteDriver).Open
+.rodata	b7a919	DELETE FROM attachment WHERE attachment.mailItemID IN (SELEC	b7a919 (0)	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).DeleteMailsAfterDate, github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).DeleteMailsAfterDate, github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate
+.rodata	e8d378	DELETE FROM %Q.'%q_content' WHERE rowid = ?.....SELECT NOT E	none within 512 bytes	
+.rodata	e8d668	DELETE FROM %Q.'%q_segdir' WHERE level = ?......DELETE FROM 	none within 512 bytes	
+.rodata	e8d698	DELETE FROM %Q.'%q_segments' WHERE blockid BETWEEN ? AND ?..	none within 512 bytes	
+.rodata	e8d700	DELETE FROM %Q.'%q_docsize' WHERE docid = ?.....REPLACE INTO	e8d6d8 (40)	fts3SqlStmt
+.rodata	e8d7e8	DELETE FROM %Q.'%q_segdir' WHERE level BETWEEN ? AND ?..SELE	e8d6d8 (272)	fts3SqlStmt
+.rodata	e8d948	DELETE FROM %Q.'%q_segdir' WHERE level = ? AND idx = ?..UPDA	none within 512 bytes	
+.rodata	e8f5b0	DELETE FROM %Q.%s WHERE name=%Q AND type='index'........INSE	e8f5b0 (0)	sqlite3RunParser
+.rodata	e8feb8	DELETE FROM %Q.%s WHERE name=%Q AND type='trigger'......UPDA	e8feb8 (0)	sqlite3DropTriggerPtr
+.rodata	e8ff2c	DROP TABLE to delete table %s.......use DROP VIEW to delete 	e8ff28 (4)	sqlite3DropTable
+.rodata	e8ff70	DELETE FROM %Q.sqlite_sequence WHERE name=%Q....DELETE FROM 	e8ff70 (0)	sqlite3DropTable
+.rodata	e8ffa0	DELETE FROM %Q.%s WHERE tbl_name=%Q and type!='trigger'.cann	e8ffa0 (0)	sqlite3DropTable
+.rodata	e90560	DROP TABLE IF EXISTS %Q.'%q_segments';DROP TABLE IF EXISTS %	e90560 (0)	fts3DestroyMethod
+.rodata	e90586	DROP TABLE IF EXISTS %Q.'%q_segdir';DROP TABLE IF EXISTS %Q.	e90560 (38)	fts3DestroyMethod
+.rodata	e905aa	DROP TABLE IF EXISTS %Q.'%q_docsize';DROP TABLE IF EXISTS %Q	e90560 (74)	fts3DestroyMethod
+.rodata	e905cf	DROP TABLE IF EXISTS %Q.'%q_stat';%s DROP TABLE IF EXISTS %Q	e90560 (111)	fts3DestroyMethod
+.rodata	e905f4	DROP TABLE IF EXISTS %Q.'%q_content';.......ALTER TABLE %Q.'	e90560 (148)	fts3DestroyMethod
+.rodata	e906b8	DROP TABLE '%q'.'%q_node';DROP TABLE '%q'.'%q_rowid';DROP TA	e906b8 (0)	rtreeDestroy
+.rodata	e906d2	DROP TABLE '%q'.'%q_rowid';DROP TABLE '%q'.'%q_parent';.....	e906b8 (26)	rtreeDestroy
+.rodata	e906ed	DROP TABLE '%q'.'%q_parent';.......cannot VACUUM from within	e906b8 (53)	rtreeDestroy
+.rodata	e91378	DELETE FROM '%q'.'%q_node' WHERE nodeno = ?1....SELECT noden	e91318 (96)	openDatabase
+.rodata	e91418	DELETE FROM '%q'.'%q_rowid' WHERE rowid = ?1....SELECT paren	e91318 (256)	openDatabase
+.rodata	e914c0	DELETE FROM '%q'.'%q_parent' WHERE nodeno = ?1..frame starti	e91318 (424)	openDatabase
+.rodata	e9161a	DELETE FROM %Q.'%q_content'.DELETE FROM %Q.'%q_segments'.DEL	none within 512 bytes	
+.rodata	e91636	DELETE FROM %Q.'%q_segments'.DELETE FROM %Q.'%q_segdir'.DELE	none within 512 bytes	
+.rodata	e91653	DELETE FROM %Q.'%q_segdir'.DELETE FROM %Q.'%q_docsize'.DELET	none within 512 bytes	
+.rodata	e9166e	DELETE FROM %Q.'%q_docsize'.DELETE FROM %Q.'%q_stat'.SELECT 	none within 512 bytes	
+.rodata	e9168a	DELETE FROM %Q.'%q_stat'.SELECT %s WHERE rowid=?.92233720368	none within 512 bytes	
+.rodata	e92d0f	DELETE FROM %Q.%s WHERE %s=%Q.corrupt schema.table %s may no	e92d0f (0)	openStatTable, sqlite3ClearStatTables
+
+# sections searched: .interp .note.go.buildid .gnu.hash .dynsym .dynstr .rela.dyn .rela.plt .rodata .typelink .itablink .gopclntab .eh_frame_hdr .eh_frame .ctors .dtors .data.rel.ro .dynamic .got .data .go.buildinfo .noptrdata
