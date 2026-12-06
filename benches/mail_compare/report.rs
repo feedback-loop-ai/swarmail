@@ -1116,9 +1116,10 @@ pub struct LedgerEntry {
     /// chunk that is the holder's delegated scope only.
     pub scope_clean: bool,
     pub driver: String,
-    /// An MCP chunk's client scope receipt (issue #385): the judgment that
-    /// no process `api-mcp` started (the bridge, an adapter, a descendant)
-    /// survived. Absent on every other coordinate.
+    /// An MCP or testexec chunk's client scope receipt (issue #385): the
+    /// judgment that no process its eval client started (`api-mcp`'s bridge
+    /// and adapter, `testexec`'s fixture workers, a descendant) survived.
+    /// Absent on every other coordinate.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub client: Option<crate::client_scope::Receipt>,
 }
@@ -1155,7 +1156,7 @@ pub fn check_client(
     match (&entry.client, held) {
         (None, false) => Ok(()),
         (Some(_), false) => Err(format!(
-            "chunk {name}: its ledger entry carries a client receipt, and only an MCP chunk has a client scope"
+            "chunk {name}: its ledger entry carries a client receipt, and only an MCP or testexec chunk has a client scope"
         )),
         (None, true) => Err(format!(
             "chunk {name}: no client receipt: nothing proves that no process the {} chunk started survived it",

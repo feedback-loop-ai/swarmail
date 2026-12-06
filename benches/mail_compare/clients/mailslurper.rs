@@ -4,12 +4,27 @@
 //! and the service controller, whose `GetMailCollection` reads the
 //! `pageNumber` and `to` query parameters. Pages hold a fixed 50 items.
 //!
-//! MailSlurper keeps one decoded body per message and no raw source; v3's
-//! fidelity record documents that, so a read that misses a part is
-//! `inexact_fidelity`, not `wrong_result`. Its only delete route prunes by
-//! date (`DeleteMailsAfterDate`): there is no delete by id. The prune codes
-//! that would clear everything are defined outside the captured files, so
-//! `clear` is `not_inspected` until a lock v5 capture states them.
+//! Reads are judged per family (`api::documented_discrepancy`): MailSlurper
+//! keeps one decoded body per message, v3's fidelity record documents that,
+//! so one absent body part with everything else exact is `inexact_fidelity`,
+//! and under the operator's 2026-11-18 ruling so is the one kept HTML body
+//! with `rel="nofollow"` added to its anchors and the text part absent.
+//! Anything else wrong is `wrong_result`. Whether the release listener's
+//! `GET /mail/:id/messageraw` is a raw source is open for the operator
+//! (#431); no measured operation reads it.
+//!
+//! Its only delete route prunes (`DeleteMailsAfterDate`): there is no delete
+//! by id. The clear differs by product. For the official release and the
+//! source build, release-1.15.0's archive members state the route whole
+//! (#431): `DELETE /mail` binds `{"pruneCode": "all"}`, `all` is "All
+//! emails", its cutoff is empty and the SQLite storage binds no date for an
+//! empty cutoff; the reply is 200 with the decimal count deleted. The SQL
+//! predicate itself is not captured, so every clear is judged by its
+//! whole-store postcheck, never by the reply. Only the source build is
+//! scheduled (the release does not start). Alkemio's image registers the
+//! same route, but its prune codes, request and storage semantics live in
+//! a `pkg/mailslurper` the image carries no source of, so its clear is
+//! `not_inspected` and never sent.
 
 use super::{
     Capability, Cite, ClearScope, Conn, Fetched, Method, OpError, Operation, Page, Paging, Scope,

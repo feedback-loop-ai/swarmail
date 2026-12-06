@@ -4482,6 +4482,81 @@ fn native_real(target: TargetKind) {
     }
 }
 
+/// MailHog's native host proof (#431's review): the documented read by id
+/// must be shown on the pinned executable, so beyond [`native_real`] it
+/// needs the fill reached (a `fill_not_reached` pass proves no route) and
+/// every `get`, `extract_code` and `extract_link` cell measured with every
+/// started row exact on `GET /api/v1/messages/{id}`. A blocked cell or an
+/// unstarted row proves nothing and fails.
+fn native_real_read_by_id(target: TargetKind) {
+    assert_eq!(target, TargetKind::Mailhog, "MailHog's proof only");
+    let vars = mutation_vars(target);
+    need(&vars.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_pinned(target);
+    let c = real_chunk(Surface::Native, target, 1_000);
+    assert!(
+        assert_real_chunk(Surface::Native, target, &c),
+        "native mailhog: the fill was not reached, so no read ran and the documented read is unproved\n{}",
+        c.text
+    );
+    for cell in c.rec.cells.iter().filter(|x| x.operation.destructive()) {
+        let landed = cell
+            .measured
+            .rows
+            .iter()
+            .any(|r| r.outcome == Outcome::Exact);
+        assert!(landed, "{target} {}", cell.cell);
+    }
+    let mut proved = Vec::new();
+    for (op, method) in [
+        (Operation::Get, clients::Method::ById),
+        (Operation::ExtractCode, clients::Method::ClientExtract),
+        (Operation::ExtractLink, clients::Method::ClientExtract),
+    ] {
+        let cells: Vec<&api::CellRecord> =
+            c.rec.cells.iter().filter(|x| x.operation == op).collect();
+        assert!(!cells.is_empty(), "native mailhog: no {} cell", op.name());
+        for cell in cells {
+            assert_eq!(cell.status, api::CellStatus::Measured, "{}", cell.cell);
+            assert_eq!(cell.method, Some(method), "{}", cell.cell);
+            assert_eq!(cell.routes, ["GET /api/v1/messages/{id}"], "{}", cell.cell);
+            let warm = cell.warmup.iter().flat_map(|w| w.rows.iter());
+            assert!(
+                warm.clone().all(|r| r.outcome == Outcome::Exact),
+                "{}: a warmup row was not exact",
+                cell.cell
+            );
+            let s = api::stats(&cell.measured, None);
+            assert!(
+                s.unstarted == 0 && s.started == s.planned && s.exact == s.started,
+                "{}: {s:?}",
+                cell.cell
+            );
+            proved.push(format!("{} {}/{}", cell.cell, s.exact, s.planned));
+        }
+    }
+    // The teardown, every receipt of it.
+    let cleanups = c.report["cleanups"].as_array().expect("cleanups");
+    assert!(!cleanups.is_empty());
+    for k in [
+        "reaped",
+        "group_gone",
+        "listeners_closed",
+        "scratch_removed",
+        "cgroup_removed",
+    ] {
+        assert!(
+            cleanups.iter().all(|x| x[k] == json!(true)),
+            "native mailhog: cleanup {k}: {cleanups:?}"
+        );
+    }
+    eprintln!(
+        "host proof passed: native mailhog read by id at fill {}: {}",
+        c.rec.fill.fill,
+        proved.join(", ")
+    );
+}
+
 /// The prerequisites of an MCP host proof.
 fn mcp_vars(target: TargetKind) -> Vec<String> {
     let mut v = vec![
@@ -4566,7 +4641,7 @@ host_proofs! {
         "host proof: MAIL_COMPARE_BIN, a delegated cgroup v2 scope; run alone under timeout 600 taskset -c 0-31";
     api_native_real_mailpit => native_real(TargetKind::Mailpit),
         "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILPIT, a delegated scope; run alone under timeout 600 taskset -c 0-31";
-    api_native_real_mailhog => native_real(TargetKind::Mailhog),
+    api_native_real_mailhog => native_real_read_by_id(TargetKind::Mailhog),
         "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILHOG, a delegated scope; run alone under timeout 600 taskset -c 0-31";
     api_native_real_mailslurper_source_build => native_real(TargetKind::MailslurperSourceBuild),
         "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILSLURPER_SOURCE_BUILD, a delegated scope; run alone under timeout 600 taskset -c 0-31";
@@ -5829,6 +5904,29 @@ struct FakeStore {
     status: Option<u16>,
     /// A body MailSlurper's clear answers instead of the deleted count.
     reply: Option<String>,
+    /// MailHog's stored messages' raw bytes, by id: what API v1's read by
+    /// id returns as `Raw.Data`.
+    raws: std::collections::BTreeMap<String, Vec<u8>>,
+    /// How MailHog's read by id answers.
+    read: Read,
+}
+
+/// How a fixture MailHog answers `GET /api/v1/messages/{id}`.
+#[derive(Debug, Clone, PartialEq)]
+enum Read {
+    /// The loaded message, or `null` for an id the store does not hold (the
+    /// memory store's `Load` answers nil, which the handler marshals).
+    Honest,
+    /// The requested message's content under another message's `ID`.
+    WrongId,
+    /// The requested `ID` with another message's raw content.
+    OtherContent(Vec<u8>),
+    /// A status instead (the handler's 500 on a storage error).
+    Status(u16),
+    /// A body that is not JSON.
+    Garbage,
+    /// A declared body over the client's per-response bound.
+    Oversized,
 }
 
 type Shared = Arc<std::sync::Mutex<FakeStore>>;
@@ -5942,6 +6040,28 @@ impl FakeStore {
                 let page = json!({"total": total, "count": items.len(), "start": num("start"), "items": items});
                 (200, page.to_string())
             }
+            (Family::Mailhog, "GET", p) if p.starts_with("/api/v1/messages/") => {
+                let id = pct_decode(&p["/api/v1/messages/".len()..]);
+                let item = |shown: &str, raw: &[u8]| {
+                    json!({
+                        "ID": shown,
+                        "Content": {"Headers": {}},
+                        "Raw": {"Data": String::from_utf8_lossy(raw)},
+                    })
+                    .to_string()
+                };
+                let Some(raw) = self.raws.get(&id) else {
+                    return (200, "null".into());
+                };
+                match &self.read {
+                    Read::Honest => (200, item(&id, raw)),
+                    Read::WrongId => (200, item(&format!("{id}-other"), raw)),
+                    Read::OtherContent(other) => (200, item(&id, other)),
+                    Read::Status(status) => (*status, String::new()),
+                    Read::Garbage => (200, "not json".into()),
+                    Read::Oversized => (200, " ".repeat(clients::MAX_RESPONSE_BYTES as usize + 1)),
+                }
+            }
             (Family::Mailhog, "DELETE", "/api/v1/messages") => {
                 self.remove(None);
                 (200, String::new())
@@ -5989,6 +6109,8 @@ async fn fake_store(family: Family, msgs: Vec<Msg>, lie: Lie) -> (std::net::Sock
         mutated: false,
         status: None,
         reply: None,
+        raws: Default::default(),
+        read: Read::Honest,
     }));
     let shared = store.clone();
     let app = axum::Router::new().fallback(move |req: axum::extract::Request| {
@@ -6101,6 +6223,325 @@ async fn mailhogs_delete_and_clear_send_the_documented_bodyless_requests() {
             Err(clients::OpError::Status(status))
         );
     }
+}
+
+/// One MailHog read through the shared client's dispatch, and every
+/// request the store received for it.
+async fn hog_read(
+    c: &clients::Client,
+    store: &Shared,
+    scope: &Scope,
+    id: &str,
+) -> (Result<clients::Fetched, clients::OpError>, Vec<Seen>) {
+    let before = store.lock().unwrap().seen.len();
+    let d = tokio::time::Instant::now() + Duration::from_secs(10);
+    let mut spend = Spend::default();
+    let got = c.get(scope, id, d, &mut spend).await;
+    let seen = store.lock().unwrap().seen[before..].to_vec();
+    (got, seen)
+}
+
+/// The one request a MailHog read of `hog_id(n)` sends: bodyless, the id
+/// one percent-encoded segment of API v1's route.
+fn hog_get(n: usize) -> Seen {
+    Seen {
+        method: "GET".into(),
+        target: format!("/api/v1/messages/m{n}%40mailhog%2Eexample"),
+        content_type: None,
+        body: Vec::new(),
+    }
+}
+
+#[tokio::test]
+async fn mailhogs_get_is_one_documented_read_by_id_bound_to_its_id() {
+    // #431's review: API v1's `GET /api/v1/messages/{id}` is documented
+    // (`mailhog-apiv1.md`) and its registered handler loads the id asked
+    // for (`mailhog-server-api-v1.go`), so native get is that one bounded,
+    // bodyless read, and each extraction times it plus its extractor.
+    let get = clients::native_capability("mailhog", Operation::Get);
+    assert_eq!(
+        get,
+        Capability::Supported {
+            method: clients::Method::ById,
+            routes: vec!["GET /api/v1/messages/{id}"],
+            cites: match &get {
+                Capability::Supported { cites, .. } => cites.clone(),
+                _ => unreachable!(),
+            },
+            scope: None,
+        }
+    );
+    let docs: Vec<&str> = match &get {
+        Capability::Supported { cites, .. } => cites.iter().map(|c| c.doc).collect(),
+        _ => unreachable!(),
+    };
+    assert_eq!(
+        docs,
+        [
+            "mailhog-apiv1.md",
+            "mailhog-server-api-v1.go",
+            "mailhog-server-api-v1.go"
+        ]
+    );
+    for op in [Operation::ExtractCode, Operation::ExtractLink] {
+        match clients::native_capability("mailhog", op) {
+            Capability::Supported { method, routes, .. } => {
+                assert_eq!(method, clients::Method::ClientExtract);
+                assert_eq!(routes, ["GET /api/v1/messages/{id}"]);
+            }
+            other => panic!("{op:?}: {other:?}"),
+        }
+    }
+    // The MCP surface keeps 0129's published inventory: its get is the
+    // labelled scan of `mailhog_list`, its extractions pay for that scan.
+    for (op, method) in [
+        (Operation::Get, clients::Method::ClientScan),
+        (Operation::ExtractCode, clients::Method::ClientExtract),
+        (Operation::ExtractLink, clients::Method::ClientExtract),
+    ] {
+        match clients::capability("mailhog", Surface::Mcp, op) {
+            Capability::Supported {
+                method: m, routes, ..
+            } => {
+                assert_eq!(m, method, "{op:?}");
+                assert_eq!(
+                    routes,
+                    ["tools/call mailhog_list {start, limit} until the id"]
+                );
+            }
+            other => panic!("mcp {op:?}: {other:?}"),
+        }
+    }
+
+    let scope = api::read_scope();
+    let a = api::author(163, api::Role::Read, 0, &scope);
+    let b = api::author(163, api::Role::Read, 1, &scope);
+    assert_ne!((&a.code, &a.link), (&b.code, &b.link));
+    let id = hog_id(1);
+    let (addr, store) = fake_store(
+        Family::Mailhog,
+        vec![msg(id.clone(), &scope.address)],
+        Lie::Honest,
+    )
+    .await;
+    store
+        .lock()
+        .unwrap()
+        .raws
+        .insert(id.clone(), api::fixture_bytes(&a));
+    let c = clients::Client::new("mailhog", addr).unwrap();
+    let extract = |got: &Result<clients::Fetched, clients::OpError>| {
+        [
+            api::check_extract(
+                Family::Mailhog,
+                got.clone(),
+                Operation::ExtractCode,
+                &a.code,
+            ),
+            api::check_extract(
+                Family::Mailhog,
+                got.clone(),
+                Operation::ExtractLink,
+                &a.link,
+            ),
+        ]
+    };
+    // The documented read: one bodyless request, every field exact, and
+    // both extractions exactly the authored values.
+    let (got, seen) = hog_read(&c, &store, &scope, &id).await;
+    assert_eq!(seen, [hog_get(1)]);
+    assert_eq!(
+        api::check_get(Family::Mailhog, got.clone(), &a),
+        Outcome::Exact
+    );
+    assert_eq!(extract(&got), [Outcome::Exact, Outcome::Exact]);
+    // An id of dots alone is refused before anything is sent.
+    let (got, seen) = hog_read(&c, &store, &scope, "..").await;
+    assert_eq!(got.unwrap_err(), clients::OpError::Malformed);
+    assert!(seen.is_empty());
+    // Another message's id with identical content is a wrong result, never
+    // a success, for the read and both extractions alike.
+    store.lock().unwrap().read = Read::WrongId;
+    let (got, seen) = hog_read(&c, &store, &scope, &id).await;
+    assert_eq!(seen, [hog_get(1)]);
+    assert_eq!(got.clone().unwrap_err(), clients::OpError::WrongId);
+    let wrong = Outcome::WrongResult {
+        detail: "a different id".into(),
+    };
+    assert_eq!(api::check_get(Family::Mailhog, got.clone(), &a), wrong);
+    assert_eq!(extract(&got), [wrong.clone(), wrong]);
+    // The right id with another message's content: the fields and the
+    // extracted values are checked, not the reply's status.
+    store.lock().unwrap().read = Read::OtherContent(api::fixture_bytes(&b));
+    let (got, seen) = hog_read(&c, &store, &scope, &id).await;
+    assert_eq!(seen, [hog_get(1)]);
+    assert!(matches!(
+        api::check_get(Family::Mailhog, got.clone(), &a),
+        Outcome::WrongResult { .. }
+    ));
+    for o in extract(&got) {
+        assert_eq!(
+            o,
+            Outcome::WrongResult {
+                detail: "a different value".into()
+            }
+        );
+    }
+    // Every failure stays visible, each after its one request: no listing
+    // is ever sent in its place.
+    store.lock().unwrap().read = Read::Honest;
+    let (got, seen) = hog_read(&c, &store, &scope, &hog_id(9)).await;
+    assert_eq!(seen, [hog_get(9)], "a missing message answers null");
+    assert_eq!(got.unwrap_err(), clients::OpError::Malformed);
+    for (read, want) in [
+        (Read::Status(500), clients::OpError::Status(500)),
+        (Read::Status(404), clients::OpError::Status(404)),
+        (Read::Garbage, clients::OpError::Malformed),
+        (Read::Oversized, clients::OpError::Oversized),
+    ] {
+        store.lock().unwrap().read = read.clone();
+        let (got, seen) = hog_read(&c, &store, &scope, &id).await;
+        assert_eq!(seen, [hog_get(1)], "{read:?}");
+        assert_eq!(got.clone().unwrap_err(), want, "{read:?}");
+        let failed = Outcome::Failed {
+            reason: want.reason(),
+        };
+        assert_eq!(api::check_get(Family::Mailhog, got.clone(), &a), failed);
+        assert_eq!(extract(&got), [failed.clone(), failed]);
+    }
+}
+
+/// MailHog's native read cells (`get`, `extract_code`, `extract_link` at
+/// one worker; a few operations each, as the checks are the subject) run
+/// by the API section's own dispatch against a fixture store answering
+/// reads as `read` says. Returns the records and the store.
+async fn hog_read_cells(read: Read) -> (Vec<api::CellRecord>, Shared) {
+    let caps = |op| clients::native_capability("mailhog", op);
+    let (cells, _) = api::plan_cells(Surface::Native, caps);
+    let cells: Vec<PlannedCell> = cells
+        .into_iter()
+        .filter(|c| {
+            matches!(
+                c.operation,
+                Operation::Get | Operation::ExtractCode | Operation::ExtractLink
+            ) && c.concurrency == Some(1)
+        })
+        .map(|mut c| {
+            (c.warmup, c.planned) = (2, 10);
+            c
+        })
+        .collect();
+    assert_eq!(cells.len(), 3);
+    let mut fixtures = api::plan_fixtures(163, &cells);
+    let mut seed = Vec::new();
+    let mut raws = std::collections::BTreeMap::new();
+    for (n, f) in fixtures.iter_mut().enumerate() {
+        let id = hog_id(n);
+        f.id = Some(id.clone());
+        seed.push((id.clone(), f.scope.address.clone(), f.subject.clone()));
+        raws.insert(id, api::fixture_bytes(f));
+    }
+    let (addr, store) = fake_store(Family::Mailhog, seed, Lie::Honest).await;
+    {
+        let mut s = store.lock().unwrap();
+        s.raws = raws;
+        s.read = read;
+    }
+    let pool = (0..32)
+        .map(|_| clients::Client::new("mailhog", addr).unwrap())
+        .collect();
+    let native = api::NativeSurface {
+        clients: Arc::new(pool),
+        fixtures: Arc::new(fixtures),
+    };
+    let clock = api::Clock(std::time::Instant::now());
+    let (recs, abandoned) = api::run_cells(&cells, &caps, &native, &api::NoMeter, clock, None)
+        .await
+        .unwrap();
+    assert_eq!(abandoned, None);
+    (recs, store)
+}
+
+/// Every row a cell started, warmup first.
+fn started_rows(rec: &api::CellRecord) -> Vec<&api::OpRow> {
+    rec.warmup
+        .iter()
+        .flat_map(|w| w.rows.iter())
+        .chain(rec.measured.rows.iter())
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn mailhogs_read_cells_send_one_by_id_request_per_operation_and_bind_the_id() {
+    // Honest: every read and extraction exact, each one request to API
+    // v1's read by id, and never a store listing.
+    let (recs, store) = hog_read_cells(Read::Honest).await;
+    let mut rows = 0;
+    for rec in &recs {
+        assert_eq!(rec.status, api::CellStatus::Measured, "{}", rec.cell);
+        assert_eq!(rec.routes, ["GET /api/v1/messages/{id}"], "{}", rec.cell);
+        let s = api::stats(&rec.measured, None);
+        assert!(s.started > 0 && s.exact == s.started, "{}: {s:?}", rec.cell);
+        rows += started_rows(rec).len();
+    }
+    let reads = |store: &Shared| {
+        let s = store.lock().unwrap();
+        assert!(
+            !s.seen.iter().any(|x| x.target.starts_with("/api/v2/")),
+            "no listing in a read cell"
+        );
+        s.seen
+            .iter()
+            .filter(|x| {
+                x.method == "GET"
+                    && x.target.starts_with("/api/v1/messages/")
+                    && x.body.is_empty()
+                    && x.content_type.is_none()
+            })
+            .count()
+    };
+    assert_eq!(reads(&store), rows);
+    // A reply naming another message, identical content and all: every
+    // started row is a wrong result and none has a successful latency.
+    let (recs, store) = hog_read_cells(Read::WrongId).await;
+    let mut rows = 0;
+    for rec in &recs {
+        let started = started_rows(rec);
+        assert!(!started.is_empty(), "{}", rec.cell);
+        for r in &started {
+            assert_eq!(
+                r.outcome,
+                Outcome::WrongResult {
+                    detail: "a different id".into()
+                },
+                "{}",
+                rec.cell
+            );
+        }
+        let s = api::stats(&rec.measured, None);
+        assert_eq!((s.exact, s.p50_ns), (0, None), "{}", rec.cell);
+        rows += started.len();
+    }
+    assert_eq!(reads(&store), rows);
+    // A failed lookup ends its sample: one request each, the failure kept.
+    let (recs, store) = hog_read_cells(Read::Status(500)).await;
+    let mut rows = 0;
+    for rec in &recs {
+        let started = started_rows(rec);
+        assert!(!started.is_empty(), "{}", rec.cell);
+        for r in &started {
+            assert_eq!(
+                r.outcome,
+                Outcome::Failed {
+                    reason: "status_500".into()
+                },
+                "{}",
+                rec.cell
+            );
+        }
+        rows += started.len();
+    }
+    assert_eq!(reads(&store), rows);
 }
 
 #[tokio::test]
@@ -6586,7 +7027,8 @@ impl Drop for Held {
     }
 }
 
-fn hold_pinned(dir: &Path, target: TargetKind) -> Held {
+/// The executable a host proof is handed is lock v5's pinned bytes.
+fn assert_pinned(target: TargetKind) {
     let pinned = pinned_args(target);
     let (_, bin) = pinned[1].split_once('=').unwrap();
     let lock: Value = serde_json::from_slice(LOCK_V5).unwrap();
@@ -6602,6 +7044,11 @@ fn hold_pinned(dir: &Path, target: TargetKind) -> Held {
         want,
         "{target}: the executable is not lock v5's pinned bytes"
     );
+}
+
+fn hold_pinned(dir: &Path, target: TargetKind) -> Held {
+    assert_pinned(target);
+    let pinned = pinned_args(target);
     let driver = scoped_driver(dir, &env_path("MAIL_COMPARE_BIN"));
     let mut child = std::process::Command::new(driver)
         .arg("hold")
@@ -6799,6 +7246,7 @@ fn the_mutation_host_proofs_are_discovered_and_refuse_without_their_bytes() {
             "api_section::mutation_real_mailslurper_source_build_clear",
             TargetKind::MailslurperSourceBuild,
         ),
+        ("api_section::api_native_real_mailhog", TargetKind::Mailhog),
     ] {
         assert!(
             listed.lines().any(|l| l == format!("{name}: test")),
