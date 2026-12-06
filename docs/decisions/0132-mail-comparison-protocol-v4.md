@@ -883,3 +883,88 @@ reply, decides every measured clear.
 GreenMail is read over its REST API in the API and test-execution sections
 and over POP3 in the cost section's visibility check (§6.2, acceptance
 answer 8). An earlier draft sentence said only POP3.
+
+## Addendum 2026-12-06 (record): the Alkemio cells from the pinned binary (#432)
+
+This record adds facts from bytes in the repository. It rules nothing new,
+and every byte above it is unchanged. It does not freeze: the draft keeps
+its status, and the active protocol and lock stay v3's.
+
+**What was supplied.** The dispatcher observed two pinned executables on
+its host on 2026-12-06, each on a fresh SQLite store with the config lock v5
+declares for it. They were the Alkemio executable (sha256
+`1c7556f3…f46db6379`, lock v5's `executable_sha256`) on its musl loader
+(sha256 `0273b534…0e2e91a3`, lock v5's checked runtime member), named in
+`alkemio-observe-binaries.sha256`, and the source build (sha256
+`eb6cd97d…f2a458ff`, lock v5's), named in
+`mailslurper-observe-binaries.sha256`. It also read the Alkemio
+executable's own DWARF data and symbol table, and supplied three source
+files the image carries beside the executable. Every file was checked
+against its manifest (size and sha256). Each file a cell or this record
+cites moved under its consuming pin's `sources/<target>/`, with a lock v5
+document entry that says what it is: an image member, a host inspection of
+the executable's bytes, a launch input, or a reply observed from the pinned
+executable. The replies carry server-chosen message ids and `Date` headers,
+so they record that one run and are not reproducible bytes. No check
+pretends otherwise. Files nothing cites were removed with the staging
+directory: the version, count and exit steps, the source build's other
+steps and config, both server logs, the procedure and the extraction
+filter.
+
+| Product and cell | Decision | Evidence |
+|---|---|---|
+| alkemio-mailslurper native `clear` | supported, scope `all`, `{"pruneCode":"all"}` | `alkemio-setup-services-listener.go` (`DELETE /mail`) and `alkemio-service-controller.go` (binds the request, answers 200 with the deleted count). The observation names the executable and loader (`alkemio-observe-binaries.sha256`) and the fresh store (`alkemio-observe-config.json`). `GET /pruneoptions` answered all four options, `all` "All emails" among them (`alkemio-observe-02-pruneoptions.txt`). The store was empty before delivery (`alkemio-observe-03-list-fresh.txt`). Three messages were delivered, two to Alice and one to Bob (`alkemio-observe-04-smtp-deliveries.txt`), and one complete page listed all three (`alkemio-observe-06-list-before.txt`). `DELETE /mail` with `{"pruneCode":"all"}` answered 200 with `3` (`alkemio-observe-10-delete-all.txt`), and the complete listing after it was empty (`alkemio-observe-12-list-after.txt`) |
+| alkemio-mailslurper `raw_source` | not supported, on the documented HTTP surface; the cell now cites `alkemio-observe-07-get-by-id.txt` | For observe-a1, whose id the listing gives, `GET /mail/{id}` answered the JSON record: its `body` is the decoded text with `<br/>` added, `Message` is `null`, and no field holds the delivered header block (`alkemio-observe-07-get-by-id.txt`). `GET /mail/{id}/message` answered that HTML body (`alkemio-observe-08-get-message.txt`). `GET /mail/{id}/messageraw` answered 404 for the same known id (`alkemio-observe-09-get-messageraw.txt`). The delivered octets carry `Message-ID`, `Date`, `X-Observe` and `MIME-Version` lines that none of the three shows. The listener inventories stay cited in the README |
+| alkemio-mailslurper `retention_cap` | **not inspected** | see below |
+
+**Alkemio's `retention_cap`, narrowed but open.** `alkemio-binary-types.txt`
+gives the executable's `Configuration` structure whole: 25 members, none a
+count or age limit on stored mail. In `alkemio-binary-functions.txt`, the
+only functions of the program's own packages named for deleting mail are the
+three storages' `DeleteMailsAfterDate`. The image's entry point
+(`alkemio-mailslurper.go`) registers two flags, `logformat` (default
+`simple`) and `loglevel` (default `info`). It loads `config.json` from the
+working directory (`alkemio-setup-config.go`), validates it, and opens the
+configured storage (`alkemio-setup-database.go`). Those three files are
+image members beside the executable, and nothing attests that it was built
+from them. A function list shows no callers, and a structure layout shows no
+decoder. Still missing, bound to the pinned executable, are three things.
+The first is its complete flag registration. The second is how its loader
+decodes `config.json`: every option it recognizes, and the default of each
+one left out. The third is whether startup, ingest, storage or background
+work deletes mail with no request. The cell stays `not_inspected` and keeps
+the draft from freezing.
+
+**The source build's messageraw, for the operator's ruling.** The source
+build's complete listing (`mailslurper-observe-06-list-before.txt`) binds
+observe-a1 to the id the observation requested.
+`GET /mail/{id}/messageraw` answered 200 `text/html` with the decoded body
+alone, `first for alice` and `line two`, each CRLF after them rewritten as
+a CR and `<br />` (`mailslurper-observe-09-get-messageraw.txt`). None of the
+delivered header lines is in it, `X-Observe` included, though the octets as
+sent carry them (`mailslurper-observe-04-smtp-deliveries.txt`). This is
+evidence, not a ruling. Both inherited `not_supported` cells stay as
+recorded, and the draft's one `unresolved` entry for the release and the
+source build stays until the operator rules. The release was not observed,
+because it does not start.
+
+**Built.** The Alkemio client sends the clear through the shared
+`Client::clear`, with the source build's request, reply check and scope.
+One `DELETE /mail` carries content type `application/json` and the exact
+body `{"pruneCode":"all"}`. Only a 200 whose body is a nonempty ASCII decimal
+that fits in a u64 acknowledges it. The API section plans it as the source
+build's one global clear, last at each fill and repetition. The untimed
+complete listing of the whole store decides every measured clear. Remaining
+mail, even only another recipient's, is a `wrong_result` with no successful
+latency, and a listing that cannot be read completely leaves the run
+unverified. The test-execution suite takes Alkemio's cleanup from the same
+capability as the source build's: a global clear after each test at 1
+worker, and one clear after every worker settled at 8 and 32.
+`clients_sha256` holds the changed modules' digests. The real-binary proof,
+`api_section::mutation_real_alkemio_mailslurper_clear`, has not run. The
+dispatcher runs it alone at the final head.
+
+**What is open.** The draft's `unresolved` list now holds four items:
+Alkemio's `retention_cap`, the operator's ruling on the inherited
+`raw_source`, the freeze after the host proofs at the final head, and the
+collection.
