@@ -5885,9 +5885,10 @@ impl FakeStore {
                             self.msgs.remove(n);
                         }
                     }
-                    // A message of another recipient goes with it.
+                    // A background message, of a recipient no cell reads,
+                    // goes with it.
                     Lie::CollateralOutside => {
-                        if let Some(n) = self.msgs.iter().rposition(|m| m.1 != to) {
+                        if let Some(n) = self.msgs.iter().rposition(|m| m.1 == BACKGROUND) {
                             self.msgs.remove(n);
                         }
                     }
@@ -6155,6 +6156,9 @@ async fn mailslurpers_clear_sends_prune_code_all_and_reads_the_deleted_count() {
     assert_eq!(store.lock().unwrap().seen.len(), sent);
 }
 
+/// The recipient of a fixture store's background mail, which no cell reads.
+const BACKGROUND: &str = "background@elsewhere.invalid";
+
 /// What [`destructive_cells`] ran, and against what.
 struct Destroyed {
     run: Result<(Vec<api::CellRecord>, Option<String>), String>,
@@ -6172,9 +6176,17 @@ async fn destructive_cells(target: &str, lie: Lie, ops: &[Operation]) -> Destroy
     let family = Family::of(target).unwrap();
     let caps = |op| clients::native_capability(target, op);
     let (cells, _) = api::plan_cells(Surface::Native, caps);
+    // Each delete cell runs a few operations, not its 100: the checks are
+    // the subject here, never the store's throughput inside the 5 s bound.
     let cells: Vec<PlannedCell> = cells
         .into_iter()
         .filter(|c| ops.contains(&c.operation))
+        .map(|mut c| {
+            if c.operation == Operation::Delete {
+                (c.warmup, c.planned) = (2, 10);
+            }
+            c
+        })
         .collect();
     let mut fixtures = api::plan_fixtures(163, &cells);
     let mut seed = Vec::new();
@@ -6186,9 +6198,11 @@ async fn destructive_cells(target: &str, lie: Lie, ops: &[Operation]) -> Destroy
         f.id = Some(id.clone());
         seed.push((id, f.scope.address.clone(), f.subject.clone()));
     }
-    let background: BTreeSet<String> = (0..5).map(|n| format!("bg{n}")).collect();
+    // More background than all the cells' deletes, so collateral never
+    // runs out of it.
+    let background: BTreeSet<String> = (0..64).map(|n| format!("bg{n}")).collect();
     for id in &background {
-        seed.push(msg(id.clone(), "background@elsewhere.invalid"));
+        seed.push(msg(id.clone(), BACKGROUND));
     }
     let (addr, store) = fake_store(family, seed, lie).await;
     let pool = (0..32)
