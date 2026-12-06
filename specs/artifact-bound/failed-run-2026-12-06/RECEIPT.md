@@ -52,5 +52,6 @@ here, so the longest row above is an observation, not a bound.
 
 - That any other run has this size. The `visible` rows depend on what each
   target made visible.
-- The size of `report.json` or of the index of a sealed run of this size.
+- The size of the index of a sealed run of this size, or of any `report.json`
+  other than this run's.
 - Anything about protocol v4, which seals each chunk on its own.
