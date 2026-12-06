@@ -1,0 +1,10 @@
+$ curl -sS -i http://127.0.0.1:{http_port}/mail?pageNumber=1
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=UTF-8
+Vary: Origin
+Date: Sun, 06 Dec 2026 05:07:42 GMT
+Content-Length: 1300
+
+{"mailItems":[{"id":"0df81766-d831-4673-745e-3673964eda1b","dateSent":"2026-12-06 03:00:00","fromAddress":"sender@observe.test","toAddresses":["alice@observe.test"],"subject":"observe-a1","xmailer":"","mimeVersion":"","body":"first for alice\n\u003cbr/\u003eline two\n\u003cbr/\u003e","contentType":"text/plain; charset=utf-8","boundary":"","attachments":[],"transferEncoding":"","Message":null,"InlineAttachments":null,"TextBody":"","HTMLBody":""},{"id":"0e245fcd-1d2e-4181-6fab-e659c8004de3","dateSent":"2026-12-06 03:00:00","fromAddress":"sender@observe.test","toAddresses":["bob@observe.test"],"subject":"observe-b1","xmailer":"","mimeVersion":"","body":"first for bob\n\u003cbr/\u003e","contentType":"text/plain; charset=utf-8","boundary":"","attachments":[],"transferEncoding":"","Message":null,"InlineAttachments":null,"TextBody":"","HTMLBody":""},{"id":"ab502392-ebee-4b8b-69e9-d26ea54ab3f4","dateSent":"2026-12-06 03:00:00","fromAddress":"sender@observe.test","toAddresses":["alice@observe.test"],"subject":"observe-a2","xmailer":"","mimeVersion":"","body":"second for alice\n\u003cbr/\u003e","contentType":"text/plain; charset=utf-8","boundary":"","attachments":[],"transferEncoding":"","Message":null,"InlineAttachments":null,"TextBody":"","HTMLBody":""}],"totalPages":1,"totalRecords":3}
+

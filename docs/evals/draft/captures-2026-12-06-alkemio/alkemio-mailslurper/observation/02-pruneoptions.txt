@@ -1,0 +1,10 @@
+$ curl -sS -i http://127.0.0.1:{http_port}/pruneoptions
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=UTF-8
+Vary: Origin
+Date: Sun, 06 Dec 2026 05:07:41 GMT
+Content-Length: 225
+
+[{"pruneCode":"60plus","description":"Older than 60 days"},{"pruneCode":"30plus","description":"Older than 30 days"},{"pruneCode":"2wksplus","description":"Older than 2 weeks"},{"pruneCode":"all","description":"All emails"}]
+

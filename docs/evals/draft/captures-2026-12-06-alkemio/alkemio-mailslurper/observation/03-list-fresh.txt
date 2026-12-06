@@ -1,0 +1,10 @@
+$ curl -sS -i http://127.0.0.1:{http_port}/mail?pageNumber=1
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=UTF-8
+Vary: Origin
+Date: Sun, 06 Dec 2026 05:07:41 GMT
+Content-Length: 49
+
+{"mailItems":[],"totalPages":0,"totalRecords":0}
+
