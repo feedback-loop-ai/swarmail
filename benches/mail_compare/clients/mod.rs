@@ -417,6 +417,11 @@ pub enum OpError {
     Oversized,
     /// The capability table says no; never reached by a planned cell.
     NotSupported,
+    /// A by-id read answered with a different message than the id asked
+    /// for (MailHog's decoded `ID`, checked before the dispatch names the
+    /// result by the requested id): a wrong result, never a success, even
+    /// when the other message's content is identical.
+    WrongId,
     /// A completed refusal on the measured surface, kept by its source so
     /// the published row names who refused (spec AC7, R8). Never retried.
     Refused(Refusal),
@@ -470,6 +475,7 @@ impl OpError {
             OpError::Incomplete => "incomplete".into(),
             OpError::Oversized => "oversized".into(),
             OpError::NotSupported => "not_supported".into(),
+            OpError::WrongId => "wrong_id".into(),
             OpError::Refused(r) => r.name().into(),
         }
     }

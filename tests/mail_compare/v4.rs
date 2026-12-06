@@ -910,11 +910,12 @@ fn the_v4_draft_validates_and_is_not_ready_for_collection() {
     let w = refusals(protocol::collection_ready(&p, &l));
     assert!(w.contains("protocol is a draft, not frozen"), "{w}");
     assert!(w.contains("unresolved: story E"), "{w}");
-    // Exactly the four open items: the two cells no captured byte decides,
-    // the freeze and the collection.
+    // Exactly the five open items: the two cells no captured byte decides,
+    // the operator's ruling on MailSlurper's inherited raw_source, the
+    // freeze and the collection.
     assert_eq!(
         w.lines().filter(|l| l.starts_with("unresolved:")).count(),
-        4,
+        5,
         "{w}"
     );
     // Nothing else is wrong with it: the refusals are the draft's own.
@@ -1061,12 +1062,18 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
             .unwrap()
             .to_owned()
     };
-    // The one change in it: GreenMail's POP3 read is this draft's, not v4's.
+    // The one change in it: GreenMail's read paths per section (0132 §6.2,
+    // acceptance answer 8), REST for the API and test-execution reads and
+    // POP3 for the cost section's visibility check, where v3 reads POP3.
     assert_eq!(
-        after(&d["claim"].clone().into_wrapped()).replace(" in this draft", ""),
+        after(&d["claim"].clone().into_wrapped()),
         after(&v3["claim"].clone().into_wrapped())
+            .replace("GreenMail is read over POP3", GREENMAIL_READS)
     );
 }
+
+/// GreenMail's read paths as the draft's claim states them.
+const GREENMAIL_READS: &str = "GreenMail is read over its REST API in the API and test-execution sections and over POP3 in the cost section's visibility check";
 
 #[test]
 fn the_v4_draft_records_greenmail_rest_as_a_fact_and_restores_the_wait_budget() {
@@ -1096,11 +1103,23 @@ fn the_v4_draft_records_greenmail_rest_as_a_fact_and_restores_the_wait_budget() 
     );
     assert_eq!(d["budgets"]["wait_operation_ms"], 40_000);
     assert_eq!(json(PROTOCOL_V3)["budgets"]["wait_operation_ms"], 40_000);
-    // The claim says the POP3 read is the draft's.
+    // The claim states the same per-section read paths, REST for the API
+    // and test-execution sections and POP3 for cost visibility, and the
+    // README says the same: the three agree (#431's review).
     let claim = d["claim"]["statement"].as_str().unwrap();
+    assert!(claim.contains(GREENMAIL_READS), "{claim}");
+    assert!(!claim.contains("in this draft"), "{claim}");
+    let readme =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/evals/README.md"))
+            .unwrap()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
     assert!(
-        claim.contains("GreenMail is read over POP3 in this draft"),
-        "{claim}"
+        readme.contains(
+            "the API and test-execution sections read it over REST and the cost section's visibility check over POP3"
+        ),
+        "the README must state GreenMail's read paths as the draft does"
     );
     // A draft still validates, and the frozen rule keeps it from freezing.
     p4(d.clone()).validate().unwrap();
@@ -5770,6 +5789,11 @@ fn admit_v4_refuses_each_missing_extra_swapped_unsealed_or_tampered_suite_coordi
     );
 }
 
+/// sha256 of decision 0132 through its #431 addendum, before the review
+/// follow-up was appended.
+const DECISION_0132_WITH_431_ADDENDUM: &str =
+    "8328cd8119b6479eb8e875ac6768393f2e7f2a2474483045e5dbbbc0d005b277";
+
 /// The sha256 of decision 0132 as it stood before #431's addendum: the
 /// accepted text and its 2026-11-18 and 2026-11-19 addenda.
 const DECISION_0132_BEFORE_431: &str =
@@ -5832,11 +5856,114 @@ fn the_0132_addendum_of_2026_12_06_appends_and_cites_bytes_in_the_repository() {
         .iter()
         .map(|x| x.as_str().unwrap())
         .collect();
-    assert_eq!(open.len(), 4, "{open:?}");
+    assert_eq!(open.len(), 5, "{open:?}");
     assert!(open[0].contains("alkemio-mailslurper retention_cap stays not_inspected"));
     assert!(open[1].contains("alkemio-mailslurper native clear stays not_inspected"));
-    assert!(open[2].starts_with("story E (0132 §10): the freeze"));
-    assert!(open[3].starts_with("story E (0132 §11): the collection"));
+    assert!(open[2].contains("the operator's ruling on raw_source"));
+    assert!(open[3].starts_with("story E (0132 §10): the freeze"));
+    assert!(open[4].starts_with("story E (0132 §11): the collection"));
+    // The follow-up appended after it keeps the addendum's bytes too.
+    let follow = text
+        .find("\n## Follow-up 2026-12-06 (record): #431's review corrections\n")
+        .expect("the #431 review follow-up");
+    assert!(follow > at);
+    // The decision as #431's first change left it, addendum included, is
+    // the follow-up's exact prefix.
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..follow]),
+        DECISION_0132_WITH_431_ADDENDUM
+    );
+    let follow_up = &text[follow..];
+    for needle in [
+        "GET /api/v1/messages/{id}",
+        "GetMailMessageRaw",
+        "MailItem",
+        "All emails",
+        "REST",
+        "POP3",
+    ] {
+        assert!(follow_up.contains(needle), "the follow-up names {needle}");
+    }
+}
+
+#[test]
+fn the_inherited_mailslurper_raw_source_ruling_is_open_and_alone_refuses_the_freeze() {
+    // #431's review: the release and source build's inherited raw_source
+    // cells say not_supported while their listener registers messageraw. It
+    // is one machine-visible entry naming both targets, the evidence and
+    // the operator's ruling, and the cells stay as recorded until it.
+    let d = draft();
+    let open: Vec<&str> = d["unresolved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_str().unwrap())
+        .filter(|x| x.contains("raw_source"))
+        .collect();
+    assert_eq!(open.len(), 1, "{open:?}");
+    let entry = open[0];
+    for needle in [
+        "mailslurper (the official release)",
+        "mailslurper-source-build",
+        "GET /mail/:id/messageraw",
+        "GetMailMessageRaw",
+        "mailslurper-setup-services-listener.go",
+        "mailslurper-service-controller.go",
+        "operator",
+        "rul",
+    ] {
+        assert!(entry.contains(needle), "{needle}: {entry}");
+    }
+    // The cited bytes say what the entry says, under both pins.
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/evals/sources");
+    for pin in ["mailslurper", "mailslurper-source-build"] {
+        let listener = std::fs::read_to_string(
+            docs.join(pin)
+                .join("mailslurper-setup-services-listener.go"),
+        )
+        .unwrap();
+        assert!(
+            listener.contains(
+                "service.GET(\"/mail/:id/messageraw\", serviceController.GetMailMessageRaw"
+            )
+        );
+        let controller =
+            std::fs::read_to_string(docs.join(pin).join("mailslurper-service-controller.go"))
+                .unwrap();
+        assert!(controller.contains("GET: /mail/{id}/messageraw"));
+    }
+    // Both inherited cells are kept as recorded, pending the ruling.
+    for t in ["mailslurper", "mailslurper-source-build"] {
+        let cell = d["capabilities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["target"] == t)
+            .unwrap();
+        assert_eq!(cell["raw_source"]["status"], "not_supported", "{t}");
+    }
+    // As the only open item it refuses on its own: added to a frozen
+    // fixture, it adds exactly the unresolved refusal and nothing else (the
+    // fixture's other refusals, the Alkemio clear the client table keeps
+    // not_inspected among them, are the same with and without it).
+    let frozen = frozen_ready();
+    let lines = |v: Value| -> BTreeSet<String> {
+        match p4(v).validate_owing(&[]) {
+            Ok(()) => BTreeSet::new(),
+            Err(e) => e.0.into_iter().collect(),
+        }
+    };
+    let without = lines(frozen.clone());
+    let mut with = frozen;
+    with["unresolved"] = json!([entry]);
+    let with = lines(with);
+    let added: Vec<&String> = with.difference(&without).collect();
+    assert_eq!(
+        added,
+        ["a frozen protocol has nothing unresolved, but 1 entries remain"],
+        "{with:?}"
+    );
+    assert!(without.is_subset(&with));
 }
 
 #[test]
@@ -6031,7 +6158,7 @@ fn admit_v4_reads_every_entrys_client_evidence() {
             })),
             ..Default::default()
         },
-        "chunk cost.mailpit.r0: its ledger entry carries a client receipt, and only an MCP chunk has a client scope",
+        "chunk cost.mailpit.r0: its ledger entry carries a client receipt, and only an MCP or testexec chunk has a client scope",
     );
 }
 
@@ -6159,7 +6286,22 @@ fn admission_binds_an_mcp_chunks_client_receipt_to_its_run_coordinate_and_verdic
     // Every other coordinate keeps the previous field contract: none.
     check(&native, None).unwrap();
     let e = check(&native, Some(clean_receipt(&unit))).unwrap_err();
-    assert!(e.contains("only an MCP chunk"), "{e}");
+    // The refusal names both held-client sections, MCP and testexec.
+    assert!(e.contains("only an MCP or testexec chunk"), "{e}");
+    // A testexec chunk holds its client too: with no receipt it refuses,
+    // naming its own section, and a clean receipt of its own unit admits.
+    let suite = runner::Chunk::Testexec {
+        target: TargetKind::Mailpit,
+        parallelism: 8,
+        repetition: 0,
+    };
+    let e = check(&suite, None).unwrap_err();
+    assert!(e.contains("the testexec chunk"), "{e}");
+    let suite_unit = report::client_unit(run, &suite.name()).unwrap();
+    check(&suite, Some(clean_receipt(&suite_unit))).unwrap();
+    // Another coordinate's receipt is foreign to it.
+    let e = check(&suite, Some(clean_receipt(&unit))).unwrap_err();
+    assert!(e.contains("is for"), "{e}");
     // The field is absent from a native entry's bytes, and round-trips.
     let bytes = serde_json::to_vec(&client_entry("cost.mailpit.r0", None)).unwrap();
     assert!(!String::from_utf8_lossy(&bytes).contains("client"));
