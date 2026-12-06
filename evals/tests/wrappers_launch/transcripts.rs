@@ -496,8 +496,9 @@ fn worker_context(
     .to_string()
 }
 
-/// Nested Claude, Codex and dsh: driver 0.15.2's checkpoints carry no
-/// content (the live proof of 2026-12-03), so the runner issues the wrapper
+/// Nested Claude, Codex and dsh, launched through the pinned driver 0.17.0:
+/// its checkpoints carry no content (0.15.2's live proof of 2026-12-03,
+/// 0.17.0's file proofs of 2026-12-04/05), so the runner issues the wrapper
 /// no transcript switch and every session that ran records all four
 /// components `source_unsupported` with no event, with or without the
 /// harness admission, even when the driver injects native records in

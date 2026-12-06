@@ -474,7 +474,7 @@ fn the_deliverability_tier_is_a_separate_baseline_product_with_the_same_discipli
 #[test]
 fn a_nested_product_is_its_own_authorization() {
     let direct = baseline::Plan::new(Path::new("/tmp/result"));
-    let driver = Path::new("/opt/brokkr-0.15.2/brokkr");
+    let driver = Path::new("/opt/brokkr-0.17.0/brokkr");
     let nested = baseline::Plan::with_route(
         None,
         Path::new("/tmp/result"),
@@ -496,7 +496,7 @@ fn a_nested_product_is_its_own_authorization() {
         assert_eq!(&n.argv[..d.argv.len()], &d.argv[..]);
         assert_eq!(
             &n.argv[d.argv.len()..],
-            ["--via-brokkr", "/opt/brokkr-0.15.2/brokkr"]
+            ["--via-brokkr", "/opt/brokkr-0.17.0/brokkr"]
         );
     }
     // The controls are untouched by the route.

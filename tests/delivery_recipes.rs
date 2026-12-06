@@ -1919,7 +1919,7 @@ fn eval_recipe_defect(bundle: &Value, policy: &Value) -> Result<(), String> {
                 {"path": "/etc/nsswitch.conf", "mode": "ro"},
                 {"path": "/etc/hosts", "mode": "ro"},
                 {"path": "~/.config/swarmail-evals", "mode": "ro"},
-                {"path": "~/.local/share/brokkr-0.15.2", "mode": "ro"},
+                {"path": "~/.local/share/brokkr-0.17.0", "mode": "ro"},
                 {"path": "~/.local/share/claude", "mode": "ro"},
                 {"path": "~/.volta", "mode": "ro"},
                 {"path": "~/.claude", "mode": "ro"},

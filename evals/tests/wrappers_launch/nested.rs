@@ -47,7 +47,7 @@ impl Nested {
             json!(record),
             include_str!("fake_driver.py")
         );
-        let driver = base.join("brokkr-0.15.2").join("brokkr");
+        let driver = base.join("brokkr-0.17.0").join("brokkr");
         dir(driver.parent().unwrap());
         common::paid::install_native(&driver, body.as_bytes());
         // The pinned CLI, named as the driver looks it up on PATH.
@@ -69,7 +69,7 @@ impl Nested {
     }
     /// A version-2 selection with the CLI pin and the driver pin; `edit`
     /// overrides members of the nested pin (null removes it).
-    fn select(&self, edit: Value) {
+    pub(super) fn select(&self, edit: Value) {
         let c = &self.c;
         let future = 4_102_444_800u64;
         let credential = c.root.path().join("selected private.json");
@@ -622,6 +622,16 @@ fn the_driver_pin_refuses_before_any_private_write_or_spawn() {
     );
     refuse(
         json!({"driver_version": "0.12.0"}),
+        &n.driver,
+        "driver_version_unsupported",
+    );
+    // The retired pin (0145's 2026-12-05 addendum): a whole 0.15.2
+    // selection, its own archive line and executable digest, refuses as an
+    // unsupported version before any credential, HOME or driver.
+    refuse(
+        json!({"driver_version": "0.15.2",
+            "archive_sha256": "ecce9b5acea9e07eb5b9f978b87272aa87273add34f1f215cdc400aeb2f52eb3",
+            "driver_sha256": "61cba4ee438eb0bd0dbc223f7d394219238aeecc061250e36281a4989e455062"}),
         &n.driver,
         "driver_version_unsupported",
     );
