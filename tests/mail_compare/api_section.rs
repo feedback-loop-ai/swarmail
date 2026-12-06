@@ -51,19 +51,14 @@ fn every_native_cell_is_decided_or_named_not_inspected() {
         }
     }
     assert_eq!(status("mailslurper", Operation::List), "does_not_start");
-    // Missing evidence is never `not_supported` (0132 §6.3): the Alkemio
-    // image's clear stays not_inspected; lock v5's captures decide the
-    // others (#431).
+    // Missing evidence is never `not_supported` (0132 §6.3): lock v5's
+    // captures decide every cell (#431), the Alkemio image's clear from its
+    // pinned executable's observation (#432).
     assert_eq!(status("mailhog", Operation::Delete), "supported");
     assert_eq!(status("mailhog", Operation::Clear), "supported");
-    assert_eq!(
-        status("mailslurper-source-build", Operation::Clear),
-        "supported"
-    );
-    assert_eq!(
-        status("alkemio-mailslurper", Operation::Clear),
-        "not_inspected"
-    );
+    for t in ["mailslurper-source-build", "alkemio-mailslurper"] {
+        assert_eq!(status(t, Operation::Clear), "supported", "{t}");
+    }
     assert_eq!(
         status("mailslurper-source-build", Operation::Delete),
         "not_supported"
@@ -79,7 +74,14 @@ fn every_native_cell_is_decided_or_named_not_inspected() {
     let scope = |t: &str| clients::native_capability(t, Operation::Clear).scope();
     assert_eq!(scope("swarmail"), Some(ClearScope::Recipient));
     assert_eq!(scope("inbucket"), Some(ClearScope::Recipient));
-    for t in ["mailpit", "smtp4dev", "greenmail"] {
+    for t in [
+        "mailpit",
+        "mailhog",
+        "smtp4dev",
+        "greenmail",
+        "mailslurper-source-build",
+        "alkemio-mailslurper",
+    ] {
         assert_eq!(scope(t), Some(ClearScope::All), "{t}");
     }
     // GreenMail is read over REST in v4 (acceptance answer 8), never POP3.
@@ -2910,16 +2912,32 @@ fn the_plan_orders_reads_then_waits_then_deletes_then_clears() {
     assert_eq!(cells.len(), 19);
     assert!(rows.is_empty());
     assert_eq!(cells.last().unwrap().name(), "clear.all");
-    // The Alkemio image: its clear is a published not_inspected row, never
-    // a cell, and its missing delete by id a cited not_supported row.
-    let (cells, rows) = api::plan_cells(Surface::Native, |op| {
-        clients::native_capability("alkemio-mailslurper", op)
-    });
-    assert_eq!(cells.len(), 15);
-    assert_eq!(
-        rows.iter().map(|r| r.status.as_str()).collect::<Vec<_>>(),
-        ["not_supported", "not_inspected"]
-    );
+    // The Alkemio image (#432), as the source build: its one global clear,
+    // last, and its missing delete by id a cited not_supported row.
+    for t in ["mailslurper-source-build", "alkemio-mailslurper"] {
+        let (cells, rows) =
+            api::plan_cells(Surface::Native, |op| clients::native_capability(t, op));
+        assert_eq!(cells.len(), 16, "{t}");
+        let last = cells.last().unwrap();
+        assert_eq!(
+            (last.name().as_str(), last.warmup, last.planned),
+            ("clear.all", 0, 1),
+            "{t}"
+        );
+        assert_eq!(
+            cells
+                .iter()
+                .filter(|c| c.operation == Operation::Clear)
+                .count(),
+            1,
+            "{t}"
+        );
+        assert_eq!(
+            rows.iter().map(|r| r.status.as_str()).collect::<Vec<_>>(),
+            ["not_supported"],
+            "{t}"
+        );
+    }
     // MCP adds the future wait between reads and destructive cells.
     let (cells, _) = api::plan_cells(Surface::Mcp, |op| clients::mcp_capability("swarmail", op));
     assert_eq!(cells[15].name(), "wait.c1");
@@ -5882,6 +5900,13 @@ enum Lie {
     /// Once anything was mutated, every listing states one more message
     /// than it returns: no complete enumeration exists.
     ShortListing,
+    /// A clear that removes only the first stored message's recipient and
+    /// answers the count of everything it held: the other recipients' mail
+    /// stays (#432).
+    KeepOther,
+    /// Once anything was mutated, every listing page answers 500: the
+    /// postcheck cannot read the store (#432).
+    FailListing,
 }
 
 /// One request as the store received it.
@@ -6009,6 +6034,11 @@ impl FakeStore {
                 }
                 true
             }
+            (Lie::KeepOther, None) => {
+                let first = self.msgs.first().map(|m| m.1.clone());
+                self.msgs.retain(|m| Some(&m.1) != first.as_ref());
+                true
+            }
             (_, None) => {
                 self.msgs.clear();
                 true
@@ -6074,6 +6104,11 @@ impl FakeStore {
                     (500, String::new())
                 }
             }
+            (Family::Mailslurper, "GET", "/mail")
+                if self.lie == Lie::FailListing && self.mutated =>
+            {
+                (500, String::new())
+            }
             (Family::Mailslurper, "GET", "/mail") => {
                 let page = num("pageNumber").max(1);
                 let to = q.get("to").map(String::as_str);
@@ -6092,7 +6127,11 @@ impl FakeStore {
                 }
                 let before = self.msgs.len();
                 self.remove(None);
-                let n = before - self.msgs.len();
+                // The lie claims everything it held.
+                let n = match self.lie {
+                    Lie::KeepOther => before,
+                    _ => before - self.msgs.len(),
+                };
                 (200, self.reply.clone().unwrap_or_else(|| n.to_string()))
             }
             _ => (404, String::new()),
@@ -6546,42 +6585,89 @@ async fn mailhogs_read_cells_send_one_by_id_request_per_operation_and_bind_the_i
 
 #[tokio::test]
 async fn mailslurpers_clear_sends_prune_code_all_and_reads_the_deleted_count() {
+    // The source build and the Alkemio image (#432) send the one shared
+    // clear: the same request, the same reply check, the same scope.
+    for target in ["mailslurper-source-build", "alkemio-mailslurper"] {
+        mailslurper_clear_on_the_wire(target).await;
+    }
+    // The official release documents the same route, but does not start:
+    // its client never sends it.
     let a = Scope::new("victims");
-    let seed = (0..3).map(|i| msg(format!("id-{i}"), &a.address)).collect();
+    let (addr, store) = fake_store(Family::Mailslurper, Vec::new(), Lie::Honest).await;
+    let d = tokio::time::Instant::now() + Duration::from_secs(10);
+    let official = clients::Client::new("mailslurper", addr).unwrap();
+    assert_eq!(
+        official.clear(&a, d, &mut Spend::default()).await,
+        Err(clients::OpError::NotSupported)
+    );
+    assert!(store.lock().unwrap().seen.is_empty());
+}
+
+async fn mailslurper_clear_on_the_wire(target: &str) {
+    assert_eq!(
+        clients::native_capability(target, Operation::Clear).scope(),
+        Some(ClearScope::All),
+        "{target}"
+    );
+    match clients::native_capability(target, Operation::Clear) {
+        Capability::Supported { routes, .. } => {
+            assert_eq!(routes, [clients::mailslurper::CLEAR_ROUTE], "{target}")
+        }
+        other => panic!("{target}: {other:?}"),
+    }
+    // As observed (#432): two messages for Alice, one for Bob.
+    let (alice, bob) = (Scope::new("alice"), Scope::new("bob"));
+    let seed = vec![
+        msg("a1".into(), &alice.address),
+        msg("a2".into(), &alice.address),
+        msg("b1".into(), &bob.address),
+    ];
     let (addr, store) = fake_store(Family::Mailslurper, seed, Lie::Honest).await;
-    let c = clients::Client::new("mailslurper-source-build", addr).unwrap();
+    let c = clients::Client::new(target, addr).unwrap();
     let d = tokio::time::Instant::now() + Duration::from_secs(10);
     let mut spend = Spend::default();
-    c.clear(&a, d, &mut spend).await.unwrap();
+    c.clear(&alice, d, &mut spend).await.unwrap();
     {
         let s = store.lock().unwrap();
+        // One request: the method, the path with no query, the content
+        // type and the literal JSON body, whichever scope it is handed.
+        assert_eq!(s.seen.len(), 1, "{target}");
         assert_eq!(
-            s.seen.last().unwrap(),
-            &Seen {
+            s.seen[0],
+            Seen {
                 method: "DELETE".into(),
                 target: "/mail".into(),
                 content_type: Some("application/json".into()),
                 body: br#"{"pruneCode":"all"}"#.to_vec(),
-            }
+            },
+            "{target}"
         );
-        assert!(s.msgs.is_empty());
+        // Bob's mail went with Alice's: the scope is the whole store.
+        assert!(s.msgs.is_empty(), "{target}");
     }
-    assert_eq!(c.all_ids(d).await.unwrap(), Some(Vec::new()));
-    // The 200's body is the controller's strconv.Itoa count, or malformed.
+    assert_eq!(c.all_ids(d).await.unwrap(), Some(Vec::new()), "{target}");
+    // The 200's body is the controller's strconv.Itoa count, or malformed:
+    // never empty, signed, padded, or past u64.
     for (body, ok) in [
         ("0", true),
+        ("3", true),
         ("150000", true),
+        ("18446744073709551615", true),
         ("", false),
         ("three", false),
         ("3\n", false),
+        (" 3", false),
+        ("3 ", false),
+        ("+3", false),
         ("-1", false),
+        ("18446744073709551616", false),
     ] {
         store.lock().unwrap().reply = Some(body.into());
-        let r = c.clear(&a, d, &mut spend).await;
+        let r = c.clear(&alice, d, &mut spend).await;
         if ok {
-            assert_eq!(r, Ok(()), "{body:?}");
+            assert_eq!(r, Ok(()), "{target} {body:?}");
         } else {
-            assert_eq!(r, Err(clients::OpError::Malformed), "{body:?}");
+            assert_eq!(r, Err(clients::OpError::Malformed), "{target} {body:?}");
         }
     }
     assert_eq!(clients::mailslurper::deleted_count(b"42"), Some(42));
@@ -6589,27 +6675,42 @@ async fn mailslurpers_clear_sends_prune_code_all_and_reads_the_deleted_count() {
         clients::mailslurper::deleted_count(b"99999999999999999999999"),
         None
     );
-    // The controller's refusals are failures.
-    for status in [400, 500] {
+    // Any status but the documented 200 is a failure: the controller's
+    // refusals, and a 204 whatever it carries.
+    for status in [204, 400, 500] {
         store.lock().unwrap().status = Some(status);
         assert_eq!(
-            c.clear(&a, d, &mut spend).await,
-            Err(clients::OpError::Status(status))
+            c.clear(&alice, d, &mut spend).await,
+            Err(clients::OpError::Status(status)),
+            "{target}"
         );
     }
+    store.lock().unwrap().status = None;
+    // A plausible count is no proof: a store that answers 200 with 3 and
+    // keeps Bob's message passes the reply check, and only the complete
+    // listing after it shows the mail left.
+    let seed = vec![
+        msg("a1".into(), &alice.address),
+        msg("a2".into(), &alice.address),
+        msg("b1".into(), &bob.address),
+    ];
+    let (addr, store) = fake_store(Family::Mailslurper, seed, Lie::KeepOther).await;
+    let c = clients::Client::new(target, addr).unwrap();
+    store.lock().unwrap().reply = Some("3".into());
+    assert_eq!(c.clear(&alice, d, &mut spend).await, Ok(()), "{target}");
+    assert_eq!(
+        c.all_ids(d).await.unwrap(),
+        Some(vec!["b1".to_owned()]),
+        "{target}"
+    );
     // No delete by id exists for any MailSlurper product: nothing is sent.
     let sent = store.lock().unwrap().seen.len();
     assert_eq!(
-        c.delete(&a, "id-0", d, &mut spend).await,
-        Err(clients::OpError::NotSupported)
+        c.delete(&alice, "a1", d, &mut spend).await,
+        Err(clients::OpError::NotSupported),
+        "{target}"
     );
-    // The Alkemio image's clear is not inspected: its client never sends it.
-    let alkemio = clients::Client::new("alkemio-mailslurper", addr).unwrap();
-    assert_eq!(
-        alkemio.clear(&a, d, &mut spend).await,
-        Err(clients::OpError::NotSupported)
-    );
-    assert_eq!(store.lock().unwrap().seen.len(), sent);
+    assert_eq!(store.lock().unwrap().seen.len(), sent, "{target}");
 }
 
 /// The recipient of a fixture store's background mail, which no cell reads.
@@ -6685,7 +6786,7 @@ const BOTH: [Operation; 2] = [Operation::Delete, Operation::Clear];
 async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
     // The honest stores: every delete removed exactly its victim, and the
     // one global clear, measured last, emptied the whole store.
-    for target in ["mailhog", "mailslurper-source-build"] {
+    for target in ["mailhog", "mailslurper-source-build", "alkemio-mailslurper"] {
         let d = destructive_cells(target, Lie::Honest, &BOTH).await;
         let (recs, abandoned) = d.run.unwrap();
         let store = d.store;
@@ -6732,6 +6833,11 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
         ("mailhog", Lie::KeepVictim),
         ("mailhog", Lie::Collateral),
         ("mailslurper-source-build", Lie::KeepVictim),
+        ("alkemio-mailslurper", Lie::KeepVictim),
+        // A plausible count of everything, with another recipient's mail
+        // kept (#432).
+        ("mailslurper-source-build", Lie::KeepOther),
+        ("alkemio-mailslurper", Lie::KeepOther),
     ] {
         let d = destructive_cells(target, lie, &BOTH).await;
         let (recs, _) = d.run.unwrap();
@@ -6772,12 +6878,19 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
     }
     // A store whose listing can no longer be read completely cannot certify
     // a mutation: the run stops unverified, never with a success.
-    for target in ["mailhog", "mailslurper-source-build"] {
+    for target in ["mailhog", "mailslurper-source-build", "alkemio-mailslurper"] {
         let d = destructive_cells(target, Lie::ShortListing, &BOTH).await;
         let e = d
             .run
             .expect_err("an incomplete postcheck listing is no verdict");
         assert!(e.contains("incomplete"), "{target}: {e}");
+    }
+    // Nor can one whose listing page fails after the clear (#432).
+    for target in ["mailslurper-source-build", "alkemio-mailslurper"] {
+        let d = destructive_cells(target, Lie::FailListing, &BOTH).await;
+        let e = d.run.expect_err("a failed postcheck page is no verdict");
+        assert!(e.contains("status_500"), "{target}: {e}");
+        assert!(!d.store.lock().unwrap().seen.is_empty());
     }
     // A delete that also took mail of another recipient passes its own
     // cell's postcheck, which reads only its scope; the batch's ledger,
@@ -6817,8 +6930,9 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
 #[test]
 fn every_capability_cell_is_decided_or_names_what_the_dispatcher_owes() {
     // Every declared target × both surfaces × Operation::ALL through the
-    // public capability function: only the Alkemio image's native clear is
-    // left not_inspected (spec AC1).
+    // public capability function: none is left not_inspected since the
+    // Alkemio image's native clear was decided from its pinned executable
+    // (#432).
     let p = Protocol::parse(DRAFT_V4).unwrap();
     let mut open = Vec::new();
     for t in &p.targets {
@@ -6831,12 +6945,7 @@ fn every_capability_cell_is_decided_or_names_what_the_dispatcher_owes() {
             }
         }
     }
-    assert_eq!(
-        open,
-        [
-            "alkemio-mailslurper native clear: the image registers DELETE /mail, but its prune codes, request and all-mail semantics live in a pkg/mailslurper the image carries no source of"
-        ]
-    );
+    assert!(open.is_empty(), "{open:?}");
     let native = clients::native_capability;
     assert_eq!(native("mailhog", Operation::Delete).status(), "supported");
     assert_eq!(
@@ -6860,25 +6969,92 @@ fn every_capability_cell_is_decided_or_names_what_the_dispatcher_owes() {
     let official = clients::mailslurper::capability("mailslurper", Operation::Clear);
     assert_eq!(official.scope(), Some(ClearScope::All));
     let lock = lock5();
-    let docs: Vec<String> = lock
-        .pin(TargetKind::Mailslurper)
-        .unwrap()
-        .documents
-        .iter()
-        .map(|d| d.path.clone())
-        .collect();
-    for cite in official.cites() {
-        let path = format!("sources/mailslurper/{}", cite.doc);
-        assert!(docs.contains(&path), "{path}");
-        let bytes = std::fs::read(root().join("docs/evals").join(&path)).unwrap();
-        assert!(
-            bytes
-                .windows(cite.needle.len())
-                .any(|w| w == cite.needle.as_bytes()),
-            "{path}: {}",
-            cite.needle
-        );
+    // Each product's clear is cited from its own pin's documents, and each
+    // citation's bytes are there.
+    for (target, kind) in [
+        ("mailslurper", TargetKind::Mailslurper),
+        (
+            "mailslurper-source-build",
+            TargetKind::MailslurperSourceBuild,
+        ),
+        ("alkemio-mailslurper", TargetKind::AlkemioMailslurper),
+    ] {
+        let docs: Vec<String> = lock
+            .pin(kind)
+            .unwrap()
+            .documents
+            .iter()
+            .map(|d| d.path.clone())
+            .collect();
+        let cap = clients::mailslurper::capability(target, Operation::Clear);
+        assert!(!cap.cites().is_empty(), "{target}");
+        for cite in cap.cites() {
+            let path = format!("sources/{target}/{}", cite.doc);
+            assert!(docs.contains(&path), "{path}");
+            let bytes = std::fs::read(root().join("docs/evals").join(&path)).unwrap();
+            assert!(
+                bytes
+                    .windows(cite.needle.len())
+                    .any(|w| w == cite.needle.as_bytes()),
+                "{path}: {}",
+                cite.needle
+            );
+        }
     }
+    // Alkemio's clear cites only its own pin (#432): its listener, its
+    // controller, and the pinned executable's observation, never the
+    // release archive's prune package.
+    let alkemio = clients::mailslurper::capability("alkemio-mailslurper", Operation::Clear);
+    let docs: BTreeSet<&str> = alkemio.cites().iter().map(|c| c.doc).collect();
+    assert_eq!(
+        docs,
+        BTreeSet::from([
+            "alkemio-setup-services-listener.go",
+            "alkemio-service-controller.go",
+            "alkemio-observe-binaries.sha256",
+            "alkemio-observe-config.json",
+            "alkemio-observe-02-pruneoptions.txt",
+            "alkemio-observe-03-list-fresh.txt",
+            "alkemio-observe-06-list-before.txt",
+            "alkemio-observe-10-delete-all.txt",
+            "alkemio-observe-12-list-after.txt",
+        ])
+    );
+    let lock_json: Value = serde_json::from_slice(LOCK_V5).unwrap();
+    let alk = lock_json["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["target"] == "alkemio-mailslurper")
+        .unwrap();
+    // The observed executable and loader are lock v5's.
+    let needles: Vec<&str> = alkemio
+        .cites()
+        .iter()
+        .filter(|c| c.doc == "alkemio-observe-binaries.sha256")
+        .map(|c| c.needle)
+        .collect();
+    assert_eq!(
+        needles,
+        [
+            format!(
+                "{}  ",
+                alk["pin"]["artifact"]["executable_sha256"]
+                    .as_str()
+                    .unwrap()
+            ),
+            format!(
+                "{}  ",
+                alk["pin"]["runtime"]["checked_members"][0]["sha256"]
+                    .as_str()
+                    .unwrap()
+            ),
+        ]
+    );
+    assert_eq!(
+        alk["pin"]["runtime"]["checked_members"][0]["path"],
+        "lib/ld-musl-x86_64.so.1"
+    );
     // No adapter can send a delete or clear: the MCP cells stay the 0129
     // adapters' cited not_supported rows, and the four targets without an
     // adapter keep no MCP surface.
@@ -6976,13 +7152,19 @@ fn a_citation_outside_its_pin_or_of_altered_bytes_refuses() {
 // under `timeout 600 taskset -c 0-31` with the load recorded.
 
 fn mutation_vars(target: TargetKind) -> Vec<String> {
-    vec![
+    let mut v = vec![
         "MAIL_COMPARE_BIN".to_owned(),
         format!(
             "MAIL_COMPARE_{}",
             target.name().to_uppercase().replace('-', "_")
         ),
-    ]
+    ];
+    // The Alkemio image's executable runs on its pinned musl loader: the
+    // runtime root holding `lib/ld-musl-x86_64.so.1` (#432).
+    if target == TargetKind::AlkemioMailslurper {
+        v.push("MAIL_COMPARE_MUSL".to_owned());
+    }
+    v
 }
 
 /// A held target: its teardown (stdin closed, the receipt read, the exit
@@ -7027,23 +7209,41 @@ impl Drop for Held {
     }
 }
 
-/// The executable a host proof is handed is lock v5's pinned bytes.
+/// The executable a host proof is handed is lock v5's pinned bytes, and so
+/// is every checked member of its runtime root, where it has one (the
+/// Alkemio image's musl loader).
 fn assert_pinned(target: TargetKind) {
     let pinned = pinned_args(target);
     let (_, bin) = pinned[1].split_once('=').unwrap();
     let lock: Value = serde_json::from_slice(LOCK_V5).unwrap();
-    let want = lock["entries"]
+    let pin = lock["entries"]
         .as_array()
         .unwrap()
         .iter()
         .find(|e| e["target"] == target.name())
-        .map(|e| e["pin"]["artifact"]["executable_sha256"].clone())
+        .map(|e| e["pin"].clone())
         .unwrap();
     assert_eq!(
         json!(protocol::sha256_hex(&std::fs::read(bin).unwrap())),
-        want,
+        pin["artifact"]["executable_sha256"],
         "{target}: the executable is not lock v5's pinned bytes"
     );
+    if let Some(root) = pinned.get(3) {
+        let (_, root) = root.split_once('=').unwrap();
+        let members = pin["runtime"]["checked_members"].as_array().unwrap();
+        assert!(!members.is_empty(), "{target}: no checked runtime member");
+        for m in members {
+            let path = Path::new(root).join(m["path"].as_str().unwrap());
+            let bytes = std::fs::read(&path)
+                .unwrap_or_else(|e| panic!("{target}: {}: {e}", path.display()));
+            assert_eq!(
+                json!(protocol::sha256_hex(&bytes)),
+                m["sha256"],
+                "{target}: {} is not lock v5's pinned runtime member",
+                path.display()
+            );
+        }
+    }
 }
 
 fn hold_pinned(dir: &Path, target: TargetKind) -> Held {
@@ -7214,6 +7414,12 @@ host_proofs! {
         "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILHOG, a delegated scope; run alone under timeout 600 taskset -c 0-31";
     mutation_real_mailslurper_source_build_clear => mutation_real_source_build(Operation::Clear),
         "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILSLURPER_SOURCE_BUILD, a delegated scope; run alone under timeout 600 taskset -c 0-31";
+    mutation_real_alkemio_mailslurper_clear => mutation_real_alkemio(Operation::Clear),
+        "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_ALKEMIO_MAILSLURPER, MAIL_COMPARE_MUSL, a delegated scope; run alone under timeout 600 taskset -c 0-31";
+}
+
+fn mutation_real_alkemio(op: Operation) {
+    mutation_real(TargetKind::AlkemioMailslurper, op)
 }
 
 fn mutation_real_mailhog(op: Operation) {
@@ -7246,6 +7452,10 @@ fn the_mutation_host_proofs_are_discovered_and_refuse_without_their_bytes() {
             "api_section::mutation_real_mailslurper_source_build_clear",
             TargetKind::MailslurperSourceBuild,
         ),
+        (
+            "api_section::mutation_real_alkemio_mailslurper_clear",
+            TargetKind::AlkemioMailslurper,
+        ),
         ("api_section::api_native_real_mailhog", TargetKind::Mailhog),
     ] {
         assert!(
@@ -7275,4 +7485,31 @@ fn the_mutation_host_proofs_are_discovered_and_refuse_without_their_bytes() {
         let named = format!("host proof prerequisites missing: {}", vars.join(", "));
         assert!(text.contains(&named), "{name}: {text}");
     }
+    // The Alkemio proof refuses a missing loader on its own: with the driver
+    // and the executable named, only MAIL_COMPARE_MUSL is missing, and it
+    // fails naming that one variable before anything is read or launched.
+    let name = "api_section::mutation_real_alkemio_mailslurper_clear";
+    let out = std::process::Command::new(&me)
+        .args(["--ignored", "--exact", name, "--test-threads=1"])
+        .env("MAIL_COMPARE_BIN", "/never/launched/driver")
+        .env(
+            "MAIL_COMPARE_ALKEMIO_MAILSLURPER",
+            "/never/launched/mailslurper",
+        )
+        .env_remove("MAIL_COMPARE_MUSL")
+        .output()
+        .unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert_ne!(out.status.code(), Some(0), "{text}");
+    assert!(text.contains("1 failed"), "{text}");
+    assert!(
+        text.contains(
+            "host proof prerequisites missing: MAIL_COMPARE_MUSL must name their built or pinned bytes"
+        ),
+        "{text}"
+    );
 }

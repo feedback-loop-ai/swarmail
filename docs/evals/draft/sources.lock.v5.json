@@ -1251,6 +1251,54 @@
                 "member": "mailslurper-release-1.15.0/pkg/mailslurper/SQLiteStorage.go"
               }
             }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/mailslurper-source-build/mailslurper-observe-binaries.sha256",
+            "size": 115,
+            "sha256": "b736802fd6399bfffd20e19d029cd770b09d7c1775ebea715bea79e41da944f3",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/mailslurper-source-build/observation/binaries.sha256 (commit 266fe94a) sha256 b736802fd6399bfffd20e19d029cd770b09d7c1775ebea715bea79e41da944f3: sha256sum output on the dispatcher host on 2026-12-06 of the executable the observation started, the pinned source build sha256 eb6cd97d114f881e6a6f7170ddbe1fe914d8f52f025839631e441807f2a458ff (built as .compare-bins/2026-11-07-supply/mailslurper-cgo/PROVENANCE.md records); the listed path is landing-relative"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/mailslurper-source-build/mailslurper-observe-04-smtp-deliveries.txt",
+            "size": 929,
+            "sha256": "7262886c643e0fead6beeea85d1c6435f7133e89a6810ce3948ffc521ea208b8",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/mailslurper-source-build/observation/04-smtp-deliveries.txt (commit 266fe94a) sha256 7262886c643e0fead6beeea85d1c6435f7133e89a6810ce3948ffc521ea208b8: the three messages the dispatcher delivered over SMTP, octets as sent, in its observation of 2026-12-06 of the pinned source build sha256 eb6cd97d114f881e6a6f7170ddbe1fe914d8f52f025839631e441807f2a458ff (built as .compare-bins/2026-11-07-supply/mailslurper-cgo/PROVENANCE.md records); a launch input, not output"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/mailslurper-source-build/mailslurper-observe-06-list-before.txt",
+            "size": 1533,
+            "sha256": "70f5d823e19031a2d6d0a4d7936428ca3d7b204a5a7db1e874c82282fe7f6c6d",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/mailslurper-source-build/observation/06-list-before.txt (commit 266fe94a) sha256 70f5d823e19031a2d6d0a4d7936428ca3d7b204a5a7db1e874c82282fe7f6c6d: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned source build sha256 eb6cd97d114f881e6a6f7170ddbe1fe914d8f52f025839631e441807f2a458ff (built as .compare-bins/2026-11-07-supply/mailslurper-cgo/PROVENANCE.md records), run on the host loader on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/mailslurper-source-build/mailslurper-observe-09-get-messageraw.txt",
+            "size": 296,
+            "sha256": "938edee5d9f3e6c3a3c210cbfbe8d1de47fd5f31d4265022b7033ca36447f42f",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/mailslurper-source-build/observation/09-get-messageraw.txt (commit 266fe94a) sha256 938edee5d9f3e6c3a3c210cbfbe8d1de47fd5f31d4265022b7033ca36447f42f: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned source build sha256 eb6cd97d114f881e6a6f7170ddbe1fe914d8f52f025839631e441807f2a458ff (built as .compare-bins/2026-11-07-supply/mailslurper-cgo/PROVENANCE.md records), run on the host loader on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
+              }
+            }
           }
         ],
         "launch": [
@@ -2361,6 +2409,198 @@
               "observed": {
                 "from": "image",
                 "reference": "ghcr.io/alkem-io/test-suites/mailslurper:smtps-4c6aecc-p2"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/alkemio-mailslurper/alkemio-mailslurper.go",
+            "size": 2640,
+            "sha256": "4f8b8924a73cfd1330216ce8b7df299c80f5a845ce0a2a1fa431e16e23b3432e",
+            "attribution": {
+              "observed": {
+                "from": "image",
+                "reference": "ghcr.io/alkem-io/test-suites/mailslurper:smtps-4c6aecc-p2"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/alkemio-mailslurper/alkemio-setup-config.go",
+            "size": 516,
+            "sha256": "fdbaa067ac3880f6bf8c024329f957c9e7d9a39913ff9b770803311959db7f5e",
+            "attribution": {
+              "observed": {
+                "from": "image",
+                "reference": "ghcr.io/alkem-io/test-suites/mailslurper:smtps-4c6aecc-p2"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/alkemio-mailslurper/alkemio-setup-database.go",
+            "size": 660,
+            "sha256": "e29a43e7e3c91cb3932d1daffa81c04d7ecb9323a2d800a966a75277bfdd7aed",
+            "attribution": {
+              "observed": {
+                "from": "image",
+                "reference": "ghcr.io/alkem-io/test-suites/mailslurper:smtps-4c6aecc-p2"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-binary-types.txt",
+            "size": 8639,
+            "sha256": "a1efda9aac37e29afdfa68f53ab3e79a047ee5c3cb92a4722b6934c2ab80c066",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/binary/binary-types.txt (commit 266fe94a) sha256 a1efda9aac37e29afdfa68f53ab3e79a047ee5c3cb92a4722b6934c2ab80c066: the complete DWARF structure entries of Configuration, DeleteMailRequest and PruneOption of package github.com/mailslurper/mailslurper/pkg/mailslurper, read by the dispatcher (staged 2026-12-06) from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/) with readelf --debug-dump=info -W (GNU readelf 2.46) and extract-struct.awk sha256 bed725c35378730e2b17f4ac300b6f7c9e2c10e65c6e82192684061e2351326e; a host inspection of the executable bytes, repeatable from them"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-binary-functions.txt",
+            "size": 29015,
+            "sha256": "ea4136bb9e38df3f7685c4a6583fe7f1fddf25d8af81ce919fd638b7d9aa1a33",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/binary/binary-functions.txt (commit 266fe94a) sha256 ea4136bb9e38df3f7685c4a6583fe7f1fddf25d8af81ce919fd638b7d9aa1a33: every FUNC symbol of main and github.com/mailslurper/mailslurper/ in the symbol table of the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), read by the dispatcher (staged 2026-12-06) with readelf -sW (GNU readelf 2.46) and sorted; a host inspection of the executable bytes, repeatable from them"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-binaries.sha256",
+            "size": 234,
+            "sha256": "9e63e43f2b8a844ce24a5f94be4ba4bbe3f774a28f78f6606097b05e6597e826",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/binaries.sha256 (commit 266fe94a) sha256 9e63e43f2b8a844ce24a5f94be4ba4bbe3f774a28f78f6606097b05e6597e826: sha256sum output on the dispatcher host on 2026-12-06 of the executable and loader the observation started: the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/) and its musl loader sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3; the listed paths are landing-relative"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-config.json",
+            "size": 290,
+            "sha256": "d6feed61fffb0b1e664b3a889877862bd3f04fed1bd060731b72ab20600dc037",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/config.rendered.json (commit 266fe94a) sha256 d6feed61fffb0b1e664b3a889877862bd3f04fed1bd060731b72ab20600dc037: the config.json the dispatcher wrote for its observation of 2026-12-06 of the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), with the output directory and the three ports replaced by placeholders; a launch input, not output"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-04-smtp-deliveries.txt",
+            "size": 929,
+            "sha256": "7262886c643e0fead6beeea85d1c6435f7133e89a6810ce3948ffc521ea208b8",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/04-smtp-deliveries.txt (commit 266fe94a) sha256 7262886c643e0fead6beeea85d1c6435f7133e89a6810ce3948ffc521ea208b8: the three messages the dispatcher delivered over SMTP, octets as sent, in its observation of 2026-12-06 of the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/); a launch input, not output"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-02-pruneoptions.txt",
+            "size": 452,
+            "sha256": "82e2522775ad7c5ce1a4bf5862e2d786d1ae9b9e49c0e4d76de8a4dbbe40de4a",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/02-pruneoptions.txt (commit 266fe94a) sha256 82e2522775ad7c5ce1a4bf5862e2d786d1ae9b9e49c0e4d76de8a4dbbe40de4a: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3 on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-03-list-fresh.txt",
+            "size": 280,
+            "sha256": "0250c94ad6545144fbee6221a28189dcb3ffa1fa866cbc88a216b9ea17de2308",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/03-list-fresh.txt (commit 266fe94a) sha256 0250c94ad6545144fbee6221a28189dcb3ffa1fa866cbc88a216b9ea17de2308: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3 on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-06-list-before.txt",
+            "size": 1533,
+            "sha256": "e2fe4bf97ffd8be28b3df9ddc0ec3ebdbea1b01182791c11b4748e70c5ae92a8",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/06-list-before.txt (commit 266fe94a) sha256 e2fe4bf97ffd8be28b3df9ddc0ec3ebdbea1b01182791c11b4748e70c5ae92a8: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3 on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-07-get-by-id.txt",
+            "size": 691,
+            "sha256": "0160ea09866fed2e39561804a8b47d0428435ecb2db13d56bfb6ec4a353dbe0d",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/07-get-by-id.txt (commit 266fe94a) sha256 0160ea09866fed2e39561804a8b47d0428435ecb2db13d56bfb6ec4a353dbe0d: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3 on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-08-get-message.txt",
+            "size": 291,
+            "sha256": "57c9617451b99ae0e4220900f5125cdb4cd7668b05d4501965007a31403fe2ce",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/08-get-message.txt (commit 266fe94a) sha256 57c9617451b99ae0e4220900f5125cdb4cd7668b05d4501965007a31403fe2ce: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3 on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-09-get-messageraw.txt",
+            "size": 297,
+            "sha256": "f74ec5d5a1276cc3e67720a5c54d481276fcad38ac54049b1dd45583fc16ffe7",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/09-get-messageraw.txt (commit 266fe94a) sha256 f74ec5d5a1276cc3e67720a5c54d481276fcad38ac54049b1dd45583fc16ffe7: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3 on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-10-delete-all.txt",
+            "size": 283,
+            "sha256": "58c7410d8dac74af4ea924e9c46c6461dde7aac000f3938ffae3f01eda409344",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/10-delete-all.txt (commit 266fe94a) sha256 58c7410d8dac74af4ea924e9c46c6461dde7aac000f3938ffae3f01eda409344: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3 on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-observe-12-list-after.txt",
+            "size": 280,
+            "sha256": "af8ee5cdd2e9de5956ea9ed965e0e4b7d854d0d8c8b71c3186caad049fdaf9f4",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/12-list-after.txt (commit 266fe94a) sha256 af8ee5cdd2e9de5956ea9ed965e0e4b7d854d0d8c8b71c3186caad049fdaf9f4: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3 on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
               }
             }
           }

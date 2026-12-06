@@ -1,9 +1,0 @@
-$ curl -sS -i -X DELETE -H Content-Type: application/json --data {"pruneCode":"all"} http://127.0.0.1:{http_port}/mail
-HTTP/1.1 200 OK
-Access-Control-Allow-Origin: *
-Content-Type: text/plain; charset=UTF-8
-Vary: Origin
-Date: Sun, 06 Dec 2026 05:07:42 GMT
-Content-Length: 1
-
-3

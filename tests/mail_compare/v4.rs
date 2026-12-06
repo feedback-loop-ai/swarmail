@@ -354,25 +354,37 @@ fn v2_and_v3_history_bytes_round_trip_unchanged() {
 
 // ---- T1.3 ------------------------------------------------------------------
 
-/// What still keeps every frozen protocol 4 from freezing once nothing is
-/// owed: the API operation cells no captured document states (0132 §6.3,
-/// §10), read from the client modules' tables. Lock v5's capture of
-/// MailHog's APIv1.md and release-1.15.0's prune package (#431) decided
-/// every other one; the Alkemio image carries no source of that package.
-const API_NOT_INSPECTED: [&str; 1] = [
-    "a frozen protocol 4 has no not_inspected api cell, but alkemio-mailslurper native clear is: the image registers DELETE /mail, but its prune codes, request and all-mail semantics live in a pkg/mailslurper the image carries no source of",
-];
+/// The one API cell the client tables left open before #432, as the freeze
+/// refused it: the Alkemio image's clear. The pinned executable's observed
+/// clear (#432) decided it, so the tables now leave none open; the refusal
+/// itself is proved against a table that keeps it open.
+const ALKEMIO_CLEAR_OPEN: &str = "a frozen protocol 4 has no not_inspected api cell, but alkemio-mailslurper native clear is: an authored table that keeps it open";
+
+/// The client modules' table, except that the Alkemio image's native clear
+/// is `not_inspected` again.
+fn table_with_alkemio_clear_open(
+    t: &str,
+    surface: clients::Surface,
+    op: clients::Operation,
+) -> clients::Capability {
+    if (t, surface, op)
+        == (
+            "alkemio-mailslurper",
+            clients::Surface::Native,
+            clients::Operation::Clear,
+        )
+    {
+        return clients::Capability::NotInspected {
+            why: "an authored table that keeps it open",
+        };
+    }
+    clients::capability(t, surface, op)
+}
 
 #[test]
 fn frozen_v4_cost_table_is_exact() {
-    // Ready except for the API cells, and refused for exactly those.
-    assert_eq!(
-        p4(frozen_ready())
-            .validate_owing(&[])
-            .expect_err("the api cells refuse")
-            .0,
-        API_NOT_INSPECTED
-    );
+    // Ready: no API cell of the client tables is open since #432.
+    p4(frozen_ready()).validate_owing(&[]).unwrap();
     let check = |v: Value, expect: &str| {
         let w = refusals(p4(v).validate_owing(&[]));
         assert!(w.contains(expect), "{expect}: {w}");
@@ -564,25 +576,18 @@ fn a_v4_swarmail_spec_is_never_built_uncapped() {
 // ---- T1.5 ------------------------------------------------------------------
 
 #[test]
-fn this_driver_owes_no_section_and_still_refuses_what_the_record_leaves_open() {
+fn this_driver_owes_no_section_and_the_closed_fixture_is_ready() {
     // Story B built the api section, story C the waits section and story E
     // (#431) put story D's suite into the collected plan: nothing is owed.
     assert!(protocol::OWED_SECTIONS.is_empty());
-    let w = refusals(p4(frozen_ready()).validate());
-    assert!(!w.contains("section(s) are owed"), "{w}");
     // The ordinary validator and the one told nothing is owed agree.
     assert_eq!(
         p4(frozen_ready()).validate(),
         p4(frozen_ready()).validate_owing(&[])
     );
-    // What still refuses the freeze is the record's own open cell.
-    assert_eq!(
-        p4(frozen_ready())
-            .validate()
-            .expect_err("one cell is open")
-            .0,
-        API_NOT_INSPECTED
-    );
+    // The client tables leave no API cell open since #432: the fixture,
+    // whose capabilities and unresolved list are closed, is ready.
+    p4(frozen_ready()).validate().unwrap();
     // The driver's validator can still name an owed section.
     let w = refusals(p4(frozen_ready()).validate_owing(&["testexec"]));
     assert!(
@@ -621,58 +626,72 @@ fn with_nothing_owed_a_frozen_v4_still_needs_resolved_clients_and_inspected_capa
 
 #[test]
 fn a_frozen_v4_reads_its_api_cells_from_the_client_tables() {
-    // Every not_inspected cell of the tables, on every surface the section
-    // names, is refused by target, surface and operation; nothing else is.
-    let mut want = Vec::new();
+    // No cell of the tables is not_inspected on either surface since #432
+    // decided the Alkemio image's clear from its pinned executable.
     let p = p4(frozen_ready());
+    let mut open = Vec::new();
     for surface in [clients::Surface::Native, clients::Surface::Mcp] {
         for t in &p.targets {
             for op in clients::Operation::ALL {
                 if clients::capability(t.name(), surface, op).status() == "not_inspected" {
-                    want.push(format!("{} {} {}", t.name(), surface.name(), op.name()));
+                    open.push(format!("{} {} {}", t.name(), surface.name(), op.name()));
                 }
             }
         }
     }
-    assert_eq!(want, ["alkemio-mailslurper native clear"]);
-    for (line, cell) in API_NOT_INSPECTED.iter().zip(&want) {
-        assert!(line.contains(&format!("but {cell} is: ")), "{line}");
-    }
-    // A target outside the protocol is not read: without the Alkemio image
-    // no api cell is open.
-    let mut v = frozen_ready();
-    v["targets"] = json!(
-        v["targets"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|t| *t != "alkemio-mailslurper")
-            .cloned()
-            .collect::<Vec<_>>()
+    assert!(open.is_empty(), "{open:?}");
+    assert!(p.open_api_cells(clients::capability).is_empty());
+    // A table that keeps a cell open is refused by target, surface and
+    // operation, and nothing else is.
+    assert_eq!(
+        p.open_api_cells(table_with_alkemio_clear_open),
+        [ALKEMIO_CLEAR_OPEN]
     );
-    let w = refusals(p4(v).validate_owing(&[]));
-    assert!(!w.contains("api cell"), "{w}");
-    // And without the source build, the image's cell is still refused.
-    let mut v = frozen_ready();
-    v["targets"] = json!(
-        v["targets"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .filter(|t| *t != "mailslurper-source-build")
-            .cloned()
-            .collect::<Vec<_>>()
+    // A target outside the protocol is not read.
+    let without = |t: &str| {
+        let mut v = frozen_ready();
+        v["targets"] = json!(
+            v["targets"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .filter(|x| *x != t)
+                .cloned()
+                .collect::<Vec<_>>()
+        );
+        p4(v)
+    };
+    assert!(
+        without("alkemio-mailslurper")
+            .open_api_cells(table_with_alkemio_clear_open)
+            .is_empty()
     );
-    let w = refusals(p4(v).validate_owing(&[]));
-    assert!(w.contains(API_NOT_INSPECTED[0]), "{w}");
-    // A draft is not refused for its api cells: they block only freezing.
-    p4(draft()).validate_owing(&[]).unwrap();
+    // Without the source build, the image's cell is still read.
+    assert_eq!(
+        without("mailslurper-source-build").open_api_cells(table_with_alkemio_clear_open),
+        [ALKEMIO_CLEAR_OPEN]
+    );
     // A surface the section does not name is not read.
     let mut v = frozen_ready();
     v["api"]["surfaces"] = json!(["mcp"]);
+    assert!(
+        p4(v.clone())
+            .open_api_cells(table_with_alkemio_clear_open)
+            .is_empty()
+    );
     let w = refusals(p4(v).validate_owing(&[]));
     assert!(!w.contains("api cell"), "{w}");
     assert!(w.contains("api: protocol 4's api section is 0132's"), "{w}");
+    // Nor is a protocol without an api section.
+    let mut v = frozen_ready();
+    v.as_object_mut().unwrap().remove("api");
+    assert!(
+        p4(v)
+            .open_api_cells(table_with_alkemio_clear_open)
+            .is_empty()
+    );
+    // A draft is not refused for its api cells: they block only freezing.
+    p4(draft()).validate_owing(&[]).unwrap();
 }
 
 #[test]
@@ -910,12 +929,12 @@ fn the_v4_draft_validates_and_is_not_ready_for_collection() {
     let w = refusals(protocol::collection_ready(&p, &l));
     assert!(w.contains("protocol is a draft, not frozen"), "{w}");
     assert!(w.contains("unresolved: story E"), "{w}");
-    // Exactly the five open items: the two cells no captured byte decides,
-    // the operator's ruling on MailSlurper's inherited raw_source, the
-    // freeze and the collection.
+    // Exactly the four open items (#432): the one cell no captured byte
+    // decides (Alkemio's retention_cap), the operator's ruling on
+    // MailSlurper's inherited raw_source, the freeze and the collection.
     assert_eq!(
         w.lines().filter(|l| l.starts_with("unresolved:")).count(),
-        5,
+        4,
         "{w}"
     );
     // Nothing else is wrong with it: the refusals are the draft's own.
@@ -957,7 +976,7 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
     // Capabilities: v3's, except that a cell v3 left not_inspected may be
     // decided as a cited fact: story C's native_wait cells (0132 §7.2) and
     // the cells story E's captures decide (#431). A cell v3 decided is
-    // never changed, and only the two Alkemio cells stay open.
+    // never changed, and only Alkemio's retention_cap stays open (#432).
     let (dc, vc) = (
         d["capabilities"].as_array().unwrap(),
         v3["capabilities"].as_array().unwrap(),
@@ -1189,7 +1208,18 @@ const LOCK5_MOVES: [(&str, &[(&str, &str)], &[&str]); 8] = [
     ("mailslurper", MAILSLURPER_PRUNE, &["documents", "wait"]),
     (
         "mailslurper-source-build",
-        MAILSLURPER_PRUNE,
+        &[
+            ("source", "mailslurper-pkg-delete-mail-request.go"),
+            ("source", "mailslurper-pkg-prune-options.go"),
+            ("source", "mailslurper-pkg-prune-code.go"),
+            ("source", "mailslurper-pkg-s-q-lite-storage.go"),
+            // The source build's own observation of 2026-12-06 (#432),
+            // evidence for the operator's raw_source ruling.
+            ("setup", "mailslurper-observe-binaries.sha256"),
+            ("setup", "mailslurper-observe-04-smtp-deliveries.txt"),
+            ("api", "mailslurper-observe-06-list-before.txt"),
+            ("api", "mailslurper-observe-09-get-messageraw.txt"),
+        ],
         &["documents", "wait"],
     ),
     (
@@ -1227,6 +1257,25 @@ const LOCK5_MOVES: [(&str, &[(&str, &str)], &[&str]); 8] = [
         &[
             ("source", "alkemio-setup-services-listener.go"),
             ("source", "alkemio-setup-admin-listener.go"),
+            // #432: the image's entry point and configuration and storage
+            // setup, the pinned executable's DWARF and symbol inventories,
+            // and its observation of 2026-12-06 on a fresh store.
+            ("source", "alkemio-mailslurper.go"),
+            ("source", "alkemio-setup-config.go"),
+            ("source", "alkemio-setup-database.go"),
+            ("build_evidence", "alkemio-binary-types.txt"),
+            ("build_evidence", "alkemio-binary-functions.txt"),
+            ("setup", "alkemio-observe-binaries.sha256"),
+            ("setup", "alkemio-observe-config.json"),
+            ("setup", "alkemio-observe-04-smtp-deliveries.txt"),
+            ("api", "alkemio-observe-02-pruneoptions.txt"),
+            ("api", "alkemio-observe-03-list-fresh.txt"),
+            ("api", "alkemio-observe-06-list-before.txt"),
+            ("api", "alkemio-observe-07-get-by-id.txt"),
+            ("api", "alkemio-observe-08-get-message.txt"),
+            ("api", "alkemio-observe-09-get-messageraw.txt"),
+            ("api", "alkemio-observe-10-delete-all.txt"),
+            ("api", "alkemio-observe-12-list-after.txt"),
         ],
         &["documents", "wait"],
     ),
@@ -5789,6 +5838,15 @@ fn admit_v4_refuses_each_missing_extra_swapped_unsealed_or_tampered_suite_coordi
     );
 }
 
+/// The heading of 0132's #432 record.
+const ALKEMIO_RECORD_HEADING: &str =
+    "\n## Addendum 2026-12-06 (record): the Alkemio cells from the pinned binary (#432)\n";
+
+/// sha256 of decision 0132 through #431's review follow-up, before #432's
+/// record was appended.
+const DECISION_0132_WITH_431_FOLLOW_UP: &str =
+    "d003f4546d12404f12ac39fe956519a7bd5bdc86a6928ae665600fa396aa2249";
+
 /// sha256 of decision 0132 through its #431 addendum, before the review
 /// follow-up was appended.
 const DECISION_0132_WITH_431_ADDENDUM: &str =
@@ -5848,7 +5906,9 @@ fn the_0132_addendum_of_2026_12_06_appends_and_cites_bytes_in_the_repository() {
         }
     }
     assert!(cited >= 14, "{cited}");
-    // The cells it leaves open are the draft's.
+    // Of the items it left open, #432 decided the Alkemio clear: the
+    // retention cell, the inherited ruling, the freeze and the collection
+    // stay, in that order.
     let d = draft();
     let open: Vec<&str> = d["unresolved"]
         .as_array()
@@ -5856,12 +5916,12 @@ fn the_0132_addendum_of_2026_12_06_appends_and_cites_bytes_in_the_repository() {
         .iter()
         .map(|x| x.as_str().unwrap())
         .collect();
-    assert_eq!(open.len(), 5, "{open:?}");
+    assert_eq!(open.len(), 4, "{open:?}");
     assert!(open[0].contains("alkemio-mailslurper retention_cap stays not_inspected"));
-    assert!(open[1].contains("alkemio-mailslurper native clear stays not_inspected"));
-    assert!(open[2].contains("the operator's ruling on raw_source"));
-    assert!(open[3].starts_with("story E (0132 §10): the freeze"));
-    assert!(open[4].starts_with("story E (0132 §11): the collection"));
+    assert!(open[1].contains("the operator's ruling on raw_source"));
+    assert!(open[2].starts_with("story E (0132 §10): the freeze"));
+    assert!(open[3].starts_with("story E (0132 §11): the collection"));
+    assert!(!open.iter().any(|x| x.contains("native clear")), "{open:?}");
     // The follow-up appended after it keeps the addendum's bytes too.
     let follow = text
         .find("\n## Follow-up 2026-12-06 (record): #431's review corrections\n")
@@ -5873,7 +5933,10 @@ fn the_0132_addendum_of_2026_12_06_appends_and_cites_bytes_in_the_repository() {
         protocol::sha256_hex(&text.as_bytes()[..follow]),
         DECISION_0132_WITH_431_ADDENDUM
     );
-    let follow_up = &text[follow..];
+    // The follow-up's own section ends where #432's record begins.
+    let next = text.find(ALKEMIO_RECORD_HEADING).expect("the #432 record");
+    assert!(next > follow);
+    let follow_up = &text[follow..next];
     for needle in [
         "GET /api/v1/messages/{id}",
         "GetMailMessageRaw",
@@ -12121,5 +12184,731 @@ fn the_five_real_proofs_are_ignored_and_linux_only() {
         let body_end = text[at..].find("\n}\n").map_or(text.len(), |n| at + n);
         let body = &text[at..body_end];
         assert!(!body.contains("return;"), "{name} must not skip");
+    }
+}
+
+// ---- #432: the Alkemio cells from the pinned binary -------------------------
+
+/// The documents #432 adds to lock v5: (pin, kind, file, how it is
+/// attributed). Image members are `image`; the rest are the dispatcher's
+/// supplied records of 2026-12-06.
+const ALKEMIO_432_DOCS: [(&str, &str, &str, &str); 20] = [
+    (
+        "alkemio-mailslurper",
+        "source",
+        "alkemio-mailslurper.go",
+        "image",
+    ),
+    (
+        "alkemio-mailslurper",
+        "source",
+        "alkemio-setup-config.go",
+        "image",
+    ),
+    (
+        "alkemio-mailslurper",
+        "source",
+        "alkemio-setup-database.go",
+        "image",
+    ),
+    (
+        "alkemio-mailslurper",
+        "build_evidence",
+        "alkemio-binary-types.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "build_evidence",
+        "alkemio-binary-functions.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "setup",
+        "alkemio-observe-binaries.sha256",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "setup",
+        "alkemio-observe-config.json",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "setup",
+        "alkemio-observe-04-smtp-deliveries.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "api",
+        "alkemio-observe-02-pruneoptions.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "api",
+        "alkemio-observe-03-list-fresh.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "api",
+        "alkemio-observe-06-list-before.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "api",
+        "alkemio-observe-07-get-by-id.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "api",
+        "alkemio-observe-08-get-message.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "api",
+        "alkemio-observe-09-get-messageraw.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "api",
+        "alkemio-observe-10-delete-all.txt",
+        "supplied",
+    ),
+    (
+        "alkemio-mailslurper",
+        "api",
+        "alkemio-observe-12-list-after.txt",
+        "supplied",
+    ),
+    (
+        "mailslurper-source-build",
+        "setup",
+        "mailslurper-observe-binaries.sha256",
+        "supplied",
+    ),
+    (
+        "mailslurper-source-build",
+        "setup",
+        "mailslurper-observe-04-smtp-deliveries.txt",
+        "supplied",
+    ),
+    (
+        "mailslurper-source-build",
+        "api",
+        "mailslurper-observe-06-list-before.txt",
+        "supplied",
+    ),
+    (
+        "mailslurper-source-build",
+        "api",
+        "mailslurper-observe-09-get-messageraw.txt",
+        "supplied",
+    ),
+];
+
+fn evals_dir() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/evals")
+}
+
+/// A #432 document's bytes, as text.
+fn doc432(pin: &str, file: &str) -> String {
+    std::fs::read_to_string(evals_dir().join("sources").join(pin).join(file)).unwrap()
+}
+
+/// A pin of the draft lock, as JSON.
+fn pin5(target: &str) -> Value {
+    lock5()["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["target"] == target)
+        .unwrap()["pin"]
+        .clone()
+}
+
+/// A `curl -sS -i` transcript's request line, status line and body (after
+/// the header block).
+fn transcript(text: &str) -> (&str, &str, &str) {
+    let (request, reply) = text.split_once('\n').unwrap();
+    let (head, body) = reply.split_once("\r\n\r\n").unwrap();
+    (request, head.lines().next().unwrap(), body)
+}
+
+#[test]
+fn the_432_documents_live_under_their_pins_and_say_what_they_are() {
+    let lock = lock5();
+    let mut added = Vec::new();
+    for e in lock["entries"].as_array().unwrap() {
+        for d in e["pin"]["documents"].as_array().into_iter().flatten() {
+            let path = d["path"].as_str().unwrap();
+            if path.contains("-observe-")
+                || ALKEMIO_432_DOCS
+                    .iter()
+                    .any(|(p, _, f, _)| path == format!("sources/{p}/{f}"))
+            {
+                added.push(path.to_owned());
+            }
+        }
+    }
+    assert_eq!(added.len(), ALKEMIO_432_DOCS.len(), "{added:?}");
+    for (pin, kind, file, how) in ALKEMIO_432_DOCS {
+        let p = pin5(pin);
+        let path = format!("sources/{pin}/{file}");
+        let d = p["documents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|d| d["path"] == path)
+            .unwrap_or_else(|| panic!("{path} is no document of {pin}"))
+            .clone();
+        assert_eq!(d["kind"], kind, "{path}");
+        let bytes = std::fs::read(evals_dir().join(&path)).unwrap();
+        assert_eq!(d["size"], bytes.len() as u64, "{path}");
+        assert_eq!(d["sha256"], protocol::sha256_hex(&bytes), "{path}");
+        let att = &d["attribution"]["observed"];
+        assert_eq!(att["from"], how, "{path}");
+        if how == "image" {
+            assert_eq!(att["reference"], p["image"]["reference"], "{path}");
+            continue;
+        }
+        // A supplied record names its staging path, its own digest, the
+        // date, the dispatcher and the full digest of the executable it
+        // came from or was run against.
+        let record = att["record"].as_str().unwrap();
+        for needle in [
+            "docs/evals/draft/captures-2026-12-06-alkemio/".to_owned(),
+            format!("sha256 {}", d["sha256"].as_str().unwrap()),
+            "2026-12-06".to_owned(),
+            "dispatcher".to_owned(),
+            p["artifact"]["executable_sha256"]
+                .as_str()
+                .unwrap()
+                .to_owned(),
+        ] {
+            assert!(record.contains(&needle), "{path}: {needle}: {record}");
+        }
+        // Observed replies are one run's record, never reproducible bytes;
+        // inputs say they are inputs; the inventories are host inspection.
+        match kind {
+            "api" => assert!(
+                record.contains("record that one run and are not reproducible"),
+                "{path}"
+            ),
+            "build_evidence" => assert!(record.contains("host inspection"), "{path}"),
+            _ if file.ends_with(".sha256") => {
+                assert!(record.contains("sha256sum output"), "{path}")
+            }
+            _ => assert!(record.contains("a launch input, not output"), "{path}"),
+        }
+        if pin == "alkemio-mailslurper" && (kind == "api" || file.ends_with(".sha256")) {
+            let loader = p["runtime"]["checked_members"][0]["sha256"]
+                .as_str()
+                .unwrap();
+            assert!(record.contains(loader), "{path}: the loader");
+        }
+    }
+    // The staging directory is gone, and with it every uncited file.
+    assert!(
+        !evals_dir()
+            .join("draft/captures-2026-12-06-alkemio")
+            .exists()
+    );
+    // Each one is cited: by a client capability, a draft cell or open item,
+    // the README or 0132's #432 record.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let readme = std::fs::read_to_string(evals_dir().join("README.md")).unwrap();
+    let decision =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let draft = String::from_utf8(DRAFT_PROTOCOL.to_vec()).unwrap();
+    for (pin, _, file, _) in ALKEMIO_432_DOCS {
+        let by_client = [clients::Surface::Native, clients::Surface::Mcp]
+            .into_iter()
+            .flat_map(|s| clients::Operation::ALL.map(|op| clients::capability(pin, s, op)))
+            .any(|c| c.cites().iter().any(|x| x.doc == file));
+        assert!(
+            by_client
+                || draft.contains(file)
+                || readme.contains(&format!("`{file}`"))
+                || decision.contains(&format!("`{file}`")),
+            "{pin}/{file} is cited nowhere"
+        );
+    }
+}
+
+#[test]
+fn lock_v5_refuses_a_missing_or_altered_432_document() {
+    let lock = lock_from(lock5()).unwrap();
+    lock.verify_files(&evals_dir()).unwrap();
+    let copy = || {
+        let tmp = tempfile::tempdir().unwrap();
+        for pin in std::fs::read_dir(evals_dir().join("sources"))
+            .unwrap()
+            .flatten()
+        {
+            let to = tmp.path().join("sources").join(pin.file_name());
+            std::fs::create_dir_all(&to).unwrap();
+            for f in std::fs::read_dir(pin.path()).unwrap().flatten() {
+                std::fs::copy(f.path(), to.join(f.file_name())).unwrap();
+            }
+        }
+        tmp
+    };
+    lock.verify_files(copy().path()).unwrap();
+    // Altered: one byte of the reply.
+    let tmp = copy();
+    let observed = tmp
+        .path()
+        .join("sources/alkemio-mailslurper/alkemio-observe-10-delete-all.txt");
+    let mut b = std::fs::read(&observed).unwrap();
+    let last = b.len() - 2;
+    b[last] = b'4';
+    std::fs::write(&observed, b).unwrap();
+    let e = lock.verify_files(tmp.path()).unwrap_err().to_string();
+    assert!(e.contains("alkemio-observe-10-delete-all.txt"), "{e}");
+    // Missing: the source build's messageraw reply.
+    let tmp = copy();
+    std::fs::remove_file(
+        tmp.path()
+            .join("sources/mailslurper-source-build/mailslurper-observe-09-get-messageraw.txt"),
+    )
+    .unwrap();
+    let e = lock.verify_files(tmp.path()).unwrap_err().to_string();
+    assert!(
+        e.contains("mailslurper-observe-09-get-messageraw.txt"),
+        "{e}"
+    );
+}
+
+#[test]
+fn alkemios_observed_clear_emptied_a_fresh_store_holding_two_recipients() {
+    let doc = |f| doc432("alkemio-mailslurper", f);
+    let pin = pin5("alkemio-mailslurper");
+    // The executable and loader started are lock v5's.
+    let bins = doc("alkemio-observe-binaries.sha256");
+    let digests: Vec<&str> = bins
+        .lines()
+        .map(|l| l.split_whitespace().next().unwrap())
+        .collect();
+    assert_eq!(
+        digests,
+        [
+            pin["artifact"]["executable_sha256"].as_str().unwrap(),
+            pin["runtime"]["checked_members"][0]["sha256"]
+                .as_str()
+                .unwrap(),
+        ]
+    );
+    assert!(
+        bins.lines()
+            .nth(1)
+            .unwrap()
+            .ends_with("/lib/ld-musl-x86_64.so.1")
+    );
+    // A fresh SQLite store, empty before delivery.
+    assert!(doc("alkemio-observe-config.json").contains("\"dbEngine\": \"SQLite\""));
+    let empty = json!({"mailItems": [], "totalPages": 0, "totalRecords": 0});
+    let fresh = doc("alkemio-observe-03-list-fresh.txt");
+    let (_, status, body) = transcript(&fresh);
+    assert_eq!(status, "HTTP/1.1 200 OK");
+    assert_eq!(json(body.trim_end().as_bytes()), empty);
+    // The complete prune options.
+    let options = doc("alkemio-observe-02-pruneoptions.txt");
+    let (_, status, body) = transcript(&options);
+    assert_eq!(status, "HTTP/1.1 200 OK");
+    let codes: Vec<(String, String)> = json(body.trim_end().as_bytes())
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| {
+            (
+                o["pruneCode"].as_str().unwrap().to_owned(),
+                o["description"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        codes,
+        [
+            ("60plus", "Older than 60 days"),
+            ("30plus", "Older than 30 days"),
+            ("2wksplus", "Older than 2 weeks"),
+            ("all", "All emails"),
+        ]
+        .map(|(a, b)| (a.to_owned(), b.to_owned()))
+    );
+    // Three deliveries, two recipients, and one complete page of three
+    // distinct messages before the clear.
+    let sent = doc("alkemio-observe-04-smtp-deliveries.txt");
+    assert_eq!(
+        sent.matches("--- delivered to alice@observe.test").count(),
+        2
+    );
+    assert_eq!(sent.matches("--- delivered to bob@observe.test").count(), 1);
+    let listed = doc("alkemio-observe-06-list-before.txt");
+    let (_, _, body) = transcript(&listed);
+    let before = json(body.trim_end().as_bytes());
+    assert_eq!(before["totalRecords"], 3);
+    assert_eq!(before["totalPages"], 1);
+    let items = before["mailItems"].as_array().unwrap();
+    let ids: BTreeSet<&str> = items.iter().map(|m| m["id"].as_str().unwrap()).collect();
+    assert_eq!(ids.len(), 3);
+    let to: Vec<&str> = items
+        .iter()
+        .map(|m| m["toAddresses"][0].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        to,
+        [
+            "alice@observe.test",
+            "alice@observe.test",
+            "bob@observe.test"
+        ]
+    );
+    // The documented request, answered 200 with the count of the three.
+    let cleared = doc("alkemio-observe-10-delete-all.txt");
+    let (request, status, body) = transcript(&cleared);
+    assert_eq!(
+        request,
+        "$ curl -sS -i -X DELETE -H Content-Type: application/json --data {\"pruneCode\":\"all\"} http://127.0.0.1:{http_port}/mail"
+    );
+    assert_eq!(status, "HTTP/1.1 200 OK");
+    assert_eq!(body, "3\n");
+    assert_eq!(clients::mailslurper::deleted_count(b"3"), Some(3));
+    // The complete listing after it is empty.
+    let after = doc("alkemio-observe-12-list-after.txt");
+    let (_, _, body) = transcript(&after);
+    assert_eq!(json(body.trim_end().as_bytes()), empty);
+    // So the shared clear is published for it, scope all.
+    let cap = clients::native_capability("alkemio-mailslurper", clients::Operation::Clear);
+    assert_eq!(cap.status(), "supported");
+    assert_eq!(cap.scope(), Some(clients::ClearScope::All));
+}
+
+/// observe-a1's id in a product's complete listing.
+fn observe_a1(listing: &str) -> String {
+    let (_, _, body) = transcript(listing);
+    let v = json(body.trim_end().as_bytes());
+    let hits: Vec<String> = v["mailItems"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|m| m["subject"] == "observe-a1")
+        .map(|m| m["id"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(hits.len(), 1);
+    hits[0].clone()
+}
+
+#[test]
+fn alkemios_documented_reads_of_a_known_id_hold_no_delivered_source() {
+    let doc = |f| doc432("alkemio-mailslurper", f);
+    let id = observe_a1(&doc("alkemio-observe-06-list-before.txt"));
+    let sent = doc("alkemio-observe-04-smtp-deliveries.txt");
+    let delivered = [
+        "Message-ID: <observe-a1@observe.test>",
+        "X-Observe: header-observe-a1",
+        "MIME-Version: 1.0",
+    ];
+    for line in delivered {
+        assert!(sent.contains(&format!("{line}\r\n")), "{line}");
+    }
+    // The JSON record: the requested id, a transformed body, a null
+    // Message, no delivered header line.
+    let record = doc("alkemio-observe-07-get-by-id.txt");
+    let (request, status, body) = transcript(&record);
+    assert!(request.ends_with(&format!("/mail/{id}")), "{request}");
+    assert_eq!(status, "HTTP/1.1 200 OK");
+    let rec = json(body.trim_end().as_bytes());
+    assert_eq!(rec["id"], id.as_str());
+    assert_eq!(rec["subject"], "observe-a1");
+    assert_eq!(rec["body"], "first for alice\n<br/>line two\n<br/>");
+    assert_eq!(rec["Message"], Value::Null);
+    // The message route: that HTML body.
+    let message = doc("alkemio-observe-08-get-message.txt");
+    let (request, status, body) = transcript(&message);
+    assert!(
+        request.ends_with(&format!("/mail/{id}/message")),
+        "{request}"
+    );
+    assert_eq!(status, "HTTP/1.1 200 OK");
+    // Its 35 declared bytes, then the procedure's own newline after curl.
+    assert!(message.contains("\r\nContent-Length: 35\r\n"));
+    assert_eq!(body, "first for alice\n<br/>line two\n<br/>\n");
+    // No messageraw route: 404 for the same known id.
+    let raw = doc("alkemio-observe-09-get-messageraw.txt");
+    let (request, status, _) = transcript(&raw);
+    assert!(
+        request.ends_with(&format!("/mail/{id}/messageraw")),
+        "{request}"
+    );
+    assert_eq!(status, "HTTP/1.1 404 Not Found");
+    for text in [&record, &message, &raw] {
+        let (_, _, body) = transcript(text);
+        for line in delivered {
+            let name = line.split(':').next().unwrap();
+            assert!(!body.contains(&format!("{name}:")), "{body}: {line}");
+        }
+    }
+    // The cell stays not_supported and cites the observed record.
+    let d = draft();
+    let cell = d["capabilities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["target"] == "alkemio-mailslurper")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        cell["raw_source"],
+        json!({"status": "not_supported", "cite": "sources/alkemio-mailslurper/alkemio-observe-07-get-by-id.txt"})
+    );
+}
+
+#[test]
+fn the_source_builds_messageraw_is_recorded_for_the_ruling_and_rules_nothing() {
+    let doc = |f| doc432("mailslurper-source-build", f);
+    let pin = pin5("mailslurper-source-build");
+    let bins = doc("mailslurper-observe-binaries.sha256");
+    assert!(bins.starts_with(&format!(
+        "{}  ",
+        pin["artifact"]["executable_sha256"].as_str().unwrap()
+    )));
+    let id = observe_a1(&doc("mailslurper-observe-06-list-before.txt"));
+    let reply = doc("mailslurper-observe-09-get-messageraw.txt");
+    let (request, status, body) = transcript(&reply);
+    assert!(
+        request.ends_with(&format!("/mail/{id}/messageraw")),
+        "{request}"
+    );
+    assert_eq!(status, "HTTP/1.1 200 OK");
+    assert!(reply.contains("\r\nContent-Type: text/html; charset=UTF-8\r\n"));
+    // The decoded body alone (its 37 declared bytes, then the procedure's
+    // own newline), each CRLF rewritten as CR and `<br />`, and no header
+    // line of the octets as sent.
+    assert!(reply.contains("\r\nContent-Length: 37\r\n"));
+    assert_eq!(body, "first for alice\r<br />line two\r<br />\n");
+    let sent = doc("mailslurper-observe-04-smtp-deliveries.txt");
+    assert!(sent.contains("X-Observe: header-observe-a1\r\n"));
+    assert!(!body.contains("X-Observe") && !body.contains("Subject:"));
+    // Evidence for the operator, not a ruling: both inherited cells keep
+    // their status and citation, and the one entry stays open naming it.
+    let d = draft();
+    for t in ["mailslurper", "mailslurper-source-build"] {
+        let cell = d["capabilities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["target"] == t)
+            .unwrap()
+            .clone();
+        assert_eq!(
+            cell["raw_source"],
+            json!({"status": "not_supported", "cite": format!("sources/{t}/mailslurper-setup-services-listener.go")}),
+            "{t}"
+        );
+    }
+    let open: Vec<&str> = d["unresolved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_str().unwrap())
+        .filter(|x| x.contains("raw_source"))
+        .collect();
+    assert_eq!(open.len(), 1);
+    for needle in [
+        "mailslurper-observe-06-list-before.txt",
+        "mailslurper-observe-09-get-messageraw.txt",
+        "mailslurper-observe-04-smtp-deliveries.txt",
+        "X-Observe",
+        "not a ruling",
+    ] {
+        assert!(open[0].contains(needle), "{needle}");
+    }
+    let readme = std::fs::read_to_string(evals_dir().join("README.md")).unwrap();
+    assert!(readme.contains("`mailslurper-observe-09-get-messageraw.txt`"));
+}
+
+#[test]
+fn alkemios_retention_cap_stays_open_naming_what_the_executable_must_still_show() {
+    let doc = |f| doc432("alkemio-mailslurper", f);
+    // The compiled Configuration: 25 members, none a count or age limit.
+    let types = doc("alkemio-binary-types.txt");
+    let config = types
+        .split(" <1>")
+        .find(|s| s.contains("pkg/mailslurper.Configuration\n"))
+        .unwrap();
+    let members: Vec<&str> = config
+        .lines()
+        .filter(|l| l.contains("DW_AT_name") && !l.contains("pkg/mailslurper."))
+        .map(|l| l.rsplit(' ').next().unwrap())
+        .collect();
+    assert_eq!(members.len(), 25, "{members:?}");
+    assert!(config.contains("(data1) 25"));
+    for m in &members {
+        let low = m.to_ascii_lowercase();
+        for word in [
+            "max_messages",
+            "retention",
+            "prune",
+            "expire",
+            "maxmail",
+            "maxage",
+            "ttl",
+        ] {
+            assert!(!low.contains(word), "{m}");
+        }
+    }
+    // The only own functions named for deleting mail are the storages'.
+    let funcs = doc("alkemio-binary-functions.txt");
+    let deleting: Vec<&str> = funcs
+        .lines()
+        .filter(|l| l.contains("pkg/mailslurper.") && l.contains("Delete"))
+        .collect();
+    assert_eq!(
+        deleting,
+        [
+            "github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).DeleteMailsAfterDate",
+            "github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).DeleteMailsAfterDate",
+            "github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate",
+        ]
+    );
+    // The image's entry point: two flags, config.json from the working
+    // directory, validated, then the configured storage.
+    let main = doc("alkemio-mailslurper.go");
+    assert_eq!(main.matches("flag.String(").count(), 2);
+    assert!(main.contains("flag.String(\"logformat\", \"simple\""));
+    assert!(main.contains("flag.String(\"loglevel\", \"info\""));
+    assert!(main.contains("CONFIGURATION_FILE_NAME string = \"config.json\""));
+    assert!(main.contains("config.Validate()"));
+    assert!(
+        doc("alkemio-setup-config.go")
+            .contains("mailslurper.LoadConfigurationFromFile(CONFIGURATION_FILE_NAME)")
+    );
+    assert!(doc("alkemio-setup-database.go").contains("mailslurper.ConnectToStorage("));
+    // That does not establish the binary's options: the cell stays open,
+    // naming what is missing, and it refuses a freeze on its own.
+    let d = draft();
+    let cell = d["capabilities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["target"] == "alkemio-mailslurper")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        cell["retention_cap"],
+        json!({"status": "not_inspected", "cite": null})
+    );
+    let entry = d["unresolved"][0].as_str().unwrap();
+    for needle in [
+        "alkemio-mailslurper retention_cap stays not_inspected",
+        "alkemio-binary-types.txt",
+        "alkemio-binary-functions.txt",
+        "alkemio-mailslurper.go",
+        "alkemio-setup-config.go",
+        "alkemio-setup-database.go",
+        "complete flag registration",
+        "the default of each one left out",
+        "deletes mail with no request",
+        "nothing attests",
+    ] {
+        assert!(entry.contains(needle), "{needle}: {entry}");
+    }
+    // Emptying the prose list does not free it: the cell refuses alone.
+    let mut v = frozen_ready();
+    v["capabilities"] = d["capabilities"].clone();
+    assert_eq!(
+        refusals(p4(v).validate_owing(&[])),
+        "a frozen protocol 4 has no not_inspected capability, but alkemio-mailslurper retention_cap is"
+    );
+    // And the entry alone refuses with every capability closed.
+    let mut v = frozen_ready();
+    v["unresolved"] = json!([entry]);
+    assert_eq!(
+        refusals(p4(v).validate_owing(&[])),
+        "a frozen protocol has nothing unresolved, but 1 entries remain"
+    );
+}
+
+#[test]
+fn the_0132_record_of_432_appends_and_cites_documents_of_their_own_pins() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text.find(ALKEMIO_RECORD_HEADING).expect("the #432 record");
+    // Everything before it, #431's follow-up included, byte for byte.
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_WITH_431_FOLLOW_UP
+    );
+    let record = &text[at..];
+    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    // Every document it names is a lock v5 document of the pin that owns
+    // it: the Alkemio image's, or the source build's own observation.
+    let mut cited = BTreeSet::new();
+    for word in record.split('`') {
+        if word.contains(' ') || word.contains('/') {
+            continue;
+        }
+        let pin = if word.starts_with("alkemio-") {
+            "alkemio-mailslurper"
+        } else if word.starts_with("mailslurper-") {
+            "mailslurper-source-build"
+        } else {
+            continue;
+        };
+        if ![".go", ".txt", ".json", ".sha256"]
+            .iter()
+            .any(|e| word.ends_with(e))
+        {
+            continue;
+        }
+        let path = format!("sources/{pin}/{word}");
+        let owned = pin5(pin)["documents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|d| d["path"] == path);
+        assert!(owned, "{word} is no lock v5 document of {pin}");
+        cited.insert(word.to_owned());
+    }
+    let all: BTreeSet<String> = ALKEMIO_432_DOCS
+        .iter()
+        .map(|(_, _, f, _)| (*f).to_owned())
+        .collect();
+    assert!(
+        cited.is_superset(&all),
+        "the record cites every #432 document: {:?}",
+        all.difference(&cited).collect::<Vec<_>>()
+    );
+    for needle in [
+        "rules nothing new",
+        "does not freeze",
+        "not reproducible",
+        "supported, scope `all`",
+        "**not inspected**",
+        "This is\nevidence, not a ruling",
+        "Both inherited `not_supported` cells stay",
+        "`api_section::mutation_real_alkemio_mailslurper_clear`, has not run",
+        "four items",
+    ] {
+        assert!(
+            record.contains(needle)
+                || record
+                    .replace('\n', " ")
+                    .contains(&needle.replace('\n', " ")),
+            "the record states {needle:?}"
+        );
     }
 }
