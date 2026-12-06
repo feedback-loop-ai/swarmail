@@ -1596,17 +1596,11 @@ impl Chunk {
             },
             ["testexec", ..] => {
                 let c = crate::suite::Coord::parse(text)?;
-                let chunk = Chunk::Testexec {
+                Chunk::Testexec {
                     target: target_of(&c.target)?,
                     parallelism: c.parallelism,
                     repetition: c.repetition,
-                };
-                // The suite's chunks are planned beside the collected plan,
-                // which story E extends (0132 §11.2's 72 testexec chunks).
-                if !plan_testexec(p).contains(&chunk) {
-                    return Err(format!("chunk {text:?} is not in the protocol's plan"));
                 }
-                return Ok(chunk);
             }
             [section, _, ..] if !["cost", "waits", "api"].contains(section) => {
                 return Err(format!(
@@ -1668,8 +1662,7 @@ impl Chunk {
 /// The test-execution section's chunks (0132 §8.2, §11.1): per repetition,
 /// per launched target in that repetition's rotation, one chunk at each of
 /// the section's parallelisms. A protocol without the section plans none.
-/// Kept apart from [`plan_v4`], the plan `collect-v4` runs, until story E
-/// adds the suite to the collection (and the wrapper to its dispatch).
+/// [`plan_v4`] ends with them (story E, #431), after the API chunks.
 pub fn plan_testexec(p: &Protocol) -> Vec<Chunk> {
     let Some(t) = &p.testexec else {
         return Vec::new();
@@ -1697,7 +1690,9 @@ pub fn suite_profile(parallelism: u32) -> String {
 /// The chunk plan, derived from the protocol and never computed by the
 /// wrapper: for each repetition, for each launched target in that
 /// repetition's rotation, one cost chunk, then, in the same rotation, one
-/// waits chunk; after every repetition of those, the API section's chunks.
+/// waits chunk; after every repetition of those, the API section's chunks;
+/// and last the test-execution section's (0132 §11.2: 24 cost, 24 waits, 96
+/// native and 48 MCP API, 72 testexec, 264 in all for the draft).
 pub fn plan_v4(p: &Protocol) -> Vec<Chunk> {
     let cost = p
         .throughput
@@ -1752,6 +1747,10 @@ pub fn plan_v4(p: &Protocol) -> Vec<Chunk> {
             }
         }
     }
+    // The test-execution section (story D, collected since story E): last,
+    // so the 192 coordinates before it keep the order they had, and each
+    // suite coordinate is admitted by the same membership as every other.
+    out.extend(plan_testexec(p));
     out
 }
 

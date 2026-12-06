@@ -3,16 +3,29 @@
 //! `GET /api/v2/search?kind=to|from|containing`. The pinned executable
 //! answers with `items` where the document says `messages`; the client reads
 //! what the executable sends, as the wire driver and the 0129 adapter do.
+//! Listing and search stay on API v2.
 //!
-//! No captured document states a route to one message, a delete or a clear:
-//! MailHog's `APIv1.md` is not in the lock. So `get` scans the store for the
-//! id (labelled `client_scan`), and `delete` and `clear` are
-//! `not_inspected` until a lock v5 capture states them; they are never
-//! published as `not_supported` on missing evidence (0132 §6.3).
+//! The read and the mutations are API v1's, cited from the tagged
+//! `docs/APIv1.md` (`sources/mailhog/mailhog-apiv1.md`, captured for #431)
+//! and the routes the vendored server registers (`mailhog-server-api-v1.go`).
+//! `GET /api/v1/messages/{id}` returns one message including its content:
+//! the handler loads the requested id and marshals what it loaded, so `get`
+//! is one bounded, bodyless request (`by_id`), and the extractions time that
+//! same read plus the frozen extractor. The decoded `ID` must be the id
+//! asked for, checked here before the shared dispatch names the result by
+//! the requested id: a reply naming another message, even one carrying
+//! identical content, is [`OpError::WrongId`], a `wrong_result` row. The
+//! memory store's `Load` answers an id it does not hold with no message
+//! (`null`, status 200), which is no message and so `malformed`.
+//!
+//! A bodyless `DELETE /api/v1/messages/{id}` deletes one message and a
+//! bodyless `DELETE /api/v1/messages` deletes all of them, each documented to
+//! return 200. MailHog documents no per-recipient clear, so its clear's scope
+//! is the whole store.
 
 use super::{
-    Capability, Cite, Conn, Fetched, Method, OpError, Operation, Page, Paging, Spend, Summary,
-    escape, id_text, mime, scan, supported,
+    Capability, Cite, ClearScope, Conn, Fetched, Method, OpError, Operation, Page, Paging, Spend,
+    Summary, escape, id_text, mime, scan, segment, supported,
 };
 use serde_json::Value;
 use tokio::time::Instant;
@@ -27,10 +40,48 @@ const KINDS: Cite = Cite {
     doc: DOC,
     needle: "\"containing\"",
 };
-const LIST: Cite = Cite {
-    doc: DOC,
-    needle: "\"/api/v2/messages\"",
+const V1: &str = "mailhog-apiv1.md";
+const SERVER: &str = "mailhog-server-api-v1.go";
+const READ: [Cite; 3] = [
+    Cite {
+        doc: V1,
+        needle: "### GET /api/v1/messages/{ message_id }\n\nReturns an individual message including message content",
+    },
+    Cite {
+        doc: SERVER,
+        needle: "r.Path(conf.WebPath + \"/api/v1/messages/{id}\").Methods(\"GET\").HandlerFunc(apiv1.message)",
+    },
+    Cite {
+        doc: SERVER,
+        needle: "message, err := apiv1.config.Storage.Load(id)",
+    },
+];
+const DELETED_200: Cite = Cite {
+    doc: V1,
+    needle: "Returns a ```200``` response code if message deletion was successful.",
 };
+const DELETE_ONE: [Cite; 3] = [
+    Cite {
+        doc: V1,
+        needle: "### DELETE /api/v1/messages/{ message_id }\n\nDelete an individual message",
+    },
+    DELETED_200,
+    Cite {
+        doc: SERVER,
+        needle: "r.Path(conf.WebPath + \"/api/v1/messages/{id}\").Methods(\"DELETE\").HandlerFunc(apiv1.delete_one)",
+    },
+];
+const DELETE_ALL: [Cite; 3] = [
+    Cite {
+        doc: V1,
+        needle: "### DELETE /api/v1/messages\n\nDeletes all messages",
+    },
+    DELETED_200,
+    Cite {
+        doc: SERVER,
+        needle: "r.Path(conf.WebPath + \"/api/v1/messages\").Methods(\"DELETE\").HandlerFunc(apiv1.delete_all)",
+    },
+];
 
 pub fn capability(op: Operation) -> Capability {
     match op {
@@ -39,13 +90,15 @@ pub fn capability(op: Operation) -> Capability {
             &["GET /api/v2/search?kind=to&query&start&limit"],
             &[SEARCH, KINDS],
         ),
-        Operation::Get => supported(
-            Method::ClientScan,
-            &["GET /api/v2/messages?start&limit"],
-            &[LIST],
-        ),
-        Operation::Delete | Operation::Clear => Capability::NotInspected {
-            why: "MailHog's APIv1.md, which its README names for delete, is not captured in lock v5",
+        Operation::Get => supported(Method::ById, &["GET /api/v1/messages/{id}"], &READ),
+        Operation::Delete => {
+            supported(Method::ById, &["DELETE /api/v1/messages/{id}"], &DELETE_ONE)
+        }
+        Operation::Clear => Capability::Supported {
+            method: Method::ById,
+            routes: vec!["DELETE /api/v1/messages"],
+            cites: DELETE_ALL.to_vec(),
+            scope: Some(ClearScope::All),
         },
         _ => Capability::NotInspected {
             why: "derived elsewhere",
@@ -132,47 +185,60 @@ pub fn decode_item(m: &Value) -> Option<Fetched> {
     })
 }
 
-/// One message by id: the store paged until the id appears (MailHog
-/// documents no read-by-id route). Paging keeps the scan's completeness
-/// rules; an id the complete store does not hold is `status_404`.
+/// One message by id (`GET /api/v1/messages/{id}`, no body): the id is one
+/// encoded path segment, and only a 200 whose decoded `ID` is that id
+/// succeeds. One request, whatever the reply: a failure is never retried
+/// through a listing.
 pub async fn get(
     c: &Conn,
     id: &str,
     deadline: Instant,
     spend: &mut Spend,
 ) -> Result<Fetched, OpError> {
-    let max_pages = super::MAX_STORE / u64::from(PAGE) + 2;
-    let mut seen = 0u64;
-    let mut expected = None;
-    for _ in 0..max_pages {
-        let v = c
-            .get_json(
-                &format!("/api/v2/messages?start={seen}&limit={PAGE}"),
-                deadline,
-                spend,
-            )
-            .await?;
-        let (total, _) = decode_page(&v, seen).ok_or(OpError::Malformed)?;
-        if *expected.get_or_insert(total) != total {
-            return Err(OpError::Incomplete);
-        }
-        let items = v
-            .get("items")
-            .and_then(Value::as_array)
-            .ok_or(OpError::Malformed)?;
-        if let Some(m) = items
-            .iter()
-            .find(|m| m.get("ID").and_then(id_text).as_deref() == Some(id))
-        {
-            return decode_item(m).ok_or(OpError::Malformed);
-        }
-        seen += items.len() as u64;
-        if seen >= total {
-            return Err(OpError::Status(404));
-        }
-        if items.len() < PAGE as usize {
-            return Err(OpError::Incomplete);
-        }
+    let v = c
+        .get_json(
+            &format!("/api/v1/messages/{}", segment(id)?),
+            deadline,
+            spend,
+        )
+        .await?;
+    let f = decode_item(&v).ok_or(OpError::Malformed)?;
+    if f.id != id {
+        return Err(OpError::WrongId);
     }
-    Err(OpError::Oversized)
+    Ok(f)
+}
+
+/// Delete one message by id (`DELETE /api/v1/messages/{id}`, no body): the
+/// id is one encoded path segment, and only the documented 200 succeeds.
+pub async fn delete(
+    c: &Conn,
+    id: &str,
+    deadline: Instant,
+    spend: &mut Spend,
+) -> Result<(), OpError> {
+    c.mutate(
+        reqwest::Method::DELETE,
+        &format!("/api/v1/messages/{}", segment(id)?),
+        None,
+        &[200],
+        deadline,
+        spend,
+    )
+    .await
+}
+
+/// Delete every message (`DELETE /api/v1/messages`, no body): the whole
+/// store, the only clear MailHog documents. Only the documented 200
+/// succeeds.
+pub async fn clear(c: &Conn, deadline: Instant, spend: &mut Spend) -> Result<(), OpError> {
+    c.mutate(
+        reqwest::Method::DELETE,
+        "/api/v1/messages",
+        None,
+        &[200],
+        deadline,
+        spend,
+    )
+    .await
 }

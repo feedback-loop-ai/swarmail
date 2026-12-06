@@ -51,11 +51,17 @@ fn every_native_cell_is_decided_or_named_not_inspected() {
         }
     }
     assert_eq!(status("mailslurper", Operation::List), "does_not_start");
-    // Missing evidence is never `not_supported` (0132 §6.3).
-    assert_eq!(status("mailhog", Operation::Delete), "not_inspected");
-    assert_eq!(status("mailhog", Operation::Clear), "not_inspected");
+    // Missing evidence is never `not_supported` (0132 §6.3): the Alkemio
+    // image's clear stays not_inspected; lock v5's captures decide the
+    // others (#431).
+    assert_eq!(status("mailhog", Operation::Delete), "supported");
+    assert_eq!(status("mailhog", Operation::Clear), "supported");
     assert_eq!(
         status("mailslurper-source-build", Operation::Clear),
+        "supported"
+    );
+    assert_eq!(
+        status("alkemio-mailslurper", Operation::Clear),
         "not_inspected"
     );
     assert_eq!(
@@ -2897,14 +2903,22 @@ fn the_plan_orders_reads_then_waits_then_deletes_then_clears() {
         (last.name().as_str(), last.warmup, last.planned),
         ("clear.all", 0, 1)
     );
-    // MailHog: delete and clear are published rows, not cells.
+    // MailHog (#431): three delete cells and the one global clear, last.
     let (cells, rows) = api::plan_cells(Surface::Native, |op| {
         clients::native_capability("mailhog", op)
+    });
+    assert_eq!(cells.len(), 19);
+    assert!(rows.is_empty());
+    assert_eq!(cells.last().unwrap().name(), "clear.all");
+    // The Alkemio image: its clear is a published not_inspected row, never
+    // a cell, and its missing delete by id a cited not_supported row.
+    let (cells, rows) = api::plan_cells(Surface::Native, |op| {
+        clients::native_capability("alkemio-mailslurper", op)
     });
     assert_eq!(cells.len(), 15);
     assert_eq!(
         rows.iter().map(|r| r.status.as_str()).collect::<Vec<_>>(),
-        ["not_inspected", "not_inspected"]
+        ["not_supported", "not_inspected"]
     );
     // MCP adds the future wait between reads and destructive cells.
     let (cells, _) = api::plan_cells(Surface::Mcp, |op| clients::mcp_capability("swarmail", op));
@@ -4468,6 +4482,81 @@ fn native_real(target: TargetKind) {
     }
 }
 
+/// MailHog's native host proof (#431's review): the documented read by id
+/// must be shown on the pinned executable, so beyond [`native_real`] it
+/// needs the fill reached (a `fill_not_reached` pass proves no route) and
+/// every `get`, `extract_code` and `extract_link` cell measured with every
+/// started row exact on `GET /api/v1/messages/{id}`. A blocked cell or an
+/// unstarted row proves nothing and fails.
+fn native_real_read_by_id(target: TargetKind) {
+    assert_eq!(target, TargetKind::Mailhog, "MailHog's proof only");
+    let vars = mutation_vars(target);
+    need(&vars.iter().map(String::as_str).collect::<Vec<_>>());
+    assert_pinned(target);
+    let c = real_chunk(Surface::Native, target, 1_000);
+    assert!(
+        assert_real_chunk(Surface::Native, target, &c),
+        "native mailhog: the fill was not reached, so no read ran and the documented read is unproved\n{}",
+        c.text
+    );
+    for cell in c.rec.cells.iter().filter(|x| x.operation.destructive()) {
+        let landed = cell
+            .measured
+            .rows
+            .iter()
+            .any(|r| r.outcome == Outcome::Exact);
+        assert!(landed, "{target} {}", cell.cell);
+    }
+    let mut proved = Vec::new();
+    for (op, method) in [
+        (Operation::Get, clients::Method::ById),
+        (Operation::ExtractCode, clients::Method::ClientExtract),
+        (Operation::ExtractLink, clients::Method::ClientExtract),
+    ] {
+        let cells: Vec<&api::CellRecord> =
+            c.rec.cells.iter().filter(|x| x.operation == op).collect();
+        assert!(!cells.is_empty(), "native mailhog: no {} cell", op.name());
+        for cell in cells {
+            assert_eq!(cell.status, api::CellStatus::Measured, "{}", cell.cell);
+            assert_eq!(cell.method, Some(method), "{}", cell.cell);
+            assert_eq!(cell.routes, ["GET /api/v1/messages/{id}"], "{}", cell.cell);
+            let warm = cell.warmup.iter().flat_map(|w| w.rows.iter());
+            assert!(
+                warm.clone().all(|r| r.outcome == Outcome::Exact),
+                "{}: a warmup row was not exact",
+                cell.cell
+            );
+            let s = api::stats(&cell.measured, None);
+            assert!(
+                s.unstarted == 0 && s.started == s.planned && s.exact == s.started,
+                "{}: {s:?}",
+                cell.cell
+            );
+            proved.push(format!("{} {}/{}", cell.cell, s.exact, s.planned));
+        }
+    }
+    // The teardown, every receipt of it.
+    let cleanups = c.report["cleanups"].as_array().expect("cleanups");
+    assert!(!cleanups.is_empty());
+    for k in [
+        "reaped",
+        "group_gone",
+        "listeners_closed",
+        "scratch_removed",
+        "cgroup_removed",
+    ] {
+        assert!(
+            cleanups.iter().all(|x| x[k] == json!(true)),
+            "native mailhog: cleanup {k}: {cleanups:?}"
+        );
+    }
+    eprintln!(
+        "host proof passed: native mailhog read by id at fill {}: {}",
+        c.rec.fill.fill,
+        proved.join(", ")
+    );
+}
+
 /// The prerequisites of an MCP host proof.
 fn mcp_vars(target: TargetKind) -> Vec<String> {
     let mut v = vec![
@@ -4552,7 +4641,7 @@ host_proofs! {
         "host proof: MAIL_COMPARE_BIN, a delegated cgroup v2 scope; run alone under timeout 600 taskset -c 0-31";
     api_native_real_mailpit => native_real(TargetKind::Mailpit),
         "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILPIT, a delegated scope; run alone under timeout 600 taskset -c 0-31";
-    api_native_real_mailhog => native_real(TargetKind::Mailhog),
+    api_native_real_mailhog => native_real_read_by_id(TargetKind::Mailhog),
         "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILHOG, a delegated scope; run alone under timeout 600 taskset -c 0-31";
     api_native_real_mailslurper_source_build => native_real(TargetKind::MailslurperSourceBuild),
         "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILSLURPER_SOURCE_BUILD, a delegated scope; run alone under timeout 600 taskset -c 0-31";
@@ -5168,18 +5257,127 @@ async fn the_holder_ends_its_control_input_at_the_chunk_deadline() {
     );
 }
 
-#[test]
-fn the_readme_lists_every_client_modules_digest() {
-    let readme = std::fs::read_to_string(root().join("docs/evals/README.md")).unwrap();
-    for f in Family::ALL {
-        let bytes =
-            std::fs::read(root().join("benches/mail_compare/clients").join(f.module())).unwrap();
-        let line = format!("| `{}` | `{}` |", f.module(), protocol::sha256_hex(&bytes));
-        assert!(
-            readme.contains(&line),
-            "docs/evals/README.md must list {line}"
-        );
+/// Every Rust module of `dir`, by file name, with the SHA-256 of its bytes:
+/// the inventory taken from the filesystem alone, never from the record.
+fn client_module_digests(dir: &std::path::Path) -> std::collections::BTreeMap<String, String> {
+    std::fs::read_dir(dir)
+        .unwrap()
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "rs"))
+        .map(|e| {
+            (
+                e.file_name().into_string().unwrap(),
+                protocol::sha256_hex(&std::fs::read(e.path()).unwrap()),
+            )
+        })
+        .collect()
+}
+
+/// What differs between a recorded `clients_sha256` map and the modules on
+/// disk, by key: a module with no entry, an entry with no module, and an
+/// entry whose digest is not the module's bytes.
+fn client_digest_drift(
+    recorded: &std::collections::BTreeMap<String, String>,
+    dir: &std::path::Path,
+) -> Vec<String> {
+    let on_disk = client_module_digests(dir);
+    let mut out = Vec::new();
+    for (k, v) in &on_disk {
+        match recorded.get(k) {
+            None => out.push(format!("{k}: not recorded")),
+            Some(r) if r != v => out.push(format!("{k}: recorded {r}, bytes {v}")),
+            Some(_) => {}
+        }
     }
+    for k in recorded.keys().filter(|k| !on_disk.contains_key(*k)) {
+        out.push(format!("{k}: recorded, but no such module"));
+    }
+    out
+}
+
+#[test]
+fn the_draft_records_every_client_modules_digest() {
+    // 0132 §9.2, §10: one sha256 per client module, the shared transport,
+    // stream, SMTP, observation, MIME and extraction modules and mod.rs
+    // included, read from the draft on disk and compared whole with an
+    // independent inventory of the directory.
+    let dir = root().join("benches/mail_compare/clients");
+    let draft: Protocol =
+        Protocol::parse(&std::fs::read(root().join("docs/evals/draft/protocol.v4.json")).unwrap())
+            .unwrap();
+    let recorded = draft
+        .clients_sha256
+        .clone()
+        .expect("the draft records clients_sha256");
+    assert_eq!(
+        client_digest_drift(&recorded, &dir),
+        Vec::<String>::new(),
+        "a client module changed without docs/evals/draft/protocol.v4.json's clients_sha256"
+    );
+    assert_eq!(recorded, client_module_digests(&dir));
+    // Every family's module and every module mod.rs names are among them.
+    for f in Family::ALL {
+        assert!(recorded.contains_key(&f.module()), "{}", f.module());
+    }
+    for m in [
+        "mod.rs",
+        "extract.rs",
+        "mime.rs",
+        "smtp.rs",
+        "observe.rs",
+        "stream.rs",
+    ] {
+        assert!(recorded.contains_key(m), "{m}");
+    }
+    // The drift check sees each kind of change, on a copy of the directory.
+    let copy = tempfile::tempdir().unwrap();
+    for e in std::fs::read_dir(&dir).unwrap().flatten() {
+        std::fs::copy(e.path(), copy.path().join(e.file_name())).unwrap();
+    }
+    assert!(client_digest_drift(&recorded, copy.path()).is_empty());
+    let mut bytes = std::fs::read(copy.path().join("mailhog.rs")).unwrap();
+    bytes.push(b'\n');
+    std::fs::write(copy.path().join("mailhog.rs"), &bytes).unwrap();
+    let w = client_digest_drift(&recorded, copy.path());
+    assert!(
+        w.len() == 1 && w[0].starts_with("mailhog.rs: recorded "),
+        "{w:?}"
+    );
+    std::fs::copy(dir.join("mailhog.rs"), copy.path().join("mailhog.rs")).unwrap();
+    std::fs::write(copy.path().join("added.rs"), "// a new module\n").unwrap();
+    assert_eq!(
+        client_digest_drift(&recorded, copy.path()),
+        ["added.rs: not recorded"]
+    );
+    std::fs::remove_file(copy.path().join("added.rs")).unwrap();
+    std::fs::remove_file(copy.path().join("stream.rs")).unwrap();
+    assert_eq!(
+        client_digest_drift(&recorded, copy.path()),
+        ["stream.rs: recorded, but no such module"]
+    );
+    std::fs::copy(dir.join("stream.rs"), copy.path().join("stream.rs")).unwrap();
+    let mut missing = recorded.clone();
+    missing.remove("mod.rs");
+    assert_eq!(
+        client_digest_drift(&missing, copy.path()),
+        ["mod.rs: not recorded"]
+    );
+    let mut extra = recorded.clone();
+    extra.insert("gone.rs".into(), "a".repeat(64));
+    assert_eq!(
+        client_digest_drift(&extra, copy.path()),
+        ["gone.rs: recorded, but no such module"]
+    );
+    let mut stale = recorded.clone();
+    stale.insert("mod.rs".into(), "0".repeat(64));
+    assert_eq!(client_digest_drift(&stale, copy.path()).len(), 1);
+    // The README points at the record instead of copying it.
+    let readme = std::fs::read_to_string(root().join("docs/evals/README.md")).unwrap();
+    assert!(
+        !readme.contains(&recorded["mailhog.rs"]),
+        "no duplicate table"
+    );
+    assert!(readme.contains("`clients_sha256`"));
 }
 
 #[test]
@@ -5656,4 +5854,1425 @@ fn only_the_holder_enters_the_delegated_scope() {
         lines("driver-mailpit-mcp"),
         ["mailpit-mcp", "--sources", "x"]
     );
+}
+
+// ---- story E's mutations: MailHog delete and clear, MailSlurper clear -------
+//
+// Issue #431 decided these cells from captured documents (lock v5's
+// `mailhog-apiv1.md` and release-1.15.0's prune package). The fixtures below
+// are in-process stores that speak each family's documented shapes, so the
+// shared client's exact request and the real cells' postchecks meet real
+// HTTP framing. A store can lie: answer 200 and keep the victim, take a
+// neighbour with it, or leave mail after a clear, so a successful reply is
+// shown never to certify an effect. The pinned executables are the ignored
+// host proofs' (`mutation_real_*`).
+
+/// How a fixture store mutates after it has answered success.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Lie {
+    /// The documented effect.
+    Honest,
+    /// 200, and nothing removed (a clear keeps one message).
+    KeepVictim,
+    /// 200, and another message of the victim's recipient removed with it.
+    Collateral,
+    /// 200, and a message of another recipient removed with it: no cell's
+    /// own postcheck reads there, the batch's ledger does.
+    CollateralOutside,
+    /// Once anything was mutated, every listing states one more message
+    /// than it returns: no complete enumeration exists.
+    ShortListing,
+}
+
+/// One request as the store received it.
+#[derive(Debug, Clone, PartialEq)]
+struct Seen {
+    method: String,
+    target: String,
+    content_type: Option<String>,
+    body: Vec<u8>,
+}
+
+struct FakeStore {
+    family: Family,
+    /// (id, recipient, subject), in arrival order.
+    msgs: Vec<(String, String, String)>,
+    seen: Vec<Seen>,
+    lie: Lie,
+    mutated: bool,
+    /// A status every mutation answers instead of the documented one.
+    status: Option<u16>,
+    /// A body MailSlurper's clear answers instead of the deleted count.
+    reply: Option<String>,
+    /// MailHog's stored messages' raw bytes, by id: what API v1's read by
+    /// id returns as `Raw.Data`.
+    raws: std::collections::BTreeMap<String, Vec<u8>>,
+    /// How MailHog's read by id answers.
+    read: Read,
+}
+
+/// How a fixture MailHog answers `GET /api/v1/messages/{id}`.
+#[derive(Debug, Clone, PartialEq)]
+enum Read {
+    /// The loaded message, or `null` for an id the store does not hold (the
+    /// memory store's `Load` answers nil, which the handler marshals).
+    Honest,
+    /// The requested message's content under another message's `ID`.
+    WrongId,
+    /// The requested `ID` with another message's raw content.
+    OtherContent(Vec<u8>),
+    /// A status instead (the handler's 500 on a storage error).
+    Status(u16),
+    /// A body that is not JSON.
+    Garbage,
+    /// A declared body over the client's per-response bound.
+    Oversized,
+}
+
+type Shared = Arc<std::sync::Mutex<FakeStore>>;
+
+fn pct_decode(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < b.len() {
+        if b[i] == b'%'
+            && i + 3 <= b.len()
+            && let Ok(v) = u8::from_str_radix(&s[i + 1..i + 3], 16)
+        {
+            out.push(v);
+            i += 3;
+            continue;
+        }
+        out.push(b[i]);
+        i += 1;
+    }
+    String::from_utf8(out).unwrap()
+}
+
+fn query(target: &str) -> std::collections::BTreeMap<String, String> {
+    target
+        .split_once('?')
+        .map(|(_, q)| q)
+        .unwrap_or_default()
+        .split('&')
+        .filter_map(|kv| kv.split_once('='))
+        .map(|(k, v)| (k.to_owned(), pct_decode(v)))
+        .collect()
+}
+
+type Msg = (String, String, String);
+
+impl FakeStore {
+    fn page(&self, start: usize, limit: usize, to: Option<&str>) -> (usize, Vec<Msg>) {
+        let all: Vec<Msg> = self
+            .msgs
+            .iter()
+            .filter(|m| to.is_none_or(|t| m.1.contains(t)))
+            .cloned()
+            .collect();
+        let total = all.len() + usize::from(self.lie == Lie::ShortListing && self.mutated);
+        (total, all.into_iter().skip(start).take(limit).collect())
+    }
+
+    /// Remove `id` (or everything) as the lie says; false when absent.
+    fn remove(&mut self, id: Option<&str>) -> bool {
+        self.mutated = true;
+        match (self.lie, id) {
+            (Lie::KeepVictim, Some(id)) => self.msgs.iter().any(|m| m.0 == id),
+            (Lie::KeepVictim, None) => {
+                let keep = self.msgs.last().cloned();
+                self.msgs.clear();
+                self.msgs.extend(keep);
+                true
+            }
+            (lie, Some(id)) => {
+                let Some(at) = self.msgs.iter().position(|m| m.0 == id) else {
+                    return false;
+                };
+                let (_, to, _) = self.msgs.remove(at);
+                match lie {
+                    // A neighbour of the same recipient goes with it.
+                    Lie::Collateral => {
+                        if let Some(n) = self.msgs.iter().rposition(|m| m.1 == to) {
+                            self.msgs.remove(n);
+                        }
+                    }
+                    // A background message, of a recipient no cell reads,
+                    // goes with it.
+                    Lie::CollateralOutside => {
+                        if let Some(n) = self.msgs.iter().rposition(|m| m.1 == BACKGROUND) {
+                            self.msgs.remove(n);
+                        }
+                    }
+                    _ => {}
+                }
+                true
+            }
+            (_, None) => {
+                self.msgs.clear();
+                true
+            }
+        }
+    }
+}
+
+impl FakeStore {
+    fn answer(&mut self, s: &Seen) -> (u16, String) {
+        let q = query(&s.target);
+        let path = s.target.split('?').next().unwrap().to_owned();
+        if s.method == "DELETE"
+            && let Some(status) = self.status
+        {
+            return (status, String::new());
+        }
+        let num = |k: &str| q.get(k).and_then(|v| v.parse::<usize>().ok()).unwrap_or(0);
+        match (self.family, s.method.as_str(), path.as_str()) {
+            (Family::Mailhog, "GET", "/api/v2/messages" | "/api/v2/search") => {
+                let to = (path == "/api/v2/search").then(|| q["query"].as_str());
+                let (total, items) = self.page(num("start"), num("limit"), to);
+                let items: Vec<Value> = items
+                    .iter()
+                    .map(|(id, to, subject)| {
+                        json!({"ID": id, "Content": {"Headers": {"To": [to], "Subject": [subject]}}})
+                    })
+                    .collect();
+                let page = json!({"total": total, "count": items.len(), "start": num("start"), "items": items});
+                (200, page.to_string())
+            }
+            (Family::Mailhog, "GET", p) if p.starts_with("/api/v1/messages/") => {
+                let id = pct_decode(&p["/api/v1/messages/".len()..]);
+                let item = |shown: &str, raw: &[u8]| {
+                    json!({
+                        "ID": shown,
+                        "Content": {"Headers": {}},
+                        "Raw": {"Data": String::from_utf8_lossy(raw)},
+                    })
+                    .to_string()
+                };
+                let Some(raw) = self.raws.get(&id) else {
+                    return (200, "null".into());
+                };
+                match &self.read {
+                    Read::Honest => (200, item(&id, raw)),
+                    Read::WrongId => (200, item(&format!("{id}-other"), raw)),
+                    Read::OtherContent(other) => (200, item(&id, other)),
+                    Read::Status(status) => (*status, String::new()),
+                    Read::Garbage => (200, "not json".into()),
+                    Read::Oversized => (200, " ".repeat(clients::MAX_RESPONSE_BYTES as usize + 1)),
+                }
+            }
+            (Family::Mailhog, "DELETE", "/api/v1/messages") => {
+                self.remove(None);
+                (200, String::new())
+            }
+            (Family::Mailhog, "DELETE", p) if p.starts_with("/api/v1/messages/") => {
+                let id = pct_decode(&p["/api/v1/messages/".len()..]);
+                if self.remove(Some(&id)) {
+                    (200, String::new())
+                } else {
+                    (500, String::new())
+                }
+            }
+            (Family::Mailslurper, "GET", "/mail") => {
+                let page = num("pageNumber").max(1);
+                let to = q.get("to").map(String::as_str);
+                let (total, items) = self.page((page - 1) * 50, 50, to);
+                let items: Vec<Value> = items
+                    .iter()
+                    .map(|(id, to, subject)| json!({"id": id, "toAddresses": [to], "subject": subject}))
+                    .collect();
+                let page = json!({"totalRecords": total, "totalPages": total.div_ceil(50), "mailItems": items});
+                (200, page.to_string())
+            }
+            (Family::Mailslurper, "DELETE", "/mail") => {
+                let code: Value = serde_json::from_slice(&s.body).unwrap_or(Value::Null);
+                if code["pruneCode"] != "all" {
+                    return (400, "Invalid prune type".into());
+                }
+                let before = self.msgs.len();
+                self.remove(None);
+                let n = before - self.msgs.len();
+                (200, self.reply.clone().unwrap_or_else(|| n.to_string()))
+            }
+            _ => (404, String::new()),
+        }
+    }
+}
+
+async fn fake_store(family: Family, msgs: Vec<Msg>, lie: Lie) -> (std::net::SocketAddr, Shared) {
+    let store = Arc::new(std::sync::Mutex::new(FakeStore {
+        family,
+        msgs,
+        seen: Vec::new(),
+        lie,
+        mutated: false,
+        status: None,
+        reply: None,
+        raws: Default::default(),
+        read: Read::Honest,
+    }));
+    let shared = store.clone();
+    let app = axum::Router::new().fallback(move |req: axum::extract::Request| {
+        let store = shared.clone();
+        async move {
+            let (parts, body) = req.into_parts();
+            let body = axum::body::to_bytes(body, 1 << 20).await.unwrap().to_vec();
+            let seen = Seen {
+                method: parts.method.to_string(),
+                target: parts.uri.to_string(),
+                content_type: parts
+                    .headers
+                    .get("content-type")
+                    .map(|v| v.to_str().unwrap().to_owned()),
+                body,
+            };
+            let (status, text) = {
+                let mut s = store.lock().unwrap();
+                let a = s.answer(&seen);
+                s.seen.push(seen);
+                a
+            };
+            (axum::http::StatusCode::from_u16(status).unwrap(), text)
+        }
+    });
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = l.local_addr().unwrap();
+    tokio::spawn(async move {
+        let _ = axum::serve(l, app).await;
+    });
+    (addr, store)
+}
+
+/// A MailHog-shaped id: `@` and `.` must each travel percent-encoded in one
+/// path segment.
+fn hog_id(n: usize) -> String {
+    format!("m{n}@mailhog.example")
+}
+
+fn msg(id: String, to: &str) -> Msg {
+    (id, to.to_owned(), "seeded".to_owned())
+}
+
+#[tokio::test]
+async fn mailhogs_delete_and_clear_send_the_documented_bodyless_requests() {
+    let a = Scope::new("victims");
+    let b = Scope::new("outside");
+    let seed = vec![
+        msg(hog_id(1), &a.address),
+        msg(hog_id(2), &a.address),
+        msg(hog_id(3), &b.address),
+    ];
+    let (addr, store) = fake_store(Family::Mailhog, seed, Lie::Honest).await;
+    let c = clients::Client::new("mailhog", addr).unwrap();
+    let d = tokio::time::Instant::now() + Duration::from_secs(10);
+    let mut spend = Spend::default();
+    c.delete(&a, &hog_id(1), d, &mut spend).await.unwrap();
+    {
+        let s = store.lock().unwrap();
+        assert_eq!(
+            s.seen.last().unwrap(),
+            &Seen {
+                method: "DELETE".into(),
+                target: "/api/v1/messages/m1%40mailhog%2Eexample".into(),
+                content_type: None,
+                body: Vec::new(),
+            }
+        );
+        // Only the victim went: its sibling and the other recipient stay.
+        let left: Vec<&str> = s.msgs.iter().map(|m| m.0.as_str()).collect();
+        assert_eq!(left, [hog_id(2), hog_id(3)]);
+    }
+    // An id the store does not hold answers 500, as v1.go's delete_one does.
+    assert_eq!(
+        c.delete(&a, &hog_id(9), d, &mut spend).await,
+        Err(clients::OpError::Status(500))
+    );
+    // An id of dots alone is refused before dispatch.
+    let before = store.lock().unwrap().seen.len();
+    assert_eq!(
+        c.delete(&a, "..", d, &mut spend).await,
+        Err(clients::OpError::Malformed)
+    );
+    assert_eq!(store.lock().unwrap().seen.len(), before);
+    // The clear is the whole store, whatever scope it is handed.
+    c.clear(&a, d, &mut spend).await.unwrap();
+    {
+        let s = store.lock().unwrap();
+        assert_eq!(
+            s.seen.last().unwrap(),
+            &Seen {
+                method: "DELETE".into(),
+                target: "/api/v1/messages".into(),
+                content_type: None,
+                body: Vec::new(),
+            }
+        );
+        assert!(s.msgs.is_empty());
+    }
+    assert_eq!(c.all_ids(d).await.unwrap(), Some(Vec::new()));
+    // Any status but the documented 200 is a failure, never a success.
+    for status in [204, 404, 500] {
+        store.lock().unwrap().status = Some(status);
+        assert_eq!(
+            c.delete(&a, &hog_id(2), d, &mut spend).await,
+            Err(clients::OpError::Status(status))
+        );
+        assert_eq!(
+            c.clear(&a, d, &mut spend).await,
+            Err(clients::OpError::Status(status))
+        );
+    }
+}
+
+/// One MailHog read through the shared client's dispatch, and every
+/// request the store received for it.
+async fn hog_read(
+    c: &clients::Client,
+    store: &Shared,
+    scope: &Scope,
+    id: &str,
+) -> (Result<clients::Fetched, clients::OpError>, Vec<Seen>) {
+    let before = store.lock().unwrap().seen.len();
+    let d = tokio::time::Instant::now() + Duration::from_secs(10);
+    let mut spend = Spend::default();
+    let got = c.get(scope, id, d, &mut spend).await;
+    let seen = store.lock().unwrap().seen[before..].to_vec();
+    (got, seen)
+}
+
+/// The one request a MailHog read of `hog_id(n)` sends: bodyless, the id
+/// one percent-encoded segment of API v1's route.
+fn hog_get(n: usize) -> Seen {
+    Seen {
+        method: "GET".into(),
+        target: format!("/api/v1/messages/m{n}%40mailhog%2Eexample"),
+        content_type: None,
+        body: Vec::new(),
+    }
+}
+
+#[tokio::test]
+async fn mailhogs_get_is_one_documented_read_by_id_bound_to_its_id() {
+    // #431's review: API v1's `GET /api/v1/messages/{id}` is documented
+    // (`mailhog-apiv1.md`) and its registered handler loads the id asked
+    // for (`mailhog-server-api-v1.go`), so native get is that one bounded,
+    // bodyless read, and each extraction times it plus its extractor.
+    let get = clients::native_capability("mailhog", Operation::Get);
+    assert_eq!(
+        get,
+        Capability::Supported {
+            method: clients::Method::ById,
+            routes: vec!["GET /api/v1/messages/{id}"],
+            cites: match &get {
+                Capability::Supported { cites, .. } => cites.clone(),
+                _ => unreachable!(),
+            },
+            scope: None,
+        }
+    );
+    let docs: Vec<&str> = match &get {
+        Capability::Supported { cites, .. } => cites.iter().map(|c| c.doc).collect(),
+        _ => unreachable!(),
+    };
+    assert_eq!(
+        docs,
+        [
+            "mailhog-apiv1.md",
+            "mailhog-server-api-v1.go",
+            "mailhog-server-api-v1.go"
+        ]
+    );
+    for op in [Operation::ExtractCode, Operation::ExtractLink] {
+        match clients::native_capability("mailhog", op) {
+            Capability::Supported { method, routes, .. } => {
+                assert_eq!(method, clients::Method::ClientExtract);
+                assert_eq!(routes, ["GET /api/v1/messages/{id}"]);
+            }
+            other => panic!("{op:?}: {other:?}"),
+        }
+    }
+    // The MCP surface keeps 0129's published inventory: its get is the
+    // labelled scan of `mailhog_list`, its extractions pay for that scan.
+    for (op, method) in [
+        (Operation::Get, clients::Method::ClientScan),
+        (Operation::ExtractCode, clients::Method::ClientExtract),
+        (Operation::ExtractLink, clients::Method::ClientExtract),
+    ] {
+        match clients::capability("mailhog", Surface::Mcp, op) {
+            Capability::Supported {
+                method: m, routes, ..
+            } => {
+                assert_eq!(m, method, "{op:?}");
+                assert_eq!(
+                    routes,
+                    ["tools/call mailhog_list {start, limit} until the id"]
+                );
+            }
+            other => panic!("mcp {op:?}: {other:?}"),
+        }
+    }
+
+    let scope = api::read_scope();
+    let a = api::author(163, api::Role::Read, 0, &scope);
+    let b = api::author(163, api::Role::Read, 1, &scope);
+    assert_ne!((&a.code, &a.link), (&b.code, &b.link));
+    let id = hog_id(1);
+    let (addr, store) = fake_store(
+        Family::Mailhog,
+        vec![msg(id.clone(), &scope.address)],
+        Lie::Honest,
+    )
+    .await;
+    store
+        .lock()
+        .unwrap()
+        .raws
+        .insert(id.clone(), api::fixture_bytes(&a));
+    let c = clients::Client::new("mailhog", addr).unwrap();
+    let extract = |got: &Result<clients::Fetched, clients::OpError>| {
+        [
+            api::check_extract(
+                Family::Mailhog,
+                got.clone(),
+                Operation::ExtractCode,
+                &a.code,
+            ),
+            api::check_extract(
+                Family::Mailhog,
+                got.clone(),
+                Operation::ExtractLink,
+                &a.link,
+            ),
+        ]
+    };
+    // The documented read: one bodyless request, every field exact, and
+    // both extractions exactly the authored values.
+    let (got, seen) = hog_read(&c, &store, &scope, &id).await;
+    assert_eq!(seen, [hog_get(1)]);
+    assert_eq!(
+        api::check_get(Family::Mailhog, got.clone(), &a),
+        Outcome::Exact
+    );
+    assert_eq!(extract(&got), [Outcome::Exact, Outcome::Exact]);
+    // An id of dots alone is refused before anything is sent.
+    let (got, seen) = hog_read(&c, &store, &scope, "..").await;
+    assert_eq!(got.unwrap_err(), clients::OpError::Malformed);
+    assert!(seen.is_empty());
+    // Another message's id with identical content is a wrong result, never
+    // a success, for the read and both extractions alike.
+    store.lock().unwrap().read = Read::WrongId;
+    let (got, seen) = hog_read(&c, &store, &scope, &id).await;
+    assert_eq!(seen, [hog_get(1)]);
+    assert_eq!(got.clone().unwrap_err(), clients::OpError::WrongId);
+    let wrong = Outcome::WrongResult {
+        detail: "a different id".into(),
+    };
+    assert_eq!(api::check_get(Family::Mailhog, got.clone(), &a), wrong);
+    assert_eq!(extract(&got), [wrong.clone(), wrong]);
+    // The right id with another message's content: the fields and the
+    // extracted values are checked, not the reply's status.
+    store.lock().unwrap().read = Read::OtherContent(api::fixture_bytes(&b));
+    let (got, seen) = hog_read(&c, &store, &scope, &id).await;
+    assert_eq!(seen, [hog_get(1)]);
+    assert!(matches!(
+        api::check_get(Family::Mailhog, got.clone(), &a),
+        Outcome::WrongResult { .. }
+    ));
+    for o in extract(&got) {
+        assert_eq!(
+            o,
+            Outcome::WrongResult {
+                detail: "a different value".into()
+            }
+        );
+    }
+    // Every failure stays visible, each after its one request: no listing
+    // is ever sent in its place.
+    store.lock().unwrap().read = Read::Honest;
+    let (got, seen) = hog_read(&c, &store, &scope, &hog_id(9)).await;
+    assert_eq!(seen, [hog_get(9)], "a missing message answers null");
+    assert_eq!(got.unwrap_err(), clients::OpError::Malformed);
+    for (read, want) in [
+        (Read::Status(500), clients::OpError::Status(500)),
+        (Read::Status(404), clients::OpError::Status(404)),
+        (Read::Garbage, clients::OpError::Malformed),
+        (Read::Oversized, clients::OpError::Oversized),
+    ] {
+        store.lock().unwrap().read = read.clone();
+        let (got, seen) = hog_read(&c, &store, &scope, &id).await;
+        assert_eq!(seen, [hog_get(1)], "{read:?}");
+        assert_eq!(got.clone().unwrap_err(), want, "{read:?}");
+        let failed = Outcome::Failed {
+            reason: want.reason(),
+        };
+        assert_eq!(api::check_get(Family::Mailhog, got.clone(), &a), failed);
+        assert_eq!(extract(&got), [failed.clone(), failed]);
+    }
+}
+
+/// MailHog's native read cells (`get`, `extract_code`, `extract_link` at
+/// one worker; a few operations each, as the checks are the subject) run
+/// by the API section's own dispatch against a fixture store answering
+/// reads as `read` says. Returns the records and the store.
+async fn hog_read_cells(read: Read) -> (Vec<api::CellRecord>, Shared) {
+    let caps = |op| clients::native_capability("mailhog", op);
+    let (cells, _) = api::plan_cells(Surface::Native, caps);
+    let cells: Vec<PlannedCell> = cells
+        .into_iter()
+        .filter(|c| {
+            matches!(
+                c.operation,
+                Operation::Get | Operation::ExtractCode | Operation::ExtractLink
+            ) && c.concurrency == Some(1)
+        })
+        .map(|mut c| {
+            (c.warmup, c.planned) = (2, 10);
+            c
+        })
+        .collect();
+    assert_eq!(cells.len(), 3);
+    let mut fixtures = api::plan_fixtures(163, &cells);
+    let mut seed = Vec::new();
+    let mut raws = std::collections::BTreeMap::new();
+    for (n, f) in fixtures.iter_mut().enumerate() {
+        let id = hog_id(n);
+        f.id = Some(id.clone());
+        seed.push((id.clone(), f.scope.address.clone(), f.subject.clone()));
+        raws.insert(id, api::fixture_bytes(f));
+    }
+    let (addr, store) = fake_store(Family::Mailhog, seed, Lie::Honest).await;
+    {
+        let mut s = store.lock().unwrap();
+        s.raws = raws;
+        s.read = read;
+    }
+    let pool = (0..32)
+        .map(|_| clients::Client::new("mailhog", addr).unwrap())
+        .collect();
+    let native = api::NativeSurface {
+        clients: Arc::new(pool),
+        fixtures: Arc::new(fixtures),
+    };
+    let clock = api::Clock(std::time::Instant::now());
+    let (recs, abandoned) = api::run_cells(&cells, &caps, &native, &api::NoMeter, clock, None)
+        .await
+        .unwrap();
+    assert_eq!(abandoned, None);
+    (recs, store)
+}
+
+/// Every row a cell started, warmup first.
+fn started_rows(rec: &api::CellRecord) -> Vec<&api::OpRow> {
+    rec.warmup
+        .iter()
+        .flat_map(|w| w.rows.iter())
+        .chain(rec.measured.rows.iter())
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn mailhogs_read_cells_send_one_by_id_request_per_operation_and_bind_the_id() {
+    // Honest: every read and extraction exact, each one request to API
+    // v1's read by id, and never a store listing.
+    let (recs, store) = hog_read_cells(Read::Honest).await;
+    let mut rows = 0;
+    for rec in &recs {
+        assert_eq!(rec.status, api::CellStatus::Measured, "{}", rec.cell);
+        assert_eq!(rec.routes, ["GET /api/v1/messages/{id}"], "{}", rec.cell);
+        let s = api::stats(&rec.measured, None);
+        assert!(s.started > 0 && s.exact == s.started, "{}: {s:?}", rec.cell);
+        rows += started_rows(rec).len();
+    }
+    let reads = |store: &Shared| {
+        let s = store.lock().unwrap();
+        assert!(
+            !s.seen.iter().any(|x| x.target.starts_with("/api/v2/")),
+            "no listing in a read cell"
+        );
+        s.seen
+            .iter()
+            .filter(|x| {
+                x.method == "GET"
+                    && x.target.starts_with("/api/v1/messages/")
+                    && x.body.is_empty()
+                    && x.content_type.is_none()
+            })
+            .count()
+    };
+    assert_eq!(reads(&store), rows);
+    // A reply naming another message, identical content and all: every
+    // started row is a wrong result and none has a successful latency.
+    let (recs, store) = hog_read_cells(Read::WrongId).await;
+    let mut rows = 0;
+    for rec in &recs {
+        let started = started_rows(rec);
+        assert!(!started.is_empty(), "{}", rec.cell);
+        for r in &started {
+            assert_eq!(
+                r.outcome,
+                Outcome::WrongResult {
+                    detail: "a different id".into()
+                },
+                "{}",
+                rec.cell
+            );
+        }
+        let s = api::stats(&rec.measured, None);
+        assert_eq!((s.exact, s.p50_ns), (0, None), "{}", rec.cell);
+        rows += started.len();
+    }
+    assert_eq!(reads(&store), rows);
+    // A failed lookup ends its sample: one request each, the failure kept.
+    let (recs, store) = hog_read_cells(Read::Status(500)).await;
+    let mut rows = 0;
+    for rec in &recs {
+        let started = started_rows(rec);
+        assert!(!started.is_empty(), "{}", rec.cell);
+        for r in &started {
+            assert_eq!(
+                r.outcome,
+                Outcome::Failed {
+                    reason: "status_500".into()
+                },
+                "{}",
+                rec.cell
+            );
+        }
+        rows += started.len();
+    }
+    assert_eq!(reads(&store), rows);
+}
+
+#[tokio::test]
+async fn mailslurpers_clear_sends_prune_code_all_and_reads_the_deleted_count() {
+    let a = Scope::new("victims");
+    let seed = (0..3).map(|i| msg(format!("id-{i}"), &a.address)).collect();
+    let (addr, store) = fake_store(Family::Mailslurper, seed, Lie::Honest).await;
+    let c = clients::Client::new("mailslurper-source-build", addr).unwrap();
+    let d = tokio::time::Instant::now() + Duration::from_secs(10);
+    let mut spend = Spend::default();
+    c.clear(&a, d, &mut spend).await.unwrap();
+    {
+        let s = store.lock().unwrap();
+        assert_eq!(
+            s.seen.last().unwrap(),
+            &Seen {
+                method: "DELETE".into(),
+                target: "/mail".into(),
+                content_type: Some("application/json".into()),
+                body: br#"{"pruneCode":"all"}"#.to_vec(),
+            }
+        );
+        assert!(s.msgs.is_empty());
+    }
+    assert_eq!(c.all_ids(d).await.unwrap(), Some(Vec::new()));
+    // The 200's body is the controller's strconv.Itoa count, or malformed.
+    for (body, ok) in [
+        ("0", true),
+        ("150000", true),
+        ("", false),
+        ("three", false),
+        ("3\n", false),
+        ("-1", false),
+    ] {
+        store.lock().unwrap().reply = Some(body.into());
+        let r = c.clear(&a, d, &mut spend).await;
+        if ok {
+            assert_eq!(r, Ok(()), "{body:?}");
+        } else {
+            assert_eq!(r, Err(clients::OpError::Malformed), "{body:?}");
+        }
+    }
+    assert_eq!(clients::mailslurper::deleted_count(b"42"), Some(42));
+    assert_eq!(
+        clients::mailslurper::deleted_count(b"99999999999999999999999"),
+        None
+    );
+    // The controller's refusals are failures.
+    for status in [400, 500] {
+        store.lock().unwrap().status = Some(status);
+        assert_eq!(
+            c.clear(&a, d, &mut spend).await,
+            Err(clients::OpError::Status(status))
+        );
+    }
+    // No delete by id exists for any MailSlurper product: nothing is sent.
+    let sent = store.lock().unwrap().seen.len();
+    assert_eq!(
+        c.delete(&a, "id-0", d, &mut spend).await,
+        Err(clients::OpError::NotSupported)
+    );
+    // The Alkemio image's clear is not inspected: its client never sends it.
+    let alkemio = clients::Client::new("alkemio-mailslurper", addr).unwrap();
+    assert_eq!(
+        alkemio.clear(&a, d, &mut spend).await,
+        Err(clients::OpError::NotSupported)
+    );
+    assert_eq!(store.lock().unwrap().seen.len(), sent);
+}
+
+/// The recipient of a fixture store's background mail, which no cell reads.
+const BACKGROUND: &str = "background@elsewhere.invalid";
+
+/// What [`destructive_cells`] ran, and against what.
+struct Destroyed {
+    run: Result<(Vec<api::CellRecord>, Option<String>), String>,
+    store: Shared,
+    native: api::NativeSurface,
+    cells: Vec<PlannedCell>,
+    background: BTreeSet<String>,
+}
+
+/// The real destructive cells of `target`'s native table (`ops` of them),
+/// run by the shared scheduler over the shared clients against a fixture
+/// store seeded with every authored fixture across its recipients, and
+/// background mail of a recipient no fixture uses.
+async fn destructive_cells(target: &str, lie: Lie, ops: &[Operation]) -> Destroyed {
+    let family = Family::of(target).unwrap();
+    let caps = |op| clients::native_capability(target, op);
+    let (cells, _) = api::plan_cells(Surface::Native, caps);
+    // Each delete cell runs a few operations, not its 100: the checks are
+    // the subject here, never the store's throughput inside the 5 s bound.
+    let cells: Vec<PlannedCell> = cells
+        .into_iter()
+        .filter(|c| ops.contains(&c.operation))
+        .map(|mut c| {
+            if c.operation == Operation::Delete {
+                (c.warmup, c.planned) = (2, 10);
+            }
+            c
+        })
+        .collect();
+    let mut fixtures = api::plan_fixtures(163, &cells);
+    let mut seed = Vec::new();
+    for (n, f) in fixtures.iter_mut().enumerate() {
+        let id = match family {
+            Family::Mailhog => hog_id(n),
+            _ => n.to_string(),
+        };
+        f.id = Some(id.clone());
+        seed.push((id, f.scope.address.clone(), f.subject.clone()));
+    }
+    // More background than all the cells' deletes, so collateral never
+    // runs out of it.
+    let background: BTreeSet<String> = (0..64).map(|n| format!("bg{n}")).collect();
+    for id in &background {
+        seed.push(msg(id.clone(), BACKGROUND));
+    }
+    let (addr, store) = fake_store(family, seed, lie).await;
+    let pool = (0..32)
+        .map(|_| clients::Client::new(target, addr).unwrap())
+        .collect();
+    let native = api::NativeSurface {
+        clients: Arc::new(pool),
+        fixtures: Arc::new(fixtures),
+    };
+    let clock = api::Clock(std::time::Instant::now());
+    let run = api::run_cells(&cells, &caps, &native, &api::NoMeter, clock, None).await;
+    Destroyed {
+        run,
+        store,
+        native,
+        cells,
+        background,
+    }
+}
+
+const BOTH: [Operation; 2] = [Operation::Delete, Operation::Clear];
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
+    // The honest stores: every delete removed exactly its victim, and the
+    // one global clear, measured last, emptied the whole store.
+    for target in ["mailhog", "mailslurper-source-build"] {
+        let d = destructive_cells(target, Lie::Honest, &BOTH).await;
+        let (recs, abandoned) = d.run.unwrap();
+        let store = d.store;
+        assert_eq!(abandoned, None, "{target}");
+        let ops: Vec<Operation> = recs.iter().map(|r| r.operation).collect();
+        if target == "mailhog" {
+            assert_eq!(
+                ops,
+                [Operation::Delete; 3]
+                    .into_iter()
+                    .chain([Operation::Clear])
+                    .collect::<Vec<_>>()
+            );
+        } else {
+            assert_eq!(ops, [Operation::Clear]);
+        }
+        for rec in &recs {
+            assert_eq!(
+                rec.status,
+                api::CellStatus::Measured,
+                "{target} {}",
+                rec.cell
+            );
+            assert!(
+                rec.postcheck.is_empty(),
+                "{target} {}: {:?}",
+                rec.cell,
+                rec.postcheck
+            );
+            let s = api::stats(&rec.measured, None);
+            assert!(
+                s.started > 0 && s.exact == s.started,
+                "{target} {}",
+                rec.cell
+            );
+        }
+        let clear = recs.last().unwrap();
+        assert_eq!((clear.measured.started, clear.measured.unstarted), (1, 0));
+        assert!(store.lock().unwrap().msgs.is_empty(), "{target}");
+    }
+    // A store that answers 200 and keeps the victim, or takes a neighbour
+    // with it: no successful latency survives, every row is a wrong result.
+    for (target, lie) in [
+        ("mailhog", Lie::KeepVictim),
+        ("mailhog", Lie::Collateral),
+        ("mailslurper-source-build", Lie::KeepVictim),
+    ] {
+        let d = destructive_cells(target, lie, &BOTH).await;
+        let (recs, _) = d.run.unwrap();
+        // Collateral is a delete's lie; that store's clear is honest.
+        let lying =
+            |r: &&api::CellRecord| lie != Lie::Collateral || r.operation == Operation::Delete;
+        for rec in recs.iter().filter(|r| !lying(r)) {
+            assert!(rec.postcheck.is_empty(), "{target} {lie:?} {}", rec.cell);
+        }
+        for rec in recs.iter().filter(lying) {
+            assert!(!rec.postcheck.is_empty(), "{target} {lie:?} {}", rec.cell);
+            let s = api::stats(&rec.measured, None);
+            assert_eq!(
+                (s.exact, s.p50_ns),
+                (0, None),
+                "{target} {lie:?} {}",
+                rec.cell
+            );
+            // Every success the store answered is a wrong result; a later
+            // victim a neighbour's collateral already took is a refusal.
+            assert!(
+                rec.measured.rows.iter().all(|x| matches!(
+                    x.outcome,
+                    Outcome::WrongResult { .. } | Outcome::Failed { .. }
+                )),
+                "{target} {lie:?} {}",
+                rec.cell
+            );
+            assert!(
+                rec.measured
+                    .rows
+                    .iter()
+                    .any(|x| matches!(x.outcome, Outcome::WrongResult { .. })),
+                "{target} {lie:?} {}",
+                rec.cell
+            );
+        }
+    }
+    // A store whose listing can no longer be read completely cannot certify
+    // a mutation: the run stops unverified, never with a success.
+    for target in ["mailhog", "mailslurper-source-build"] {
+        let d = destructive_cells(target, Lie::ShortListing, &BOTH).await;
+        let e = d
+            .run
+            .expect_err("an incomplete postcheck listing is no verdict");
+        assert!(e.contains("incomplete"), "{target}: {e}");
+    }
+    // A delete that also took mail of another recipient passes its own
+    // cell's postcheck, which reads only its scope; the batch's ledger,
+    // read before the global clear, finds the loss and turns every delete
+    // success into a wrong result.
+    let mut d = destructive_cells("mailhog", Lie::CollateralOutside, &[Operation::Delete]).await;
+    let (mut recs, _) = d.run.unwrap();
+    assert!(recs.iter().all(|r| r.postcheck.is_empty()));
+    let problems = api::final_ledger(
+        &d.native.clients[0],
+        (163, &d.background),
+        &d.native.fixtures,
+        &d.cells,
+        &mut recs,
+        None,
+    )
+    .await;
+    assert!(!problems.is_empty());
+    for rec in &recs {
+        assert_eq!(api::stats(&rec.measured, None).exact, 0, "{}", rec.cell);
+    }
+    // The honest deletes keep the ledger whole, id for id.
+    d = destructive_cells("mailhog", Lie::Honest, &[Operation::Delete]).await;
+    let (mut recs, _) = d.run.unwrap();
+    let problems = api::final_ledger(
+        &d.native.clients[0],
+        (163, &d.background),
+        &d.native.fixtures,
+        &d.cells,
+        &mut recs,
+        None,
+    )
+    .await;
+    assert!(problems.is_empty(), "{problems:?}");
+}
+
+#[test]
+fn every_capability_cell_is_decided_or_names_what_the_dispatcher_owes() {
+    // Every declared target × both surfaces × Operation::ALL through the
+    // public capability function: only the Alkemio image's native clear is
+    // left not_inspected (spec AC1).
+    let p = Protocol::parse(DRAFT_V4).unwrap();
+    let mut open = Vec::new();
+    for t in &p.targets {
+        for surface in [Surface::Native, Surface::Mcp] {
+            for op in Operation::ALL {
+                if let Capability::NotInspected { why } = clients::capability(t.name(), surface, op)
+                {
+                    open.push(format!("{t} {} {}: {why}", surface.name(), op.name()));
+                }
+            }
+        }
+    }
+    assert_eq!(
+        open,
+        [
+            "alkemio-mailslurper native clear: the image registers DELETE /mail, but its prune codes, request and all-mail semantics live in a pkg/mailslurper the image carries no source of"
+        ]
+    );
+    let native = clients::native_capability;
+    assert_eq!(native("mailhog", Operation::Delete).status(), "supported");
+    assert_eq!(
+        native("mailhog", Operation::Clear).scope(),
+        Some(ClearScope::All)
+    );
+    assert_eq!(
+        native("mailslurper-source-build", Operation::Clear).scope(),
+        Some(ClearScope::All)
+    );
+    assert_eq!(
+        native("mailslurper-source-build", Operation::Delete).status(),
+        "not_supported"
+    );
+    // The official release documents the same route under its own pin; its
+    // published result stays does_not_start, and nothing is scheduled.
+    assert_eq!(
+        native("mailslurper", Operation::Clear).status(),
+        "does_not_start"
+    );
+    let official = clients::mailslurper::capability("mailslurper", Operation::Clear);
+    assert_eq!(official.scope(), Some(ClearScope::All));
+    let lock = lock5();
+    let docs: Vec<String> = lock
+        .pin(TargetKind::Mailslurper)
+        .unwrap()
+        .documents
+        .iter()
+        .map(|d| d.path.clone())
+        .collect();
+    for cite in official.cites() {
+        let path = format!("sources/mailslurper/{}", cite.doc);
+        assert!(docs.contains(&path), "{path}");
+        let bytes = std::fs::read(root().join("docs/evals").join(&path)).unwrap();
+        assert!(
+            bytes
+                .windows(cite.needle.len())
+                .any(|w| w == cite.needle.as_bytes()),
+            "{path}: {}",
+            cite.needle
+        );
+    }
+    // No adapter can send a delete or clear: the MCP cells stay the 0129
+    // adapters' cited not_supported rows, and the four targets without an
+    // adapter keep no MCP surface.
+    for t in ["mailhog", "mailslurper-source-build"] {
+        for op in [Operation::Delete, Operation::Clear] {
+            let c = clients::mcp_capability(t, op);
+            assert_eq!(c.status(), "not_supported", "{t} {op:?}");
+            assert!(!c.cites().is_empty());
+        }
+    }
+    for t in ["smtp4dev", "inbucket", "greenmail", "alkemio-mailslurper"] {
+        assert_eq!(
+            clients::mcp_capability(t, Operation::List).status(),
+            "no_mcp_surface"
+        );
+    }
+    // The release keeps its failure receipt.
+    assert_eq!(
+        p.does_not_start.as_ref().unwrap()[0].cite,
+        "sources/mailslurper/mailslurper-official-failure.txt"
+    );
+    // Every citation of every target resolves under the pin that uses it,
+    // a candidate's against the repository, with its needle in the bytes.
+    for t in &p.targets {
+        api_chunk::check_citations(*t, &lock, &root().join("docs/evals"), root())
+            .unwrap_or_else(|e| panic!("{t}: {e:?}"));
+    }
+}
+
+#[test]
+fn a_citation_outside_its_pin_or_of_altered_bytes_refuses() {
+    let docs = root().join("docs/evals");
+    // A pin that lacks the source build's own copy of a cited member.
+    let mut l: Value = serde_json::from_slice(LOCK_V5).unwrap();
+    for e in l["entries"].as_array_mut().unwrap() {
+        if e["target"] == "mailslurper-source-build" {
+            let d = e["pin"]["documents"].as_array_mut().unwrap();
+            d.retain(|x| {
+                x["path"] != "sources/mailslurper-source-build/mailslurper-pkg-prune-options.go"
+            });
+        }
+    }
+    let lock = SourceLock::parse(&serde_json::to_vec(&l).unwrap()).unwrap();
+    let e = api_chunk::check_citations(TargetKind::MailslurperSourceBuild, &lock, &docs, root())
+        .unwrap_err();
+    assert!(
+        e.iter()
+            .any(|x| x.contains("mailslurper-pkg-prune-options.go is no document of its lock pin")),
+        "{e:?}"
+    );
+    // A documents root whose copy no longer states the needle.
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("sources/mailhog");
+    std::fs::create_dir_all(&dir).unwrap();
+    for f in std::fs::read_dir(docs.join("sources/mailhog"))
+        .unwrap()
+        .flatten()
+    {
+        std::fs::copy(f.path(), dir.join(f.file_name())).unwrap();
+    }
+    std::fs::write(dir.join("mailhog-apiv1.md"), "MailHog API v1\n").unwrap();
+    let e =
+        api_chunk::check_citations(TargetKind::Mailhog, &lock5(), tmp.path(), root()).unwrap_err();
+    assert!(
+        e.iter()
+            .any(|x| x.contains("mailhog-apiv1.md does not state")),
+        "{e:?}"
+    );
+    // The lock's own recheck refuses a promoted copy whose digest moved.
+    let mut l: Value = serde_json::from_slice(LOCK_V5).unwrap();
+    for e in l["entries"].as_array_mut().unwrap() {
+        if e["pin"].is_null() {
+            continue;
+        }
+        for d in e["pin"]["documents"].as_array_mut().into_iter().flatten() {
+            if d["path"] == "sources/mailhog/mailhog-config.md" {
+                d["sha256"] = json!("0".repeat(64));
+            }
+        }
+    }
+    let lock = SourceLock::parse(&serde_json::to_vec(&l).unwrap()).unwrap();
+    let e = lock.verify_files(&docs).unwrap_err().to_string();
+    assert!(e.contains("mailhog-config.md"), "{e}");
+}
+
+// ---- story E's mutation host proofs (#431) ----------------------------------
+//
+// One proof per newly executable product and operation: the pinned bytes
+// (rechecked against lock v5 before launch) held by the driver's own `hold`,
+// alone in a delegated scope of its own (`scoped_driver`), an owned store
+// seeded over SMTP with mail for two recipients, the mutation sent through
+// the shared client, a complete untimed listing before and after, and the
+// hold's teardown receipt proving the leaf removed. Without its variables a
+// proof fails naming them; it never skips. The dispatcher runs each alone
+// under `timeout 600 taskset -c 0-31` with the load recorded.
+
+fn mutation_vars(target: TargetKind) -> Vec<String> {
+    vec![
+        "MAIL_COMPARE_BIN".to_owned(),
+        format!(
+            "MAIL_COMPARE_{}",
+            target.name().to_uppercase().replace('-', "_")
+        ),
+    ]
+}
+
+/// A held target: its teardown (stdin closed, the receipt read, the exit
+/// awaited within a bound, killed past it) runs however the proof ends.
+struct Held {
+    child: std::process::Child,
+    stdin: Option<std::process::ChildStdin>,
+    lines: std::sync::mpsc::Receiver<String>,
+}
+
+impl Held {
+    fn line(&self, within: Duration) -> String {
+        self.lines
+            .recv_timeout(within)
+            .expect("the holder printed a line within its bound")
+    }
+
+    /// Close the control input and take the receipt and the exit code.
+    fn finish(&mut self) -> (Value, Option<i32>) {
+        drop(self.stdin.take());
+        let receipt: Value = serde_json::from_str(&self.line(Duration::from_secs(120))).unwrap();
+        let end = std::time::Instant::now() + Duration::from_secs(30);
+        loop {
+            if let Some(s) = self.child.try_wait().unwrap() {
+                return (receipt, s.code());
+            }
+            assert!(std::time::Instant::now() < end, "the holder did not exit");
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    }
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        drop(self.stdin.take());
+        let end = std::time::Instant::now() + Duration::from_secs(60);
+        while matches!(self.child.try_wait(), Ok(None)) && std::time::Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+    }
+}
+
+/// The executable a host proof is handed is lock v5's pinned bytes.
+fn assert_pinned(target: TargetKind) {
+    let pinned = pinned_args(target);
+    let (_, bin) = pinned[1].split_once('=').unwrap();
+    let lock: Value = serde_json::from_slice(LOCK_V5).unwrap();
+    let want = lock["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|e| e["target"] == target.name())
+        .map(|e| e["pin"]["artifact"]["executable_sha256"].clone())
+        .unwrap();
+    assert_eq!(
+        json!(protocol::sha256_hex(&std::fs::read(bin).unwrap())),
+        want,
+        "{target}: the executable is not lock v5's pinned bytes"
+    );
+}
+
+fn hold_pinned(dir: &Path, target: TargetKind) -> Held {
+    assert_pinned(target);
+    let pinned = pinned_args(target);
+    let driver = scoped_driver(dir, &env_path("MAIL_COMPARE_BIN"));
+    let mut child = std::process::Command::new(driver)
+        .arg("hold")
+        .arg("--protocol")
+        .arg(root().join("docs/evals/draft/protocol.v4.json"))
+        .arg("--sources")
+        .arg(root().join("docs/evals/draft/sources.lock.v5.json"))
+        .arg("--documents")
+        .arg(root().join("docs/evals"))
+        .args(&pinned)
+        .arg("--scratch")
+        .arg(dir.join("scratch"))
+        .arg("--samples")
+        .arg(dir.join("samples.jsonl"))
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .spawn()
+        .unwrap();
+    let stdin = child.stdin.take();
+    let out = child.stdout.take().unwrap();
+    let (tx, lines) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        use std::io::BufRead;
+        for l in std::io::BufReader::new(out).lines().map_while(Result::ok) {
+            if tx.send(l).is_err() {
+                break;
+            }
+        }
+    });
+    Held {
+        child,
+        stdin,
+        lines,
+    }
+}
+
+/// Every id of the held store, complete, within one bound.
+async fn all_ids(c: &clients::Client) -> BTreeSet<String> {
+    let d = tokio::time::Instant::now() + Duration::from_secs(60);
+    c.all_ids(d)
+        .await
+        .expect("a complete listing")
+        .expect("a store-wide listing")
+        .into_iter()
+        .collect()
+}
+
+fn mutation_real(target: TargetKind, op: Operation) {
+    let vars = mutation_vars(target);
+    need(&vars.iter().map(String::as_str).collect::<Vec<_>>());
+    assert!(
+        clients::native_capability(target.name(), op).supported(),
+        "{target} {op:?}"
+    );
+    let root_dir = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
+    let mut held = hold_pinned(root_dir.path(), target);
+    let ready: Value = serde_json::from_str(&held.line(Duration::from_secs(120))).unwrap();
+    let addr = |k: &str| -> std::net::SocketAddr {
+        ready[k]
+            .as_str()
+            .unwrap_or_else(|| panic!("no {k} endpoint: {ready}"))
+            .parse()
+            .unwrap()
+    };
+    let (smtp, http) = (addr("smtp"), addr("http"));
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let summary = rt.block_on(async {
+        let c = clients::Client::new(target.name(), http).unwrap();
+        // Six messages for one recipient, four for another.
+        let (a, b) = (Scope::new("mutation-a"), Scope::new("mutation-b"));
+        let mut s = clients::smtp::Session::open(smtp, Duration::from_secs(10))
+            .await
+            .unwrap();
+        for (i, to) in std::iter::repeat_n(&a, 6)
+            .chain(std::iter::repeat_n(&b, 4))
+            .enumerate()
+        {
+            let raw = format!(
+                "From: proof@mail-compare.invalid\r\nTo: {}\r\nSubject: mutation proof {i}\r\n\r\nseeded {i}\r\n",
+                to.address
+            );
+            let sent = s
+                .send("proof@mail-compare.invalid", &to.address, raw.as_bytes())
+                .await;
+            assert_eq!(sent, clients::smtp::Sent::Accepted, "send {i}");
+        }
+        s.quit().await;
+        // Every accepted message visible, by a complete listing, within 60 s.
+        let end = std::time::Instant::now() + Duration::from_secs(60);
+        let before = loop {
+            let ids = all_ids(&c).await;
+            if ids.len() == 10 {
+                break ids;
+            }
+            assert!(
+                std::time::Instant::now() < end,
+                "{target}: {} of 10 visible after 60 s",
+                ids.len()
+            );
+            tokio::time::sleep(Duration::from_millis(200)).await;
+        };
+        let d = tokio::time::Instant::now() + Duration::from_secs(60);
+        let mut spend = Spend::default();
+        let mine: Vec<String> = c
+            .list(&a, d, &mut spend)
+            .await
+            .unwrap()
+            .into_iter()
+            .map(|s| s.id)
+            .collect();
+        let theirs = c.list(&b, d, &mut spend).await.unwrap();
+        assert_eq!((mine.len(), theirs.len()), (6, 4), "{target}");
+        match op {
+            Operation::Delete => {
+                let victims: BTreeSet<String> = mine.iter().take(3).cloned().collect();
+                for id in &victims {
+                    c.delete(&a, id, d, &mut spend)
+                        .await
+                        .unwrap_or_else(|e| panic!("{target}: delete {id}: {e:?}"));
+                }
+                let after = all_ids(&c).await;
+                let want: BTreeSet<String> = before.difference(&victims).cloned().collect();
+                assert_eq!(after, want, "{target}: exactly the victims went");
+                "3 victims gone, 7 survivors (3 siblings, 4 of another recipient) kept".to_owned()
+            }
+            _ => {
+                c.clear(&a, d, &mut spend)
+                    .await
+                    .unwrap_or_else(|e| panic!("{target}: clear: {e:?}"));
+                let after = all_ids(&c).await;
+                assert!(after.is_empty(), "{target}: {} left after the clear", after.len());
+                assert!(c.list(&b, d, &mut spend).await.unwrap().is_empty());
+                "10 messages of two recipients, none left".to_owned()
+            }
+        }
+    });
+    let (receipt, code) = held.finish();
+    assert_eq!(code, Some(0), "{target}: the hold's exit: {receipt}");
+    let cleanup = &receipt["cleanup"];
+    for k in [
+        "reaped",
+        "group_gone",
+        "listeners_closed",
+        "scratch_removed",
+        "cgroup_removed",
+    ] {
+        assert_eq!(cleanup[k], true, "{target}: cleanup {k}: {receipt}");
+    }
+    eprintln!(
+        "host proof passed: mutation {target} {}: {summary}; leaf {} removed",
+        op.name(),
+        receipt["launch"]["leaf"]
+    );
+}
+
+host_proofs! {
+    mutation_real_mailhog_delete => mutation_real_mailhog(Operation::Delete),
+        "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILHOG, a delegated scope; run alone under timeout 600 taskset -c 0-31";
+    mutation_real_mailhog_clear => mutation_real_mailhog(Operation::Clear),
+        "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILHOG, a delegated scope; run alone under timeout 600 taskset -c 0-31";
+    mutation_real_mailslurper_source_build_clear => mutation_real_source_build(Operation::Clear),
+        "host proof: MAIL_COMPARE_BIN, MAIL_COMPARE_MAILSLURPER_SOURCE_BUILD, a delegated scope; run alone under timeout 600 taskset -c 0-31";
+}
+
+fn mutation_real_mailhog(op: Operation) {
+    mutation_real(TargetKind::Mailhog, op)
+}
+
+fn mutation_real_source_build(op: Operation) {
+    mutation_real(TargetKind::MailslurperSourceBuild, op)
+}
+
+#[test]
+fn the_mutation_host_proofs_are_discovered_and_refuse_without_their_bytes() {
+    let me = std::env::current_exe().unwrap();
+    let listed = std::process::Command::new(&me)
+        .args(["--list", "--ignored"])
+        .output()
+        .unwrap();
+    let listed = String::from_utf8_lossy(&listed.stdout);
+    let readme = std::fs::read_to_string(root().join("docs/evals/README.md")).unwrap();
+    for (name, target) in [
+        (
+            "api_section::mutation_real_mailhog_delete",
+            TargetKind::Mailhog,
+        ),
+        (
+            "api_section::mutation_real_mailhog_clear",
+            TargetKind::Mailhog,
+        ),
+        (
+            "api_section::mutation_real_mailslurper_source_build_clear",
+            TargetKind::MailslurperSourceBuild,
+        ),
+        ("api_section::api_native_real_mailhog", TargetKind::Mailhog),
+    ] {
+        assert!(
+            listed.lines().any(|l| l == format!("{name}: test")),
+            "{name} is not discovered:\n{listed}"
+        );
+        assert!(
+            readme.lines().any(|l| l == format!("run_one {name}")),
+            "docs/evals/README.md must run {name} alone"
+        );
+        // Alone, with its prerequisites removed: one named failure, never a
+        // skip and never a launch.
+        let vars = mutation_vars(target);
+        let mut cmd = std::process::Command::new(&me);
+        cmd.args(["--ignored", "--exact", name, "--test-threads=1"]);
+        for v in &vars {
+            cmd.env_remove(v);
+        }
+        let out = cmd.output().unwrap();
+        let text = format!(
+            "{}{}",
+            String::from_utf8_lossy(&out.stdout),
+            String::from_utf8_lossy(&out.stderr)
+        );
+        assert_ne!(out.status.code(), Some(0), "{name}: {text}");
+        assert!(text.contains("1 failed"), "{name}: {text}");
+        let named = format!("host proof prerequisites missing: {}", vars.join(", "));
+        assert!(text.contains(&named), "{name}: {text}");
+    }
 }

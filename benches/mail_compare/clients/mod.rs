@@ -417,6 +417,11 @@ pub enum OpError {
     Oversized,
     /// The capability table says no; never reached by a planned cell.
     NotSupported,
+    /// A by-id read answered with a different message than the id asked
+    /// for (MailHog's decoded `ID`, checked before the dispatch names the
+    /// result by the requested id): a wrong result, never a success, even
+    /// when the other message's content is identical.
+    WrongId,
     /// A completed refusal on the measured surface, kept by its source so
     /// the published row names who refused (spec AC7, R8). Never retried.
     Refused(Refusal),
@@ -470,6 +475,7 @@ impl OpError {
             OpError::Incomplete => "incomplete".into(),
             OpError::Oversized => "oversized".into(),
             OpError::NotSupported => "not_supported".into(),
+            OpError::WrongId => "wrong_id".into(),
             OpError::Refused(r) => r.name().into(),
         }
     }
@@ -977,7 +983,8 @@ impl Client {
             Family::Mailpit => mailpit::delete(c, Some(id), deadline, spend).await,
             Family::Smtp4dev => smtp4dev::delete(c, id, deadline, spend).await,
             Family::Inbucket => inbucket::delete(c, scope, Some(id), deadline, spend).await,
-            Family::Mailhog | Family::Mailslurper | Family::Greenmail => Err(OpError::NotSupported),
+            Family::Mailhog => mailhog::delete(c, id, deadline, spend).await,
+            Family::Mailslurper | Family::Greenmail => Err(OpError::NotSupported),
         }
     }
 
@@ -996,7 +1003,15 @@ impl Client {
             Family::Smtp4dev => smtp4dev::clear(c, deadline, spend).await,
             Family::Inbucket => inbucket::delete(c, scope, None, deadline, spend).await,
             Family::Greenmail => greenmail::clear(c, deadline, spend).await,
-            Family::Mailhog | Family::Mailslurper => Err(OpError::NotSupported),
+            Family::Mailhog => mailhog::clear(c, deadline, spend).await,
+            // Only where the product's own documents state the route: the
+            // Alkemio image's clear is not inspected, so it is never sent.
+            Family::Mailslurper
+                if native_capability(&self.target, Operation::Clear).supported() =>
+            {
+                mailslurper::clear(c, deadline, spend).await
+            }
+            Family::Mailslurper => Err(OpError::NotSupported),
         }
     }
 
