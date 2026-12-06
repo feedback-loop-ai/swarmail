@@ -97,11 +97,11 @@ const SMOKE_LOCK: &[u8] = include_bytes!("mail_compare/swarmail-only.lock.json")
 const PROTOCOL: &[u8] = include_bytes!("../docs/evals/history/2026-10-30-protocol.v2.json");
 const SOURCES: &[u8] = include_bytes!("../docs/evals/history/2026-10-30-sources.lock.v3.json");
 /// Protocol 3 and lock 4, from their history copies (accepted decision 0132
-/// §1.4): they are byte-identical to the active files until the v4 freeze
-/// swaps those, and every test that means "v3" or "lock 4" reads the copy.
+/// §1.4): the v4 freeze (#436) moved them there, and every test that means
+/// "v3" or "lock 4" reads the copy.
 const PROTOCOL_V3: &[u8] = include_bytes!("../docs/evals/history/2026-11-07-protocol.v3.json");
 const SOURCES_V4: &[u8] = include_bytes!("../docs/evals/history/2026-11-07-sources.lock.v4.json");
-/// The active records, which are still protocol 3 and lock 4.
+/// The active records: protocol 4 and lock 5, frozen (#436).
 const ACTIVE_PROTOCOL: &[u8] = include_bytes!("../docs/evals/protocol.json");
 const ACTIVE_SOURCES: &[u8] = include_bytes!("../docs/evals/sources.lock.json");
 

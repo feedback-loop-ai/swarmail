@@ -525,7 +525,8 @@ async fn every_adapter_wait_envelope_is_read_through_wait_once() {
 #[test]
 fn api_mcp_forwards_the_verified_documents_root_to_the_adapter() {
     // R2: the adapter's command line carries the chunk's --documents, so the
-    // draft lock serves; without one it falls back to the lock's directory.
+    // lock serves from that root wherever it lies; without one it falls back
+    // to the lock's directory.
     let http: std::net::SocketAddr = "127.0.0.1:4321".parse().unwrap();
     let args = |c: &tokio::process::Command| {
         c.as_std()
@@ -536,7 +537,7 @@ fn api_mcp_forwards_the_verified_documents_root_to_the_adapter() {
     let with = apibench::adapter_command(
         std::path::Path::new("/d/mail_compare"),
         "mailhog-mcp",
-        std::path::Path::new("docs/evals/draft/sources.lock.v5.json"),
+        std::path::Path::new("docs/evals/sources.lock.json"),
         Some(std::path::Path::new("docs/evals")),
         http,
     );
@@ -545,7 +546,7 @@ fn api_mcp_forwards_the_verified_documents_root_to_the_adapter() {
         [
             "mailhog-mcp",
             "--sources",
-            "docs/evals/draft/sources.lock.v5.json",
+            "docs/evals/sources.lock.json",
             "--endpoint",
             "http://127.0.0.1:4321",
             "--documents",

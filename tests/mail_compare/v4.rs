@@ -8,15 +8,17 @@
 use super::*;
 use serde_json::{Value, json};
 
-const DRAFT_PROTOCOL: &[u8] = include_bytes!("../../docs/evals/draft/protocol.v4.json");
-const DRAFT_LOCK: &[u8] = include_bytes!("../../docs/evals/draft/sources.lock.v5.json");
+const PROTOCOL_V4: &[u8] = include_bytes!("../../docs/evals/protocol.json");
+const LOCK_V5: &[u8] = include_bytes!("../../docs/evals/sources.lock.json");
 
-fn draft() -> Value {
-    json(DRAFT_PROTOCOL)
+/// The active protocol, v4 as frozen (#436): fixtures that cut or edit it
+/// into something a frozen protocol 4 would refuse mark themselves `draft`.
+fn active() -> Value {
+    json(PROTOCOL_V4)
 }
 
 fn lock5() -> Value {
-    json(DRAFT_LOCK)
+    json(LOCK_V5)
 }
 
 fn p4(v: Value) -> Protocol {
@@ -30,7 +32,7 @@ fn why(v: Value) -> String {
 /// The draft as a frozen protocol that carries what a freeze needs, to be
 /// validated with nothing owed.
 fn frozen_ready() -> Value {
-    let mut v = draft();
+    let mut v = active();
     v["status"] = json!("frozen");
     v["unresolved"] = json!([]);
     v["clients_sha256"] = json!({"mailpit": "a".repeat(64)});
@@ -53,7 +55,7 @@ fn frozen_ready() -> Value {
 
 #[test]
 fn v4_protocol_validates_with_its_id_predecessor_and_reason() {
-    let p = p4(draft());
+    let p = p4(active());
     p.validate().expect("the draft validates");
     assert_eq!(p.protocol_version, protocol::PROTOCOL_VERSION_4);
     assert_eq!(p.id, "fair-mail-comparison-v4");
@@ -63,16 +65,16 @@ fn v4_protocol_validates_with_its_id_predecessor_and_reason() {
 
 #[test]
 fn v4_refuses_a_wrong_id_predecessor_or_reason() {
-    let mut v = draft();
+    let mut v = active();
     v["id"] = json!("fair-mail-comparison-v3");
     assert!(why(v).contains("protocol 4's id is fair-mail-comparison-v4"));
-    let mut v = draft();
+    let mut v = active();
     v["supersedes"] = json!("fair-mail-comparison-v2");
     assert!(why(v).contains("protocol 4 supersedes fair-mail-comparison-v3"));
-    let mut v = draft();
+    let mut v = active();
     v["change_reason"] = json!("a reason that cites nothing");
     assert!(why(v).contains("change_reason must cite decision 0132"));
-    let mut v = draft();
+    let mut v = active();
     v["change_reason"] = json!("   ");
     assert!(why(v).contains("must state its change_reason"));
 }
@@ -80,31 +82,31 @@ fn v4_refuses_a_wrong_id_predecessor_or_reason() {
 #[test]
 fn v4_keeps_every_v3_rule() {
     // A missing target.
-    let mut v = draft();
+    let mut v = active();
     v["targets"].as_array_mut().unwrap().pop();
     assert!(why(v).contains("protocol_version 4 needs target alkemio-mailslurper"));
     // A missing rotation.
-    let mut v = draft();
+    let mut v = active();
     v["statistics"]["orders"].as_array_mut().unwrap().pop();
     let w = why(v);
     assert!(w.contains("target orders") || w.contains("rotation"), "{w}");
     // A missing capability record.
-    let mut v = draft();
+    let mut v = active();
     v["capabilities"].as_array_mut().unwrap().pop();
     assert!(why(v).contains("capabilities: alkemio-mailslurper needs exactly one record"));
     // A product scope that is not the provenance's.
-    let mut v = draft();
+    let mut v = active();
     v["products"][0]["scope"] = json!("official_artifact");
     assert!(why(v).contains("products: swarmail scope"));
     // A product with no scope.
-    let mut v = draft();
+    let mut v = active();
     v["products"][0].as_object_mut().unwrap().remove("scope");
     assert!(why(v).contains("products: swarmail states no scope"));
     // The official MailSlurper row must stay does_not_start.
-    let mut v = draft();
+    let mut v = active();
     v["does_not_start"] = json!([]);
     assert!(why(v).contains("publishes the official mailslurper row as does_not_start"));
-    let mut v = draft();
+    let mut v = active();
     v.as_object_mut().unwrap().remove("does_not_start");
     assert!(why(v).contains("publishes the official mailslurper row as does_not_start"));
 }
@@ -113,7 +115,7 @@ fn v4_keeps_every_v3_rule() {
 fn every_cross_pairing_of_protocols_and_locks_refuses() {
     let p2 = Protocol::parse(PROTOCOL).unwrap();
     let p3 = Protocol::parse(PROTOCOL_V3).unwrap();
-    let p4 = p4(draft());
+    let p4 = p4(active());
     let l3 = SourceLock::parse(SOURCES).unwrap();
     let l4 = SourceLock::parse(SOURCES_V4).unwrap();
     let l5 = lock_from(lock5()).unwrap();
@@ -168,7 +170,7 @@ fn v4_resources_block_refuses_each_absent_or_different_value() {
         ("chunk_deadline_ms", json!(600_000), "chunk_deadline_ms"),
     ];
     for (field, value, expect) in cases {
-        let mut v = draft();
+        let mut v = active();
         v["resources"][field] = value.clone();
         let w = why(v);
         assert!(
@@ -176,7 +178,7 @@ fn v4_resources_block_refuses_each_absent_or_different_value() {
             "{field}={value}: {w}"
         );
         // And absent: the field omitted refuses too.
-        let mut v = draft();
+        let mut v = active();
         v["resources"].as_object_mut().unwrap().remove(field);
         // A field the type requires is refused at parse, the rest by name.
         let w = match protocol_from(v) {
@@ -186,7 +188,7 @@ fn v4_resources_block_refuses_each_absent_or_different_value() {
         // The refusal names the field, whether the type or the rule refuses.
         assert!(w.contains(field), "{field} absent: {w}");
     }
-    let mut v = draft();
+    let mut v = active();
     v["resources"]["chunk_deadline_ms"] = json!(0);
     assert!(why(v).contains("chunk_deadline_ms Some(0) is outside 1..=480000"));
 }
@@ -194,7 +196,7 @@ fn v4_resources_block_refuses_each_absent_or_different_value() {
 // ---- R1.1 ------------------------------------------------------------------
 
 fn with_deadline(ms: u64, startup: u64, cleanup: u64) -> Value {
-    let mut v = draft();
+    let mut v = active();
     v["resources"]["chunk_deadline_ms"] = json!(ms);
     v["resources"]["startup_deadline_ms"] = json!(startup);
     v["resources"]["cleanup_deadline_ms"] = json!(cleanup);
@@ -264,7 +266,7 @@ fn v4_chunk_deadline_refusal_names_the_ceiling() {
 fn v4_chunk_deadline_ceiling_is_480000_for_the_draft_budgets() {
     // The wrapper's SIGTERM instant is the constant, not a round number.
     assert_eq!(protocol::CHUNK_KILL_MS, 560_000);
-    let d = p4(draft());
+    let d = p4(active());
     let r = &d.resources;
     let ceiling = protocol::CHUNK_KILL_MS
         - protocol::CHUNK_MARGIN_MS
@@ -277,7 +279,7 @@ fn v4_chunk_deadline_ceiling_is_480000_for_the_draft_budgets() {
 #[test]
 fn the_v4_draft_and_the_smoke_fixture_sit_at_their_ceiling_and_validate() {
     let smoke: Value = json(include_bytes!("v4-smoke.json"));
-    for (name, v) in [("the draft", draft()), ("the smoke fixture", smoke)] {
+    for (name, v) in [("the draft", active()), ("the smoke fixture", smoke)] {
         assert_eq!(
             v["resources"]["chunk_deadline_ms"],
             json!(480_000),
@@ -299,8 +301,8 @@ fn the_v4_draft_and_the_smoke_fixture_sit_at_their_ceiling_and_validate() {
 
 #[test]
 fn the_v4_draft_states_a_chunk_deadline_of_480000() {
-    assert_eq!(draft()["resources"]["chunk_deadline_ms"], json!(480_000));
-    assert_eq!(p4(draft()).resources.chunk_deadline_ms, Some(480_000));
+    assert_eq!(active()["resources"]["chunk_deadline_ms"], json!(480_000));
+    assert_eq!(p4(active()).resources.chunk_deadline_ms, Some(480_000));
 }
 
 #[test]
@@ -425,20 +427,21 @@ fn frozen_v4_cost_table_is_exact() {
 #[test]
 fn v4_refuses_thirty_three_sessions() {
     for status in ["draft", "frozen"] {
-        let mut v = draft();
+        let mut v = active();
         v["status"] = json!(status);
         v["throughput"][3]["sessions"] = json!(33);
         assert!(why(v).contains("33 sessions is above protocol 4's bound of 32"));
     }
     // 32 is the bound itself.
-    p4(draft()).validate().unwrap();
+    p4(active()).validate().unwrap();
 }
 
 #[test]
 fn v4_holds_v3s_wait_profile_to_its_own_wait_rules() {
     // Story C's wait section replaced the blanket refusal. v3's common poll
     // is a valid draft `wait-common`; a frozen protocol 4 needs all three.
-    let mut v = draft();
+    let mut v = active();
+    v["status"] = json!("draft");
     let w = json(PROTOCOL_V3)["waits"][0].clone();
     v["waits"] = json!([w]);
     p4(v.clone()).validate().unwrap();
@@ -449,10 +452,10 @@ fn v4_holds_v3s_wait_profile_to_its_own_wait_rules() {
 
 #[test]
 fn v4_headline_is_required_and_is_cost_c8() {
-    let mut v = draft();
+    let mut v = active();
     v.as_object_mut().unwrap().remove("headline");
     assert!(why(v).contains("protocol 4 needs a headline profile"));
-    let mut v = draft();
+    let mut v = active();
     v["headline"]["profile"] = json!("cost-c1-reused");
     assert!(why(v).contains("headline profile is cost-c8-reused, not \"cost-c1-reused\""));
     // Frozen: it names a declared profile.
@@ -470,7 +473,7 @@ fn v4_headline_is_required_and_is_cost_c8() {
 #[test]
 fn v4_refuses_a_cap_other_than_150000() {
     for target in ["swarmail", "mailpit"] {
-        let mut v = draft();
+        let mut v = active();
         let r = v["storage"]["retention"]
             .as_array_mut()
             .unwrap()
@@ -483,7 +486,7 @@ fn v4_refuses_a_cap_other_than_150000() {
         )));
     }
     // A target with no cap flag stays uncapped.
-    let p = p4(draft());
+    let p = p4(active());
     let e = p
         .storage
         .retention
@@ -495,7 +498,7 @@ fn v4_refuses_a_cap_other_than_150000() {
 
 #[test]
 fn v4_refuses_a_null_swarmail_cap() {
-    let mut v = draft();
+    let mut v = active();
     let r = v["storage"]["retention"]
         .as_array_mut()
         .unwrap()
@@ -509,7 +512,7 @@ fn v4_refuses_a_null_swarmail_cap() {
         "{w}"
     );
     // The same entry removed altogether is the same refusal.
-    let mut v = draft();
+    let mut v = active();
     v["storage"]["retention"]
         .as_array_mut()
         .unwrap()
@@ -525,7 +528,7 @@ fn a_v4_swarmail_spec_is_never_built_uncapped() {
         runner::launch_specs_of(p, l, &bins, &[], &[TargetKind::Swarmail])
     };
     // Protocol 4 with no cap stated: an error, not `--max-per-inbox 0`.
-    let mut v = draft();
+    let mut v = active();
     for r in v["storage"]["retention"].as_array_mut().unwrap() {
         if r["target"] == "swarmail" {
             r["max_messages"] = Value::Null;
@@ -534,7 +537,7 @@ fn a_v4_swarmail_spec_is_never_built_uncapped() {
     let w = build(&p4(v), &lock).unwrap_err();
     assert!(w.contains("needs the retention cap"), "{w}");
     // A cap of 0 is uncapped, so it is the same refusal.
-    let mut v = draft();
+    let mut v = active();
     for r in v["storage"]["retention"].as_array_mut().unwrap() {
         if r["target"] == "swarmail" {
             r["max_messages"] = json!(0);
@@ -543,7 +546,7 @@ fn a_v4_swarmail_spec_is_never_built_uncapped() {
     let w = build(&p4(v), &lock).unwrap_err();
     assert!(w.contains("needs the retention cap"), "{w}");
     // With its cap it carries 150000.
-    let specs = build(&p4(draft()), &lock).unwrap();
+    let specs = build(&p4(active()), &lock).unwrap();
     let t = &specs[&TargetKind::Swarmail].template;
     assert!(
         t.windows(2).any(|w| w == ["--max-per-inbox", "150000"]),
@@ -595,7 +598,7 @@ fn this_driver_owes_no_section_and_the_closed_fixture_is_ready() {
         "{w}"
     );
     // A draft is not refused for any of it.
-    p4(draft()).validate().unwrap();
+    p4(active()).validate().unwrap();
 }
 
 #[test]
@@ -691,7 +694,7 @@ fn a_frozen_v4_reads_its_api_cells_from_the_client_tables() {
             .is_empty()
     );
     // A draft is not refused for its api cells: they block only freezing.
-    p4(draft()).validate_owing(&[]).unwrap();
+    p4(active()).validate_owing(&[]).unwrap();
 }
 
 #[test]
@@ -907,49 +910,225 @@ fn lock_v4_and_v3_refuse_the_placeholder() {
 
 // ---- T1.7 ------------------------------------------------------------------
 
+/// The freeze (2026-12-06, #436): sha256 of `docs/evals/protocol.json`
+/// (protocol v4) and `docs/evals/sources.lock.json` (lock v5) as frozen;
+/// 0132's freeze record of 2026-12-06 and the README's story E ledger record
+/// the same values. Set when the protocol is frozen, never edited after: a
+/// change is a new protocol version.
+const FROZEN_PROTOCOL_V4_SHA: &str =
+    "c52d5d544eecffa96a8aa9bf286ba0de47a762938f095bd6b49979053f69f504";
+const FROZEN_LOCK_V5_SHA: &str = "814495a76aafdea4f4f54fd3d7b8747273661bc6f27651c2fe34b01365f4e950";
+
 #[test]
-fn the_active_records_are_still_v3_until_the_v4_freeze() {
-    assert_eq!(ACTIVE_PROTOCOL, PROTOCOL_V3);
-    assert_eq!(ACTIVE_SOURCES, SOURCES_V4);
+fn the_active_records_are_the_frozen_v4_pair() {
     assert_eq!(
-        Protocol::parse(ACTIVE_PROTOCOL).unwrap().protocol_version,
-        3
+        protocol::sha256_hex(ACTIVE_PROTOCOL),
+        FROZEN_PROTOCOL_V4_SHA
     );
-    assert_eq!(SourceLock::parse(ACTIVE_SOURCES).unwrap().lock_version, 4);
+    assert_eq!(protocol::sha256_hex(ACTIVE_SOURCES), FROZEN_LOCK_V5_SHA);
+    assert_eq!((ACTIVE_PROTOCOL, ACTIVE_SOURCES), (PROTOCOL_V4, LOCK_V5));
+    let p = Protocol::parse(ACTIVE_PROTOCOL).unwrap();
+    assert_eq!(p.protocol_version, protocol::PROTOCOL_VERSION_4);
+    assert_eq!(p.status, protocol::Status::Frozen);
+    assert!(p.unresolved.is_empty(), "{:?}", p.unresolved);
+    assert_eq!(SourceLock::parse(ACTIVE_SOURCES).unwrap().lock_version, 5);
+    // The v3 pair is history now (0132 §1.4), and no draft is left beside
+    // the active pair.
+    assert_ne!(ACTIVE_PROTOCOL, PROTOCOL_V3);
+    assert_ne!(ACTIVE_SOURCES, SOURCES_V4);
+    assert!(
+        !Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("docs/evals/draft")
+            .exists()
+    );
 }
 
 // ---- T1.8 ------------------------------------------------------------------
 
+/// The README's story E record of the freeze (#436).
+const FREEZE_SECTION: &str = "\n## Protocol v4 frozen: the operator's `raw_source` ruling, the host proofs and the freeze (#436, 2026-12-06)\n";
+
 #[test]
-fn the_v4_draft_validates_and_is_not_ready_for_collection() {
-    let p = p4(draft());
-    p.validate().unwrap();
-    assert_eq!(p.status, protocol::Status::Draft);
-    let l = lock_from(lock5()).unwrap();
-    let w = refusals(protocol::collection_ready(&p, &l));
-    assert!(w.contains("protocol is a draft, not frozen"), "{w}");
-    assert!(w.contains("unresolved: story E"), "{w}");
-    // Exactly the three open items (#433): the operator's ruling on
-    // MailSlurper's inherited raw_source, the freeze and the collection.
-    assert_eq!(
-        w.lines().filter(|l| l.starts_with("unresolved:")).count(),
-        3,
-        "{w}"
-    );
-    // Nothing else is wrong with it: the refusals are the draft's own.
-    // MailHog's stream is selected (T10b passed), so no best wait is open.
-    assert!(!w.contains("best wait unresolved"), "{w}");
-    for line in w.lines() {
-        assert!(
-            line.contains("draft, not frozen") || line.starts_with("unresolved:"),
-            "unexpected refusal: {line}"
-        );
+fn the_readme_records_the_freeze_each_host_proof_and_the_one_command_left() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let readme = std::fs::read_to_string(root.join("docs/evals/README.md")).unwrap();
+    let at = readme.find(FREEZE_SECTION).expect("the #436 section");
+    let end = at + 1 + readme[at + 1..].find("\n## ").unwrap();
+    let section = &readme[at..end];
+    // Both frozen digests, as the tests hold them.
+    for digest in [FROZEN_PROTOCOL_V4_SHA, FROZEN_LOCK_V5_SHA] {
+        assert!(section.contains(&format!("`{digest}`")), "{digest}");
     }
+    // The receipt it cites exists, and each of its rows is the README's:
+    // the same proof, exit, loads and seconds, and only the two
+    // source-build API proofs passed on fill_not_reached.
+    let receipt_dir = "specs/v4-freeze/host-proofs-2026-12-06";
+    assert!(section.contains(&format!("](../../{receipt_dir}/RECEIPT.md)")));
+    let receipt = std::fs::read_to_string(root.join(receipt_dir).join("RECEIPT.md")).unwrap();
+    let mut proofs = 0;
+    for line in receipt
+        .lines()
+        .filter(|l| l.starts_with("| `api_section::"))
+    {
+        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+        let (proof, exit, before, after, secs, result) =
+            (cells[1], cells[2], cells[3], cells[4], cells[5], cells[6]);
+        assert_eq!(exit, "0", "{line}");
+        let fill = result == "passed on `fill_not_reached`";
+        assert!(fill || result == "passed", "{line}");
+        let shown = if fill {
+            "passed on `fill_not_reached` (no cell measured)"
+        } else {
+            "passed"
+        };
+        let row = format!("| {proof} | exit 0, 1 passed | {shown} | {before} | {after} | {secs} |");
+        assert!(section.contains(&row), "the README's row: {row}");
+        // The log beside the receipt carries that proof's own pass.
+        let name = proof
+            .trim_matches('`')
+            .strip_prefix("api_section::")
+            .unwrap();
+        let log = std::fs::read_to_string(
+            root.join(receipt_dir)
+                .join("logs")
+                .join(format!("{name}.log")),
+        )
+        .unwrap();
+        assert!(
+            log.contains(&format!("test {} ... ", proof.trim_matches('`'))),
+            "{name}"
+        );
+        assert!(
+            log.contains("test result: ok. 1 passed; 0 failed;"),
+            "{name}"
+        );
+        assert!(log.trim_end().ends_with("exit 0"), "{name}");
+        assert!(log.starts_with(&format!("{before} ")), "{name}");
+        assert_eq!(log.contains("fill_not_reached"), fill, "{name}");
+        proofs += 1;
+    }
+    assert_eq!(proofs, 22);
+    assert_eq!(section.matches("| `api_section::").count(), 22);
+    assert_eq!(section.matches("(no cell measured) |").count(), 2);
+    assert!(section.contains("`bb0f40d6843c6616d4fe5af2116b18830497a68e`"));
+    // The one step left: collect-v4 from the active pair, every competitor
+    // the frozen protocol declares and both runtime roots, as the tested
+    // dry run passes them, and no document override.
+    let ledger = &section[section
+        .find("\n### Story E's ledger: the collection is the one step left\n")
+        .expect("the ledger")..];
+    let block = ledger
+        .split("```bash\n")
+        .nth(1)
+        .unwrap()
+        .split("```")
+        .next()
+        .unwrap();
+    let joined = block.replace("\\\n", " ");
+    let words: Vec<&str> = joined.split_whitespace().collect();
+    assert_eq!(
+        &words[..4],
+        [
+            "scripts/compare-mail.sh",
+            "collect-v4",
+            "--output",
+            "/path/to/new-output"
+        ]
+    );
+    for flag in ["--protocol", "--sources", "--documents", "--dry-run"] {
+        assert!(!words.contains(&flag), "{flag}");
+    }
+    let named = |flag: &str| -> Vec<String> {
+        words
+            .windows(2)
+            .filter(|w| w[0] == flag)
+            .map(|w| w[1].split('=').next().unwrap().to_owned())
+            .collect()
+    };
+    let mut bins = named("--bin");
+    bins.sort();
+    let mut want = V4Rig::competitors();
+    want.sort();
+    assert_eq!(bins, want);
+    assert_eq!(named("--runtime"), ["greenmail", "alkemio-mailslurper"]);
+    assert_eq!(words.len(), 4 + 2 * (want.len() + 2));
 }
 
 #[test]
-fn the_v4_draft_differs_from_v3_only_where_0132_says() {
-    let (d, v3) = (draft(), json(PROTOCOL_V3));
+fn the_frozen_v4_validates_and_is_ready_for_collection() {
+    // The checked-in pair, unmodified: nothing is prepared for the check.
+    let p = Protocol::parse(PROTOCOL_V4).unwrap();
+    p.validate().unwrap();
+    p.validate_owing(&[]).unwrap();
+    assert_eq!(p.status, protocol::Status::Frozen);
+    let l = SourceLock::parse(LOCK_V5).unwrap();
+    protocol::collection_ready(&p, &l).expect("protocol v4 is ready for collection");
+    // The same pair with one authored open item, or as a draft, is not.
+    let mut open = active();
+    open["unresolved"] = json!(["authored: an item still open"]);
+    let w = refusals(protocol::collection_ready(&p4(open), &l));
+    assert!(
+        w.contains("unresolved: authored: an item still open"),
+        "{w}"
+    );
+    let mut d = active();
+    d["status"] = json!("draft");
+    let w = refusals(protocol::collection_ready(&p4(d), &l));
+    assert!(w.contains("protocol is a draft, not frozen"), "{w}");
+}
+
+#[test]
+fn protocol_v3_collects_from_its_history_bytes_by_the_documents_route_up_to_launch() {
+    // 0132 §1.4: since the v4 freeze (#436) v3 is collected from its own
+    // frozen bytes under history/, by the README's `--documents docs/evals`
+    // route. The driver's collect preparation, in `prepare_for`'s order, up
+    // to and not including a launch: pairing, the lock and its documents
+    // rechecked under docs/evals, validation, the v4 preflight (which a v3
+    // run passes with no chunk), readiness and every launch spec.
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let pb = std::fs::read(root.join("docs/evals/history/2026-11-07-protocol.v3.json")).unwrap();
+    let sb =
+        std::fs::read(root.join("docs/evals/history/2026-11-07-sources.lock.v4.json")).unwrap();
+    assert_eq!((pb.as_slice(), sb.as_slice()), (PROTOCOL_V3, SOURCES_V4));
+    let (p, s) = (
+        Protocol::parse(&pb).unwrap(),
+        SourceLock::parse(&sb).unwrap(),
+    );
+    assert_eq!((p.protocol_version, s.lock_version), (3, 4));
+    assert_eq!(p.status, protocol::Status::Frozen);
+    protocol::pairing(&p, &s).unwrap();
+    s.validate().unwrap();
+    s.verify_files(&root.join("docs/evals"))
+        .expect("lock v4's documents verify under docs/evals");
+    // Beside the lock, under history/, they are not: the route needs its
+    // --documents.
+    assert!(s.verify_files(&root.join("docs/evals/history")).is_err());
+    p.validate().unwrap();
+    assert!(
+        runner::v4_preflight_owner(runner::Owner::Run, &p, "collect", None, None, None)
+            .unwrap()
+            .is_none()
+    );
+    protocol::collection_ready(&p, &s).expect("protocol v3 is ready for collection");
+    let mut bins = vec!["swarmail=/never/swarmail".to_owned()];
+    for t in protocol::declared_competitors(&p) {
+        bins.push(format!("{t}=/never/{t}"));
+    }
+    let runtimes = [
+        "greenmail=/never/jre".to_owned(),
+        "alkemio-mailslurper=/never/musl".to_owned(),
+    ];
+    let specs = runner::launch_specs(&p, &s, &bins, &runtimes).expect("v3's launch specs");
+    assert_eq!(specs.len(), p.launch_order(0).count());
+    // v3 pairs with lock v4 only, and the frozen v4 pair with neither.
+    let l5 = SourceLock::parse(LOCK_V5).unwrap();
+    assert!(protocol::pairing(&p, &l5).is_err());
+    assert!(protocol::pairing(&Protocol::parse(PROTOCOL_V4).unwrap(), &s).is_err());
+}
+
+#[test]
+fn the_frozen_v4_differs_from_v3_only_where_0132_says() {
+    let (d, v3) = (active(), json(PROTOCOL_V3));
     let (d, v3) = (d.as_object().unwrap(), v3.as_object().unwrap());
     let allowed = [
         "protocol_version",
@@ -975,7 +1154,11 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
     // Capabilities: v3's, except that a cell v3 left not_inspected may be
     // decided as a cited fact: story C's native_wait cells (0132 §7.2) and
     // the cells story E's captures decide (#431, #432, #433). A cell v3
-    // decided is never changed, and none stays open since #433.
+    // decided keeps its status, and none stays open since #433. The
+    // operator's ruling of 2026-12-06 (#436) keeps the MailSlurper release's
+    // and source build's inherited raw_source not_supported and moves each
+    // citation to the file that carries its own product's evidence; no
+    // other decided cell's citation moves.
     let (dc, vc) = (
         d["capabilities"].as_array().unwrap(),
         v3["capabilities"].as_array().unwrap(),
@@ -983,8 +1166,25 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
     assert_eq!(dc.len(), vc.len());
     let mut decided = Vec::new();
     let mut open = Vec::new();
+    let mut recited = Vec::new();
     for (a, b) in dc.iter().zip(vc) {
         let (mut a, mut b) = (a.clone(), b.clone());
+        let target = b["target"].as_str().unwrap().to_owned();
+        if ["mailslurper", "mailslurper-source-build"].contains(&target.as_str()) {
+            assert_eq!(a["raw_source"]["status"], "not_supported", "{target}");
+            assert_eq!(b["raw_source"]["status"], "not_supported", "{target}");
+            assert_eq!(
+                b["raw_source"]["cite"],
+                format!("sources/{target}/mailslurper-setup-services-listener.go"),
+                "{target}"
+            );
+            recited.push(format!(
+                "{target} raw_source {}",
+                a["raw_source"]["cite"].as_str().unwrap()
+            ));
+            a["raw_source"] = Value::Null;
+            b["raw_source"] = Value::Null;
+        }
         for key in [
             "server_search",
             "native_wait",
@@ -1025,6 +1225,13 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
         ]
     );
     assert!(open.is_empty(), "{open:?}");
+    assert_eq!(
+        recited,
+        [
+            "mailslurper raw_source sources/mailslurper/mailslurper-pkg-s-q-lite-storage.go",
+            "mailslurper-source-build raw_source sources/mailslurper-source-build/mailslurper-observe-09-get-messageraw.txt",
+        ]
+    );
     let mut keys: Vec<&String> = d.keys().chain(v3.keys()).collect();
     keys.sort();
     keys.dedup();
@@ -1103,12 +1310,12 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
     );
 }
 
-/// GreenMail's read paths as the draft's claim states them.
+/// GreenMail's read paths as the frozen protocol's claim states them.
 const GREENMAIL_READS: &str = "GreenMail is read over its REST API in the API and test-execution sections and over POP3 in the cost section's visibility check";
 
 #[test]
-fn the_v4_draft_records_greenmail_rest_as_a_fact_and_restores_the_wait_budget() {
-    let d = draft();
+fn the_frozen_v4_records_greenmail_rest_as_a_fact_and_restores_the_wait_budget() {
+    let d = active();
     let owed: Vec<&str> = d["unresolved"]
         .as_array()
         .unwrap()
@@ -1150,13 +1357,15 @@ fn the_v4_draft_records_greenmail_rest_as_a_fact_and_restores_the_wait_budget() 
         readme.contains(
             "the API and test-execution sections read it over REST and the cost section's visibility check over POP3"
         ),
-        "the README must state GreenMail's read paths as the draft does"
+        "the README must state GreenMail's read paths as the protocol does"
     );
-    // A draft still validates, and the frozen rule keeps it from freezing.
-    p4(d.clone()).validate().unwrap();
-    let mut frozen = frozen_ready();
-    frozen["unresolved"] = d["unresolved"].clone();
-    let w = refusals(p4(frozen).validate_owing(&[]));
+    // The frozen protocol owes nothing and validates as frozen; the frozen
+    // rule still refuses an open item, here an authored one.
+    assert!(owed.is_empty(), "{owed:?}");
+    p4(d.clone()).validate_owing(&[]).unwrap();
+    let mut open = d;
+    open["unresolved"] = json!(["authored: an item still open"]);
+    let w = refusals(p4(open).validate_owing(&[]));
     assert!(
         w.contains("a frozen protocol has nothing unresolved"),
         "{w}"
@@ -1465,7 +1674,7 @@ fn lock_v5_verifies_its_documents_and_pairs_with_the_draft() {
     l.validate().unwrap();
     l.verify_files(Path::new("docs/evals"))
         .expect("the draft lock verifies against docs/evals");
-    let p = p4(draft());
+    let p = p4(active());
     protocol::pairing(&p, &l).unwrap();
     protocol::retention_matches(&p, &l).expect("the protocol's caps are the lock's stated caps");
     protocol::products_match(&p, &l).unwrap();
@@ -2093,8 +2302,8 @@ fn affinity_held_reads_every_task_of_every_process() {
 // T3: the launcher join, teardown and receipts
 // ============================================================================
 
-fn draft_specs() -> std::collections::BTreeMap<TargetKind, targets::LaunchSpec> {
-    let (p, l) = (p4(draft()), lock_from(lock5()).unwrap());
+fn active_specs() -> std::collections::BTreeMap<TargetKind, targets::LaunchSpec> {
+    let (p, l) = (p4(active()), lock_from(lock5()).unwrap());
     let bins: Vec<String> = p
         .launch_order(0)
         .map(|t| format!("{t}=/never/launched/{t}"))
@@ -2110,7 +2319,7 @@ fn draft_specs() -> std::collections::BTreeMap<TargetKind, targets::LaunchSpec> 
 
 #[test]
 fn the_v4_spec_carries_150000_at_each_cap_flag() {
-    let specs = draft_specs();
+    let specs = active_specs();
     let pair = |t: TargetKind, flag: &str| {
         let a = &specs[&t].template;
         let at = a
@@ -2387,7 +2596,7 @@ async fn a_v4_launch_receipt_shows_the_cap_and_keeps_ports_and_paths_as_slots() 
     let text = t.join(" ");
     assert!(!text.contains(root.path().to_str().unwrap()), "{text}");
     // And a competitor's, from the draft lock.
-    let specs = draft_specs();
+    let specs = active_specs();
     let m = specs[&TargetKind::Mailpit].template.join(" ");
     assert!(
         m.contains("--max 150000") && m.contains("{data_dir}/mailpit.db"),
@@ -2399,9 +2608,11 @@ async fn a_v4_launch_receipt_shows_the_cap_and_keeps_ports_and_paths_as_slots() 
 // T4: rows, the cost chunk and the figures
 // ============================================================================
 
-/// A protocol 4 draft cut down to one small cost profile, for hand-built rows.
+/// Protocol 4 cut down to one small cost profile, for hand-built rows: a
+/// draft, since a frozen protocol 4 carries its whole tables.
 fn tiny4() -> Protocol {
-    let mut v = draft();
+    let mut v = active();
+    v["status"] = json!("draft");
     let mut prof = v["throughput"][1].clone();
     prof["messages"] = json!(4);
     prof["warmup_messages"] = json!(0);
@@ -2763,7 +2974,7 @@ async fn the_sampler_writes_a_row_per_tick_and_one_at_each_bound() {
 
 #[test]
 fn the_draft_plans_24_cost_and_24_waits_chunks_in_rotation_order() {
-    let p = p4(draft());
+    let p = p4(active());
     let all = runner::plan_v4(&p);
     // Story B's API chunks follow the cost and waits chunks, and story D's
     // suite follows them (0132 §11.2: 24 cost, 24 waits, 96 native, 48 mcp,
@@ -2822,7 +3033,7 @@ fn the_draft_plans_24_cost_and_24_waits_chunks_in_rotation_order() {
 
 #[test]
 fn chunk_names_round_trip_and_unknown_ones_refuse() {
-    let p = p4(draft());
+    let p = p4(active());
     for c in runner::plan_v4(&p) {
         assert_eq!(runner::Chunk::parse(&c.name(), &p).unwrap(), c);
     }
@@ -2857,7 +3068,7 @@ fn chunk_names_round_trip_and_unknown_ones_refuse() {
 
 #[test]
 fn protocol_4_needs_a_chunk_and_protocol_3_refuses_one() {
-    let p = p4(draft());
+    let p = p4(active());
     let w = runner::v4_preflight(&p, "smoke", None, None, None).unwrap_err();
     assert!(w.contains("protocol 4 needs --chunk"), "{w}");
     let ok = runner::v4_preflight(&p, "smoke", Some("cost.mailpit.r1"), None, None).unwrap();
@@ -2876,7 +3087,7 @@ fn protocol_4_needs_a_chunk_and_protocol_3_refuses_one() {
 
 #[test]
 fn a_v4_collect_refuses_a_missing_or_dirty_commit() {
-    let p = p4(draft());
+    let p = p4(active());
     let chunk = Some("cost.mailpit.r0");
     let sha = "a".repeat(40);
     let w = runner::v4_preflight(&p, "collect", chunk, None, Some(false)).unwrap_err();
@@ -3190,7 +3401,7 @@ type Editor<'a> = Option<&'a dyn Fn(&mut Vec<Row>)>;
 fn v4_report(reps: &[(Rep, Editor)]) -> report::Report {
     let mut names: Vec<&str> = reps.iter().map(|(r, _)| r.profile).collect();
     names.dedup();
-    let mut v = draft();
+    let mut v = active();
     let proto = v["throughput"][1].clone();
     v["throughput"] = json!(
         names
@@ -3545,7 +3756,7 @@ fn the_headline_is_the_cells_of_cost_c8_and_owes_mib_per_1k_retained() {
 
 #[test]
 fn the_blocked_row_has_no_number() {
-    let p = p4(draft());
+    let p = p4(active());
     let m = tiny_manifest(&p, "run-h", &mailpit_chunk(0));
     let r = report::report_v4(&p, &m, &[], &[], &life());
     assert_eq!(r.blocked.len(), 1);
@@ -4052,7 +4263,7 @@ struct Footprints {
 
 fn footprints() -> Footprints {
     let root = fixture();
-    let p = p4(draft());
+    let p = p4(active());
     let mut l = lock5();
     let mut out = Footprints {
         lock: lock_from(l.clone()).unwrap(),
@@ -4132,7 +4343,7 @@ fn footprints() -> Footprints {
 
 fn run_footprint(f: &Footprints) -> Result<Value, String> {
     resources::footprint(
-        &p4(draft()),
+        &p4(active()),
         &f.lock,
         Path::new("docs/evals"),
         &f.bins,
@@ -4820,7 +5031,7 @@ fn hold_refuses_missing_flags_and_protocol_3() {
         w.contains("hold needs protocol 4") && w.contains("protocol 3"),
         "{w}"
     );
-    runner::hold_protocol(&p4(draft())).unwrap();
+    runner::hold_protocol(&p4(active())).unwrap();
 }
 
 #[tokio::test]
@@ -5086,7 +5297,8 @@ fn adm_protocol() -> (Protocol, Vec<u8>) {
 
 /// The admission fixture's protocol over `reps` repetitions.
 fn adm_protocol_n(reps: u32) -> (Protocol, Vec<u8>) {
-    let mut v = draft();
+    let mut v = active();
+    v["status"] = json!("draft");
     // The cost section's admission: a draft without the API and suite
     // sections plans only cost chunks (the API chunk's admission is proved
     // in `api.rs`, the suite's in `suite_section.rs`).
@@ -5110,7 +5322,9 @@ fn adm_protocol_n(reps: u32) -> (Protocol, Vec<u8>) {
 /// `wait-best` profile with no instances, whose chunks carry windows and no
 /// rows, so every planned coordinate is cheap to author.
 fn adm_suite_protocol() -> (Protocol, Vec<u8>) {
-    let mut v = draft();
+    let mut v = active();
+    // Cut down, so a draft: a frozen protocol 4 carries its whole tables.
+    v["status"] = json!("draft");
     v.as_object_mut().unwrap().remove("api");
     let mut prof = v["throughput"][1].clone();
     prof["repetitions"] = json!(1);
@@ -5674,7 +5888,7 @@ fn admit_v4_refuses_a_chunk_whose_manifest_names_another_protocol_id() {
 fn admit_v4_refuses_a_malformed_protocol_before_planning_it() {
     // Throughput present, target orders gone: planning would index an empty
     // list, so validation refuses first.
-    let mut v = draft();
+    let mut v = active();
     v["statistics"]["orders"] = json!([]);
     let p = p4(v);
     let (root, sbytes) = (fixture(), serde_json::to_vec(&lock5()).unwrap());
@@ -5896,6 +6110,161 @@ fn admit_v4_refuses_each_missing_extra_swapped_unsealed_or_tampered_suite_coordi
     );
 }
 
+/// The heading of 0132's #436 addendum: the operator's ruling on the
+/// inherited raw_source, and the record of the freeze.
+const FREEZE_RECORD_HEADING: &str = "\n## Addendum 2026-12-06 (operator ruling, and record of the freeze): MailSlurper's inherited `raw_source` (#436)\n";
+
+/// sha256 of decision 0132 through #433's record, before #436's addendum
+/// was appended: every one of its 67,626 earlier bytes.
+const DECISION_0132_BEFORE_436: &str =
+    "c353f210f9cd480f7b134702343c2a8b2d1723b96fade719846aa9f0be8a556f";
+
+#[test]
+fn the_0132_addendum_of_436_records_the_operators_ruling_and_the_freeze_after_every_earlier_byte() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text.find(FREEZE_RECORD_HEADING).expect("the #436 addendum");
+    // Everything before it, byte for byte: the accepted text and every
+    // earlier addendum, each of which keeps its own prefix digest too.
+    assert_eq!(at, 67_626);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_BEFORE_436
+    );
+    for (heading, digest) in [
+        (
+            "\n## Addendum 2026-12-06 (record): story E's capability evidence (#431)\n",
+            DECISION_0132_BEFORE_431,
+        ),
+        (
+            "\n## Follow-up 2026-12-06 (record): #431's review corrections\n",
+            DECISION_0132_WITH_431_ADDENDUM,
+        ),
+        (ALKEMIO_RECORD_HEADING, DECISION_0132_WITH_431_FOLLOW_UP),
+        (RETENTION_RECORD_HEADING, DECISION_0132_WITH_432_RECORD),
+    ] {
+        let end = text.find(heading).expect(heading);
+        assert!(end < at, "{heading}");
+        assert_eq!(
+            protocol::sha256_hex(&text.as_bytes()[..end]),
+            digest,
+            "{heading}"
+        );
+    }
+    let record = &text[at..];
+    assert_eq!(record.matches("\n## ").count(), 1, "the addendum is last");
+    let ruling_at = record
+        .find("\n### The operator's ruling (2026-12-06)\n")
+        .expect("the ruling");
+    let freeze_at = record
+        .find("\n### The freeze (record, 2026-12-06)\n")
+        .expect("the freeze record");
+    assert!(ruling_at < freeze_at);
+    let flat = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+    let (intro, ruling, freeze) = (
+        flat(&record[..ruling_at]),
+        flat(&record[ruling_at..freeze_at]),
+        flat(&record[freeze_at..]),
+    );
+    // The ruling is marked as the operator's; the record makes none.
+    assert!(intro.contains("records a ruling the operator made on 2026-12-06"));
+    assert!(intro.contains("the record itself rules nothing"));
+    assert!(intro.contains("records the freeze that followed, and rules nothing either"));
+    for needle in [
+        "**What was asked.**",
+        "both follow one ruling",
+        "**Where the files differ from the dispatcher's account.**",
+        "answered `404` for the known id",
+        "**The ruling.** Both inherited `raw_source` cells stay `not_supported`, under the one ruling.",
+        "`mailslurper-observe-09-get-messageraw.txt` under `sources/mailslurper-source-build/`",
+        "`mailslurper-pkg-s-q-lite-storage.go` under `sources/mailslurper/`, and no observation of a different executable",
+        "**What it does not rule.** It decides these two cells only.",
+        "no octet-fidelity claim",
+        "It lifts nothing of §13",
+    ] {
+        assert!(ruling.contains(needle), "the ruling states {needle:?}");
+    }
+    // What it cites is what the frozen protocol cites, pin by pin.
+    let d = active();
+    for (target, file) in [
+        ("mailslurper", "mailslurper-pkg-s-q-lite-storage.go"),
+        (
+            "mailslurper-source-build",
+            "mailslurper-observe-09-get-messageraw.txt",
+        ),
+    ] {
+        let cell = d["capabilities"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["target"] == target)
+            .unwrap()["raw_source"]
+            .clone();
+        assert_eq!(
+            cell,
+            json!({"status": "not_supported", "cite": format!("sources/{target}/{file}")})
+        );
+    }
+    // Every bare file name the ruling cites is a lock v5 document.
+    let docs: Vec<String> = lock5()["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|e| {
+            e["pin"]["documents"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .map(|d| d["path"].as_str().unwrap().to_owned())
+        .collect();
+    let mut cited = 0;
+    for word in ruling.split('`') {
+        if !word.contains('/')
+            && !word.contains(' ')
+            && [".txt", ".go", ".md"].iter().any(|e| word.ends_with(e))
+        {
+            assert!(
+                docs.iter().any(|d| d.ends_with(&format!("/{word}"))),
+                "{word} is no lock v5 document"
+            );
+            cited += 1;
+        }
+    }
+    assert!(cited >= 12, "{cited}");
+    // The freeze record names the receipt, the tree, both pairs' digests as
+    // the files hold them, and the one step left.
+    assert!(
+        root.join("specs/v4-freeze/host-proofs-2026-12-06/RECEIPT.md")
+            .is_file()
+    );
+    for needle in [
+        "`specs/v4-freeze/host-proofs-2026-12-06/RECEIPT.md`",
+        "`bb0f40d6843c6616d4fe5af2116b18830497a68e`",
+        "Every proof exited 0 with one test passed.",
+        "passed on `fill_not_reached` (§6.4)",
+        "not reproducible bytes",
+        &format!("`{FROZEN_PROTOCOL_V4_SHA}` (`FROZEN_PROTOCOL_V4_SHA`)"),
+        &format!("`{FROZEN_LOCK_V5_SHA}` (`FROZEN_LOCK_V5_SHA`)"),
+        &format!(
+            "`docs/evals/history/2026-11-07-protocol.v3.json` (sha256 `{}`)",
+            protocol::sha256_hex(PROTOCOL_V3)
+        ),
+        &format!(
+            "`docs/evals/history/2026-11-07-sources.lock.v4.json` (sha256 `{}`)",
+            protocol::sha256_hex(SOURCES_V4)
+        ),
+        "**What is left.** Only the collection",
+    ] {
+        assert!(
+            freeze.contains(needle),
+            "the freeze record states {needle:?}"
+        );
+    }
+}
+
 /// The heading of 0132's #433 record.
 const RETENTION_RECORD_HEADING: &str =
     "\n## Addendum 2026-12-06 (record): Alkemio's retention from its executable's bytes (#433)\n";
@@ -5974,25 +6343,9 @@ fn the_0132_addendum_of_2026_12_06_appends_and_cites_bytes_in_the_repository() {
     }
     assert!(cited >= 14, "{cited}");
     // Of the items it left open, #432 decided the Alkemio clear and #433
-    // its retention cell: the inherited ruling, the freeze and the
-    // collection stay, in that order.
-    let d = draft();
-    let open: Vec<&str> = d["unresolved"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_str().unwrap())
-        .collect();
-    assert_eq!(open.len(), 3, "{open:?}");
-    assert!(open[0].contains("the operator's ruling on raw_source"));
-    assert!(open[1].starts_with("story E (0132 §10): the freeze"));
-    assert!(open[2].starts_with("story E (0132 §11): the collection"));
-    assert!(
-        !open
-            .iter()
-            .any(|x| x.contains("native clear") || x.contains("retention_cap")),
-        "{open:?}"
-    );
+    // its retention cell; #436 records the operator's ruling on the
+    // inherited raw_source and freezes, so the frozen protocol lists none.
+    assert_eq!(active()["unresolved"], json!([]));
     // The follow-up appended after it keeps the addendum's bytes too.
     let follow = text
         .find("\n## Follow-up 2026-12-06 (record): #431's review corrections\n")
@@ -6021,35 +6374,17 @@ fn the_0132_addendum_of_2026_12_06_appends_and_cites_bytes_in_the_repository() {
 }
 
 #[test]
-fn the_inherited_mailslurper_raw_source_ruling_is_open_and_alone_refuses_the_freeze() {
-    // #431's review: the release and source build's inherited raw_source
-    // cells say not_supported while their listener registers messageraw. It
-    // is one machine-visible entry naming both targets, the evidence and
-    // the operator's ruling, and the cells stay as recorded until it.
-    let d = draft();
-    let open: Vec<&str> = d["unresolved"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_str().unwrap())
-        .filter(|x| x.contains("raw_source"))
-        .collect();
-    assert_eq!(open.len(), 1, "{open:?}");
-    let entry = open[0];
-    for needle in [
-        "mailslurper (the official release)",
-        "mailslurper-source-build",
-        "GET /mail/:id/messageraw",
-        "GetMailMessageRaw",
-        "mailslurper-setup-services-listener.go",
-        "mailslurper-service-controller.go",
-        "operator",
-        "rul",
-    ] {
-        assert!(entry.contains(needle), "{needle}: {entry}");
-    }
-    // The cited bytes say what the entry says, under both pins.
+fn the_inherited_mailslurper_raw_source_ruling_is_the_operators_and_each_cell_cites_its_own_product()
+ {
+    // #431's review opened one entry: the release and source build's
+    // inherited raw_source said not_supported while their listener
+    // registers messageraw. On 2026-12-06 the operator ruled that both stay
+    // not_supported, both following that one ruling (0132's #436 addendum).
+    // The entry is closed and each cell cites its own product's evidence.
+    let d = active();
+    assert_eq!(d["unresolved"], json!([]));
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("docs/evals/sources");
+    // The route and its controller, under both pins.
     for pin in ["mailslurper", "mailslurper-source-build"] {
         let listener = std::fs::read_to_string(
             docs.join(pin)
@@ -6065,44 +6400,90 @@ fn the_inherited_mailslurper_raw_source_ruling_is_open_and_alone_refuses_the_fre
             std::fs::read_to_string(docs.join(pin).join("mailslurper-service-controller.go"))
                 .unwrap();
         assert!(controller.contains("GET: /mail/{id}/messageraw"));
+        assert!(controller.contains("c.Database.GetMailMessageRawByID(mailID)"));
+        assert!(controller.contains("return context.HTML(http.StatusOK, body)"));
     }
-    // Both inherited cells are kept as recorded, pending the ruling.
-    for t in ["mailslurper", "mailslurper-source-build"] {
-        let cell = d["capabilities"]
+    let cell = |t: &str| {
+        d["capabilities"]
             .as_array()
             .unwrap()
             .iter()
             .find(|c| c["target"] == t)
-            .unwrap();
-        assert_eq!(cell["raw_source"]["status"], "not_supported", "{t}");
-    }
-    // As the only open item it refuses on its own: added to a frozen
-    // fixture, it adds exactly the unresolved refusal and nothing else (the
-    // fixture's other refusals, the Alkemio clear the client table keeps
-    // not_inspected among them, are the same with and without it).
-    let frozen = frozen_ready();
-    let lines = |v: Value| -> BTreeSet<String> {
-        match p4(v).validate_owing(&[]) {
-            Ok(()) => BTreeSet::new(),
-            Err(e) => e.0.into_iter().collect(),
-        }
+            .unwrap()["raw_source"]
+            .clone()
     };
-    let without = lines(frozen.clone());
-    let mut with = frozen;
-    with["unresolved"] = json!([entry]);
-    let with = lines(with);
-    let added: Vec<&String> = with.difference(&without).collect();
+    // The release does not start and was never observed: its cell cites its
+    // own storage source, whose GetMailMessageRawByID returns the body
+    // column it scans, and no observation of any executable.
+    let release = cell("mailslurper");
     assert_eq!(
-        added,
-        ["a frozen protocol has nothing unresolved, but 1 entries remain"],
-        "{with:?}"
+        release,
+        json!({"status": "not_supported", "cite": "sources/mailslurper/mailslurper-pkg-s-q-lite-storage.go"})
     );
-    assert!(without.is_subset(&with));
+    let storage =
+        std::fs::read_to_string(docs.join("mailslurper/mailslurper-pkg-s-q-lite-storage.go"))
+            .unwrap();
+    let raw = storage
+        .split("func (storage *SQLiteStorage) GetMailMessageRawByID(")
+        .nth(1)
+        .unwrap()
+        .split("\nfunc ")
+        .next()
+        .unwrap();
+    assert!(
+        raw.contains("&body,") && raw.contains("result = body"),
+        "{raw}"
+    );
+    assert!(!release["cite"].as_str().unwrap().contains("observe"));
+    assert_eq!(
+        d["does_not_start"][0],
+        json!({"target": "mailslurper", "cite": "sources/mailslurper/mailslurper-official-failure.txt"})
+    );
+    let release_docs = pin5("mailslurper")["documents"].clone();
+    assert!(
+        release_docs
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|x| x["path"] == release["cite"])
+    );
+    assert!(
+        !release_docs
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|x| x["path"].as_str().unwrap().contains("observe")),
+        "the release pin holds no observation"
+    );
+    // The source build's cell cites its own observed messageraw reply.
+    assert_eq!(
+        cell("mailslurper-source-build"),
+        json!({"status": "not_supported", "cite": "sources/mailslurper-source-build/mailslurper-observe-09-get-messageraw.txt"})
+    );
+    // The frozen pair agrees with the lock: each citation is a document of
+    // the pin whose cell it is.
+    protocol::capabilities_match(&p4(d.clone()), &lock_from(lock5()).unwrap()).unwrap();
+    // The change reason says the ruling is the operator's.
+    let reason = d["change_reason"].as_str().unwrap();
+    for needle in [
+        "On 2026-12-06 the operator ruled",
+        "stays not_supported",
+        "#436",
+        "mailslurper",
+    ] {
+        assert!(
+            reason
+                .to_ascii_lowercase()
+                .contains(&needle.to_ascii_lowercase()),
+            "{needle}: {reason}"
+        );
+    }
+    assert!(!reason.contains("cannot freeze"), "{reason}");
 }
 
 #[test]
 fn admit_v4_refuses_an_empty_plan_without_panicking() {
-    let mut v = draft();
+    let mut v = active();
     v["throughput"] = json!([]);
     v.as_object_mut().unwrap().remove("api");
     v.as_object_mut().unwrap().remove("testexec");
@@ -7116,15 +7497,15 @@ impl V4Rig {
 
     /// The competitors the draft declares, as the driver would list them.
     fn competitors() -> Vec<String> {
-        let p = p4(draft());
+        let p = p4(active());
         protocol::declared_competitors(&p)
             .iter()
             .map(|t| t.name().to_owned())
             .collect()
     }
 
-    /// `collect-v4` with the draft route, every competitor given, and the
-    /// extra environment. Returns (exit code, output).
+    /// `collect-v4` with the given route arguments, every competitor given,
+    /// and the extra environment. Returns (exit code, output).
     fn run(&self, extra: &[&str], env: &[(&str, &str)]) -> (i32, String) {
         let mut args: Vec<String> = ["collect-v4", "--output"]
             .iter()
@@ -7232,7 +7613,7 @@ fn v4_rig_with(ambient: &[(&str, &str)]) -> V4Rig {
     // The cost and waits rig: the plan's 24 cost and 24 waits chunks. The API
     // chunks' dispatch is proved by
     // `collect_v4_dispatches_api_chunks_to_run_and_to_api_mcp`.
-    let plan: Vec<String> = runner::plan_v4(&p4(draft()))
+    let plan: Vec<String> = runner::plan_v4(&p4(active()))
         .iter()
         .filter(|c| matches!(c, runner::Chunk::Cost { .. } | runner::Chunk::Waits { .. }))
         .map(runner::Chunk::name)
@@ -7244,7 +7625,7 @@ fn v4_rig_with(ambient: &[(&str, &str)]) -> V4Rig {
 fn v4_rig_planned(ambient: &[(&str, &str)], plan: Vec<String>) -> V4Rig {
     let root = fixture();
     let r = root.path();
-    for d in ["repo/scripts", "repo/docs/evals/draft", "fake", "tools"] {
+    for d in ["repo/scripts", "repo/docs/evals/history", "fake", "tools"] {
         std::fs::create_dir_all(r.join(d)).unwrap();
     }
     let here = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -7260,12 +7641,12 @@ fn v4_rig_planned(ambient: &[(&str, &str)], plan: Vec<String>) -> V4Rig {
             "docs/evals/sources.lock.json",
         ),
         (
-            "docs/evals/draft/protocol.v4.json",
-            "docs/evals/draft/protocol.v4.json",
+            "docs/evals/history/2026-11-07-protocol.v3.json",
+            "docs/evals/history/2026-11-07-protocol.v3.json",
         ),
         (
-            "docs/evals/draft/sources.lock.v5.json",
-            "docs/evals/draft/sources.lock.v5.json",
+            "docs/evals/history/2026-11-07-sources.lock.v4.json",
+            "docs/evals/history/2026-11-07-sources.lock.v4.json",
         ),
     ] {
         std::fs::copy(here.join(from), r.join("repo").join(to)).unwrap();
@@ -7368,7 +7749,7 @@ fn collect_v4_dispatches_api_chunks_to_run_and_to_api_mcp() {
     .map(|s| (*s).to_owned())
     .collect();
     let rig = v4_rig_planned(&[], plan);
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 0, "{text}");
     let log = rig.log();
     let line = |coord: &str| {
@@ -7545,7 +7926,7 @@ fn collect_v4_names_an_adapter_child_that_outlives_its_mcp_chunk_and_stops() {
     let rig = client_rig();
     let (fifo, ack) = adapter_fixture(&rig);
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[
             ("FAKE_ADAPTER", "survivor"),
             ("FAKE_ADAPTER_FIFO", fifo.to_str().unwrap()),
@@ -7624,7 +8005,7 @@ fn collect_v4_seals_an_mcp_chunk_whose_adapter_child_was_reaped() {
     let rig = client_rig();
     let (_, ack) = adapter_fixture(&rig);
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[
             ("FAKE_ADAPTER", "reaped"),
             ("FAKE_ADAPTER_ACK", ack.to_str().unwrap()),
@@ -7662,7 +8043,7 @@ fn collect_v4_seals_an_mcp_chunk_whose_adapter_child_was_reaped() {
 fn collect_v4_never_publishes_an_mcp_chunk_over_a_name_already_taken() {
     let rig = client_rig();
     let squat = rig.out().join("chunks/api.mcp.mailpit.r0.f0");
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_SQUAT", squat.to_str().unwrap())]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_SQUAT", squat.to_str().unwrap())]);
     assert_eq!(code, 2, "{text}");
     let ledger = rig.ledger();
     assert_eq!(ledger.len(), 1);
@@ -7694,7 +8075,7 @@ fn bsd_mv(rig: &V4Rig) {
 fn collect_v4_publishes_an_mcp_chunk_with_an_mv_that_has_no_dash_t() {
     let rig = client_rig();
     bsd_mv(&rig);
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 0, "{text}");
     let ledger = rig.ledger();
     assert_eq!(ledger.len(), 2, "{ledger:?}");
@@ -7711,7 +8092,7 @@ fn collect_v4_publishes_an_mcp_chunk_with_an_mv_that_has_no_dash_t() {
 fn collect_v4_refuses_an_mcp_chunk_that_lands_inside_a_name_taken_during_its_rename() {
     let rig = client_rig();
     bsd_mv(&rig);
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_MV_RACE", "1")]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_MV_RACE", "1")]);
     assert_eq!(code, 2, "{text}");
     let ledger = rig.ledger();
     assert_eq!(ledger.len(), 1, "{ledger:?}");
@@ -7736,7 +8117,7 @@ fn collect_v4_reads_an_unreadable_clock_as_zero_and_still_runs() {
     let rig = client_rig();
     let missing = rig.file("no-uptime");
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("COMPARE_MAIL_UPTIME", missing.to_str().unwrap())],
     );
     assert_eq!(code, 0, "{text}");
@@ -7753,7 +8134,7 @@ fn collect_v4_counts_a_client_judgment_without_evidence_as_two() {
         let rig = client_rig();
         std::fs::write(rig.file("client"), format!("api.mcp.mailpit.r0.f0 {how}\n")).unwrap();
         let (code, text) = rig.run(
-            &DRAFT_ROUTE,
+            &ACTIVE_ROUTE,
             &[("FAKE_CLIENT", rig.file("client").to_str().unwrap())],
         );
         assert_eq!(code, 2, "{how}: {text}");
@@ -7777,7 +8158,7 @@ fn collect_v4_records_a_client_receipt_past_64_kib_as_truncated() {
     let rig = client_rig();
     std::fs::write(rig.file("client"), "api.mcp.mailpit.r0.f0 huge\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_CLIENT", rig.file("client").to_str().unwrap())],
     );
     assert_eq!(code, 2, "{text}");
@@ -7817,7 +8198,7 @@ fn collect_v4_fits_a_worst_case_mcp_chunk_and_both_judgments_in_ten_minutes() {
     std::fs::write(rig.file("uptime"), "1000.00 0\n").unwrap();
     std::fs::write(rig.file("scope"), "api.mcp.mailpit.r0.f0 active\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[
             ("FAKE_WORST", "1"),
             ("COMPARE_MAIL_UPTIME", rig.file("uptime").to_str().unwrap()),
@@ -7888,15 +8269,7 @@ fn collect_v4_fits_a_worst_case_mcp_chunk_and_both_judgments_in_ten_minutes() {
 #[test]
 fn collect_v4_dry_run_prints_48_commands_in_plan_order_and_starts_nothing() {
     let rig = v4_rig();
-    let draft_route = [
-        "--protocol",
-        "docs/evals/draft/protocol.v4.json",
-        "--sources",
-        "docs/evals/draft/sources.lock.v5.json",
-        "--documents",
-        "docs/evals",
-    ];
-    let mut extra = draft_route.to_vec();
+    let mut extra = ACTIVE_ROUTE.to_vec();
     extra.push("--dry-run");
     let (code, text) = rig.run(&extra, &[]);
     assert_eq!(code, 0, "{text}");
@@ -7933,13 +8306,13 @@ fn collect_v4_dry_run_prints_48_commands_in_plan_order_and_starts_nothing() {
 fn collect_v4_dry_run_prints_all_264_coordinates_with_their_owners() {
     // The draft's whole collected plan, as the real driver plans it (story
     // E, #431): 192 cost, waits and API coordinates, then the 72 suites.
-    let plan: Vec<String> = runner::plan_v4(&p4(draft()))
+    let plan: Vec<String> = runner::plan_v4(&p4(active()))
         .iter()
         .map(runner::Chunk::name)
         .collect();
     assert_eq!(plan.len(), 264);
     let rig = v4_rig_planned(&[], plan.clone());
-    let mut dry = DRAFT_ROUTE.to_vec();
+    let mut dry = ACTIVE_ROUTE.to_vec();
     dry.push("--dry-run");
     let (code, text) = rig.run(&dry, &[]);
     assert_eq!(code, 0, "{text}");
@@ -7952,7 +8325,7 @@ fn collect_v4_dry_run_prints_all_264_coordinates_with_their_owners() {
         assert!(cmd.starts_with(bound), "{line}");
         assert!(cmd.contains(&format!(" --chunk {coord} ")), "{line}");
         assert!(cmd.contains(" --mode collect "), "{line}");
-        let target = runner::Chunk::parse(coord, &p4(draft())).unwrap().target();
+        let target = runner::Chunk::parse(coord, &p4(active())).unwrap().target();
         if target == TargetKind::Swarmail {
             assert!(cmd.contains(" --bin swarmail="), "{line}");
         } else {
@@ -8046,7 +8419,7 @@ fn collect_v4_runs_a_testexec_chunk_as_the_eval_client_beside_its_holder() {
         .map(|s| (*s).to_owned())
         .collect();
     let rig = v4_rig_planned(&[], plan);
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 0, "{text}");
     let log = rig.log();
     for coord in ["testexec.mailhog.p8.r0", "testexec.swarmail.p1.r1"] {
@@ -8105,29 +8478,25 @@ fn collect_v4_runs_a_testexec_chunk_as_the_eval_client_beside_its_holder() {
 }
 
 #[test]
-fn collect_v4_refuses_the_default_protocol_and_names_the_draft_route() {
+fn collect_v4_refuses_protocol_v3_and_names_no_draft() {
+    // Since the freeze (#436) the default pair is v4; v3 is history, and
+    // collect-v4 refuses it by its version alone, pointing at nothing that
+    // no longer exists.
     let rig = v4_rig();
-    let (code, text) = rig.run(&[], &[]);
+    let (code, text) = rig.run(&V3_ROUTE, &[]);
     assert_eq!(code, 2, "{text}");
     assert!(text.contains("blocked at phase \"protocol\""), "{text}");
     assert!(
-        text.contains("collect-v4 needs a protocol_version 4 protocol"),
+        text.contains("collect-v4 needs a protocol_version 4 protocol, and docs/evals/history/2026-11-07-protocol.v3.json is version 3\n"),
         "{text}"
     );
-    assert!(text.contains("--protocol docs/evals/draft/protocol.v4.json --sources docs/evals/draft/sources.lock.v5.json --documents docs/evals"), "{text}");
+    assert!(!text.contains("draft"), "{text}");
     assert!(rig.log().is_empty() && !rig.out().exists());
 }
 
 #[test]
 fn collect_v4_names_each_preflight_refusal() {
-    let route = [
-        "--protocol",
-        "docs/evals/draft/protocol.v4.json",
-        "--sources",
-        "docs/evals/draft/sources.lock.v5.json",
-        "--documents",
-        "docs/evals",
-    ];
+    let route = ACTIVE_ROUTE;
     // A tool that is not on PATH.
     for tool in ["systemd-run", "systemctl", "taskset", "timeout"] {
         let rig = v4_rig();
@@ -8209,11 +8578,16 @@ fn collect_v4_names_each_preflight_refusal() {
     );
 }
 
-const DRAFT_ROUTE: [&str; 6] = [
+/// collect-v4's route since the freeze (#436): the active pair, named by no
+/// argument at all, its documents beside the lock.
+const ACTIVE_ROUTE: [&str; 0] = [];
+
+/// Protocol v3's frozen pair, from its history bytes (0132 §1.4).
+const V3_ROUTE: [&str; 6] = [
     "--protocol",
-    "docs/evals/draft/protocol.v4.json",
+    "docs/evals/history/2026-11-07-protocol.v3.json",
     "--sources",
-    "docs/evals/draft/sources.lock.v5.json",
+    "docs/evals/history/2026-11-07-sources.lock.v4.json",
     "--documents",
     "docs/evals",
 ];
@@ -8228,7 +8602,7 @@ fn chunk_lines(log: &[String], prefix: &str) -> Vec<String> {
 #[test]
 fn collect_v4_nests_timeout_taskset_then_the_scope() {
     let rig = v4_rig();
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 0, "{text}");
     let log = rig.log();
     // The first chunk's four commands, in nesting order.
@@ -8260,7 +8634,9 @@ fn collect_v4_nests_timeout_taskset_then_the_scope() {
     );
     let run = &log[first + 3];
     assert!(
-        run.starts_with("driver run --mode collect --protocol docs/evals/draft/protocol.v4.json"),
+        run.starts_with(
+            "driver run --mode collect --protocol docs/evals/protocol.json --sources docs/evals/sources.lock.json "
+        ),
         "{run}"
     );
     assert!(
@@ -8303,7 +8679,7 @@ fn collect_v4_stops_on_a_chunk_exit_two() {
     let rig = v4_rig();
     std::fs::write(rig.file("behave"), "cost.mailhog.r0 2\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_BEHAVE", rig.file("behave").to_str().unwrap())],
     );
     assert_eq!(code, 2, "{text}");
@@ -8345,7 +8721,7 @@ fn collect_v4_counts_a_timeout_as_two() {
     let rig = v4_rig();
     std::fs::write(rig.file("timeouts"), "cost.mailpit.r0\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_TIMEOUTS", rig.file("timeouts").to_str().unwrap())],
     );
     assert_eq!(code, 2, "{text}");
@@ -8366,7 +8742,7 @@ fn collect_v4_counts_a_sealless_exit_zero_as_two() {
     let rig = v4_rig();
     std::fs::write(rig.file("behave"), "cost.swarmail.r0 noindex\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_BEHAVE", rig.file("behave").to_str().unwrap())],
     );
     assert_eq!(code, 2, "{text}");
@@ -8384,7 +8760,7 @@ fn collect_v4_full_fake_run_writes_48_ledgers_seals_and_verifies() {
     let rig = v4_rig();
     std::fs::write(rig.file("behave"), "cost.smtp4dev.r1 1\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_BEHAVE", rig.file("behave").to_str().unwrap())],
     );
     assert_eq!(
@@ -8436,7 +8812,7 @@ fn collect_v4_full_fake_run_writes_48_ledgers_seals_and_verifies() {
         "{repro}"
     );
     assert!(
-        repro.contains("--protocol docs/evals/draft/protocol.v4.json"),
+        !repro.contains("--protocol") && !repro.contains("--sources"),
         "{repro}"
     );
     assert!(rig.out().join("footprint.json").is_file());
@@ -8465,10 +8841,10 @@ fn collect_v4_full_fake_run_writes_48_ledgers_seals_and_verifies() {
     assert!(!rig.file("out.scratch").exists());
     // All chunks exiting 0 is exit 0; an admission that refuses is exit 2.
     let rig = v4_rig();
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 0, "{text}");
     let rig = v4_rig();
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_ADMIT_EXIT", "2")]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_ADMIT_EXIT", "2")]);
     assert_eq!(code, 2, "{text}");
     assert!(text.contains("blocked at phase \"admission\""), "{text}");
 }
@@ -8499,7 +8875,7 @@ fn is_active_calls(log: &[String], coord: &str) -> usize {
 fn collect_v4_waits_for_a_scope_that_is_active_once_then_inactive() {
     let rig = v4_rig();
     // systemd has not yet learned that the scope is empty at the first look.
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_ACTIVE_ONCE", "cost.mailpit.r0")]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_ACTIVE_ONCE", "cost.mailpit.r0")]);
     assert_eq!(code, 0, "a scope that goes inactive is clean: {text}");
     let log = rig.log();
     assert_eq!(is_active_calls(&log, "cost.mailpit.r0"), 2, "{log:?}");
@@ -8517,7 +8893,7 @@ fn collect_v4_stops_a_scope_that_stays_active_and_counts_two() {
     let rig = v4_rig();
     std::fs::write(rig.file("active"), "cost.mailpit.r0\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_ACTIVE", rig.file("active").to_str().unwrap())],
     );
     assert_eq!(code, 2, "{text}");
@@ -8554,7 +8930,7 @@ fn collect_v4_stops_a_scope_that_stays_active_and_counts_two() {
 #[test]
 fn collect_v4_writes_reproduce_txt_only_after_the_last_chunk() {
     let rig = v4_rig();
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 0, "{text}");
     // No chunk's driver ever found it.
     let seen = std::fs::read_to_string(rig.file("log.repro")).unwrap_or_default();
@@ -8569,7 +8945,7 @@ fn collect_v4_writes_reproduce_txt_only_after_the_last_chunk() {
 fn an_incomplete_collect_v4_has_no_reproduce_txt() {
     let rig = v4_rig();
     let b = behave(&rig, "cost.mailhog.r0 2\n");
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_BEHAVE", &b)]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_BEHAVE", &b)]);
     assert_eq!(code, 2, "{text}");
     assert!(!rig.out().join("reproduce.txt").exists());
     assert!(rig.out().join("ledger").is_dir(), "the ledger is there");
@@ -8585,7 +8961,7 @@ fn collect_v4_on_sigterm_ends_the_chunk_writes_its_ledger_and_exits_two() {
         "--output".into(),
         rig.out().display().to_string(),
     ];
-    args.extend(DRAFT_ROUTE.map(str::to_owned));
+    args.extend(ACTIVE_ROUTE.map(str::to_owned));
     for t in V4Rig::competitors() {
         args.extend(["--bin".to_owned(), format!("{t}=/bin/sh")]);
     }
@@ -8655,7 +9031,7 @@ fn collect_v4_runs_every_process_under_the_bound() {
     let rig = v4_rig();
     // No overrides: the wrapper builds the candidate and the driver itself.
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[
             ("COMPARE_MAIL_DRIVER_BIN", ""),
             ("COMPARE_MAIL_SWARMAIL_BIN", ""),
@@ -8696,7 +9072,7 @@ fn collect_v4_refuses_a_restricted_shell_by_name() {
     let rig = v4_rig();
     // A shell narrowed to 32 of 64 CPUs would be pinned outside its own set.
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_NPROC", "32"), ("FAKE_NPROC_ALL", "64")],
     );
     assert_eq!(code, 2, "{text}");
@@ -8716,7 +9092,7 @@ fn collect_v4_refuses_a_restricted_shell_by_name() {
 #[test]
 fn collect_v4_chunk_timeout_is_chunk_kill_ms() {
     let rig = v4_rig();
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 0, "{text}");
     let log = rig.log();
     let chunk = log
@@ -8741,7 +9117,7 @@ fn collect_v4_counts_exit_three_and_a_kill_as_two() {
     for (status, coord) in [("3", "cost.mailpit.r0"), ("137", "cost.swarmail.r0")] {
         let rig = v4_rig();
         let b = behave(&rig, &format!("{coord} {status}\n"));
-        let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_BEHAVE", &b)]);
+        let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_BEHAVE", &b)]);
         assert_eq!(code, 2, "{status}: {text}");
         let ledger = rig.ledger();
         let last = ledger.last().unwrap();
@@ -8761,7 +9137,7 @@ fn collect_v4_a_timeout_with_a_live_scope_is_killed_and_counted() {
     std::fs::write(rig.file("timeouts"), "cost.mailpit.r0\n").unwrap();
     std::fs::write(rig.file("active"), "cost.mailpit.r0\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[
             ("FAKE_TIMEOUTS", rig.file("timeouts").to_str().unwrap()),
             ("FAKE_ACTIVE", rig.file("active").to_str().unwrap()),
@@ -8790,7 +9166,7 @@ fn collect_v4_a_timeout_with_a_live_scope_is_killed_and_counted() {
 #[test]
 fn collect_v4_a_seal_followed_by_a_refused_verify_exits_two() {
     let rig = v4_rig();
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_VERIFY_EXIT", "1")]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_VERIFY_EXIT", "1")]);
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("blocked at phase \"admission\"") && text.contains("not admitted"),
@@ -8805,7 +9181,7 @@ fn collect_v4_a_seal_followed_by_a_refused_verify_exits_two() {
     assert_eq!(chunk_lines(&log, "driver admit-v4").len(), 2);
     // A refused seal never reaches the verification.
     let rig = v4_rig();
-    let (code, _) = rig.run(&DRAFT_ROUTE, &[("FAKE_SEAL_EXIT", "1")]);
+    let (code, _) = rig.run(&ACTIVE_ROUTE, &[("FAKE_SEAL_EXIT", "1")]);
     assert_eq!(code, 2);
     assert_eq!(chunk_lines(&rig.log(), "driver admit-v4").len(), 1);
 }
@@ -8816,13 +9192,13 @@ fn the_v4_rig_ignores_an_ambient_git_config_count() {
     // git environment, for the fixture and for the wrapper alike.
     let rig = v4_rig_with(&[("GIT_CONFIG_COUNT", "1")]);
     assert!(rig.repo().join(".git").is_dir(), "git init and commit ran");
-    let mut dry = DRAFT_ROUTE.to_vec();
+    let mut dry = ACTIVE_ROUTE.to_vec();
     dry.push("--dry-run");
     let (code, text) = rig.run(&dry, &[("GIT_CONFIG_COUNT", "1")]);
     assert_eq!(code, 0, "{text}");
     assert_eq!(text.lines().filter(|l| l.starts_with("cost.")).count(), 24);
     // A real run reads the tree's state with git, and still does.
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[("GIT_CONFIG_COUNT", "1")]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[("GIT_CONFIG_COUNT", "1")]);
     assert_eq!(code, 0, "{text}");
 }
 
@@ -8894,7 +9270,7 @@ fn signalled_at(
     after: impl FnOnce(),
 ) -> (std::process::ExitStatus, Duration) {
     let mut child = rig
-        .command(&rig.collect_args(&DRAFT_ROUTE), env)
+        .command(&rig.collect_args(&ACTIVE_ROUTE), env)
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn()
@@ -8930,7 +9306,7 @@ fn process_is_gone(pid: i32) -> bool {
 fn no_collect_v4_timeout_line_carries_600() {
     let rig = v4_rig();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[
             ("COMPARE_MAIL_DRIVER_BIN", ""),
             ("COMPARE_MAIL_SWARMAIL_BIN", ""),
@@ -8957,7 +9333,7 @@ fn collect_v4_bounds_every_systemctl_call() {
     let rig = v4_rig();
     std::fs::write(rig.file("scope"), "cost.swarmail.r0 active\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_SCOPE", rig.file("scope").to_str().unwrap())],
     );
     assert_eq!(code, 2, "an unclean scope stops the run: {text}");
@@ -8994,7 +9370,7 @@ fn collect_v4_sums_stay_within_ten_minutes() {
     let rig = v4_rig();
     std::fs::write(rig.file("scope"), "cost.swarmail.r0 active\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_SCOPE", rig.file("scope").to_str().unwrap())],
     );
     assert_eq!(code, 2, "{text}");
@@ -9061,7 +9437,7 @@ fn collect_v4_reads_a_failed_scope_as_gone() {
     let rig = v4_rig();
     // A scope whose leaf saw an OOM kill may end as `failed`: that is gone.
     let s = scope_script(&rig, "cost.mailpit.r0 failed");
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_SCOPE", &s)]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_SCOPE", &s)]);
     assert_eq!(code, 0, "{text}");
     let log = rig.log();
     assert_eq!(is_active_calls(&log, "cost.mailpit.r0"), 1, "{log:?}");
@@ -9074,7 +9450,7 @@ fn collect_v4_asks_again_after_a_query_that_says_nothing() {
     let rig = v4_rig();
     // A failed query, a silent one, then the answer: not a dirty scope.
     let s = scope_script(&rig, "cost.mailpit.r0 - - inactive");
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_SCOPE", &s)]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_SCOPE", &s)]);
     assert_eq!(code, 0, "{text}");
     let log = rig.log();
     assert_eq!(is_active_calls(&log, "cost.mailpit.r0"), 3, "{log:?}");
@@ -9087,7 +9463,7 @@ fn collect_v4_never_calls_an_unknown_scope_clean() {
     for answer in ["active", "-", "reloading"] {
         let rig = v4_rig();
         let s = scope_script(&rig, &format!("cost.mailpit.r0 {answer}"));
-        let (code, text) = rig.run(&DRAFT_ROUTE, &[("FAKE_SCOPE", &s)]);
+        let (code, text) = rig.run(&ACTIVE_ROUTE, &[("FAKE_SCOPE", &s)]);
         assert_eq!(code, 2, "{answer}: {text}");
         let log = rig.log();
         assert_eq!(
@@ -9141,7 +9517,7 @@ fn collect_v4_does_not_wait_for_a_failed_chunks_scope() {
     std::fs::write(rig.file("timeouts"), "cost.mailpit.r0\n").unwrap();
     let s = scope_script(&rig, "cost.mailpit.r0 active");
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[
             ("FAKE_TIMEOUTS", rig.file("timeouts").to_str().unwrap()),
             ("FAKE_SCOPE", &s),
@@ -9160,7 +9536,7 @@ fn collect_v4_does_not_wait_for_a_failed_chunks_scope() {
     let rig = v4_rig();
     std::fs::write(rig.file("timeouts"), "cost.mailpit.r0\n").unwrap();
     let (code, text) = rig.run(
-        &DRAFT_ROUTE,
+        &ACTIVE_ROUTE,
         &[("FAKE_TIMEOUTS", rig.file("timeouts").to_str().unwrap())],
     );
     assert_eq!(code, 2, "{text}");
@@ -9339,7 +9715,7 @@ fn collect_v4_refuses_a_clean_branch_that_is_not_main() {
     let rig = v4_rig();
     rig.git(&["checkout", "-q", "-b", "feature"]);
     rig.commit("feature.txt");
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("blocked at phase \"candidate\"")
@@ -9365,7 +9741,7 @@ fn collect_v4_refuses_a_branch_with_main_merged_in() {
         rig.git(&["merge-base", "main", "HEAD"]),
         rig.git(&["rev-parse", "main"])
     );
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("not in the history of refs/heads/main"),
@@ -9384,7 +9760,7 @@ fn collect_v4_accepts_an_earlier_commit_of_main_and_its_tip() {
         rig.git(&["checkout", "-q", "--detach", at]);
         let rig_out = rig.out();
         let _ = std::fs::remove_dir_all(&rig_out);
-        let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+        let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
         assert_eq!(code, 0, "{at}: {text}");
     }
 }
@@ -9395,7 +9771,7 @@ fn collect_v4_refuses_a_head_origin_main_does_not_have() {
     rig.commit("second.txt");
     // The remote's main is one commit behind the local one.
     rig.git(&["update-ref", "refs/remotes/origin/main", "main~1"]);
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("not in the history of refs/remotes/origin/main"),
@@ -9403,7 +9779,7 @@ fn collect_v4_refuses_a_head_origin_main_does_not_have() {
     );
     // At the same commit, both refs agree and the run goes on.
     rig.git(&["update-ref", "refs/remotes/origin/main", "main"]);
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 0, "{text}");
 }
 
@@ -9411,7 +9787,7 @@ fn collect_v4_refuses_a_head_origin_main_does_not_have() {
 fn collect_v4_refuses_when_no_main_ref_exists() {
     let rig = v4_rig();
     rig.git(&["branch", "-q", "-m", "main", "trunk"]);
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("neither refs/heads/main nor refs/remotes/origin/main exists"),
@@ -9429,7 +9805,7 @@ fn collect_v4_refuses_a_main_ref_that_is_not_a_readable_commit() {
     let blob = rig.git(&["hash-object", "-w", "blob.txt"]);
     std::fs::remove_file(rig.repo().join("blob.txt")).unwrap();
     rig.git(&["update-ref", "refs/remotes/origin/main", blob.trim()]);
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("blocked at phase \"candidate\"")
@@ -9447,7 +9823,7 @@ fn collect_v4_refuses_a_main_ref_that_holds_garbage() {
     let loose = rig.repo().join(".git/refs/remotes/origin/main");
     std::fs::create_dir_all(loose.parent().unwrap()).unwrap();
     std::fs::write(&loose, "garbage\n").unwrap();
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("blocked at phase \"candidate\"")
@@ -9470,7 +9846,7 @@ fn collect_v4_reads_a_packed_main_ref_as_present() {
     rig.git(&["pack-refs", "--all"]);
     assert!(!rig.repo().join(".git/refs/remotes/origin/main").exists());
     rig.commit("main-only.txt");
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("not in the history of refs/remotes/origin/main"),
@@ -9492,7 +9868,7 @@ fn collect_v4_refuses_a_tree_whose_status_git_cannot_read() {
         !status.output().unwrap().status.success(),
         "the fixture makes git status fail"
     );
-    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    let (code, text) = rig.run(&ACTIVE_ROUTE, &[]);
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("git status failed on the candidate tree"),
@@ -9506,7 +9882,7 @@ fn collect_v4_dry_run_does_not_check_main() {
     let rig = v4_rig();
     rig.git(&["checkout", "-q", "-b", "feature"]);
     rig.commit("feature.txt");
-    let mut dry = DRAFT_ROUTE.to_vec();
+    let mut dry = ACTIVE_ROUTE.to_vec();
     dry.push("--dry-run");
     let (code, text) = rig.run(&dry, &[]);
     assert_eq!(code, 0, "{text}");
@@ -11559,8 +11935,12 @@ fn the_v4_readme_states_the_revised_sentences() {
         !section.contains("**Owed.**"),
         "the owed paragraph is replaced by the merge gate"
     );
-    // v3 still collects from the active paths.
-    assert!(section.contains("v3 still collects from those paths"));
+    // Since the freeze (#436) v4 is the active pair, and v3 collects from
+    // its history bytes.
+    let flat = section.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains("protocol v4 and lock v5 are the active"));
+    assert!(flat.contains("it collects from those bytes with `--documents docs/evals`"));
+    assert!(!section.contains("v3 still collects from those paths"));
 }
 
 #[test]
@@ -12500,7 +12880,7 @@ fn the_432_documents_live_under_their_pins_and_say_what_they_are() {
     let decision =
         std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
             .unwrap();
-    let draft = String::from_utf8(DRAFT_PROTOCOL.to_vec()).unwrap();
+    let draft = String::from_utf8(PROTOCOL_V4.to_vec()).unwrap();
     for (pin, _, file, _) in ALKEMIO_432_DOCS {
         let by_client = [clients::Surface::Native, clients::Surface::Mcp]
             .into_iter()
@@ -12731,7 +13111,7 @@ fn alkemios_documented_reads_of_a_known_id_hold_no_delivered_source() {
         }
     }
     // The cell stays not_supported and cites the observed record.
-    let d = draft();
+    let d = active();
     let cell = d["capabilities"]
         .as_array()
         .unwrap()
@@ -12746,7 +13126,7 @@ fn alkemios_documented_reads_of_a_known_id_hold_no_delivered_source() {
 }
 
 #[test]
-fn the_source_builds_messageraw_is_recorded_for_the_ruling_and_rules_nothing() {
+fn the_source_builds_messageraw_is_the_evidence_its_raw_source_cell_cites() {
     let doc = |f| doc432("mailslurper-source-build", f);
     let pin = pin5("mailslurper-source-build");
     let bins = doc("mailslurper-observe-binaries.sha256");
@@ -12771,40 +13151,21 @@ fn the_source_builds_messageraw_is_recorded_for_the_ruling_and_rules_nothing() {
     let sent = doc("mailslurper-observe-04-smtp-deliveries.txt");
     assert!(sent.contains("X-Observe: header-observe-a1\r\n"));
     assert!(!body.contains("X-Observe") && !body.contains("Subject:"));
-    // Evidence for the operator, not a ruling: both inherited cells keep
-    // their status and citation, and the one entry stays open naming it.
-    let d = draft();
-    for t in ["mailslurper", "mailslurper-source-build"] {
-        let cell = d["capabilities"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|c| c["target"] == t)
-            .unwrap()
-            .clone();
-        assert_eq!(
-            cell["raw_source"],
-            json!({"status": "not_supported", "cite": format!("sources/{t}/mailslurper-setup-services-listener.go")}),
-            "{t}"
-        );
-    }
-    let open: Vec<&str> = d["unresolved"]
+    // The evidence the operator ruled on (#436): the source build's cell
+    // keeps not_supported and now cites this reply.
+    let d = active();
+    let cell = d["capabilities"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|x| x.as_str().unwrap())
-        .filter(|x| x.contains("raw_source"))
-        .collect();
-    assert_eq!(open.len(), 1);
-    for needle in [
-        "mailslurper-observe-06-list-before.txt",
-        "mailslurper-observe-09-get-messageraw.txt",
-        "mailslurper-observe-04-smtp-deliveries.txt",
-        "X-Observe",
-        "not a ruling",
-    ] {
-        assert!(open[0].contains(needle), "{needle}");
-    }
+        .find(|c| c["target"] == "mailslurper-source-build")
+        .unwrap()["raw_source"]
+        .clone();
+    assert_eq!(
+        cell,
+        json!({"status": "not_supported", "cite": "sources/mailslurper-source-build/mailslurper-observe-09-get-messageraw.txt"})
+    );
+    assert_eq!(d["unresolved"], json!([]));
     let readme = std::fs::read_to_string(evals_dir().join("README.md")).unwrap();
     assert!(readme.contains("`mailslurper-observe-09-get-messageraw.txt`"));
 }
@@ -12871,7 +13232,7 @@ fn alkemios_432_inventories_still_say_what_they_said() {
     assert!(doc("alkemio-setup-database.go").contains("mailslurper.ConnectToStorage("));
     // A deliberately open retention cell still refuses a freeze on its own,
     // and so does an open entry with every capability closed.
-    let d = draft();
+    let d = active();
     let mut caps = d["capabilities"].clone();
     for c in caps.as_array_mut().unwrap() {
         if c["target"] == "alkemio-mailslurper" {
@@ -13141,7 +13502,7 @@ fn the_433_documents_live_under_the_alkemio_pin_and_say_what_they_are() {
     assert_eq!(added.len(), ALKEMIO_433_DOCS.len(), "{added:?}");
     let readme = std::fs::read_to_string(evals_dir().join("README.md")).unwrap();
     let record = record433();
-    let draft = String::from_utf8(DRAFT_PROTOCOL.to_vec()).unwrap();
+    let draft = String::from_utf8(PROTOCOL_V4.to_vec()).unwrap();
     for (kind, file, made) in ALKEMIO_433_DOCS {
         let path = format!("sources/alkemio-mailslurper/{file}");
         let d = pin["documents"]
@@ -13618,7 +13979,7 @@ fn alkemios_sqlite_store_is_removed_at_startup_which_is_not_a_cap() {
     );
     // The draft's storage record and the README say so, as a removal at
     // startup and not a cap, for this executable and backend alone.
-    let d = draft();
+    let d = active();
     let row = |t: &str| {
         d["storage"]["retention"]
             .as_array()
@@ -13661,14 +14022,9 @@ fn alkemios_sqlite_store_is_removed_at_startup_which_is_not_a_cap() {
     }
 }
 
-/// sha256 of the inherited raw_source entry as #432 left it: the operator's
-/// ruling is not #433's, so the entry stays byte for byte.
-const INHERITED_RAW_SOURCE_ENTRY: &str =
-    "1d82f91c188c41d5fb1206bea379e45536422f879805716849182a44546c38bd";
-
 #[test]
 fn alkemios_retention_cap_is_decided_not_supported_and_its_launch_sets_no_cap() {
-    let d = draft();
+    let d = active();
     let cell = d["capabilities"]
         .as_array()
         .unwrap()
@@ -13701,24 +14057,10 @@ fn alkemios_retention_cap_is_decided_not_supported_and_its_launch_sets_no_cap() 
         ),
         "{w}"
     );
-    // The entry is gone: the three left are the inherited ruling, byte for
-    // byte as #432 left it, the freeze and the collection.
-    let open: Vec<&str> = d["unresolved"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_str().unwrap())
-        .collect();
-    assert_eq!(open.len(), 3);
-    assert_eq!(
-        protocol::sha256_hex(open[0].as_bytes()),
-        INHERITED_RAW_SOURCE_ENTRY
-    );
-    assert!(open[1].contains(
-        "#432's mutation_real_alkemio_mailslurper_clear ran alone five times at e986486d"
-    ));
-    assert!(open[1].contains("every proof is owed again, one by one, at the final head"));
-    assert_eq!(d["status"], "draft");
+    // The entry is gone, and since the freeze (#436) so are the three #433
+    // left: the inherited ruling, the freeze and the collection's entry.
+    assert_eq!(d["unresolved"], json!([]));
+    assert_eq!(d["status"], "frozen");
 }
 
 #[test]
@@ -13735,8 +14077,11 @@ fn the_0132_record_of_433_appends_after_every_earlier_byte() {
         protocol::sha256_hex(&text.as_bytes()[..at]),
         DECISION_0132_WITH_432_RECORD
     );
-    let record = &text[at..];
-    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    // The record ends where #436's ruling and freeze record begins.
+    let end = text.find(FREEZE_RECORD_HEADING).expect("the #436 record");
+    assert!(end > at);
+    let record = &text[at..end];
+    assert_eq!(record.matches("\n## ").count(), 1, "one section");
     // Every file it names is a lock v5 document of the Alkemio pin, and it
     // cites every #433 document.
     let docs = pin5("alkemio-mailslurper")["documents"].clone();
