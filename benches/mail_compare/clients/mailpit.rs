@@ -6,7 +6,10 @@
 //! documented `GET /api/v1/search`) and matches recipient and subject
 //! exactly on the client. A message is read from the documented
 //! `GET /api/v1/message/{ID}`; delete by id and clear (every message) are
-//! the documented `DELETE /api/v1/messages` with and without `IDs`.
+//! the documented `DELETE /api/v1/messages` with and without `IDs`. The
+//! read's reply is the document's `Message`, whose `ID` is the database id:
+//! the decoded `ID` must be the one asked for, or the read is
+//! [`OpError::WrongId`] (#433).
 
 use super::{
     Capability, Cite, ClearScope, Conn, Fetched, Method, OpError, Operation, Page, Paging, Spend,
@@ -148,7 +151,7 @@ pub async fn get(
             spend,
         )
         .await?;
-    decode_message(&v).ok_or(OpError::Malformed)
+    super::requested(decode_message(&v).ok_or(OpError::Malformed)?, id)
 }
 
 /// Delete one message, or every message when `id` is `None`.
