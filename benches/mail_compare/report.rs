@@ -1141,29 +1141,29 @@ pub fn client_unit(run_id: &str, coordinate: &str) -> Option<String> {
     Some(format!("mail-compare-{token}-{coord}-client.scope"))
 }
 
-/// The ledger's client evidence for chunk `c` of run `run_id`: an MCP
-/// chunk needs a receipt that affirmatively proves its own client scope
-/// clean; any other coordinate carries none.
+/// The ledger's client evidence for chunk `c` of run `run_id`: an MCP or
+/// test-execution chunk, whose eval client runs beside its holder, needs a
+/// receipt that affirmatively proves its own client scope clean; any other
+/// coordinate carries none.
 pub fn check_client(
     c: &crate::runner::Chunk,
     run_id: &str,
     entry: &LedgerEntry,
 ) -> Result<(), String> {
-    let mcp = matches!(
-        c,
-        crate::runner::Chunk::Api {
-            surface: crate::clients::Surface::Mcp,
-            ..
-        }
-    );
+    let held = held_client(c);
     let name = c.name();
-    match (&entry.client, mcp) {
+    match (&entry.client, held) {
         (None, false) => Ok(()),
         (Some(_), false) => Err(format!(
             "chunk {name}: its ledger entry carries a client receipt, and only an MCP chunk has a client scope"
         )),
         (None, true) => Err(format!(
-            "chunk {name}: no client receipt: nothing proves that no process the MCP chunk started survived it"
+            "chunk {name}: no client receipt: nothing proves that no process the {} chunk started survived it",
+            if matches!(c, crate::runner::Chunk::Testexec { .. }) {
+                "testexec"
+            } else {
+                "MCP"
+            }
         )),
         (Some(r), true) => {
             let unit = client_unit(run_id, &name).ok_or_else(|| {
@@ -1173,6 +1173,20 @@ pub fn check_client(
                 .map_err(|e| format!("chunk {name}: {e}"))
         }
     }
+}
+
+/// Whether a chunk's workload is the eval crate's, driving a held target
+/// from a client scope of its own (issue #385): the MCP API chunks
+/// (`api-mcp`) and the test-execution chunks (`testexec`, whose fixture
+/// workers run there too).
+pub fn held_client(c: &crate::runner::Chunk) -> bool {
+    matches!(
+        c,
+        crate::runner::Chunk::Api {
+            surface: crate::clients::Surface::Mcp,
+            ..
+        } | crate::runner::Chunk::Testexec { .. }
+    )
 }
 
 /// What admission checks a run against.
@@ -1504,6 +1518,33 @@ pub fn admit_chunk(
     })
 }
 
+/// `report-testexec.json`: every test-execution chunk's admitted section,
+/// in plan order, under the run's identity. Each entry is the `testexec`
+/// key `admit_chunk` recomputed from the chunk's own record and window, so
+/// nothing here is read from a report that was not rederived.
+pub fn testexec_run_report(
+    run_report: &serde_json::Value,
+    admitted: &[ChunkAdmitted],
+) -> serde_json::Value {
+    let chunks: Vec<serde_json::Value> = admitted
+        .iter()
+        .filter(|c| c.name.starts_with("testexec."))
+        .map(|c| {
+            serde_json::json!({
+                "chunk": c.name,
+                crate::suite::SECTION: c.report[crate::suite::SECTION],
+            })
+        })
+        .collect();
+    serde_json::json!({
+        "report_version": run_report["report_version"],
+        "run_id": run_report["run_id"],
+        "protocol_id": run_report["protocol_id"],
+        "protocol_sha256": run_report["protocol_sha256"],
+        "chunks": chunks,
+    })
+}
+
 /// `report-api.json`: the API chunks' figures, in plan order, and the rows
 /// of every (surface, target, repetition, fill) the plan launches nothing
 /// for, each with its capability status and no receipt.
@@ -1709,9 +1750,10 @@ pub fn admit_v4(dir: &std::path::Path, a: &Admission, seal: bool) -> Result<RunA
         return empty();
     }
     if seal {
-        for f in SEALED_FILES
-            .iter()
-            .chain(&["report-api.json", "index.json"])
+        for f in
+            SEALED_FILES
+                .iter()
+                .chain(&["report-api.json", "report-testexec.json", "index.json"])
         {
             if dir.join(f).exists() {
                 return Err(format!(
@@ -1905,6 +1947,18 @@ pub fn admit_v4(dir: &std::path::Path, a: &Admission, seal: bool) -> Result<RunA
         files.insert(
             "report-api.json".to_owned(),
             api_run_report(a.protocol, &plan, &admitted, &run_report),
+        );
+    }
+    // The test-execution section (story D, collected since story E): every
+    // suite chunk's admitted `testexec` key, recomputed from its own
+    // testexec.json and suite window, in plan order.
+    if plan
+        .iter()
+        .any(|c| matches!(c, crate::runner::Chunk::Testexec { .. }))
+    {
+        files.insert(
+            "report-testexec.json".to_owned(),
+            testexec_run_report(&run_report, &admitted),
         );
     }
     files.insert(

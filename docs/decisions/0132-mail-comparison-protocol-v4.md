@@ -779,3 +779,48 @@ the text above is unchanged.
   the chunk started survives it. A survivor is an infrastructure failure
   (exit 2, unsealed). The work is #385. Until it lands, no MCP chunk is
   collected.
+
+## Addendum 2026-12-06 (record): story E's capability evidence (#431)
+
+This addendum records facts under the accepted ruling. It rules nothing new,
+and the text above is unchanged. Issue #431, part of #351 and #349, prepares
+story E's freeze. The operator handed the dispatcher story E on 2026-12-06.
+The dispatcher captured upstream files that day, and each cell below is
+decided from bytes now in the repository, under its consuming pin's
+`docs/evals/sources/<target>/`, with a lock v5 entry. That entry names the
+file's size, sha256 and origin: a git blob of the tagged commit, or a member
+of the release-1.15.0 source archive that lock v5 already cites.
+
+| Cell | Decision | Citation |
+|---|---|---|
+| swarmail `raw_source` | supported | `repo:docs/guide/rest-api.md` (`GET /api/v1/messages/{id}/raw`, RFC 5322) |
+| mailhog `retention_cap` | not supported | `mailhog-config.md` (the complete option table, no cap) and `mailhog-storage-memory.go` (the memory store removes mail only on request) |
+| mailhog `raw_source` | supported (a whole message, no octet-fidelity claim) | `mailhog-apiv1.md` (`GET /api/v1/messages/{ message_id }/download`) and `mailhog-server-api-v1.go` (`download`) |
+| inbucket `server_search` | not supported | `inbucket-rest-routes.go` (every REST route; none filters by recipient and subject) |
+| greenmail `server_search` | not supported | `greenmail-openapi.yml` (every path; the folder read takes no search parameter) |
+| alkemio-mailslurper `raw_source` | not supported | `alkemio-setup-services-listener.go`, `alkemio-setup-admin-listener.go` (every route) and `alkemio-service-controller.go` (the message route answers the HTML body) |
+| alkemio-mailslurper `retention_cap` | not inspected | the image carries no source of its options |
+| mailhog native `delete` | supported, by id | `mailhog-apiv1.md` (bodyless `DELETE /api/v1/messages/{ message_id }`, 200) and `mailhog-server-api-v1.go` (`delete_one`) |
+| mailhog native `clear` | supported, scope `all` | `mailhog-apiv1.md` (bodyless `DELETE /api/v1/messages`, "Deletes all messages", 200) and `mailhog-server-api-v1.go` (`delete_all`) |
+| mailslurper and mailslurper-source-build native `clear` | supported, scope `all`, `{"pruneCode":"all"}` | the listener (`DELETE /mail`), the controller (binds the request, answers 200 with the deleted count), `mailslurper-pkg-delete-mail-request.go`, `mailslurper-pkg-prune-options.go` (`all`, "All emails"), `mailslurper-pkg-prune-code.go` (the empty cutoff) and `mailslurper-pkg-s-q-lite-storage.go` (no date bound) |
+| alkemio-mailslurper native `clear` | not inspected | the image registers `DELETE /mail`, but its `pkg/mailslurper` is not in the image |
+
+The two cells left `not_inspected` keep the draft from freezing, as §6.3
+and §10 require. Each names what the dispatcher must supply in the draft's
+`unresolved` list and in `docs/evals/README.md`. The release's clear is
+recorded beside its `does_not_start` result, and only the source build is
+scheduled.
+
+GreenMail's read paths are a recorded fact of the method, from acceptance
+answer 8, and not an open item. The API and test-execution sections read
+GreenMail over its REST API. The cost section's visibility check reads it
+over POP3, as protocol v3 does.
+
+The same change adds the 72 test-execution chunks to the collected plan
+(264 in all, §11.2), records `clients_sha256` (one digest per client module)
+and empties the driver's owed sections. It does not freeze. The draft keeps
+its status, and the active protocol and lock stay v3's.
+
+One cell v3 decided is noted for the operator, not changed. The release and
+source build's `raw_source` is `not_supported`, citing the listener, but the
+same listener registers `GET /mail/:id/messageraw`.
