@@ -1,0 +1,9 @@
+26.14 25.45 23.49 7/5879 2491691
+
+running 1 test
+test api_section::api_native_real_smtp4dev ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 33.84s
+
+19.49 23.89 23.04 8/5883 2500530
+exit 0

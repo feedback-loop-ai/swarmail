@@ -1,0 +1,12 @@
+7.91 13.93 18.95 4/5863 2547797
+
+running 1 test
+test api_section::api_mcp_bridge_real_mailslurper_source_build ... host proof api.mcp.mailslurper-source-build.r0.f1000: client-judge exit Some(0): client scope mail-compare-hostproof-2547799-1796557219098308446-api.mcp.mailslurper-source-build.r0.f1000-client.scope: clean, removed
+host proof client scope clean: mcp mailslurper-source-build: client scope mail-compare-hostproof-2547799-1796557219098308446-api.mcp.mailslurper-source-build.r0.f1000-client.scope: clean, removed
+host proof passed on fill_not_reached (0132 §6.4): no cell measured, routes not exercised: mcp mailslurper-source-build
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 305.80s
+
+15.06 16.01 18.57 30/5943 2857866
+exit 0

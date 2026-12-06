@@ -1,0 +1,10 @@
+17.01 16.45 18.65 57/6054 2883096
+
+running 1 test
+test api_section::testexec_real_smtp4dev_p8 ... host proof passed: testexec.smtp4dev.p8.r0: 100 of 100 pass, foreign_seen 609, suite wall 8752613484 ns, target cpu 7592632 usec, peak memory 368189440 bytes, client cpu 1438613 usec
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 17.83s
+
+21.84 17.64 18.99 18/5979 2912545
+exit 0

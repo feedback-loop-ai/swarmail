@@ -1,0 +1,10 @@
+24.08 17.87 20.88 27/6113 2165091
+
+running 1 test
+test api_section::api_native_real_mailhog ... host proof passed: native mailhog read by id at fill 1000: get.c1 100/100, get.c8 100/100, get.c32 100/100, extract_code.c1 100/100, extract_code.c8 100/100, extract_code.c32 100/100, extract_link.c1 100/100, extract_link.c8 100/100, extract_link.c32 100/100
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 11.37s
+
+22.87 17.93 20.85 14/5907 2178524
+exit 0

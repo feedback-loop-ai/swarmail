@@ -1,0 +1,10 @@
+17.37 16.49 18.68 25/5915 2878389
+
+running 1 test
+test api_section::testexec_real_mailpit_p32 ... host proof passed: testexec.mailpit.p32.r0: 100 of 100 pass, foreign_seen 2194, suite wall 1875650762 ns, target cpu 2320260 usec, peak memory 26480640 bytes, client cpu 4207475 usec
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 7.75s
+
+17.01 16.45 18.65 61/6041 2883046
+exit 0

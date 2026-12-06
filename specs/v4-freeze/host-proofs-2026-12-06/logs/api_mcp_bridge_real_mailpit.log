@@ -1,0 +1,11 @@
+9.48 17.56 20.74 9/6004 2524379
+
+running 1 test
+test api_section::api_mcp_bridge_real_mailpit ... host proof api.mcp.mailpit.r0.f1000: client-judge exit Some(0): client scope mail-compare-hostproof-2524381-1796557080621108461-api.mcp.mailpit.r0.f1000-client.scope: clean, removed
+host proof client scope clean: mcp mailpit: client scope mail-compare-hostproof-2524381-1796557080621108461-api.mcp.mailpit.r0.f1000-client.scope: clean, removed
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 67.95s
+
+7.78 15.49 19.81 4/5978 2533957
+exit 0
