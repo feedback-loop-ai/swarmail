@@ -1,0 +1,14 @@
+--- delivered to alice@observe.test, 131 octets:
+From: sender@observe.test
+To: alice@observe.test
+Subject: restart-1
+Date: Sun, 06 Dec 2026 03:00:00 +0000
+
+body of restart-1
+--- delivered to bob@observe.test, 129 octets:
+From: sender@observe.test
+To: bob@observe.test
+Subject: restart-2
+Date: Sun, 06 Dec 2026 03:00:00 +0000
+
+body of restart-2

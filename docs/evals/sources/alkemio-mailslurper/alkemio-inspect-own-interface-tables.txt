@@ -1,0 +1,109 @@
+# go.itab.*github.com/mailslurper/mailslurper/pkg/auth/authfactory.AuthFactory,github.com/mailslurper/mailslurper/pkg/auth/authfactory.IAuthFactory at d9b2c0, 32 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/auth/authfactory.(*AuthFactory).Get
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/auth/basicauth.BasicAuthProvider,github.com/mailslurper/mailslurper/pkg/auth/auth.IAuthProvider at d9b2e0, 32 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/auth/basicauth.(*BasicAuthProvider).Login
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/auth/basicauth.PasswordService,github.com/mailslurper/mailslurper/pkg/auth/auth.IPasswordService at d9b300, 32 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/auth/basicauth.(*PasswordService).IsPasswordValid
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/auth/jwt.JWTService,github.com/mailslurper/mailslurper/pkg/auth/jwt.IJWTService at dab4c0, 72 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/auth/jwt.(*JWTService).CreateToken
+1	0x20	github.com/mailslurper/mailslurper/pkg/auth/jwt.(*JWTService).DecryptToken
+2	0x28	github.com/mailslurper/mailslurper/pkg/auth/jwt.(*JWTService).EncryptToken
+3	0x30	github.com/mailslurper/mailslurper/pkg/auth/jwt.(*JWTService).GetUserFromToken
+4	0x38	github.com/mailslurper/mailslurper/pkg/auth/jwt.(*JWTService).IsTokenValid
+5	0x40	github.com/mailslurper/mailslurper/pkg/auth/jwt.(*JWTService).Parse
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.ConnectionManager,github.com/mailslurper/mailslurper/pkg/mailslurper.IConnectionManager at da14a0, 40 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*ConnectionManager).Close
+1	0x20	github.com/mailslurper/mailslurper/pkg/mailslurper.(*ConnectionManager).New
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.DataCommandExecutor,github.com/mailslurper/mailslurper/pkg/mailslurper.ICommandExecutor at d9b360, 32 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*DataCommandExecutor).Process
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.EmailValidationService,github.com/mailslurper/mailslurper/pkg/mailslurper.EmailValidationProvider at da14e0, 40 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*EmailValidationService).GetEmailComponents
+1	0x20	github.com/mailslurper/mailslurper/pkg/mailslurper.(*EmailValidationService).IsValidEmail
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.HelloCommandExecutor,github.com/mailslurper/mailslurper/pkg/mailslurper.ICommandExecutor at d9b380, 32 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*HelloCommandExecutor).Process
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.MSSQLStorage,github.com/mailslurper/mailslurper/pkg/mailslurper.IStorage at dae2e0, 96 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).Connect
+1	0x20	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).Create
+2	0x28	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).DeleteMailsAfterDate
+3	0x30	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).Disconnect
+4	0x38	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).GetAttachment
+5	0x40	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).GetMailByID
+6	0x48	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).GetMailCollection
+7	0x50	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).GetMailCount
+8	0x58	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MSSQLStorage).StoreMail
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.MailCommandExecutor,github.com/mailslurper/mailslurper/pkg/mailslurper.ICommandExecutor at d9b400, 32 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MailCommandExecutor).Process
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.MySQLStorage,github.com/mailslurper/mailslurper/pkg/mailslurper.IStorage at dae340, 96 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).Connect
+1	0x20	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).Create
+2	0x28	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).DeleteMailsAfterDate
+3	0x30	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).Disconnect
+4	0x38	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).GetAttachment
+5	0x40	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).GetMailByID
+6	0x48	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).GetMailCollection
+7	0x50	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).GetMailCount
+8	0x58	github.com/mailslurper/mailslurper/pkg/mailslurper.(*MySQLStorage).StoreMail
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.RcptCommandExecutor,github.com/mailslurper/mailslurper/pkg/mailslurper.ICommandExecutor at d9b420, 32 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*RcptCommandExecutor).Process
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.SMTPMessagePart,github.com/mailslurper/mailslurper/pkg/mailslurper.ISMTPMessagePart at dafc60, 128 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).AddBody
+1	0x20	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).AddHeaders
+2	0x28	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).BuildMessages
+3	0x30	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).ContentIsMultipart
+4	0x38	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).GetBody
+5	0x40	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).GetBoundary
+6	0x48	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).GetBoundaryFromHeaderString
+7	0x50	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).GetContentDisposition
+8	0x58	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).GetContentType
+9	0x60	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).GetFilenameFromContentDisposition
+10	0x68	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).GetHeader
+11	0x70	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).GetMessageParts
+12	0x78	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPMessagePart).ParseMessages
+
+# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.SQLiteStorage,github.com/mailslurper/mailslurper/pkg/mailslurper.IStorage at dae3a0, 96 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).Connect
+1	0x20	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).Create
+2	0x28	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate
+3	0x30	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).Disconnect
+4	0x38	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).GetAttachment
+5	0x40	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).GetMailByID
+6	0x48	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).GetMailCollection
+7	0x50	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).GetMailCount
+8	0x58	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).StoreMail
+
+# go.itab.*github.com/patrickmn/go-cache.Cache,github.com/mailslurper/mailslurper/pkg/cache.ICacheService at da6a20, 48 bytes
+# slot	offset in the table	function
+0	0x18	github.com/patrickmn/go-cache.(*Cache).Delete
+1	0x20	github.com/patrickmn/go-cache.(*Cache).Get
+2	0x28	github.com/patrickmn/go-cache.(*Cache).Set
+
+# go.itab.github.com/mailslurper/mailslurper/pkg/mailslurper.DatabaseReceiver,github.com/mailslurper/mailslurper/pkg/mailslurper.IMailItemReceiver at d9c380, 32 bytes
+# slot	offset in the table	function
+0	0x18	github.com/mailslurper/mailslurper/pkg/mailslurper.(*DatabaseReceiver).Receive
+

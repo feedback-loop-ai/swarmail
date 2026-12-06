@@ -4687,20 +4687,19 @@ async fn send_with_session_attempts(owned: &targets::Owned, msgs: &[wire::Messag
     s.quit().await;
 }
 
-/// Everything sent is listed (a real deadline, not a sleep), by token.
+/// Everything sent is listed, by token, within one 60 s bound that also
+/// caps every scan: the measured path's settle rule ([`wire_settled`],
+/// #433). A short or moving listing is a store still storing and is read
+/// again; too many, a refusal or a malformed page fails at once.
 async fn listed_all(owned: &targets::Owned, want: usize, max_pages: u32) -> Vec<(String, String)> {
-    let until = Instant::now() + Duration::from_secs(60);
-    loop {
-        match owned.list_all(max_pages).await {
-            Ok(v) if v.len() == want => return v,
-            other => assert!(
-                Instant::now() < until,
-                "{} never listed {want} messages: {:?}",
-                owned.kind,
-                other.map(|v| v.len())
-            ),
-        }
-        tokio::task::yield_now().await;
+    let until = tokio::time::Instant::now() + Duration::from_secs(60);
+    match wire_settled(until, want, Vec::len, || owned.list_all(max_pages)).await {
+        Ok(v) if v.len() == want => v,
+        other => panic!(
+            "{} never listed {want} messages: {:?}",
+            owned.kind,
+            other.map(|v| v.len())
+        ),
     }
 }
 

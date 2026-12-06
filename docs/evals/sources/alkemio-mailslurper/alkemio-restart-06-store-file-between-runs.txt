@@ -1,0 +1,3 @@
+$ ls data; sha256sum data/*
+mailslurper.db
+ff42cab2575c28c538782996ec2d3fdaec68f28d4cc06a97e15d40ab4a2426b0  data/mailslurper.db

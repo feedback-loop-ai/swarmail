@@ -2603,6 +2603,318 @@
                 "record": "docs/evals/draft/captures-2026-12-06-alkemio/alkemio-mailslurper/observation/12-list-after.txt (commit 266fe94a) sha256 af8ee5cdd2e9de5956ea9ed965e0e4b7d854d0d8c8b71c3186caad049fdaf9f4: the curl command and the complete reply observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3 on a fresh SQLite store, with the port replaced by a placeholder. The server chose the message ids and Date headers, so these bytes record that one run and are not reproducible"
               }
             }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-packages.txt",
+            "size": 15250,
+            "sha256": "d088a51e0ed78a7dc8bca2ba17f6010d081b71956e2f62e49da256ccef127bff",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/packages.txt (commit 6710df66) sha256 d088a51e0ed78a7dc8bca2ba17f6010d081b71956e2f62e49da256ccef127bff: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-flag-registrations.txt",
+            "size": 535,
+            "sha256": "ec12fa410f09528f07202ba464c5dde69d82016e87addbd747c0eb3ef17de807",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/flag-registrations.txt (commit 6710df66) sha256 ec12fa410f09528f07202ba464c5dde69d82016e87addbd747c0eb3ef17de807: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-environment-reads.txt",
+            "size": 1193,
+            "sha256": "b5df38690506dc72ffc9cc426fae6d16b90ec958724837f019dbb0f610ece6b3",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/environment-reads.txt (commit 6710df66) sha256 b5df38690506dc72ffc9cc426fae6d16b90ec958724837f019dbb0f610ece6b3: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-config-loader-calls.txt",
+            "size": 1074,
+            "sha256": "1850334900deb751c8e1adf0426216693f12a89366967918ce8c3fad1f6b4cfc",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/config-loader-calls.txt (commit 6710df66) sha256 1850334900deb751c8e1adf0426216693f12a89366967918ce8c3fad1f6b4cfc: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-config-loader-disassembly.txt",
+            "size": 10518,
+            "sha256": "0a467c524440a4c7834d0b1d45751efa208f6796a7ff79e134e82b6bba4399a3",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/config-loader-disassembly.txt (commit 6710df66) sha256 0a467c524440a4c7834d0b1d45751efa208f6796a7ff79e134e82b6bba4399a3: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-config-struct-runtime-type.txt",
+            "size": 2631,
+            "sha256": "214612207408863cf8ab93c4e54be5b510c2286ad0fc76ab249e489c077f1e43",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/config-struct-runtime-type.txt (commit 6710df66) sha256 214612207408863cf8ab93c4e54be5b510c2286ad0fc76ab249e489c077f1e43: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-own-interface-tables.txt",
+            "size": 8482,
+            "sha256": "952f6a241161e6b86522ec308895bb125d5d7a9a0ca97bbbe6bd6f968c8fdcfb",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/own-interface-tables.txt (commit 6710df66) sha256 952f6a241161e6b86522ec308895bb125d5d7a9a0ca97bbbe6bd6f968c8fdcfb: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-struct-layouts.txt",
+            "size": 3227,
+            "sha256": "05a15e925a53bfeebafa58c35828b3761956e1889f7edc2eef240594dcebd800",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/struct-layouts.txt (commit 6710df66) sha256 05a15e925a53bfeebafa58c35828b3761956e1889f7edc2eef240594dcebd800: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-delete-callers.txt",
+            "size": 14715,
+            "sha256": "d1dd98295ac58d61c669a0cd417cae4be7eed14565a1118b68d63333555ef58c",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/delete-callers.txt (commit 6710df66) sha256 d1dd98295ac58d61c669a0cd417cae4be7eed14565a1118b68d63333555ef58c: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-own-sql-strings.txt",
+            "size": 12380,
+            "sha256": "c73f55325adf1fa258c0fd82cce3bac3f025be843a321ff990ccf0036f90a386",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/own-sql-strings.txt (commit 6710df66) sha256 c73f55325adf1fa258c0fd82cce3bac3f025be843a321ff990ccf0036f90a386: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-removal-text.txt",
+            "size": 4198,
+            "sha256": "70d19f9668a337d570f163f90f8f21f332a4a0f65a7fc200180cf7f40b896473",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/removal-text.txt (commit 6710df66) sha256 70d19f9668a337d570f163f90f8f21f332a4a0f65a7fc200180cf7f40b896473: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-sqlite-delete-disassembly.txt",
+            "size": 13426,
+            "sha256": "6252f50a7a10d4251207813ea387140cd66ff951f44d2dd07272656e18538a7b",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/sqlite-delete-disassembly.txt (commit 6710df66) sha256 6252f50a7a10d4251207813ea387140cd66ff951f44d2dd07272656e18538a7b: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-background-work.txt",
+            "size": 2870,
+            "sha256": "71478c94af3666850b1a13f5c6f854ab8e5b287f94b88b565c3776cf7e5e397f",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/background-work.txt (commit 6710df66) sha256 71478c94af3666850b1a13f5c6f854ab8e5b287f94b88b565c3776cf7e5e397f: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-receiver-disassembly.txt",
+            "size": 5959,
+            "sha256": "c68e4a723afdab397d607b721966a6e9479c2e11cbdf2c32d4f5c12ec15bad59",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/receiver-disassembly.txt (commit 6710df66) sha256 c68e4a723afdab397d607b721966a6e9479c2e11cbdf2c32d4f5c12ec15bad59: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-file-removal-calls.txt",
+            "size": 372,
+            "sha256": "0afcce690f075d908d33bee843589033a007c3dbfee6a36ebed00aa3e8a2cbf7",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/file-removal-calls.txt (commit 6710df66) sha256 0afcce690f075d908d33bee843589033a007c3dbfee6a36ebed00aa3e8a2cbf7: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-storage-startup-disassembly.txt",
+            "size": 30526,
+            "sha256": "25544d6f5d40702f7e4327ffa8b36aade37865820cf2caa23bea0ac957126e0b",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/storage-startup-disassembly.txt (commit 6710df66) sha256 25544d6f5d40702f7e4327ffa8b36aade37865820cf2caa23bea0ac957126e0b: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-c-library-imports.txt",
+            "size": 202,
+            "sha256": "8ea6f38c8a061409713432ed6a62eca72fe40737354e6f39bc0c22f19dcd3573",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspection/c-library-imports.txt (commit 6710df66) sha256 8ea6f38c8a061409713432ed6a62eca72fe40737354e6f39bc0c22f19dcd3573: a host inspection of the executable's bytes made by the dispatcher on 2026-12-06: inspect-binary.py (alkemio-inspect-binary.py) run with Python 3.14.4 on the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly of .text and its GNU readelf 2.46 symbol table; nothing was executed. The same executable and tool versions reproduce it"
+              }
+            }
+          },
+          {
+            "kind": "build_evidence",
+            "path": "sources/alkemio-mailslurper/alkemio-inspect-binary.py",
+            "size": 23678,
+            "sha256": "cc5b6b48f20fa29301aca0c1c087db2bb8e5d02940d319dcdfc6899837ca8961",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/inspect-binary.py (commit 6710df66) sha256 cc5b6b48f20fa29301aca0c1c087db2bb8e5d02940d319dcdfc6899837ca8961: the procedure, authored by the dispatcher, that made the alkemio-inspect-*.txt host inspection on 2026-12-06 with Python 3.14.4 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), its GNU objdump 2.46 disassembly (objdump -d --no-show-raw-insn -M intel -j .text) and its GNU readelf 2.46 symbol table (readelf -sW); a procedure, not output"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/alkemio-mailslurper/alkemio-restart-binaries.sha256",
+            "size": 234,
+            "sha256": "9e63e43f2b8a844ce24a5f94be4ba4bbe3f774a28f78f6606097b05e6597e826",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/restart/binaries.sha256 (commit 6710df66) sha256 9e63e43f2b8a844ce24a5f94be4ba4bbe3f774a28f78f6606097b05e6597e826: sha256sum output on the dispatcher host on 2026-12-06 of the executable and loader the restart observation started: the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/) and its musl loader sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3; the listed paths are landing-relative"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/alkemio-mailslurper/alkemio-restart-config.json",
+            "size": 290,
+            "sha256": "d6feed61fffb0b1e664b3a889877862bd3f04fed1bd060731b72ab20600dc037",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/restart/config.rendered.json (commit 6710df66) sha256 d6feed61fffb0b1e664b3a889877862bd3f04fed1bd060731b72ab20600dc037: the config.json the dispatcher wrote for both starts of its restart observation of 2026-12-06 of the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/) on its musl loader sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3, with the scratch path and the three ports replaced by placeholders; a launch input, not output"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/alkemio-mailslurper/alkemio-restart-02-smtp-deliveries.txt",
+            "size": 356,
+            "sha256": "6f221267dea2258decaca6ef26a27ddea5e99318a19321d61acf9618f7434d58",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/restart/02-smtp-deliveries.txt (commit 6710df66) sha256 6f221267dea2258decaca6ef26a27ddea5e99318a19321d61acf9618f7434d58: the two messages the dispatcher delivered over SMTP, octets as sent, to the first start in its restart observation of 2026-12-06 of the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/) on its musl loader sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3; a launch input, not output"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-restart-03-first-mailcount-after-delivery.txt",
+            "size": 239,
+            "sha256": "4b41032fc195bc335621c3cf06e352a561eae42eaa6218bf39731c6170b6e5f4",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/restart/03-first-mailcount-after-delivery.txt (commit 6710df66) sha256 4b41032fc195bc335621c3cf06e352a561eae42eaa6218bf39731c6170b6e5f4: the curl command and the complete reply of the first start after delivery observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3, in a restart on one SQLite store file, with ports and the scratch path replaced by placeholders. A record of one run: these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/alkemio-mailslurper/alkemio-restart-05-first-exit.txt",
+            "size": 14,
+            "sha256": "9d82696477468cc703451894c7574d6c674c36cbb9832290f29c2d94f9e6126a",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/restart/05-first-exit.txt (commit 6710df66) sha256 9d82696477468cc703451894c7574d6c674c36cbb9832290f29c2d94f9e6126a: the first start's exit status after SIGTERM observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3, in a restart on one SQLite store file, with ports and the scratch path replaced by placeholders. A record of one run: these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/alkemio-mailslurper/alkemio-restart-06-store-file-between-runs.txt",
+            "size": 129,
+            "sha256": "b4466b4c0f59c0c495a1225a4be22ba8fee3e1ddbd02ab2ca4949c9e25af4761",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/restart/06-store-file-between-runs.txt (commit 6710df66) sha256 b4466b4c0f59c0c495a1225a4be22ba8fee3e1ddbd02ab2ca4949c9e25af4761: the store directory's listing and the store file's sha256 between the two starts observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3, in a restart on one SQLite store file, with ports and the scratch path replaced by placeholders. A record of one run: these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "api",
+            "path": "sources/alkemio-mailslurper/alkemio-restart-07-second-mailcount.txt",
+            "size": 239,
+            "sha256": "59e7b710e95af1e64a892c2564521a3f2d14e58316d4ba863d2e04bb06c7da3d",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/restart/07-second-mailcount.txt (commit 6710df66) sha256 59e7b710e95af1e64a892c2564521a3f2d14e58316d4ba863d2e04bb06c7da3d: the curl command and the complete reply of the second start on the same config and store file observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3, in a restart on one SQLite store file, with ports and the scratch path replaced by placeholders. A record of one run: these bytes record that one run and are not reproducible"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/alkemio-mailslurper/alkemio-restart-10-store-file-after-second-run.txt",
+            "size": 129,
+            "sha256": "f60c48f31908bf8845ec09727df4687833db00323b880e160500a40bafc8968a",
+            "attribution": {
+              "observed": {
+                "from": "supplied",
+                "record": "docs/evals/draft/captures-2026-12-06-alkemio-binary/restart/10-store-file-after-second-run.txt (commit 6710df66) sha256 f60c48f31908bf8845ec09727df4687833db00323b880e160500a40bafc8968a: the store directory's listing and the store file's sha256 after the second start observed on the dispatcher host on 2026-12-06 from the pinned Alkemio executable sha256 1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379 (supplied under .compare-bins/2026-11-07-alkemio-mailslurper/root/), run on its musl loader lib/ld-musl-x86_64.so.1 sha256 0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3, in a restart on one SQLite store file, with ports and the scratch path replaced by placeholders. A record of one run: these bytes record that one run and are not reproducible"
+              }
+            }
           }
         ],
         "launch": [

@@ -1,0 +1,4 @@
+# every call from an own function to os.Remove, os.RemoveAll, os.Truncate, os.Rename, os.Create, io/ioutil.WriteFile, os.(*File).Truncate
+# caller	call address	callee
+github.com/mailslurper/mailslurper/pkg/mailslurper.(*Configuration).SaveConfiguration	914e69	io/ioutil.WriteFile
+github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).Create	925e31	os.Remove

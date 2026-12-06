@@ -7,6 +7,10 @@
 //! executable (2026-11-07) and the real API proof exercises. `searchTerms`
 //! matches subject, from, to, cc, body and attachment names, so every
 //! answer is matched exactly on the client. `DeleteAll` clears everything.
+//!
+//! The read states no id: `GetMessageSourceRaw` returns "the raw source text
+//! of the specified message" (`smtp4dev-api.xml`), so `get` names its result
+//! by the key it addressed, and a sender's `Message-ID` is never taken for it.
 
 use super::{
     Capability, Cite, ClearScope, Conn, Fetched, Method, OpError, Operation, Page, Paging, Spend,

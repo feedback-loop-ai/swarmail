@@ -3,6 +3,9 @@
 //! `clear` address the measured inbox and never see the background fill;
 //! codes and links are read from the fields ingest extracted (0005). Routes
 //! cite the candidate's own route table and models (`repo:` paths).
+//! `GET /api/v1/messages/{id}` answers the stored `Email` (`repo:src/api.rs`),
+//! which serializes its `id` (`repo:src/model.rs`): the decoded id must be the
+//! one asked for, or the read is [`OpError::WrongId`] (#433).
 
 use super::{
     Capability, Cite, ClearScope, Conn, Fetched, Method, OpError, Operation, Page, Paging, Scope,
@@ -159,7 +162,7 @@ pub async fn get(
             spend,
         )
         .await?;
-    decode_message(&v).ok_or(OpError::Malformed)
+    super::requested(decode_message(&v).ok_or(OpError::Malformed)?, id)
 }
 
 pub async fn delete(

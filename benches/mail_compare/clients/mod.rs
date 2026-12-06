@@ -418,9 +418,9 @@ pub enum OpError {
     /// The capability table says no; never reached by a planned cell.
     NotSupported,
     /// A by-id read answered with a different message than the id asked
-    /// for (MailHog's decoded `ID`, checked before the dispatch names the
-    /// result by the requested id): a wrong result, never a success, even
-    /// when the other message's content is identical.
+    /// for: the id its documented reply states is not the requested one
+    /// ([`requested`]). A wrong result, never a success, even when the other
+    /// message's content is identical.
     WrongId,
     /// A completed refusal on the measured surface, kept by its source so
     /// the published row names who refused (spec AC7, R8). Never retried.
@@ -816,6 +816,21 @@ pub fn exactly_to(items: Vec<Summary>, address: &str) -> Vec<Summary> {
 }
 
 /// A JSON id: a non-empty string or an integer.
+/// The one rule for the id a read returns (#433): a read whose documented
+/// reply states the message's id succeeds only when that decoded id is the
+/// one asked for, compared as the id's own text; anything else is
+/// [`OpError::WrongId`], before any content is judged. Every family's `get`
+/// applies it to the id its reply states, and a family whose read reply
+/// states no id (a raw source) says so in its module and names its result
+/// by the key it addressed.
+pub fn requested(f: Fetched, id: &str) -> Result<Fetched, OpError> {
+    if f.id == id {
+        Ok(f)
+    } else {
+        Err(OpError::WrongId)
+    }
+}
+
 pub fn id_text(v: &Value) -> Option<String> {
     match v {
         Value::String(s) if !s.is_empty() => Some(s.clone()),
@@ -956,7 +971,7 @@ impl Client {
         spend: &mut Spend,
     ) -> Result<Fetched, OpError> {
         let c = &self.conn;
-        let mut f = match self.family {
+        let f = match self.family {
             Family::Swarmail => swarmail::get(c, id, deadline, spend).await?,
             Family::Mailpit => mailpit::get(c, id, deadline, spend).await?,
             Family::Mailhog => mailhog::get(c, id, deadline, spend).await?,
@@ -965,8 +980,9 @@ impl Client {
             Family::Inbucket => inbucket::get(c, scope, id, deadline, spend).await?,
             Family::Greenmail => greenmail::get(c, scope, id, deadline, spend).await?,
         };
-        f.id = id.to_owned();
-        Ok(f)
+        // Never renamed to the requested id: the family's own answer stands
+        // or fails by the one rule.
+        requested(f, id)
     }
 
     /// Delete one message by id.
