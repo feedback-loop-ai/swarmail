@@ -21,9 +21,94 @@ pub const MANIFEST_VERSION: u32 = 1;
 pub const INDEX_VERSION: u32 = 1;
 /// A sample row longer than this is malformed on read.
 pub const MAX_ROW_BYTES: usize = 4096;
-/// The frozen protocol's full collection writes about 270 MiB of samples
-/// (757,464 rows on 2026-10-29), so the bound leaves room above that.
-pub const MAX_ARTIFACT_BYTES: u64 = 512 << 20;
+/// The largest artifact a run directory may hold, checked by length before
+/// any artifact is read, at sealing and again at admission (issue #437).
+///
+/// It is the size of a *conforming* run, not a proof for every run. A
+/// conforming run is one in which every visible row is a mail the run sent:
+/// each visible entry writes at most as many rows as its launch's planned
+/// sends. The largest whole-run plan the committed protocols give is
+/// protocol v3 (`docs/evals/history/2026-11-07-protocol.v3.json`): 1,018,896
+/// stated rows plus one visible row for each of its 1,008,000 planned sends,
+/// 2,026,896 rows. At [`CONFORMING_ROW_BYTES`] (768) each that is
+/// 1,556,656,128 bytes, rounded up to the next 128 MiB: 1,536 MiB
+/// (1,610,612,736 bytes), 53,956,608 bytes of headroom. Protocol v2 (382,086
+/// stated rows and 378,000 sends) and every smoke fixture are smaller; a
+/// protocol 4 chunk plans far fewer rows and is sealed on its own.
+///
+/// A run that is not conforming (a target that lists mail the run did not
+/// send, issue #438, open) may still outgrow it: it is refused, at the seal
+/// and at admission, and nothing it wrote is cut, dropped or rewritten.
+///
+/// Memory: sealing and admission read each artifact whole, one at a time,
+/// to hash it, and read `samples.jsonl` whole again to validate its rows.
+/// A file at the bound costs 1.5 GiB for its raw bytes alone per read, and
+/// the decoded rows and their accounting come on top of that buffer; this is
+/// stated, not measured. It is one fixed constant: no flag or environment
+/// variable changes it.
+pub const MAX_ARTIFACT_BYTES: u64 = 1536 << 20;
+
+/// The serialized bytes, newline included, allowed per row when sizing a
+/// conforming run ([`conforming_samples_bytes`]). Derived from the
+/// producers' fields, not from an observation: two names of at most 64
+/// bytes (`run_id`, `profile`, [`is_name`]), the longest target
+/// (`mailslurper-source-build`), phase and outcome
+/// (`failed_before_terminator`), two full `u32` coordinates, a `u16` code,
+/// six full `u64` timings and counts, a boolean and the row version, an
+/// authored token budgeted at 64 bytes (`mc-`, eight digest digits, the
+/// target, profile and repetition tags and the decimal message index) and a
+/// reason budgeted at 64 bytes (the driver's own finite vocabulary, composed
+/// SMTP stage and wire error included), with the JSON field names, quotes,
+/// delimiters and the newline: under 700 bytes, so 768 leaves slack. The
+/// failed v3 collection's longest row was 426 bytes with a null reason
+/// (`specs/artifact-bound/failed-run-2026-12-06/RECEIPT.md`): an
+/// observation, not this bound. The allowance validates no field.
+pub const CONFORMING_ROW_BYTES: u64 = 768;
+
+/// The size of `samples.jsonl` for a conforming run of `planned`: every
+/// stated row, plus one visible row for each planned send, times
+/// [`CONFORMING_ROW_BYTES`]. Not a bound on a run that is not conforming.
+pub fn conforming_samples_bytes(planned: &[Planned]) -> u128 {
+    let stated: u128 = planned.iter().filter_map(|p| p.rows).map(u128::from).sum();
+    let sends: u128 = planned
+        .iter()
+        .filter(|p| p.phase == Phase::Send)
+        .filter_map(|p| p.rows)
+        .map(u128::from)
+        .sum();
+    (stated + sends) * u128::from(CONFORMING_ROW_BYTES)
+}
+
+/// Refuse a whole-run plan whose conforming size cannot fit `limit`, as a
+/// blocked prerequisite naming `samples.jsonl`, the estimate and the bound.
+/// Equality fits.
+pub fn conforming_plan_fits(planned: &[Planned], limit: u64) -> Result<(), String> {
+    let estimate = conforming_samples_bytes(planned);
+    if estimate > u128::from(limit) {
+        return Err(format!(
+            "blocked prerequisite: samples.jsonl of this plan is estimated at {estimate} bytes \
+             for a conforming run only (every visible row a mail the run sent), above the \
+             artifact bound of {limit} bytes; the run could never be sealed"
+        ));
+    }
+    Ok(())
+}
+
+/// The between-launch stop of a whole-run collection: `samples.jsonl`'s
+/// length as it stands, against `limit`. Equality fits. Reads only the
+/// file's metadata, never its bytes.
+pub fn samples_within(dir: &Path, limit: u64) -> Result<(), String> {
+    let len = std::fs::metadata(dir.join("samples.jsonl"))
+        .map_err(|e| format!("samples.jsonl: {e}"))?
+        .len();
+    if len > limit {
+        return Err(format!(
+            "samples.jsonl: {len} bytes, above the artifact bound of {limit} bytes; \
+             the run can no longer be sealed and stops before another launch"
+        ));
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -370,14 +455,21 @@ impl RunDir {
     /// Seal: only when cleanup is proved and the directory admits as
     /// complete does the index appear. Otherwise the directory stays as
     /// written — an incomplete run with its prefix intact.
-    pub fn finalize(mut self, cleanup_proved: bool) -> Result<PathBuf, String> {
+    pub fn finalize(self, cleanup_proved: bool) -> Result<PathBuf, String> {
+        self.finalize_within(cleanup_proved, MAX_ARTIFACT_BYTES)
+    }
+
+    /// [`RunDir::finalize`] against `limit` instead of
+    /// [`MAX_ARTIFACT_BYTES`]: the tests' way to reach the bound without
+    /// writing it.
+    pub fn finalize_within(mut self, cleanup_proved: bool, limit: u64) -> Result<PathBuf, String> {
         self.samples
             .flush()
             .map_err(|_| "samples flush failed".to_owned())?;
         if !cleanup_proved {
             return Err("cleanup is not proved; the run stays incomplete".into());
         }
-        let files = artifact_listing(&self.path)?;
+        let files = artifact_listing(&self.path, limit)?;
         let index = Index {
             index_version: INDEX_VERSION,
             run_id: self.run_id.clone(),
@@ -400,7 +492,7 @@ pub struct Index {
     pub artifacts: BTreeMap<String, (String, u64)>,
 }
 
-fn artifact_listing(dir: &Path) -> Result<BTreeMap<String, (String, u64)>, String> {
+fn artifact_listing(dir: &Path, limit: u64) -> Result<BTreeMap<String, (String, u64)>, String> {
     let mut out = BTreeMap::new();
     for entry in std::fs::read_dir(dir).map_err(|e| format!("read run dir: {e}"))? {
         let entry = entry.map_err(|e| format!("read run dir: {e}"))?;
@@ -415,8 +507,11 @@ fn artifact_listing(dir: &Path) -> Result<BTreeMap<String, (String, u64)>, Strin
         if !meta.is_file() || !is_name(&name) {
             return Err(format!("{name}: not a plain, well-named file"));
         }
-        if meta.len() > MAX_ARTIFACT_BYTES {
-            return Err(format!("{name}: larger than the artifact bound"));
+        if meta.len() > limit {
+            return Err(format!(
+                "{name}: {} bytes, larger than the artifact bound of {limit} bytes",
+                meta.len()
+            ));
         }
         let bytes = std::fs::read(entry.path()).map_err(|e| format!("{name}: {e}"))?;
         out.insert(name, (sha256_hex(&bytes), bytes.len() as u64));
@@ -623,13 +718,18 @@ fn validate_contents(dir: &Path, index: &Index) -> Result<(), String> {
 /// present with their digests and lengths, and every row must validate.
 /// A directory without an index is incomplete and refuses.
 pub fn admit(dir: &Path) -> Result<Admitted, String> {
+    admit_within(dir, MAX_ARTIFACT_BYTES)
+}
+
+/// [`admit`] against `limit` instead of [`MAX_ARTIFACT_BYTES`].
+pub fn admit_within(dir: &Path, limit: u64) -> Result<Admitted, String> {
     let bytes = std::fs::read(dir.join("index.json"))
         .map_err(|_| "no completion index: the run is incomplete".to_owned())?;
     let index: Index = serde_json::from_slice(&bytes).map_err(|e| format!("index: {e}"))?;
     if index.index_version != INDEX_VERSION {
         return Err("index: unknown version".into());
     }
-    let present = artifact_listing(dir)?;
+    let present = artifact_listing(dir, limit)?;
     if present != index.artifacts {
         return Err(
             "index does not match the files present (missing, extra or altered artifact)".into(),
