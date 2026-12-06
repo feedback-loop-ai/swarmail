@@ -38,6 +38,8 @@ enum Kind {
     Mailpit,
     Inbucket,
     Greenmail,
+    /// MailHog's v2 listing and search with v1's delete (#431).
+    Mailhog,
 }
 
 #[derive(Clone, Debug)]
@@ -115,7 +117,7 @@ impl Store {
             .and_then(|p| p.subject)
             .unwrap_or_default();
         let mailbox = match kind {
-            Kind::Mailpit => String::new(),
+            Kind::Mailpit | Kind::Mailhog => String::new(),
             Kind::Inbucket => local(to),
             Kind::Greenmail => to.to_ascii_lowercase(),
         };
@@ -123,6 +125,8 @@ impl Store {
         *n += 1;
         let id = match kind {
             Kind::Mailpit => format!("mp-{n}"),
+            // MailHog's ids carry `@` and `.`: one encoded path segment.
+            Kind::Mailhog => format!("{n}@mailhog.example"),
             _ => n.to_string(),
         };
         self.msgs.push(Msg {
@@ -243,6 +247,91 @@ fn mailpit_page(s: &mut Store, q: &PageQ, filter: Option<&str>) -> Value {
         "messages_count": hits.len() + usize::from(s.inflate),
         "messages": page,
     })
+}
+
+/// MailHog's documented shapes: API v2's listing and `kind=to` search
+/// (items with `ID`, the headers and the raw message), API v1's bodyless
+/// delete of one message and of all of them.
+fn mailhog_routes(store: Shared) -> Router {
+    fn page(s: &mut Store, q: &PageQ, to: Option<&str>) -> Value {
+        s.scanned();
+        let hits: Vec<&Msg> = s
+            .msgs
+            .iter()
+            .filter(|m| to.is_none_or(|t| m.to.to_ascii_lowercase().contains(t)))
+            .collect();
+        let start = q.start.unwrap_or(0) as usize;
+        let items: Vec<Value> = hits
+            .iter()
+            .skip(start)
+            .take(q.limit.unwrap_or(50) as usize)
+            .map(|m| {
+                json!({
+                    "ID": m.id,
+                    "Content": {"Headers": {"To": [m.to], "Subject": [m.subject]}},
+                    "Raw": {"Data": String::from_utf8_lossy(&m.raw)},
+                })
+            })
+            .collect();
+        json!({"total": hits.len(), "count": items.len(), "start": start, "items": items})
+    }
+    #[derive(serde::Deserialize)]
+    struct SearchQ {
+        kind: String,
+        query: String,
+        start: Option<u64>,
+        limit: Option<u64>,
+    }
+    Router::new()
+        .route(
+            "/api/v2/messages",
+            get(
+                |State(s): State<Shared>, Query(q): Query<PageQ>| async move {
+                    axum::Json(page(&mut s.lock().unwrap(), &q, None))
+                },
+            ),
+        )
+        .route(
+            "/api/v2/search",
+            get(
+                |State(s): State<Shared>, Query(q): Query<SearchQ>| async move {
+                    assert_eq!(q.kind, "to");
+                    let pq = PageQ {
+                        start: q.start,
+                        limit: q.limit,
+                        query: None,
+                    };
+                    let to = q.query.to_ascii_lowercase();
+                    axum::Json(page(&mut s.lock().unwrap(), &pq, Some(&to)))
+                },
+            ),
+        )
+        .route(
+            "/api/v1/messages",
+            axum::routing::delete(|State(s): State<Shared>, body: String| async move {
+                assert!(body.is_empty(), "a bodyless clear");
+                let mut s = s.lock().unwrap();
+                s.mutations.push("all".into());
+                s.msgs.clear();
+                axum::http::StatusCode::OK
+            }),
+        )
+        .route(
+            "/api/v1/messages/{id}",
+            axum::routing::delete(
+                |State(s): State<Shared>, Path(id): Path<String>, body: String| async move {
+                    assert!(body.is_empty(), "a bodyless delete");
+                    let mut s = s.lock().unwrap();
+                    s.mutations.push(id.clone());
+                    if s.fail_delete.contains(&id) || !s.msgs.iter().any(|m| m.id == id) {
+                        return axum::http::StatusCode::INTERNAL_SERVER_ERROR;
+                    }
+                    s.msgs.retain(|m| m.id != id);
+                    axum::http::StatusCode::OK
+                },
+            ),
+        )
+        .with_state(store)
 }
 
 fn mailpit_routes(store: Shared) -> Router {
@@ -443,6 +532,7 @@ async fn scripted(kind: Kind) -> Scripted {
         Kind::Mailpit => mailpit_routes(store.clone()),
         Kind::Inbucket => inbucket_routes(store.clone()),
         Kind::Greenmail => greenmail_routes(store.clone()),
+        Kind::Mailhog => mailhog_routes(store.clone()),
     };
     let http = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let http_addr = http.local_addr().unwrap();
@@ -773,7 +863,7 @@ fn msg(kind: Kind, id: &str, to: &str, subject: &str) -> Msg {
     Msg {
         id: id.into(),
         mailbox: match kind {
-            Kind::Mailpit => String::new(),
+            Kind::Mailpit | Kind::Mailhog => String::new(),
             Kind::Inbucket => local(to),
             Kind::Greenmail => to.to_ascii_lowercase(),
         },
@@ -1020,6 +1110,78 @@ async fn delete_by_id_removes_only_owned_mail_and_a_failed_delete_never_escalate
             .count(),
         2
     );
+}
+
+#[tokio::test]
+async fn mailhogs_cleanup_deletes_each_owned_id_at_every_parallelism_and_never_clears() {
+    // #431: APIv1.md documents MailHog's delete by id, so its suite cleanup
+    // is `delete_by_id` at 1, 8 and 32 workers alike: each test recovers its
+    // own mail from the documented `kind=to` search, deletes exactly those
+    // ids, and verifies them gone. Its documented clear (all mail) is never
+    // used for a test's cleanup, because a narrower one exists.
+    for par in [1, 8, 32] {
+        assert_eq!(Policy::of("mailhog", par), Policy::DeleteById, "p{par}");
+    }
+    let me = crowd();
+    let s = scripted(Kind::Mailhog).await;
+    {
+        let mut st = s.store.lock().unwrap();
+        for a in suite::owned(&me.flow, me.id) {
+            st.add(Kind::Mailhog, &a, raw(&a, "Confirm your account", "mine"));
+        }
+        for n in [150, 151] {
+            let to = suite::primary(n);
+            st.add(
+                Kind::Mailhog,
+                &to,
+                raw(&to, "Confirm your account", "neighbour"),
+            );
+        }
+    }
+    let client = clients::Client::new("mailhog", s.http).unwrap();
+    let log = Mutations::default();
+    let src = NativeSource::new(
+        &client,
+        s.http,
+        WaitMethod::Poll { interval_ms: 20 },
+        &me,
+        soon(),
+    );
+    let owned = suite::owned(&me.flow, me.id).len() as u64;
+    assert_eq!(
+        src.cleanup(Policy::DeleteById, &log).await,
+        Cleanup::Done { removed: owned }
+    );
+    {
+        let st = s.store.lock().unwrap();
+        let left: Vec<&str> = st.msgs.iter().map(|m| m.to.as_str()).collect();
+        assert_eq!(left, [suite::primary(150), suite::primary(151)]);
+        // One delete per owned id, each the id itself (decoded from its
+        // percent-encoded segment), and never the clear.
+        assert_eq!(st.mutations.len() as u64, owned);
+        assert!(st.mutations.iter().all(|m| m.ends_with("@mailhog.example")));
+        assert!(!st.mutations.iter().any(|m| m == "all"));
+    }
+    // A refused delete stops there: no clear is ever sent in its place.
+    {
+        let mut st = s.store.lock().unwrap();
+        let p = suite::primary(me.id);
+        let id = st.add(Kind::Mailhog, &p, raw(&p, "Confirm your account", "again"));
+        st.fail_delete.insert(id);
+        st.mutations.clear();
+    }
+    let c = src.cleanup(Policy::DeleteById, &log).await;
+    assert!(
+        matches!(&c, Cleanup::Failed { reason } if reason.contains("status_500")),
+        "{c:?}"
+    );
+    let st = s.store.lock().unwrap();
+    assert!(
+        !st.mutations.iter().any(|m| m == "all"),
+        "{:?}",
+        st.mutations
+    );
+    assert_eq!(st.msgs.len(), 3);
 }
 
 #[tokio::test]

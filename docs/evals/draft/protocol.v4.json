@@ -3,7 +3,7 @@
   "id": "fair-mail-comparison-v4",
   "status": "draft",
   "supersedes": "fair-mail-comparison-v3",
-  "change_reason": "Protocol v4 (accepted decision 0132, issues #349 and #351, part of #163) adds what a user of a mail mock pays to operate it. It keeps protocol v3's nine targets, products, corpus, statistics and capabilities, and replaces the unenforced local budget with an enforced one: every target runs in a driver-owned cgroup v2 leaf limited to 2 CPUs, 2048 MiB, no swap and 4096 tasks, pinned to two cores by affinity, sampled every 100 ms and removed with cgroup.kill. Story A of 0132 builds the cost section (four profiles at 1, 8 and 32 sessions); stories B, C and D built the API, wait and test-execution sections; what remains of them (the test-execution host proofs among it) and the freeze are listed under unresolved, so this draft cannot freeze. Every capped target is launched with the same 150,000 cap. It is a separate run with a separate denominator: no table or statistic merges a v4 cell with a v2 or v3 cell, and v3 stays as frozen.",
+  "change_reason": "Protocol v4 (accepted decision 0132, issues #349 and #351, part of #163) adds what a user of a mail mock pays to operate it. It keeps protocol v3's nine targets, products, corpus, statistics and capabilities, and replaces the unenforced local budget with an enforced one: every target runs in a driver-owned cgroup v2 leaf limited to 2 CPUs, 2048 MiB, no swap and 4096 tasks, pinned to two cores by affinity, sampled every 100 ms and removed with cgroup.kill. Story A of 0132 builds the cost section (four profiles at 1, 8 and 32 sessions); stories B, C and D built the API, wait and test-execution sections, and story E's preparation (#431) decided the capability cells from captured documents, added the 72 test-execution chunks to the collected plan (264 in all) and recorded clients_sha256. The API and test-execution sections read GreenMail over REST and the cost section's visibility check reads it over POP3, as v3 does (acceptance answer 8): a recorded fact of the method, not an open item. The two cells no captured byte decides, the host proofs at the final head, the freeze and the collection are listed under unresolved, so this draft cannot freeze. Every capped target is launched with the same 150,000 cap. It is a separate run with a separate denominator: no table or statistic merges a v4 cell with a v2 or v3 cell, and v3 stays as frozen.",
   "targets": [
     "swarmail",
     "mailpit",
@@ -573,6 +573,21 @@
   "headline": {
     "profile": "cost-c8-reused"
   },
+  "clients_sha256": {
+    "extract.rs": "73d5290cc14fcce219218114644b5728e13f56811037a8d66d956d7621d1ee00",
+    "greenmail.rs": "9fd00f29b47a020c582c1ef5f434ed2900f638f945815209e1fc5c76bd06e85d",
+    "inbucket.rs": "77f5026c806aac85629160b6d02b9ddcef6d96ff9b0aa96c5be2ac0dc4a6b62c",
+    "mailhog.rs": "89195932fadc0cac04d4dd37fe06409679c64292d6fa1e051bc04d5295bf2e97",
+    "mailpit.rs": "d852e93846009002f589d01516bd6104e398be892f05cf5b31926088d198801b",
+    "mailslurper.rs": "b7f757c824c46535177a3731b23267d68be8bb9d52abcd31f90c799fea802626",
+    "mime.rs": "4e4be352d5900aeeac3b669894111b7f5d8d1b4daddc8291ced6b06f3a7a75ae",
+    "mod.rs": "5f9af5e8962f28286778c0be3d5dab14557c9692709962bf0c133931a00f537c",
+    "observe.rs": "c2e12c69c7a13495500b5f5fdd2bb43d82caf08cf60729a76fb76799b3381d09",
+    "smtp.rs": "bffeb2aa8fc11c371eed85ba12fe130c394b3377030198c86ac639e480f0f097",
+    "smtp4dev.rs": "122ca842737d847470fcfa713e16eb5b38944ce5b2e57c5e12a1297ef7496f9e",
+    "stream.rs": "93cd1818aaf0535bc04fd991539333c14bdb04f2d70db5b8dce5b51e7398d26c",
+    "swarmail.rs": "f2dca32df491471bdcd0509f4bcb0266d34385e86661c7daaa1b1f038bd3e143"
+  },
   "api": {
     "repetitions": 3,
     "fills": [0, 1000, 10000, 100000],
@@ -602,13 +617,10 @@
     "wait_profile": "wait-best"
   },
   "unresolved": [
-    "story B (0132 §6.3): API capability cells without captured evidence stay not_inspected: MailHog delete and clear (its APIv1.md is not captured) and MailSlurper clear (its prune codes are not captured)",
-    "story D (0132 §8): story E adds the test-execution section's 72 chunks to the collected plan and the wrapper; story D's two host proofs (testexec_real_swarmail, testexec_real_mailpit) passed 100 of 100 each on the delegated host at eb9e34c (PR #384)",
-    "issue #388 (0132 §8): the three testexec host proofs testexec_real_mailpit_p32, testexec_real_smtp4dev_p8 and testexec_real_smtp4dev_p32 passed on the dispatcher host at 57a54ec; open: dispatcher run at the final head owed",
-    "story B to D: clients_sha256, one digest per client module",
-    "story B (0132 §6.2, acceptance answer 8): the API section reads GreenMail over REST; the cost section's visibility check still reads it over POP3 as v3 does",
-    "story B: every capability cell inspected (no not_inspected cell)",
-    "story E: freeze, the chunk plan of all sections and the collection"
+    "story E (0132 §6.3, §10): alkemio-mailslurper retention_cap stays not_inspected. Its launch settings and 600 retained deliveries establish only what was exercised, and the image carries no source of its options. The dispatcher must supply the digest-pinned image's complete command-line and configuration option inventory (automatic retention, defaults and how the configuration is loaded included), or equivalent documentation bound to the pinned binary that covers both flags and configuration",
+    "story E (0132 §6.3, §10): alkemio-mailslurper native clear stays not_inspected. The image registers DELETE /mail and its service controller hands the request's prune code to package pkg/mailslurper, which the image carries no source of. The dispatcher must supply that package's request, prune options and all-mail storage semantics bound to the image, or a real-binary observation of the pinned image: the binary and its loader, the complete GET /pruneoptions answer, the DELETE /mail request and reply, and complete listings before and after on a fresh instance holding mail for two recipients",
+    "story E (0132 §10): the freeze (status frozen, unresolved empty, FROZEN_PROTOCOL_V4_SHA and FROZEN_LOCK_V5_SHA), after the dispatcher's host proofs at the final head listed in docs/evals/README.md (story D's two testexec proofs passed at eb9e34c, PR #384; issue #388's three passed at 57a54ec; issue #431's three mutation proofs have not run)",
+    "story E (0132 §11): the collection, collect-v4's 264 chunks on committed, clean main, after the freeze"
   ],
   "capabilities": [
     {
@@ -626,8 +638,8 @@
         "cite": "repo:docs/decisions/0003-oldest-only-pruning.md"
       },
       "raw_source": {
-        "status": "not_inspected",
-        "cite": null
+        "status": "supported",
+        "cite": "repo:docs/guide/rest-api.md"
       }
     },
     {
@@ -660,12 +672,12 @@
         "cite": "sources/mailhog/mailhog-server-api-v1.go"
       },
       "retention_cap": {
-        "status": "not_inspected",
-        "cite": null
+        "status": "not_supported",
+        "cite": "sources/mailhog/mailhog-config.md"
       },
       "raw_source": {
-        "status": "not_inspected",
-        "cite": null
+        "status": "supported",
+        "cite": "sources/mailhog/mailhog-apiv1.md"
       }
     },
     {
@@ -728,8 +740,8 @@
     {
       "target": "inbucket",
       "server_search": {
-        "status": "not_inspected",
-        "cite": null
+        "status": "not_supported",
+        "cite": "sources/inbucket/inbucket-rest-routes.go"
       },
       "native_wait": {
         "status": "not_supported",
@@ -747,8 +759,8 @@
     {
       "target": "greenmail",
       "server_search": {
-        "status": "not_inspected",
-        "cite": null
+        "status": "not_supported",
+        "cite": "sources/greenmail/greenmail-openapi.yml"
       },
       "native_wait": {
         "status": "not_supported",
@@ -778,8 +790,8 @@
         "cite": null
       },
       "raw_source": {
-        "status": "not_inspected",
-        "cite": null
+        "status": "not_supported",
+        "cite": "sources/alkemio-mailslurper/alkemio-setup-services-listener.go"
       }
     }
   ],

@@ -45,9 +45,12 @@ pub const CHUNK_MARGIN_MS: u64 = 30_000;
 pub const V4_MAX_SESSIONS: u32 = 32;
 /// The sections of 0132 §11 this driver does not implement yet. A frozen
 /// protocol 4 is refused by name while any is owed, so a plan of the
-/// implemented sections can never be admitted as "v4"; story D removes its
-/// entry (story B removed `api`, story C removed `waits`).
-pub const OWED_SECTIONS: [&str; 1] = ["testexec"];
+/// implemented sections can never be admitted as "v4". Story B removed
+/// `api`, story C `waits`, and story E (#431) `testexec`, once the collected
+/// plan and the wrapper ran its 72 chunks: none is owed. What still keeps
+/// the draft from freezing is its own record (`unresolved`, the
+/// `not_inspected` cells), never this list.
+pub const OWED_SECTIONS: [&str; 0] = [];
 /// The profile whose cells are the headline row (acceptance answer 3).
 pub const HEADLINE_PROFILE: &str = "cost-c8-reused";
 /// The cost section's four profiles (0132 §4.6): name, sessions, connection.

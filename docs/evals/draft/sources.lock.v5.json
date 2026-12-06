@@ -584,6 +584,48 @@
                 "git_blob": "17969c956e3a0129a8e7825286e23548663c0881"
               }
             }
+          },
+          {
+            "kind": "api",
+            "path": "sources/mailhog/mailhog-apiv1.md",
+            "size": 1098,
+            "sha256": "24bfe5ef18a96b2ed7cbc6f9d9b8b7018e65c4cce6429b8a560d115c6b645845",
+            "attribution": {
+              "observed": {
+                "from": "commit",
+                "url": "https://github.com/mailhog/MailHog/blob/0441dd494b03c9255a9b8e90e3458ebb115eacff/docs/APIv1.md",
+                "upstream_path": "docs/APIv1.md",
+                "git_blob": "1c9a79957a03abc1e4edee05c549adfe06036fd0"
+              }
+            }
+          },
+          {
+            "kind": "setup",
+            "path": "sources/mailhog/mailhog-config.md",
+            "size": 3013,
+            "sha256": "f81cd4595b4deebf2982cdef7418be4ca9e097870420f780abf462baa0c1c3cd",
+            "attribution": {
+              "observed": {
+                "from": "commit",
+                "url": "https://github.com/mailhog/MailHog/blob/0441dd494b03c9255a9b8e90e3458ebb115eacff/docs/CONFIG.md",
+                "upstream_path": "docs/CONFIG.md",
+                "git_blob": "3d5037a2185c57f903e8742ca544358d9a4c708f"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/mailhog/mailhog-storage-memory.go",
+            "size": 4592,
+            "sha256": "5944f1d6b3acd1b1a93f98d6b046150bbccc2068570b26955ea88012540f3395",
+            "attribution": {
+              "observed": {
+                "from": "commit",
+                "url": "https://github.com/mailhog/MailHog/blob/0441dd494b03c9255a9b8e90e3458ebb115eacff/vendor/github.com/mailhog/storage/memory.go",
+                "upstream_path": "vendor/github.com/mailhog/storage/memory.go",
+                "git_blob": "59762a48e846be2b8853228dabf83e5798665f8d"
+              }
+            }
           }
         ],
         "launch": [
@@ -600,7 +642,7 @@
           "backend": "memory",
           "max_messages": null,
           "cap_flag": null,
-          "basis": "`MailHog -h` of the pinned executable lists \"-storage string  Message storage: 'memory' (default), 'mongodb' or 'maildir'\" and no retention-cap flag. No captured source document states the memory store's bounds."
+          "basis": "`MailHog -h` of the pinned executable lists \"-storage string  Message storage: 'memory' (default), 'mongodb' or 'maildir'\" and no retention-cap flag. The tagged docs/CONFIG.md (sources/mailhog/mailhog-config.md) is the complete table of command-line options and environment variables, and it names no retention cap or message limit; the memory backend's Store (sources/mailhog/mailhog-storage-memory.go, the vendored github.com/mailhog/storage memory.go) appends every message and removes one only through DeleteOne or DeleteAll. The memory store therefore has no bound of its own, and the launch sets none."
         },
         "wait": {
           "reviewed": [
@@ -882,6 +924,58 @@
                 "member": "config.json"
               }
             }
+          },
+          {
+            "kind": "source",
+            "path": "sources/mailslurper/mailslurper-pkg-delete-mail-request.go",
+            "size": 339,
+            "sha256": "5c9fd77a7492229728e83d826525dca4b95d2a2f6f81c1b1a87cff6028a07271",
+            "attribution": {
+              "observed": {
+                "from": "member",
+                "archive_sha256": "83f66f25ac000fc2f5680514719b7b75a29dafccb7e782597077325fb900359f",
+                "member": "mailslurper-release-1.15.0/pkg/mailslurper/DeleteMailRequest.go"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/mailslurper/mailslurper-pkg-prune-options.go",
+            "size": 491,
+            "sha256": "57acdf1fc2c557897fc397d3040fa2358c77b9514cc55e7eedbea3d655c83e03",
+            "attribution": {
+              "observed": {
+                "from": "member",
+                "archive_sha256": "83f66f25ac000fc2f5680514719b7b75a29dafccb7e782597077325fb900359f",
+                "member": "mailslurper-release-1.15.0/pkg/mailslurper/PruneOptions.go"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/mailslurper/mailslurper-pkg-prune-code.go",
+            "size": 1291,
+            "sha256": "b5f6a5758123cd99d15016222f4e32c3f1115f427ae4f745081d959a4a9e7687",
+            "attribution": {
+              "observed": {
+                "from": "member",
+                "archive_sha256": "83f66f25ac000fc2f5680514719b7b75a29dafccb7e782597077325fb900359f",
+                "member": "mailslurper-release-1.15.0/pkg/mailslurper/PruneCode.go"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/mailslurper/mailslurper-pkg-s-q-lite-storage.go",
+            "size": 12954,
+            "sha256": "94216cfc36cddea1b328b065a66dd866e382faa9f6b2ddc3adabb1b55aea5f67",
+            "attribution": {
+              "observed": {
+                "from": "member",
+                "archive_sha256": "83f66f25ac000fc2f5680514719b7b75a29dafccb7e782597077325fb900359f",
+                "member": "mailslurper-release-1.15.0/pkg/mailslurper/SQLiteStorage.go"
+              }
+            }
           }
         ],
         "launch": [
@@ -1103,6 +1197,58 @@
               "observed": {
                 "from": "supplied",
                 "record": ".compare-bins/2026-11-07-supply/mailslurper-cgo/build/go-version-m.txt sha256 de1ac6ec2e406e12e6911bb78a330f4b3f42dd7ffdadca2308fa7f32ae7bf53b"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/mailslurper-source-build/mailslurper-pkg-delete-mail-request.go",
+            "size": 339,
+            "sha256": "5c9fd77a7492229728e83d826525dca4b95d2a2f6f81c1b1a87cff6028a07271",
+            "attribution": {
+              "observed": {
+                "from": "member",
+                "archive_sha256": "83f66f25ac000fc2f5680514719b7b75a29dafccb7e782597077325fb900359f",
+                "member": "mailslurper-release-1.15.0/pkg/mailslurper/DeleteMailRequest.go"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/mailslurper-source-build/mailslurper-pkg-prune-options.go",
+            "size": 491,
+            "sha256": "57acdf1fc2c557897fc397d3040fa2358c77b9514cc55e7eedbea3d655c83e03",
+            "attribution": {
+              "observed": {
+                "from": "member",
+                "archive_sha256": "83f66f25ac000fc2f5680514719b7b75a29dafccb7e782597077325fb900359f",
+                "member": "mailslurper-release-1.15.0/pkg/mailslurper/PruneOptions.go"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/mailslurper-source-build/mailslurper-pkg-prune-code.go",
+            "size": 1291,
+            "sha256": "b5f6a5758123cd99d15016222f4e32c3f1115f427ae4f745081d959a4a9e7687",
+            "attribution": {
+              "observed": {
+                "from": "member",
+                "archive_sha256": "83f66f25ac000fc2f5680514719b7b75a29dafccb7e782597077325fb900359f",
+                "member": "mailslurper-release-1.15.0/pkg/mailslurper/PruneCode.go"
+              }
+            }
+          },
+          {
+            "kind": "source",
+            "path": "sources/mailslurper-source-build/mailslurper-pkg-s-q-lite-storage.go",
+            "size": 12954,
+            "sha256": "94216cfc36cddea1b328b065a66dd866e382faa9f6b2ddc3adabb1b55aea5f67",
+            "attribution": {
+              "observed": {
+                "from": "member",
+                "archive_sha256": "83f66f25ac000fc2f5680514719b7b75a29dafccb7e782597077325fb900359f",
+                "member": "mailslurper-release-1.15.0/pkg/mailslurper/SQLiteStorage.go"
               }
             }
           }
