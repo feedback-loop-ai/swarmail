@@ -2654,8 +2654,9 @@ records it:
 | Exit | 2: the seal refused `samples.jsonl` as larger than the 512 MiB artifact bound the driver then had; no index was written |
 | Disposition | incomplete and unpublished: never resumed, sealed by another build, admitted or published (0091 §6) |
 
-Its files stay on the dispatcher host as evidence of the failure only. No
-figure from it is a comparison result, and none is quoted from it.
+Its files stay on the dispatcher host as evidence of the failure only. The
+rows and bytes in the table are facts about the failure. No comparison
+figure is taken or quoted from the run.
 
 **What changed.** The driver's `MAX_ARTIFACT_BYTES`
 (`benches/mail_compare/records.rs`) was 512 MiB. It is now one fixed
@@ -2709,10 +2710,13 @@ until it is ruled, such a run is refused at the seal or between launches as
 above, and nothing it wrote is cut, dropped, clipped or rewritten. No row,
 token, listing or reason is bounded or changed by #437.
 
-Protocol v4 is untouched: its chunks are prepared, measured and sealed one
-by one as before, and neither earlier refusal reaches a chunk. Only the
-bound's value is shared, and a larger bound refuses nothing that sealed
-before. Story E's collection of protocol v4 (`collect-v4`, its 264 chunks)
+Protocol v4's chunks are prepared, measured and sealed one by one as
+before, and neither earlier refusal reaches a chunk. Two things are shared
+with the chunk path: the bound's value, and the wording of the size refusal
+at the seal and at admission, which now names the artifact's length and the
+bound (`<name>: N bytes, larger than the artifact bound of M bytes`; it was
+`<name>: larger than the artifact bound`). The condition is the same, and a
+larger bound refuses nothing that sealed before. Story E's collection of protocol v4 (`collect-v4`, its 264 chunks)
 is still the one step left in its ledger above; this record is not it.
 
 ```bash
@@ -2722,6 +2726,18 @@ MAIL_COMPARE_BIN=/path/to/target/release/deps/mail_compare-… \
   cargo test --locked --test mail_compare \
   artifact_bound::the_driver_refuses_v3_collection_only_where_it_must_before_any_launch \
   -- --ignored --exact --nocapture
+```
+
+No gate or CI job runs that proof. The dispatcher ran it on 2026-12-06 at
+this change's head, against the driver built from it; the test passed and
+the driver answered, in order (the output of one run, not reproducible
+bytes):
+
+```text
+exit Some(2): mail_compare run: refused before launch: --output already exists; runs are never overwritten or resumed
+exit Some(2): mail_compare run: refused before launch: --scratch must be a new directory: File exists (os error 17)
+exit Some(2): mail_compare run: refused before launch: blocked prerequisite: samples.jsonl of this plan is estimated at 1777876992 bytes for a conforming run only (every visible row a mail the run sent), above the artifact bound of 1610612736 bytes; the run could never be sealed
+exit Some(2): mail_compare run: refused before launch: --output already exists; runs are never overwritten or resumed
 ```
 
 ## What closes the remaining rows

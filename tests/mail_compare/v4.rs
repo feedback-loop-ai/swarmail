@@ -6110,6 +6110,59 @@ fn admit_v4_refuses_each_missing_extra_swapped_unsealed_or_tampered_suite_coordi
     );
 }
 
+/// The heading of 0132's #437 record: protocol v3's failed first collection
+/// and the artifact bound.
+const BOUND_RECORD_HEADING: &str = "\n## Addendum 2026-12-06 (record): protocol v3's first full collection and the artifact bound (#437)\n";
+
+/// sha256 of decision 0132 through #436's addendum, before #437's record
+/// was appended: every one of its 74,705 earlier bytes.
+const DECISION_0132_WITH_436_ADDENDUM: &str =
+    "de8422a39130eafd96f2f6cdbbd53f271d73d70592923b3bacace330b610e727";
+
+#[test]
+fn the_0132_record_of_437_is_last_rules_nothing_and_states_the_bound_the_driver_has() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text.find(BOUND_RECORD_HEADING).expect("the #437 record");
+    assert_eq!(at, 74_705);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_WITH_436_ADDENDUM
+    );
+    let record = &text[at..];
+    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "This record adds dated facts. It rules nothing, every byte above it is unchanged, and it changes no protocol, lock or measured path.",
+        "run `collect-20261206T001512Z-3911849`",
+        "candidate `dd8092fe4b5a691fc485401a8e1ca3bbc5bd554a`",
+        "ended with exit 2 at the seal",
+        "`samples.jsonl`, 673,805,342 bytes in 1,766,969 rows, was larger than the driver's 512 MiB artifact bound",
+        "The run is incomplete and unpublished (0091 §6), and no figure from it is a comparison result.",
+        "is now 1,536 MiB, sized for conforming runs only",
+        "they share the bound's value and the wording of the size refusal, nothing else",
+        "is issue #438, for the operator",
+        "Protocol v3's collection is still owed to #349; it has not been rerun.",
+    ] {
+        assert!(flat.contains(needle), "the record states {needle:?}");
+    }
+    // The pair it names is the history pair, and the bound the driver's.
+    assert!(flat.contains(&protocol::sha256_hex(
+        &std::fs::read(root.join("docs/evals/history/2026-11-07-protocol.v3.json")).unwrap()
+    )));
+    assert!(flat.contains(&protocol::sha256_hex(
+        &std::fs::read(root.join("docs/evals/history/2026-11-07-sources.lock.v4.json")).unwrap()
+    )));
+    assert_eq!(records::MAX_ARTIFACT_BYTES, 1_536 << 20);
+    // The receipt it points to is committed.
+    assert!(
+        root.join("specs/artifact-bound/failed-run-2026-12-06/RECEIPT.md")
+            .is_file()
+    );
+}
+
 /// The heading of 0132's #436 addendum: the operator's ruling on the
 /// inherited raw_source, and the record of the freeze.
 const FREEZE_RECORD_HEADING: &str = "\n## Addendum 2026-12-06 (operator ruling, and record of the freeze): MailSlurper's inherited `raw_source` (#436)\n";
@@ -6153,8 +6206,16 @@ fn the_0132_addendum_of_436_records_the_operators_ruling_and_the_freeze_after_ev
             "{heading}"
         );
     }
-    let record = &text[at..];
-    assert_eq!(record.matches("\n## ").count(), 1, "the addendum is last");
+    // #437's record follows it: the addendum ends where that begins, and
+    // every byte through it is the record's exact prefix.
+    let next = text.find(BOUND_RECORD_HEADING).expect("the #437 record");
+    assert!(next > at);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..next]),
+        DECISION_0132_WITH_436_ADDENDUM
+    );
+    let record = &text[at..next];
+    assert_eq!(record.matches("\n## ").count(), 1, "one addendum");
     let ruling_at = record
         .find("\n### The operator's ruling (2026-12-06)\n")
         .expect("the ruling");
