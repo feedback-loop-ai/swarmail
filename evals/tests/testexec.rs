@@ -2293,12 +2293,12 @@ fn testexec_refuses_bad_coordinates_pins_protocols_and_outputs_before_any_launch
         std::fs::set_permissions(&driver, std::fs::Permissions::from_mode(0o755)).unwrap();
     }
     let root = common::repo_root();
-    let draft = root.join("docs/evals/draft/protocol.v4.json");
-    let mut p: Value = serde_json::from_slice(&std::fs::read(&draft).unwrap()).unwrap();
+    let active = root.join("docs/evals/protocol.json");
+    let mut p: Value = serde_json::from_slice(&std::fs::read(&active).unwrap()).unwrap();
     p.as_object_mut().unwrap().remove("testexec");
     let none = dir.path().join("none.json");
     std::fs::write(&none, p.to_string()).unwrap();
-    let mut p: Value = serde_json::from_slice(&std::fs::read(&draft).unwrap()).unwrap();
+    let mut p: Value = serde_json::from_slice(&std::fs::read(&active).unwrap()).unwrap();
     p["testexec"]["test_deadline_ms"] = json!(60_000);
     let tuned = dir.path().join("tuned.json");
     std::fs::write(&tuned, p.to_string()).unwrap();
@@ -2311,56 +2311,56 @@ fn testexec_refuses_bad_coordinates_pins_protocols_and_outputs_before_any_launch
         (
             "testexec.mailslurper.p1.r0",
             ok_bin.clone(),
-            draft.clone(),
+            active.clone(),
             dir.path().join("o1"),
             "does not start",
         ),
         (
             "testexec.mailpit.p4.r0",
             ok_bin.clone(),
-            draft.clone(),
+            active.clone(),
             dir.path().join("o2"),
             "not one of 1, 8, 32",
         ),
         (
             "testexec.mailpit.p8.r3",
             ok_bin.clone(),
-            draft.clone(),
+            active.clone(),
             dir.path().join("o3"),
             "outside 0..3",
         ),
         (
             "testexec.nope.p8.r0",
             ok_bin.clone(),
-            draft.clone(),
+            active.clone(),
             dir.path().join("o4"),
             "unknown target",
         ),
         (
             "api.mcp.mailpit.r0.f0",
             ok_bin.clone(),
-            draft.clone(),
+            active.clone(),
             dir.path().join("o5"),
             "is not a testexec",
         ),
         (
             "testexec.mailpit.p8.r0",
             format!("swarmail={}", bin.display()),
-            draft.clone(),
+            active.clone(),
             dir.path().join("o6"),
             "--bin names swarmail",
         ),
         (
             "testexec.mailpit.p8.r0",
             "mailpit=/nonexistent/mailpit".into(),
-            draft.clone(),
+            active.clone(),
             dir.path().join("o7"),
             "is not a file",
         ),
         (
             "testexec.mailpit.p8.r0",
             ok_bin.clone(),
-            draft.clone(),
+            active.clone(),
             taken.clone(),
             "already exists",
         ),
@@ -2386,7 +2386,7 @@ fn testexec_refuses_bad_coordinates_pins_protocols_and_outputs_before_any_launch
             .arg(&driver)
             .args(["--mode", "smoke", "--protocol"])
             .arg(&protocol)
-            .args(["--sources", "docs/evals/draft/sources.lock.v5.json"])
+            .args(["--sources", "docs/evals/sources.lock.json"])
             .args(["--chunk", chunk, "--bin", &bin, "--run-id", "refusal"])
             .arg("--output")
             .arg(&output)
@@ -2461,12 +2461,9 @@ async fn the_subcommand_runs_the_whole_suite_and_hands_the_holder_a_checked_reco
         "--mode",
         "smoke",
         "--protocol",
-        &root
-            .join("docs/evals/draft/protocol.v4.json")
-            .display()
-            .to_string(),
+        &root.join("docs/evals/protocol.json").display().to_string(),
         "--sources",
-        "docs/evals/draft/sources.lock.v5.json",
+        "docs/evals/sources.lock.json",
         "--chunk",
         "testexec.swarmail.p8.r0",
         "--bin",

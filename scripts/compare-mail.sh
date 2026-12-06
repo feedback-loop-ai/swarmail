@@ -502,7 +502,7 @@ case "$mode" in
     done
     proto_version=$(sed -n 's/^ *"protocol_version": *\([0-9]*\).*/\1/p' "$protocol" | head -n1)
     [ "$proto_version" = 4 ] \
-      || blocked protocol "collect-v4 needs a protocol_version 4 protocol, and $protocol is version ${proto_version:-unknown}; until the v4 freeze, pass the draft: --protocol docs/evals/draft/protocol.v4.json --sources docs/evals/draft/sources.lock.v5.json --documents docs/evals"
+      || blocked protocol "collect-v4 needs a protocol_version 4 protocol, and $protocol is version ${proto_version:-unknown}"
     ncpu=$(nproc 2>/dev/null) || ncpu=0
     case "$ncpu" in ''|*[!0-9]*) ncpu=0 ;; esac
     chunk_cpus=$((ncpu / 4))

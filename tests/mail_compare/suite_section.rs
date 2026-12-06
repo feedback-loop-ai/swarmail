@@ -17,10 +17,10 @@ use crate::suite_chunk::{self, Control, ControlState};
 use serde_json::json;
 use std::collections::BTreeSet;
 
-const DRAFT_V4: &[u8] = include_bytes!("../../docs/evals/draft/protocol.v4.json");
+const PROTOCOL_V4: &[u8] = include_bytes!("../../docs/evals/protocol.json");
 
-fn draft() -> Protocol {
-    Protocol::parse(DRAFT_V4).unwrap()
+fn active() -> Protocol {
+    Protocol::parse(PROTOCOL_V4).unwrap()
 }
 
 /// The claim order of seed 163, computed outside this code (Python's
@@ -125,7 +125,7 @@ fn a_coordinate_is_parsed_against_the_section_and_owned_by_testexec_alone() {
         let e = Coord::parse(bad).unwrap_err();
         assert!(e.contains(why), "{bad}: {e}");
     }
-    let p = draft();
+    let p = active();
     let all = runner::plan_testexec(&p);
     // 0132 §11.2: 72 test-execution chunks, the last of the plan collect-v4
     // runs (story E, #431), in plan_testexec's order.
@@ -177,11 +177,11 @@ fn a_coordinate_is_parsed_against_the_section_and_owned_by_testexec_alone() {
 
 #[test]
 fn the_protocol_carries_0132s_section_and_nothing_else() {
-    let p = draft();
+    let p = active();
     p.validate().unwrap();
     assert_eq!(p.testexec, Some(suite::Section::specified()));
     // A tuned value is refused by name.
-    let mut v: serde_json::Value = serde_json::from_slice(DRAFT_V4).unwrap();
+    let mut v: serde_json::Value = serde_json::from_slice(PROTOCOL_V4).unwrap();
     v["testexec"]["test_deadline_ms"] = json!(60_000);
     let e = Protocol::parse(v.to_string().as_bytes())
         .unwrap()
@@ -193,7 +193,7 @@ fn the_protocol_carries_0132s_section_and_nothing_else() {
         "{e}"
     );
     // A frozen protocol 4 needs it.
-    let mut v: serde_json::Value = serde_json::from_slice(DRAFT_V4).unwrap();
+    let mut v: serde_json::Value = serde_json::from_slice(PROTOCOL_V4).unwrap();
     v.as_object_mut().unwrap().remove("testexec");
     v["status"] = json!("frozen");
     let e = Protocol::parse(v.to_string().as_bytes())
@@ -223,7 +223,7 @@ fn the_protocol_carries_0132s_section_and_nothing_else() {
 
 #[test]
 fn every_target_has_its_narrowest_documented_cleanup_and_its_wait_best() {
-    let p = draft();
+    let p = active();
     for (t, p1, p8) in [
         ("swarmail", Policy::InboxClear, Policy::InboxClear),
         ("mailpit", Policy::DeleteById, Policy::DeleteById),
@@ -273,7 +273,7 @@ fn every_target_has_its_narrowest_documented_cleanup_and_its_wait_best() {
 /// A clean, complete record of `coord`: a hundred scored passes, each
 /// cleaned under its policy, inside the suite window.
 pub(crate) fn clean(coord: &Coord) -> SuiteRecord {
-    let p = draft();
+    let p = active();
     let method = suite_chunk::wait_method(&p, TargetKind::parse(&coord.target).unwrap()).unwrap();
     let mut rec = SuiteRecord::new(coord, 163, method);
     rec.window_start = Some(Trip {
@@ -350,8 +350,8 @@ fn a_record_is_checked_whole_and_refused_one_corrupted_field_at_a_time() {
     let rec = clean(&c);
     suite::check_record(&rec, &c).unwrap();
     assert!(suite::failures(&rec).is_empty());
-    let chunk = runner::Chunk::parse(&c.name(), &draft()).unwrap();
-    suite_chunk::check_against(&rec, &chunk, &draft()).unwrap();
+    let chunk = runner::Chunk::parse(&c.name(), &active()).unwrap();
+    suite_chunk::check_against(&rec, &chunk, &active()).unwrap();
     let refuse = |what: &str, edit: &dyn Fn(&mut SuiteRecord)| {
         let mut r = rec.clone();
         edit(&mut r);
@@ -481,7 +481,7 @@ fn a_record_is_checked_whole_and_refused_one_corrupted_field_at_a_time() {
     let mut r = rec.clone();
     r.method = WaitMethod::Poll { interval_ms: 10 };
     assert!(
-        suite_chunk::check_against(&r, &chunk, &draft())
+        suite_chunk::check_against(&r, &chunk, &active())
             .unwrap_err()
             .contains("wait-best")
     );
@@ -537,8 +537,8 @@ fn alkemios_cleanup_follows_its_clear_and_no_launchable_target_is_unavailable() 
         suite::check_record(&rec, &c).unwrap();
         suite::cleanup_proved(&rec).unwrap();
         assert!(suite::failures(&rec).is_empty());
-        let chunk = runner::Chunk::parse(&c.name(), &draft()).unwrap();
-        suite_chunk::check_against(&rec, &chunk, &draft()).unwrap();
+        let chunk = runner::Chunk::parse(&c.name(), &active()).unwrap();
+        suite_chunk::check_against(&rec, &chunk, &active()).unwrap();
         // The record that claimed nothing could be removed is refused: the
         // policy is the capability table's.
         let mut r = rec.clone();
@@ -813,8 +813,8 @@ fn the_holders_control_lines_are_closed_ordered_and_bound_to_its_window() {
         })
         .collect();
     windows_agree(&ControlState::default(), &none).unwrap();
-    let chunk = runner::Chunk::parse(&c.name(), &draft()).unwrap();
-    suite_chunk::check_against(&none, &chunk, &draft()).unwrap();
+    let chunk = runner::Chunk::parse(&c.name(), &active()).unwrap();
+    suite_chunk::check_against(&none, &chunk, &active()).unwrap();
     suite::cleanup_proved(&none).unwrap();
     assert_eq!(
         suite::failures(&none),

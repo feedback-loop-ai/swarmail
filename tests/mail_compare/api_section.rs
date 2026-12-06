@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-const DRAFT_V4: &[u8] = include_bytes!("../../docs/evals/draft/protocol.v4.json");
-const LOCK_V5: &[u8] = include_bytes!("../../docs/evals/draft/sources.lock.v5.json");
+const PROTOCOL_V4: &[u8] = include_bytes!("../../docs/evals/protocol.json");
+const LOCK_V5: &[u8] = include_bytes!("../../docs/evals/sources.lock.json");
 
 fn corpus(path: &str) -> Value {
     let bytes = std::fs::read(
@@ -2945,8 +2945,8 @@ fn the_plan_orders_reads_then_waits_then_deletes_then_clears() {
 }
 
 #[test]
-fn the_v4_draft_carries_0132s_api_section_and_plans_its_chunks() {
-    let p = Protocol::parse(DRAFT_V4).unwrap();
+fn the_frozen_v4_carries_0132s_api_section_and_plans_its_chunks() {
+    let p = Protocol::parse(PROTOCOL_V4).unwrap();
     p.validate().unwrap();
     assert_eq!(p.api, Some(protocol::ApiSection::specified()));
     let plan = runner::plan_v4(&p);
@@ -2976,7 +2976,7 @@ fn the_v4_draft_carries_0132s_api_section_and_plans_its_chunks() {
         .count();
     assert_eq!((native, mcp), (96, 48));
     // An api section that is not 0132's refuses; a frozen v4 without one too.
-    let mut v: Value = serde_json::from_slice(DRAFT_V4).unwrap();
+    let mut v: Value = serde_json::from_slice(PROTOCOL_V4).unwrap();
     v["api"]["concurrency"] = json!([1, 10, 100]);
     let w = Protocol::parse(&serde_json::to_vec(&v).unwrap())
         .unwrap()
@@ -2984,7 +2984,7 @@ fn the_v4_draft_carries_0132s_api_section_and_plans_its_chunks() {
         .unwrap_err()
         .to_string();
     assert!(w.contains("api: protocol 4's api section is 0132's"), "{w}");
-    let mut v: Value = serde_json::from_slice(DRAFT_V4).unwrap();
+    let mut v: Value = serde_json::from_slice(PROTOCOL_V4).unwrap();
     v.as_object_mut().unwrap().remove("api");
     v["status"] = json!("frozen");
     let w = Protocol::parse(&serde_json::to_vec(&v).unwrap())
@@ -3938,10 +3938,10 @@ fn real_chunk(surface: Surface, target: TargetKind, fill: u32) -> RealChunk {
     // its EOF instead of judging at the command's exit.
     let (stdout, stderr) = (root.path().join("stdout"), root.path().join("stderr"));
     let status = cmd
-        .args(["--protocol", "docs/evals/draft/protocol.v4.json"])
+        .args(["--protocol", "docs/evals/protocol.json"])
         .args([
             "--sources",
-            "docs/evals/draft/sources.lock.v5.json",
+            "docs/evals/sources.lock.json",
             "--documents",
             "docs/evals",
         ])
@@ -4848,7 +4848,7 @@ fn control_lines_are_closed_bounded_and_ordered() {
     );
     // A silent hold keeps its meaning: the control mode is opt-in, and a
     // driver run refuses mcp chunks while the holder refuses native ones.
-    let p = Protocol::parse(DRAFT_V4).unwrap();
+    let p = Protocol::parse(PROTOCOL_V4).unwrap();
     let w = runner::v4_preflight_for(
         Surface::Mcp,
         &p,
@@ -4880,11 +4880,11 @@ const ADAPTED: [TargetKind; 3] = [
     TargetKind::MailslurperSourceBuild,
 ];
 
-/// Copy the documents the draft lock pins under a fresh root.
+/// Copy the documents the active lock (v5) pins under a fresh root.
 fn documents_copy() -> tempfile::TempDir {
     let d = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
     let lock: Value = serde_json::from_slice(
-        &std::fs::read(root().join("docs/evals/draft/sources.lock.v5.json")).unwrap(),
+        &std::fs::read(root().join("docs/evals/sources.lock.json")).unwrap(),
     )
     .unwrap();
     for e in lock["entries"].as_array().unwrap() {
@@ -4911,18 +4911,28 @@ fn mailpit_doc(lock: &Path) -> String {
         .to_owned()
 }
 
+/// The active lock (v5), copied alone into a fresh directory that holds
+/// none of its documents.
+fn isolated_lock() -> (tempfile::TempDir, std::path::PathBuf) {
+    let d = tempfile::tempdir_in(env!("CARGO_MANIFEST_DIR")).unwrap();
+    let lock = d.path().join("sources.lock.json");
+    std::fs::copy(root().join("docs/evals/sources.lock.json"), &lock).unwrap();
+    (d, lock)
+}
+
 #[test]
-fn every_adapter_serves_the_draft_lock_from_its_documents_root() {
-    let draft = root().join("docs/evals/draft/sources.lock.v5.json");
+fn every_adapter_serves_a_lock_from_its_documents_root() {
+    let (_held, lock_path) = isolated_lock();
     let docs = root().join("docs/evals");
-    // The documented draft command: the lock under draft/, its documents
-    // under docs/evals. Every adapter accepts it.
+    // A lock away from its documents, with --documents naming them: every
+    // adapter accepts it.
     for kind in ADAPTED {
-        mcp::adapter_sources(kind, &draft, Some(&docs)).unwrap_or_else(|e| panic!("{kind}: {e}"));
+        mcp::adapter_sources(kind, &lock_path, Some(&docs))
+            .unwrap_or_else(|e| panic!("{kind}: {e}"));
     }
-    // Without --documents the draft lock's own directory holds none of them:
+    // Without --documents that lock's own directory holds none of them:
     // refused, never served from wherever the bytes happen to be.
-    let e = mcp::adapter_sources(TargetKind::Mailpit, &draft, None).unwrap_err();
+    let e = mcp::adapter_sources(TargetKind::Mailpit, &lock_path, None).unwrap_err();
     assert!(e.starts_with("source documents:"), "{e}");
     // The default — documents beside the lock — still holds.
     for kind in ADAPTED {
@@ -4932,11 +4942,11 @@ fn every_adapter_serves_the_draft_lock_from_its_documents_root() {
     // A copied root serves too: the documents need not be in the tree.
     let copy = documents_copy();
     for kind in ADAPTED {
-        mcp::adapter_sources(kind, &draft, Some(copy.path()))
+        mcp::adapter_sources(kind, &lock_path, Some(copy.path()))
             .unwrap_or_else(|e| panic!("{kind}: {e}"));
     }
     // No adapter for a target without one, whatever the lock says.
-    let e = mcp::adapter_sources(TargetKind::Smtp4dev, &draft, Some(&docs)).unwrap_err();
+    let e = mcp::adapter_sources(TargetKind::Smtp4dev, &lock_path, Some(&docs)).unwrap_err();
     assert!(e.contains("has no MCP adapter"), "{e}");
 }
 
@@ -4944,13 +4954,14 @@ fn every_adapter_serves_the_draft_lock_from_its_documents_root() {
 fn an_adapter_mode_reads_its_documents_flag_from_its_command_line() {
     // R2, the adapter side of the forwarding: the command line apibench
     // builds (`--sources LOCK --endpoint URL --documents ROOT`) is the one
-    // the adapter mode reads, and its --documents is what serves the draft.
-    let draft = root().join("docs/evals/draft/sources.lock.v5.json");
+    // the adapter mode reads, and its --documents is what serves a lock kept
+    // away from its documents.
+    let (_held, lock_path) = isolated_lock();
     let docs = root().join("docs/evals");
     let argv = |extra: &[&str]| -> Vec<String> {
         let mut v: Vec<String> = [
             "--sources",
-            draft.to_str().unwrap(),
+            lock_path.to_str().unwrap(),
             "--endpoint",
             "http://127.0.0.1:4321",
         ]
@@ -4965,7 +4976,7 @@ fn an_adapter_mode_reads_its_documents_flag_from_its_command_line() {
             .unwrap_or_else(|e| panic!("{kind}: {e}"));
         assert_eq!(f["documents"], vec![docs.display().to_string()]);
     }
-    // Dropped, the draft lock's own directory holds no documents: refused.
+    // Dropped, that lock's own directory holds no documents: refused.
     let e = mcp::adapter_flags(TargetKind::Mailpit, &argv(&[])).unwrap_err();
     assert!(e.starts_with("source documents:"), "{e}");
     let e = mcp::adapter_flags(TargetKind::Mailpit, &argv(&["--bogus", "x"])).unwrap_err();
@@ -4979,8 +4990,8 @@ fn an_adapter_mode_reads_its_documents_flag_from_its_command_line() {
 
 #[test]
 fn an_adapter_refuses_missing_resized_altered_or_escaping_documents() {
-    let draft = root().join("docs/evals/draft/sources.lock.v5.json");
-    let rel = mailpit_doc(&draft);
+    let lock_path = root().join("docs/evals/sources.lock.json");
+    let rel = mailpit_doc(&lock_path);
     let refuses = |root: &Path, lock: &Path| {
         let e = mcp::adapter_sources(TargetKind::Mailpit, lock, Some(root)).unwrap_err();
         assert!(
@@ -4991,14 +5002,14 @@ fn an_adapter_refuses_missing_resized_altered_or_escaping_documents() {
     // Missing.
     let copy = documents_copy();
     std::fs::remove_file(copy.path().join(&rel)).unwrap();
-    refuses(copy.path(), &draft);
+    refuses(copy.path(), &lock_path);
     // Resized.
     let copy = documents_copy();
     let p = copy.path().join(&rel);
     let mut bytes = std::fs::read(&p).unwrap();
     bytes.push(b'\n');
     std::fs::write(&p, &bytes).unwrap();
-    refuses(copy.path(), &draft);
+    refuses(copy.path(), &lock_path);
     // Altered at the same size.
     let copy = documents_copy();
     let p = copy.path().join(&rel);
@@ -5006,10 +5017,10 @@ fn an_adapter_refuses_missing_resized_altered_or_escaping_documents() {
     let last = bytes.len() - 2;
     bytes[last] ^= 0x01;
     std::fs::write(&p, &bytes).unwrap();
-    refuses(copy.path(), &draft);
+    refuses(copy.path(), &lock_path);
     // Escaping: a lock naming a document outside its root.
     let copy = documents_copy();
-    let mut v: Value = serde_json::from_slice(&std::fs::read(&draft).unwrap()).unwrap();
+    let mut v: Value = serde_json::from_slice(&std::fs::read(&lock_path).unwrap()).unwrap();
     for e in v["entries"].as_array_mut().unwrap() {
         if e["target"] == "mailpit" {
             e["pin"]["documents"][0]["path"] = json!(format!("../{rel}"));
@@ -5314,23 +5325,23 @@ fn client_digest_drift(
 }
 
 #[test]
-fn the_draft_records_every_client_modules_digest() {
+fn the_frozen_protocol_records_every_client_modules_digest() {
     // 0132 §9.2, §10: one sha256 per client module, the shared transport,
     // stream, SMTP, observation, MIME and extraction modules and mod.rs
-    // included, read from the draft on disk and compared whole with an
-    // independent inventory of the directory.
+    // included, read from the frozen protocol on disk and compared whole
+    // with an independent inventory of the directory.
     let dir = root().join("benches/mail_compare/clients");
-    let draft: Protocol =
-        Protocol::parse(&std::fs::read(root().join("docs/evals/draft/protocol.v4.json")).unwrap())
-            .unwrap();
-    let recorded = draft
+    let frozen: Protocol =
+        Protocol::parse(&std::fs::read(root().join("docs/evals/protocol.json")).unwrap()).unwrap();
+    assert_eq!(frozen.status, protocol::Status::Frozen);
+    let recorded = frozen
         .clients_sha256
         .clone()
-        .expect("the draft records clients_sha256");
+        .expect("the frozen protocol records clients_sha256");
     assert_eq!(
         client_digest_drift(&recorded, &dir),
         Vec::<String>::new(),
-        "a client module changed without docs/evals/draft/protocol.v4.json's clients_sha256"
+        "a client module changed without docs/evals/protocol.json's clients_sha256"
     );
     assert_eq!(recorded, client_module_digests(&dir));
     // Every family's module and every module mod.rs names are among them.
@@ -5400,7 +5411,7 @@ fn the_draft_records_every_client_modules_digest() {
 
 #[test]
 fn the_run_report_publishes_every_coordinate_that_launches_nothing() {
-    let p = Protocol::parse(DRAFT_V4).unwrap();
+    let p = Protocol::parse(PROTOCOL_V4).unwrap();
     let plan = runner::plan_v4(&p);
     let v = report::api_run_report(&p, &plan, &[], &json!({"report_version": 3}));
     let rows = v["not_launched"].as_array().unwrap();
@@ -5503,10 +5514,10 @@ fn real_suite(target: TargetKind, parallelism: u32) {
         .arg("--driver")
         .arg(&driver)
         .args(["--mode", "smoke"])
-        .args(["--protocol", "docs/evals/draft/protocol.v4.json"])
+        .args(["--protocol", "docs/evals/protocol.json"])
         .args([
             "--sources",
-            "docs/evals/draft/sources.lock.v5.json",
+            "docs/evals/sources.lock.json",
             "--documents",
             "docs/evals",
         ])
@@ -5525,7 +5536,7 @@ fn real_suite(target: TargetKind, parallelism: u32) {
         String::from_utf8_lossy(&out.stderr)
     );
     let dir = root.path().join("out");
-    let p = Protocol::parse(DRAFT_V4).unwrap();
+    let p = Protocol::parse(PROTOCOL_V4).unwrap();
     let lock = SourceLock::parse(LOCK_V5).unwrap();
     let c = runner::Chunk::parse(&chunk, &p).unwrap();
     // The launched executable is rechecked by digest from its file: the
@@ -5534,7 +5545,7 @@ fn real_suite(target: TargetKind, parallelism: u32) {
     let bins = std::collections::BTreeMap::from([(target, PathBuf::from(bin))]);
     let a = report::Admission {
         protocol: &p,
-        protocol_bytes: DRAFT_V4,
+        protocol_bytes: PROTOCOL_V4,
         lock: &lock,
         lock_bytes: LOCK_V5,
         bins: &bins,
@@ -6933,7 +6944,7 @@ fn every_capability_cell_is_decided_or_names_what_the_dispatcher_owes() {
     // public capability function: none is left not_inspected since the
     // Alkemio image's native clear was decided from its pinned executable
     // (#432).
-    let p = Protocol::parse(DRAFT_V4).unwrap();
+    let p = Protocol::parse(PROTOCOL_V4).unwrap();
     let mut open = Vec::new();
     for t in &p.targets {
         for surface in [Surface::Native, Surface::Mcp] {
@@ -7253,9 +7264,9 @@ fn hold_pinned(dir: &Path, target: TargetKind) -> Held {
     let mut child = std::process::Command::new(driver)
         .arg("hold")
         .arg("--protocol")
-        .arg(root().join("docs/evals/draft/protocol.v4.json"))
+        .arg(root().join("docs/evals/protocol.json"))
         .arg("--sources")
-        .arg(root().join("docs/evals/draft/sources.lock.v5.json"))
+        .arg(root().join("docs/evals/sources.lock.json"))
         .arg("--documents")
         .arg(root().join("docs/evals"))
         .args(&pinned)
