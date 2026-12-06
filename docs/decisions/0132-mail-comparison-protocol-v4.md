@@ -824,3 +824,62 @@ its status, and the active protocol and lock stay v3's.
 One cell v3 decided is noted for the operator, not changed. The release and
 source build's `raw_source` is `not_supported`, citing the listener, but the
 same listener registers `GET /mail/:id/messageraw`.
+
+## Follow-up 2026-12-06 (record): #431's review corrections
+
+This follow-up records factual corrections from #431's review. It rules
+nothing new, and every byte above it, the addendum included, is unchanged.
+
+**MailHog's native read.** The same captured `mailhog-apiv1.md` documents
+`GET /api/v1/messages/{ message_id }`, "Returns an individual message
+including message content", and `mailhog-server-api-v1.go` registers
+`GET /api/v1/messages/{id}` to `message`, whose handler loads the requested
+id (`apiv1.config.Storage.Load(id)`) and marshals what it loaded. So the
+method is settled under §§6.1–6.3 and 9.2 before collection. Native `get` is
+that one bounded, bodyless request (`by_id`). `extract_code` and
+`extract_link` time the same read plus the frozen extractor
+(`client_extract`). The client checks the decoded `ID` against the requested
+id before the shared dispatch names the result. A reply naming another
+message, identical content included, is a `wrong_result` with no successful
+latency. A failed read ends its sample, with no listing sent in its place.
+The earlier store scan could spend a sample window at 100,000 messages
+paging unrelated mail. The MCP surface keeps 0129's published adapter
+inventory, which has no read tool. Its `get` stays the labelled scan of
+`mailhog_list`, and its extractions pay for that scan. The adapter's
+evidence gap dates from lock v3, which captured no API v1 document.
+
+**MailSlurper's inherited `raw_source`.** The draft's `unresolved` list now
+holds this as its own entry, so the freeze check sees it. Both the official
+release and the source build record `raw_source` as `not_supported`, citing
+`mailslurper-setup-services-listener.go`. That listener registers
+`GET /mail/:id/messageraw`, and `mailslurper-service-controller.go`'s
+`GetMailMessageRaw` answers it, as HTML, with the body column that
+`mailslurper-pkg-s-q-lite-storage.go`'s `GetMailMessageRawByID` reads. Both
+cells stay as recorded until the operator rules from that evidence whether
+the returned representation meets the `raw_source` definition. Both then
+follow that one ruling. The draft's open items are now five: the two
+Alkemio cells, this ruling, the freeze and the collection.
+
+**Alkemio's `raw_source`, narrowed.** `alkemio-setup-services-listener.go`
+and `alkemio-setup-admin-listener.go` inventory the documented HTTP routes,
+and they document no source-returning route (no `messageraw`, download or
+source path). In `alkemio-service-controller.go`,
+`GET /mail/{id}/message` answers the HTML body. `GET /mail/:id` answers a
+JSON `MailItem` of the fork's own `pkg/mailslurper`, and the image carries
+no definition of it. The negative covers the documented HTTP surface only.
+That record's fields, and whether any of them holds the delivered octets,
+are not established. Settling them would need the fork's `MailItem`
+definition or the pinned binary's response.
+
+**The release's clear, qualified.** `mailslurper-pkg-prune-options.go` names
+`all` "All emails". `mailslurper-pkg-prune-code.go` converts `all` to an
+empty cutoff, and `mailslurper-pkg-s-q-lite-storage.go` binds no date
+parameter for an empty cutoff. The SQL predicate itself (`getDeleteMailQuery`)
+is in no capture. So the evidence for "all mail" is the option list's
+statement and the absent date bound. The whole-store postcheck, not the
+reply, decides every measured clear.
+
+**GreenMail, as the draft states it.** The draft's claim now reads that
+GreenMail is read over its REST API in the API and test-execution sections
+and over POP3 in the cost section's visibility check (§6.2, acceptance
+answer 8). An earlier draft sentence said only POP3.

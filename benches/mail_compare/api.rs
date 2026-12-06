@@ -394,6 +394,10 @@ impl Outcome {
 pub fn from_error(e: OpError) -> Outcome {
     match e {
         OpError::Timeout => Outcome::Timeout,
+        // The read answered, with another message: a wrong result.
+        OpError::WrongId => Outcome::WrongResult {
+            detail: "a different id".into(),
+        },
         other => Outcome::Failed {
             reason: other.reason(),
         },

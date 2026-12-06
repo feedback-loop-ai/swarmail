@@ -94,6 +94,12 @@ struct Store {
     search_moves: u32,
     /// Message reads (`GET /api/v1/message/{id}`) served.
     fetches: u32,
+    /// MailHog's reads by id (`GET /api/v1/messages/{id}`), each request
+    /// target as it arrived, still percent-encoded, with its body length.
+    hog_reads: Vec<(String, usize)>,
+    /// Answer MailHog's read by id naming another message with the same
+    /// content (the stored id with `x` appended).
+    hog_wrong_id: bool,
 }
 
 type Shared = Arc<Mutex<Store>>;
@@ -250,8 +256,10 @@ fn mailpit_page(s: &mut Store, q: &PageQ, filter: Option<&str>) -> Value {
 }
 
 /// MailHog's documented shapes: API v2's listing and `kind=to` search
-/// (items with `ID`, the headers and the raw message), API v1's bodyless
-/// delete of one message and of all of them.
+/// (items with `ID`, the headers and the raw message), API v1's read of one
+/// message by id (the item, or `null` for an id the store does not hold, as
+/// the memory store's `Load` answers) and its bodyless delete of one message
+/// and of all of them.
 fn mailhog_routes(store: Shared) -> Router {
     fn page(s: &mut Store, q: &PageQ, to: Option<&str>) -> Value {
         s.scanned();
@@ -318,7 +326,31 @@ fn mailhog_routes(store: Shared) -> Router {
         )
         .route(
             "/api/v1/messages/{id}",
-            axum::routing::delete(
+            get(
+                |State(s): State<Shared>,
+                 Path(id): Path<String>,
+                 uri: axum::http::Uri,
+                 body: String| async move {
+                    let mut s = s.lock().unwrap();
+                    s.fetches += 1;
+                    s.hog_reads.push((uri.to_string(), body.len()));
+                    let wrong = s.hog_wrong_id;
+                    let Some(m) = s.msgs.iter().find(|m| m.id == id) else {
+                        return axum::Json(Value::Null);
+                    };
+                    let shown = if wrong {
+                        format!("{}x", m.id)
+                    } else {
+                        m.id.clone()
+                    };
+                    axum::Json(json!({
+                        "ID": shown,
+                        "Content": {"Headers": {"To": [m.to], "Subject": [m.subject]}},
+                        "Raw": {"Data": String::from_utf8_lossy(&m.raw)},
+                    }))
+                },
+            )
+            .delete(
                 |State(s): State<Shared>, Path(id): Path<String>, body: String| async move {
                     assert!(body.is_empty(), "a bodyless delete");
                     let mut s = s.lock().unwrap();
@@ -1184,6 +1216,87 @@ async fn mailhogs_cleanup_deletes_each_owned_id_at_every_parallelism_and_never_c
     assert_eq!(st.msgs.len(), 3);
 }
 
+#[tokio::test]
+async fn mailhogs_suite_reads_each_message_by_its_documented_id_route() {
+    // #431: the suite's native reads go through the shared client, whose
+    // MailHog read is API v1's `GET /api/v1/messages/{id}`: one bodyless
+    // request per message, its id one percent-encoded segment, and never a
+    // store-wide listing to find it.
+    let me = crowd();
+    let owned = suite::owned(&me.flow, me.id);
+    let s = scripted(Kind::Mailhog).await;
+    let ids: Vec<String> = {
+        let mut st = s.store.lock().unwrap();
+        owned
+            .iter()
+            .map(|a| st.add(Kind::Mailhog, a, raw(a, CONFIRM, "mine")))
+            .collect()
+    };
+    let client = clients::Client::new("mailhog", s.http).unwrap();
+    let mut src = NativeSource::new(
+        &client,
+        s.http,
+        WaitMethod::Poll { interval_ms: 20 },
+        &me,
+        soon(),
+    );
+    let got = src.wait_emails(Some(CONFIRM), owned.len()).await.unwrap();
+    let to: BTreeSet<String> = got
+        .iter()
+        .map(|m| m["to"][0]["address"].as_str().unwrap().to_owned())
+        .collect();
+    assert_eq!(to, owned.iter().cloned().collect::<BTreeSet<_>>());
+    assert!(
+        got.iter()
+            .all(|m| m["text"].as_str().unwrap().contains("mine"))
+    );
+    {
+        let st = s.store.lock().unwrap();
+        let mut reads = st.hog_reads.clone();
+        reads.sort();
+        let mut want: Vec<(String, usize)> = ids
+            .iter()
+            .map(|id| {
+                (
+                    format!(
+                        "/api/v1/messages/{}",
+                        id.replace('@', "%40").replace('.', "%2E")
+                    ),
+                    0,
+                )
+            })
+            .collect();
+        want.sort();
+        assert_eq!(reads, want);
+        assert_eq!(st.fetches as usize, owned.len());
+    }
+    // A read answered with another message's id, its content identical,
+    // is the trial's operation failure: never a pass, and nothing else is
+    // asked in its place.
+    let s = scripted(Kind::Mailhog).await;
+    {
+        let mut st = s.store.lock().unwrap();
+        for a in &owned {
+            st.add(Kind::Mailhog, a, raw(a, CONFIRM, "mine"));
+        }
+        st.hog_wrong_id = true;
+    }
+    let client = clients::Client::new("mailhog", s.http).unwrap();
+    let mut src = NativeSource::new(
+        &client,
+        s.http,
+        WaitMethod::Poll { interval_ms: 20 },
+        &me,
+        soon(),
+    );
+    let e = src
+        .wait_emails(Some(CONFIRM), owned.len())
+        .await
+        .unwrap_err();
+    assert_eq!(e, "operation: fetch: wrong_id");
+    assert!(matches!(src.failure, Some(Failure::Operation(_))));
+    assert_eq!(s.store.lock().unwrap().fetches, 1);
+}
 #[tokio::test]
 async fn a_moving_store_wide_listing_is_reread_only_beside_neighbours_and_only_in_the_deadline() {
     let me = crowd();
