@@ -1,0 +1,10 @@
+25.57 18.66 19.30 53/6005 2923862
+
+running 1 test
+test api_section::mutation_real_mailhog_delete ... host proof passed: mutation mailhog delete: 3 victims gone, 7 survivors (3 siblings, 4 of another recipient) kept; leaf "target-0001" removed
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 0.42s
+
+25.57 18.66 19.30 43/6015 2924086
+exit 0

@@ -1,0 +1,9 @@
+20.53 16.84 20.62 51/5900 2120098
+
+running 1 test
+test api_section::api_native_real_mailpit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 19.56s
+
+24.08 17.87 20.88 26/6123 2165037
+exit 0

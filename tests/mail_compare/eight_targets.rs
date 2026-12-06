@@ -11,9 +11,11 @@ use serde_json::{Value, json};
 
 /// SHA-256 of the bytes at `c95386e`, taken before the change.
 const V2_PROTOCOL_SHA: &str = "735da43a0cbaaa85cd0fd6ab55765cbf3f71ba176d58702dd71bc4444a82231d";
-/// The freeze (2026-11-07): sha256 of `docs/evals/protocol.json` and
-/// `docs/evals/sources.lock.json` as frozen; decision 0130's addendum records
-/// the same values. Set when the protocol is frozen, never edited after.
+/// The freeze (2026-11-07): sha256 of protocol v3 and lock v4 as frozen;
+/// decision 0130's addendum records the same values. Set when the protocol
+/// was frozen, never edited after. Since protocol v4's freeze (#436, 0132
+/// §1.4) the bytes live at `docs/evals/history/2026-11-07-protocol.v3.json`
+/// and `docs/evals/history/2026-11-07-sources.lock.v4.json`.
 const FROZEN_PROTOCOL_V3_SHA: &str =
     "229babaac849ae832ecb1a9f8ec742c970d0f36edc9d26d4ff9bb9c3c0d7224e";
 const FROZEN_LOCK_V4_SHA: &str = "ed201599dd57441cbcf0c7e66e7c82a56dd217ef683b7bf4e72ae7ce9d3a04b1";
@@ -4592,10 +4594,24 @@ fn frozen_v3_and_lock_v4_bytes_are_the_recorded_ones() {
     // a change is a new protocol version, never an edit.
     assert_eq!(sha(PROTOCOL_V3), FROZEN_PROTOCOL_V3_SHA);
     assert_eq!(sha(SOURCES_V4), FROZEN_LOCK_V4_SHA);
-    // The history copies are the frozen bytes, and so are the active files
-    // until the v4 freeze swaps them (decision 0132 §1.4).
-    assert_eq!(sha(ACTIVE_PROTOCOL), FROZEN_PROTOCOL_V3_SHA);
-    assert_eq!(sha(ACTIVE_SOURCES), FROZEN_LOCK_V4_SHA);
+    // The digests follow the files: the history copies are the frozen
+    // bytes on disk, and the active pair is no longer v3 (decision 0132
+    // §1.4, the v4 freeze of #436).
+    for (path, want) in [
+        (
+            "docs/evals/history/2026-11-07-protocol.v3.json",
+            FROZEN_PROTOCOL_V3_SHA,
+        ),
+        (
+            "docs/evals/history/2026-11-07-sources.lock.v4.json",
+            FROZEN_LOCK_V4_SHA,
+        ),
+    ] {
+        let on_disk = std::fs::read(Path::new(env!("CARGO_MANIFEST_DIR")).join(path)).unwrap();
+        assert_eq!(sha(&on_disk), want, "{path}");
+    }
+    assert_ne!(sha(ACTIVE_PROTOCOL), FROZEN_PROTOCOL_V3_SHA);
+    assert_ne!(sha(ACTIVE_SOURCES), FROZEN_LOCK_V4_SHA);
     // The history bytes keep their digests.
     assert_eq!(sha(PROTOCOL), V2_PROTOCOL_SHA);
     assert_eq!(sha(SOURCES), V3_LOCK_SHA);

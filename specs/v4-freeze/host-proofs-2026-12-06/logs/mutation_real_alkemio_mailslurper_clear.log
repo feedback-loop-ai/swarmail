@@ -1,0 +1,10 @@
+25.57 18.66 19.30 36/5967 2925287
+
+running 1 test
+test api_section::mutation_real_alkemio_mailslurper_clear ... host proof passed: mutation alkemio-mailslurper clear: 10 messages of two recipients, none left; leaf "target-0001" removed
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 0.76s
+
+26.73 19.01 19.42 21/5969 2925660
+exit 0

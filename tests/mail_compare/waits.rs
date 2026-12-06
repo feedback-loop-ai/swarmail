@@ -1162,8 +1162,8 @@ mod evidence {
     use crate::{TargetKind, evals_copy, json, lock_from, protocol_from, refusals};
     use serde_json::Value;
 
-    const DRAFT_PROTOCOL: &[u8] = include_bytes!("../../docs/evals/draft/protocol.v4.json");
-    const DRAFT_LOCK: &[u8] = include_bytes!("../../docs/evals/draft/sources.lock.v5.json");
+    const PROTOCOL_V4: &[u8] = include_bytes!("../../docs/evals/protocol.json");
+    const LOCK_V5: &[u8] = include_bytes!("../../docs/evals/sources.lock.json");
 
     /// The rows whose pinned sources show a push channel.
     const PUSH_CHANNELS: [&str; 4] = ["mailpit", "mailhog", "smtp4dev", "inbucket"];
@@ -1236,8 +1236,8 @@ mod evidence {
 
     #[test]
     fn every_native_wait_cell_is_closed_with_a_citation_of_its_pin() {
-        let p = protocol_from(json(DRAFT_PROTOCOL)).unwrap();
-        let l = lock_from(json(DRAFT_LOCK)).unwrap();
+        let p = protocol_from(json(PROTOCOL_V4)).unwrap();
+        let l = lock_from(json(LOCK_V5)).unwrap();
         p.validate().unwrap();
         l.validate().unwrap();
         let caps = p.capabilities.as_ref().expect("v4 states capabilities");
@@ -1281,7 +1281,7 @@ mod evidence {
 
     #[test]
     fn every_best_wait_states_its_method_or_its_open_proof() {
-        let l = lock_from(json(DRAFT_LOCK)).unwrap();
+        let l = lock_from(json(LOCK_V5)).unwrap();
         for t in TargetKind::ALL {
             let Some(pin) = l.pin(t) else {
                 assert_eq!(t, TargetKind::Swarmail, "only the candidate has no pin");
@@ -1363,7 +1363,7 @@ mod evidence {
     fn the_wait_documents_verify_and_each_is_rechecked_at_use() {
         let root = tempfile::tempdir().unwrap();
         let dir = evals_copy(root.path());
-        let v = json(DRAFT_LOCK);
+        let v = json(LOCK_V5);
         let l = lock_from(v.clone()).unwrap();
         l.verify_files(&dir).expect("the copy verifies");
         let added = wait_documents(&v);
@@ -1411,7 +1411,7 @@ mod evidence {
         let root = tempfile::tempdir().unwrap();
         let dir = evals_copy(root.path());
         let check = |edit: &dyn Fn(&mut Value)| {
-            let mut v = json(DRAFT_LOCK);
+            let mut v = json(LOCK_V5);
             edit(&mut v);
             let l = lock_from(v).unwrap();
             let text = |r: Result<(), protocol::Refusal>| r.err().map(|e| e.0.join("\n"));
@@ -1537,7 +1537,7 @@ mod evidence {
         bad["tree"] = Value::from(forged);
         let bytes = serde_json::to_vec(&bad).unwrap();
         std::fs::write(copy.join(path), &bytes).unwrap();
-        let mut l = json(DRAFT_LOCK);
+        let mut l = json(LOCK_V5);
         for d in pin_of(&mut l, "inbucket")["documents"]
             .as_array_mut()
             .unwrap()
@@ -1565,13 +1565,13 @@ mod profiles {
     use crate::{TargetKind, json, lock_from, protocol_from, refusals};
     use serde_json::{Value, json};
 
-    const DRAFT_PROTOCOL: &[u8] = include_bytes!("../../docs/evals/draft/protocol.v4.json");
-    const DRAFT_LOCK: &[u8] = include_bytes!("../../docs/evals/draft/sources.lock.v5.json");
+    const PROTOCOL_V4: &[u8] = include_bytes!("../../docs/evals/protocol.json");
+    const LOCK_V5: &[u8] = include_bytes!("../../docs/evals/sources.lock.json");
 
     type Edit = Box<dyn Fn(&mut Value)>;
 
-    fn draft() -> Value {
-        json(DRAFT_PROTOCOL)
+    fn active() -> Value {
+        json(PROTOCOL_V4)
     }
 
     fn why(v: Value) -> String {
@@ -1609,8 +1609,8 @@ mod profiles {
     }
 
     #[test]
-    fn the_draft_carries_the_three_accepted_profiles_and_the_restored_budget() {
-        let p = protocol_from(draft()).unwrap();
+    fn the_frozen_v4_carries_the_three_accepted_profiles_and_the_restored_budget() {
+        let p = protocol_from(active()).unwrap();
         p.validate().unwrap();
         let names: Vec<_> = p.waits.iter().map(|w| w.name.as_str()).collect();
         assert_eq!(names, protocol::WAIT_PROFILES);
@@ -1650,9 +1650,9 @@ mod profiles {
             b.wait_operation_ms,
             30_000 + p.resources.request_deadline_ms
         );
-        // The draft agrees with the lock: every citation is a document of
+        // The protocol agrees with the lock: every citation is a document of
         // the pin, and every mode is the pin's best wait.
-        let l = lock_from(json(DRAFT_LOCK)).unwrap();
+        let l = lock_from(json(LOCK_V5)).unwrap();
         protocol::waits_match(&p, &l).unwrap();
         // A tight poll is labelled as no tool's documented method.
         assert!(
@@ -1664,7 +1664,7 @@ mod profiles {
 
     #[test]
     fn mailhogs_stream_row_validates_and_its_variants_refuse() {
-        let mut v = draft();
+        let mut v = active();
         mailhog_streams(&mut v);
         protocol_from(v.clone()).unwrap().validate().unwrap();
         let cases: Vec<(&str, Edit)> = vec![
@@ -1795,19 +1795,22 @@ mod profiles {
                 Box::new(|v| v["budgets"]["wait_operation_ms"] = json!(10_000)),
             ),
         ];
-        refuses_each(draft(), cases);
+        refuses_each(active(), cases);
     }
 
     #[test]
     fn a_frozen_protocol_four_holds_exactly_the_three_exact_profiles() {
         let frozen = |edit: &dyn Fn(&mut Value)| {
-            let mut v = draft();
+            let mut v = active();
             v["status"] = json!("frozen");
             edit(&mut v);
             refusals(protocol_from(v).unwrap().validate_owing(&[]))
         };
-        let clean = frozen(&|_| {});
-        assert!(!clean.contains("wait profile"), "{clean}");
+        // The frozen protocol itself holds them, and owes nothing else.
+        protocol_from(active())
+            .unwrap()
+            .validate_owing(&[])
+            .unwrap();
         let w = frozen(&|v| {
             v["waits"].as_array_mut().unwrap().remove(2);
         });
@@ -1832,7 +1835,8 @@ mod profiles {
             );
         }
         // A draft (a smoke fixture) may hold fewer, smaller profiles.
-        let mut v = draft();
+        let mut v = active();
+        v["status"] = json!("draft");
         v["waits"].as_array_mut().unwrap().truncate(1);
         v["waits"][0]["present"] = json!(2);
         protocol_from(v).unwrap().validate().unwrap();
@@ -1882,7 +1886,7 @@ mod profiles {
 
     #[test]
     fn wait_best_agrees_with_the_pins_best_wait_and_cites_its_documents() {
-        let lock = json(DRAFT_LOCK);
+        let lock = json(LOCK_V5);
         let check = |pv: Value, lv: Value| {
             refusals(protocol::waits_match(
                 &protocol_from(pv).unwrap(),
@@ -1891,7 +1895,7 @@ mod profiles {
         };
         // MailHog streams, and its pin's best wait says so (T10b passed).
         protocol::waits_match(
-            &protocol_from(draft()).unwrap(),
+            &protocol_from(active()).unwrap(),
             &lock_from(lock.clone()).unwrap(),
         )
         .unwrap();
@@ -1900,12 +1904,12 @@ mod profiles {
         let mut polling = lock.clone();
         pin_mut(&mut polling, "mailhog")["wait"]["best_wait"] =
             json!({"observed": "poll: the common 100 ms poll, labelled \"no documented wait\""});
-        let w = check(draft(), polling);
+        let w = check(active(), polling);
         assert!(
             w.contains("wait-best: mailhog observes by Stream, but its pin's best wait is Poll"),
             "{w}"
         );
-        let mut poll_row = draft();
+        let mut poll_row = active();
         let o = obs(&mut poll_row, 1, "mailhog");
         o["mode"] = json!("poll");
         o["interval_ms"] = json!(100);
@@ -1917,14 +1921,14 @@ mod profiles {
         );
         let mut odd = lock.clone();
         pin_mut(&mut odd, "mailhog")["wait"]["best_wait"] = json!({"observed": "carrier pigeon"});
-        let w = check(draft(), odd);
+        let w = check(active(), odd);
         assert!(
             w.contains("mailhog: best wait \"carrier pigeon\" names neither a poll nor a stream"),
             "{w}"
         );
         // A citation must be one of the pin's documents, or the candidate's
         // repo: path.
-        let mut v = draft();
+        let mut v = active();
         obs(&mut v, 1, "greenmail")["evidence"] = json!(["sources/greenmail/nothing.yml"]);
         let w = check(v.clone(), lock.clone());
         assert!(
@@ -1937,7 +1941,7 @@ mod profiles {
             &lock_from(lock.clone()).unwrap(),
         ));
         assert!(w.contains("nothing.yml"), "{w}");
-        let mut v = draft();
+        let mut v = active();
         obs(&mut v, 1, "swarmail")["evidence"] = json!(["docs/decisions/0002.md"]);
         let w = check(v, lock);
         assert!(w.contains("wait-best: swarmail cites"), "{w}");
@@ -1947,7 +1951,7 @@ mod profiles {
     fn lock_four_refuses_the_v5_only_wait_documents_by_name() {
         // A version-only downgrade, with every cap placeholder made literal
         // so that only the wait documents can be refused.
-        let text = String::from_utf8(DRAFT_LOCK.to_vec()).unwrap();
+        let text = String::from_utf8(LOCK_V5.to_vec()).unwrap();
         let mut down: Value =
             serde_json::from_str(&text.replace(protocol::CAP_PLACEHOLDER, "150000")).unwrap();
         down["lock_version"] = json!(4);
@@ -1987,7 +1991,7 @@ mod profiles {
         // One wait document inserted into the valid historical lock 4.
         let valid = json(crate::SOURCES_V4);
         lock_from(valid.clone()).unwrap().validate().unwrap();
-        let mut v5 = json(DRAFT_LOCK);
+        let mut v5 = json(LOCK_V5);
         let pin5 = pin_mut(&mut v5, "mailhog").clone();
         let reviewed = pin5["wait"]["reviewed"]
             .as_array()
@@ -2030,7 +2034,7 @@ mod profiles {
             .unwrap()
             .validate()
             .unwrap();
-        lock_from(json(DRAFT_LOCK)).unwrap().validate().unwrap();
+        lock_from(json(LOCK_V5)).unwrap().validate().unwrap();
     }
 }
 
@@ -2665,11 +2669,11 @@ mod accounting {
     use crate::{json, protocol_from, report, runner};
     use serde_json::json;
 
-    const DRAFT_PROTOCOL: &[u8] = include_bytes!("../../docs/evals/draft/protocol.v4.json");
+    const PROTOCOL_V4: &[u8] = include_bytes!("../../docs/evals/protocol.json");
 
     /// The draft with MailHog's wait-best row streaming.
     fn protocol() -> Protocol {
-        let mut v = json(DRAFT_PROTOCOL);
+        let mut v = json(PROTOCOL_V4);
         let o = v["waits"][1]["observation"]
             .as_array_mut()
             .unwrap()
@@ -3040,7 +3044,7 @@ mod real {
     use std::time::Duration;
     use tokio::sync::Notify;
 
-    const DRAFT_LOCK: &[u8] = include_bytes!("../../docs/evals/draft/sources.lock.v5.json");
+    const LOCK_V5: &[u8] = include_bytes!("../../docs/evals/sources.lock.json");
 
     /// The variable that names a stream candidate's pinned executable.
     pub fn variable(t: TargetKind) -> String {
@@ -3060,7 +3064,7 @@ mod real {
                 "{var} must name the pinned {t} executable (lock v5's digest is checked at launch)"
             )
         })?;
-        let lock = SourceLock::parse(DRAFT_LOCK).map_err(|r| r.to_string())?;
+        let lock = SourceLock::parse(LOCK_V5).map_err(|r| r.to_string())?;
         let pin = lock.pin(t).ok_or_else(|| format!("{t} has no pin"))?;
         targets::LaunchSpec::from_pin(t, binary.into(), None, pin, None)
             .map_err(|e| format!("{t}: {e:?}"))
@@ -3075,7 +3079,7 @@ mod real {
         );
         // Lock v5's MailHog pin has no cap placeholder to fill: named, it
         // composes a launch at once (the digest is checked at launch).
-        let lock = json(DRAFT_LOCK);
+        let lock = json(LOCK_V5);
         let pin = lock["entries"]
             .as_array()
             .unwrap()

@@ -206,7 +206,7 @@ target alike; the report must say so with any difference it claims.
 v3, MailHog's only route to one message, `GET /api/v1/messages/{id}`, was in no
 document that lock bound and no reviewed source stated it, so it was not
 source-verified and the adapter did not offer it. The list and search tools
-already return each message's headers, body and raw MIME. Lock v5 (draft)
+already return each message's headers, body and raw MIME. Lock v5
 captures the tagged `docs/APIv1.md`, which documents the route, and protocol
 v4's native client reads by id through it (#431). The adapter's published
 inventory stays as 0129 proved it. The wire driver's own fidelity read of that
@@ -226,8 +226,8 @@ byte of it.
 
 | Deliverable (spec) | State |
 |---|---|
-| Source pins: [`sources.lock.json`](sources.lock.json) is lock v4 since 2026-11-07 (see *Eight targets* below); the lock v3 the 2026-10-30 collection ran under is [`history/2026-10-30-sources.lock.v3.json`](history/2026-10-30-sources.lock.v3.json), byte-identical, and its Mailpit and MailHog rows below are unchanged | **Artifacts pinned and tagged sources bound; build provenance unknown.** Mailpit v1.32.0 and MailHog v1.0.1 are pinned by asset and executable digest. Each tag's captured ref → annotated tag → commit chain and the commit's untruncated tree listing are committed under [`sources/`](sources/). Every repository document (licence, API, setup README, reviewed source) is bound by size, SHA-256 and git blob id to its path in that tree, and rechecked whenever the lock is used. Nothing ties either executable to its tagged commit, so `binary_build_provenance` stays unresolved and the lock makes no built-from claim. |
-| Method: [`protocol.json`](protocol.json) is protocol v3, **frozen** on 2026-11-07 and not yet collected (*Eight targets* below); protocol v2 is [`history/2026-10-30-protocol.v2.json`](history/2026-10-30-protocol.v2.json), byte-identical | **Frozen as protocol v2** (`fair-mail-comparison-v2`, superseding draft-3; the draft-2 and draft-3 bytes are kept under [`history/`](history/) and still read as version 1). It declares the limited official-artifact claim (no built-from claim), per-target backend, cap, prune and compression facts under the explicitly **unmatched** storage profile, the **unenforced local** resource profile, the common 100 ms poll, the driver's 40 s wait operation bound and the adapter's derived bounds and schema digest. `wait-best` is not a declared profile: it stays blocked. Two frozen collections are admitted as raw measurement, and neither is evidence: the 2026-10-30 run on an uncommitted tree (*Collection (2026-10-30)* below), and the 2026-11-07 run on committed `c95386e`, published in [`throughput-2026-11-07.md`](throughput-2026-11-07.md). The #151 baseline now exists ([`baseline-2026-11-01.md`](baseline-2026-11-01.md)); no comparison control or final contract does. |
+| Source pins: [`sources.lock.json`](sources.lock.json) is lock v5 since protocol v4's freeze on 2026-12-06 (story E, #436, below); lock v4, active from 2026-11-07 (see *Eight targets* below), is [`history/2026-11-07-sources.lock.v4.json`](history/2026-11-07-sources.lock.v4.json), byte-identical; the lock v3 the 2026-10-30 collection ran under is [`history/2026-10-30-sources.lock.v3.json`](history/2026-10-30-sources.lock.v3.json), byte-identical, and its Mailpit and MailHog rows below are unchanged | **Artifacts pinned and tagged sources bound; build provenance unknown.** Mailpit v1.32.0 and MailHog v1.0.1 are pinned by asset and executable digest. Each tag's captured ref → annotated tag → commit chain and the commit's untruncated tree listing are committed under [`sources/`](sources/). Every repository document (licence, API, setup README, reviewed source) is bound by size, SHA-256 and git blob id to its path in that tree, and rechecked whenever the lock is used. Nothing ties either executable to its tagged commit, so `binary_build_provenance` stays unresolved and the lock makes no built-from claim. |
+| Method: [`protocol.json`](protocol.json) is protocol v4, **frozen** on 2026-12-06 and not yet collected (story E, #436, below); protocol v3, **frozen** on 2026-11-07 and not yet collected (*Eight targets* below), is [`history/2026-11-07-protocol.v3.json`](history/2026-11-07-protocol.v3.json), byte-identical; protocol v2 is [`history/2026-10-30-protocol.v2.json`](history/2026-10-30-protocol.v2.json), byte-identical | **Frozen as protocol v2** (`fair-mail-comparison-v2`, superseding draft-3; the draft-2 and draft-3 bytes are kept under [`history/`](history/) and still read as version 1). It declares the limited official-artifact claim (no built-from claim), per-target backend, cap, prune and compression facts under the explicitly **unmatched** storage profile, the **unenforced local** resource profile, the common 100 ms poll, the driver's 40 s wait operation bound and the adapter's derived bounds and schema digest. `wait-best` is not a declared profile: it stays blocked. Two frozen collections are admitted as raw measurement, and neither is evidence: the 2026-10-30 run on an uncommitted tree (*Collection (2026-10-30)* below), and the 2026-11-07 run on committed `c95386e`, published in [`throughput-2026-11-07.md`](throughput-2026-11-07.md). The #151 baseline now exists ([`baseline-2026-11-01.md`](baseline-2026-11-01.md)); no comparison control or final contract does. |
 | Wire driver: `benches/mail_compare.rs` | Built. Its polls now use the adapter's tested wait rule, and its scans refuse short nonfinal pages. A three-target smoke run against real Swarmail, Mailpit and MailHog seals and admits (`tests/mail_compare.rs`, ignored tests below). This is a smoke run, not evidence. Owned-bind corroboration and a cleanup worker that survives cancellation (T3), including the failed-drain-join arm, are **built and proved locally on Linux** (see *Method, as built*). Admission now recomputes the plan from the protocol, requires a proved cleanup receipt per launch and refuses a report that is not the arithmetic of its rows. The launch-level refusal of a foreign bind is proved through the kernel reading it rests on, not by forcing the reservation race, which needs no seam and has none. |
 | Mailpit MCP adapter: `mail_compare mailpit-mcp` | **Built and proved locally.** It speaks MCP 2025-03-26 over stdio. Its tools are list, search, read and a labelled client-side poll, each a translation of the captured Mailpit API. It was tested against real Mailpit over real SMTP. Each call's time frame starts at admission (see below). Final client negotiation (#151/#152/#153) is not proved by these tests. JSON-RPC batches are now answered under Swarmail's bound (#339). |
 | One command: `scripts/compare-mail.sh` | Built. `local` runs the driver as a labelled smoke run; `collect` runs the frozen protocol after the driver's own readiness check and admits it against that protocol. `controls` needs only the product record and the executables and runs the free oracle and null rows; `evidence` and `measure` stat the prerequisites in their fixed order (baseline, final contracts, controls, coordination receipts, cost basis, identity, full product), build the eval crate (`eval-build`) and run the verifier, which names the first prerequisite whose contents do not hold. A paid `measure` also needs `--authorized-product` equal to the product id. The `comparison-integration` refusal is gone. Only an authorized `measure` starts paid agents; it ran once, on 2026-11-09 ([`agent-comparison-2026-11-09.md`](agent-comparison-2026-11-09.md)). |
@@ -556,12 +556,14 @@ MAIL_COMPARE_MAILPIT=/path/to/pinned/mailpit MAIL_COMPARE_MAILHOG=/path/to/pinne
 ```
 
 Pointing `local` at a full protocol launches its whole workload as a smoke
-run, which is still not evidence (the committed protocol is now the frozen v3,
-whose smoke over `tests/mail_compare/eight-target-smoke.json` launches every
-declared row; protocol v2 and lock v3 under `history/` still can, with
-`--documents docs/evals`). The driver's `check`
-reports whether the protocol and lock admit collection. `collect --output
-DIR --mailpit BIN --mailhog BIN` runs the frozen protocol once (never
+run, which is still not evidence (the committed protocol is now the frozen v4,
+collected only by `collect-v4`; protocol v3 and lock v4, and protocol v2 and
+lock v3, under `history/` still can, each with its own lock and
+`--documents docs/evals`, and v3's smoke over
+`tests/mail_compare/eight-target-smoke.json` launches every declared row).
+The driver's `check` reports whether the protocol and lock admit collection.
+`collect --output DIR --mailpit BIN --mailhog BIN` with a v2 or v3 history
+pair runs that frozen protocol once (never
 resumed or overwritten) and then admits it against that protocol; it takes
 about 14 minutes on the box this was developed on, so run it somewhere that
 is not bounded to 10 minutes. `collect` exits 1 when the run is sealed and
@@ -771,6 +773,7 @@ every declared row (each has a pin) and is never evidence:
 ```bash
 timeout 600 taskset -c "$cpus" scripts/compare-mail.sh local --output "$PWD/target/smoke-v3" \
   --protocol tests/mail_compare/eight-target-smoke.json \
+  --sources docs/evals/history/2026-11-07-sources.lock.v4.json --documents docs/evals \
   --bin mailpit=… --bin mailhog=… --bin mailslurper-source-build=… --bin smtp4dev=… --bin inbucket=… \
   --bin greenmail=… --runtime greenmail=… --bin alkemio-mailslurper=… --runtime alkemio-mailslurper=…
 ```
@@ -838,23 +841,19 @@ This section makes no comparison claim. It records what story A of accepted
 decision [0132](../decisions/0132-mail-comparison-protocol-v4.md) built.
 Nothing was collected, no agent session started and nothing paid ran.
 
-**Records.** Protocol v3 and lock v4 are still the active
-[`protocol.json`](protocol.json) and [`sources.lock.json`](sources.lock.json),
-and v3 still collects from those paths: the eval crate's tests and the
-adapters' launch mode read the active lock, and v3 is frozen but not yet
-collected. Their bytes are also under [`history/`](history/)
-(`2026-11-07-protocol.v3.json`, `2026-11-07-sources.lock.v4.json`), identical,
-and the tests that mean "v3" read those copies, so the v4 freeze (story E) is a
-replacement of two files. The protocol v4 draft
-([`draft/protocol.v4.json`](draft/protocol.v4.json)) and source lock v5
-([`draft/sources.lock.v5.json`](draft/sources.lock.v5.json)) are a draft: this
-driver's owed sections are empty since #431 (stories B, C and D built `api`,
-`waits` and `testexec`, below), so what refuses a *frozen* protocol 4 now is the
-freeze rule itself: anything left in `unresolved` (the draft holds three items
-since #433), any `not_inspected` capability cell (none since #433), and any
-`not_inspected` API cell the client tables return (none since #432). The host proofs are owed again at the final
-head (story E's ledger, below), and `collect-v4` refuses a draft at `check`, so
-nothing can be collected for a v4 yet. `admit-v4` admits a directory against the protocol it
+**Records.** Since the freeze of 2026-12-06 (#436, story E below), protocol v4
+and lock v5 are the active [`protocol.json`](protocol.json) and
+[`sources.lock.json`](sources.lock.json), frozen, and `collect-v4` reads them
+by default. Protocol v3 and lock v4, active when this story landed, are under
+[`history/`](history/) (`2026-11-07-protocol.v3.json`,
+`2026-11-07-sources.lock.v4.json`) byte for byte, and the tests that mean
+"v3" read those copies. v3 is frozen but not yet collected, and it collects
+from those bytes with `--documents docs/evals` (story E, below). Until the
+freeze, protocol v4 and lock v5 were a draft under `draft/`, which is gone.
+What refuses a *frozen* protocol 4 is the freeze rule itself: anything left
+in `unresolved`, any `not_inspected` capability cell and any `not_inspected`
+API cell the client tables return. The frozen v4 has none of them, and
+`collect-v4` refuses a draft at `check`. `admit-v4` admits a directory against the protocol it
 is given, a draft included, and the sealed run manifest carries the protocol's
 `protocol_status` (`draft` or `frozen`), so a draft run is labelled a draft in
 its own bytes and is never a v4 result. Protocol v4 pairs only with lock v5. No
@@ -982,13 +981,12 @@ pages are charged to the leaf as `shmem`.
   capped target is launched with the same 150,000 cap through lock v5's
   `{max_messages}` placeholder.
 
-**Reproduce.** A plan of the draft, launching nothing, then the proofs
-that need a delegated host:
+**Reproduce.** A plan of the frozen protocol v4, read from the active pair
+with no `--protocol` or `--sources`, launching nothing, then the proofs that
+need a delegated host:
 
 ```bash
 scripts/compare-mail.sh collect-v4 --dry-run --output /var/tmp/v4-dry \
-  --protocol docs/evals/draft/protocol.v4.json \
-  --sources docs/evals/draft/sources.lock.v5.json --documents docs/evals \
   --bin mailpit=… --bin mailhog=… --bin mailslurper-source-build=… \
   --bin smtp4dev=… --bin inbucket=… --bin greenmail=… --runtime greenmail=… \
   --bin alkemio-mailslurper=… --runtime alkemio-mailslurper=…
@@ -1005,7 +1003,7 @@ cat /proc/loadavg
 
 `collect-v4` refuses by name before building: not Linux, a missing
 `systemd-run`, `systemctl`, `taskset` or `timeout`, an existing `--output`, a
-protocol that is not version 4 (the message names this draft route), fewer than
+protocol that is not version 4, fewer than
 3 CPUs in `min(nproc/4, 32)`, a shell whose `nproc` differs from `nproc --all`
 (the chunks are pinned to CPUs `0-<n-1>`), and, for a real run, a candidate
 that is uncommitted, dirty or not on `main`. On `main` means that `HEAD` is an
@@ -1106,12 +1104,12 @@ packages it already names directly (`reqwest`, `serde`, `serde_json`, `tokio`,
 crate holds neither. The frozen oracle extractors `six_digit_code` and
 `labelled_url` moved, unchanged, to `clients/extract.rs`; `evals/src/oracle.rs`
 re-exports them, so the oracle and the API clients run one function. The
-client digests are recorded once, in the draft protocol's `clients_sha256`
+client digests are recorded once, in the protocol's `clients_sha256`
 (one sha256 per Rust module under `benches/mail_compare/clients/`, the shared
 transport, stream, SMTP, observation, MIME and extraction modules and
 `mod.rs` included; story E, #431). A test inventories the directory on its
 own and compares the whole map, so a changed, added or removed module
-without its record fails (`api_section::the_draft_records_every_client_modules_digest`).
+without its record fails (`api_section::the_frozen_protocol_records_every_client_modules_digest`).
 
 **Every route is cited and rechecked.** Each (target, surface, operation) is
 `supported` with its routes and citations, `not_supported` with a citation,
@@ -1357,20 +1355,20 @@ any `rate_limited` row is the cell's own load, never an earlier cell's.
 (`api.native.<target>.r<n>.f<fill>`) as `mail_compare run` and the 48 MCP
 chunks (`api.mcp.<target>.r<n>.f<fill>`) as `swarmail-evals api-mcp`, each in
 its own scope under the same bound, after the 24 cost and 24 waits chunks,
-and the 72 test-execution chunks after them (story E, below). The full v4
-collection still refuses: the draft is not frozen, and its `unresolved` list
-names what is open. No API cell is `not_inspected` since #432. An adapter serves the draft lock from its
-documents root exactly as the chunk passes it:
+and the 72 test-execution chunks after them (story E, below). Since the
+freeze (#436) the full v4 collection is ready: the driver's `check` admits the
+active pair. No API cell is `not_inspected` since #432. An adapter serves the
+lock from its documents root exactly as the chunk passes it:
 
 ```bash
-mail_compare mailpit-mcp --sources docs/evals/draft/sources.lock.v5.json \
+mail_compare mailpit-mcp --sources docs/evals/sources.lock.json \
   --documents docs/evals --endpoint http://127.0.0.1:PORT
 ```
 
 (likewise `mailhog-mcp` and `mailslurper-mcp`; without `--documents` the
 documents are read beside the lock, and a missing, resized, altered or
 escaping document refuses before anything is served —
-`every_adapter_serves_the_draft_lock_from_its_documents_root`).
+`every_adapter_serves_a_lock_from_its_documents_root`).
 
 **Proof.** `cargo test --locked --test mail_compare` runs the deterministic
 tests (citations against the bytes, decoders against the real wire corpus,
@@ -1590,7 +1588,7 @@ sha256sum target/debug/swarmail "$drv" "$SWARMAIL_EVALS_BIN"
 pinned() {
   test "$(sha256sum "$2" | cut -d' ' -f1)" = \
     "$(jq -r --arg t "$1" '.entries[] | select(.target==$t) | .pin.artifact.executable_sha256' \
-       docs/evals/draft/sources.lock.v5.json)" || exit 2
+       docs/evals/sources.lock.json)" || exit 2
 }
 run_one_mcp() (
   cat /proc/loadavg || exit 2
@@ -2020,7 +2018,7 @@ sha256sum target/debug/swarmail
 pinned() {
   test "$(sha256sum "$2" | cut -d' ' -f1)" = \
     "$(jq -r --arg t "$1" '.entries[] | select(.target==$t) | .pin.artifact.executable_sha256' \
-       docs/evals/draft/sources.lock.v5.json)"
+       docs/evals/sources.lock.json)"
 }
 pinned mailpit "$MAIL_COMPARE_MAILPIT" || exit 2
 pinned smtp4dev "$MAIL_COMPARE_SMTP4DEV" || exit 2
@@ -2375,7 +2373,11 @@ ruling on the release and source build's inherited `raw_source` (unchanged,
 byte for byte), the freeze after the host proofs at the final head, and the
 collection. No capability cell is `not_inspected`.
 
-### What the freeze still needs (the dispatcher's ledger)
+### What the freeze still needed at #433 (the dispatcher's ledger)
+
+This is the ledger as #433 left it. #436 closed its first three items: the
+ruling, the host proofs and the freeze (next section). The collection, item
+4, is the one step left.
 
 1. **The MailSlurper release and source build's inherited `raw_source`.**
    The operator's ruling, from the cited messageraw evidence above (the
@@ -2464,6 +2466,155 @@ run_one api_section::mutation_real_alkemio_mailslurper_clear
 4. **The collection.** `collect-v4` with its 264 chunks on committed, clean
    `main`, then admission and publication (0132 §11, §12).
 
+## Protocol v4 frozen: the operator's `raw_source` ruling, the host proofs and the freeze (#436, 2026-12-06)
+
+Issue #436 (story E of accepted decision
+[0132](../decisions/0132-mail-comparison-protocol-v4.md), part 4; part of
+#351 and #349) records the operator's ruling on MailSlurper's inherited
+`raw_source`, records the dispatcher's host proofs and freezes protocol v4
+with source lock v5. It collects nothing. 0132's addendum of 2026-12-06
+(#436) records the same facts in two parts: the ruling, as the operator's,
+and the freeze, as a record.
+
+**The operator's ruling.** On 2026-12-06 the operator ruled that both
+inherited `raw_source` cells, the MailSlurper release's and the source
+build's, stay `not_supported`, both following that one ruling. This change
+records a ruling the operator made; it makes none. Each cell now cites the
+file that carries its own product's evidence:
+
+| Product and cell | Decision | Evidence the cell cites |
+|---|---|---|
+| mailslurper (the official release) `raw_source` | not supported (the operator, 2026-12-06) | `mailslurper-pkg-s-q-lite-storage.go`: `GetMailMessageRawByID` scans the row and returns the `body` column alone. The listener registers `GET /mail/:id/messageraw` and the controller answers that string as HTML. The release does not start (`mailslurper-official-failure.txt`) and was not observed, so the cell cites no observation, and none of another executable |
+| mailslurper-source-build `raw_source` | not supported (the operator, 2026-12-06) | `mailslurper-observe-09-get-messageraw.txt`: for observe-a1, whose id the complete listing binds (`mailslurper-observe-06-list-before.txt`), `200`, `text/html`, 37 bytes: the decoded body alone, each CRLF after a line rewritten as a CR and `<br />`, and none of the eight header lines delivered (`mailslurper-observe-04-smtp-deliveries.txt`) |
+
+The evidence put to the operator was checked against these files and
+matches them, with one difference. The dispatcher's account calls the
+Alkemio decision (#432) the same kind of observation. It is an observation
+of the pinned executable's own replies, but there `GET /mail/{id}/messageraw`
+answered `404` for the known id, not a body. That cell rests on the JSON
+record and the HTML body route. MailHog's cell stays `supported` because its
+download route returns a whole message, the headers and then the body. The
+ruling decides these two cells only. It makes no octet-fidelity claim for
+any cell and says nothing of the release as a running server. It changes no
+other cell, client module, measured path or the chunk plan.
+
+**The host proofs, 2026-12-06.** The dispatcher's
+[receipt](../../specs/v4-freeze/host-proofs-2026-12-06/RECEIPT.md) holds the
+22 proofs this README owed: eight native API proofs, four MCP proofs, the
+100,000-message fill, five test-execution proofs and four mutation proofs.
+Each ran alone, as one process, on CPUs 0-31 of the shared dispatcher host
+(`timeout 600 taskset -c 0-31 "$bin" --ignored --exact <proof>
+--test-threads=1 --nocapture`). They ran at tree
+`bb0f40d6843c6616d4fe5af2116b18830497a68e`, the tree #433 delivers. That is
+this branch's tree before the commit that staged the receipt, and that
+commit adds only the receipt's directory. The receipt names a tree, not a
+commit on `main`. Each proof's complete output, its exit and the
+`/proc/loadavg` reading before and after are in `logs/<proof>.log` beside
+the receipt. The loads below are the 1-minute averages. The receipt is
+output observed from one run: a new run prints new process ids, timings and
+loads, so it is not reproducible bytes, and nothing here checks it as if it
+were.
+
+| Proof | Exit | Result | Load before | Load after | Seconds |
+|---|---|---|---|---|---|
+| `api_section::api_native_real_swarmail` | exit 0, 1 passed | passed | 22.09 | 20.53 | 15.37 |
+| `api_section::api_native_real_mailpit` | exit 0, 1 passed | passed | 20.53 | 24.08 | 19.56 |
+| `api_section::api_native_real_mailhog` | exit 0, 1 passed | passed | 24.08 | 22.87 | 11.37 |
+| `api_section::api_native_real_mailslurper_source_build` | exit 0, 1 passed | passed on `fill_not_reached` (no cell measured) | 22.87 | 26.14 | 305.62 |
+| `api_section::api_native_real_smtp4dev` | exit 0, 1 passed | passed | 26.14 | 19.49 | 33.84 |
+| `api_section::api_native_real_inbucket` | exit 0, 1 passed | passed | 19.49 | 17.56 | 11.80 |
+| `api_section::api_native_real_greenmail` | exit 0, 1 passed | passed | 17.56 | 12.21 | 54.56 |
+| `api_section::api_native_real_alkemio_mailslurper` | exit 0, 1 passed | passed | 12.21 | 12.44 | 17.25 |
+| `api_section::api_fill_100k_real` | exit 0, 1 passed | passed | 12.44 | 10.95 | 40.39 |
+| `api_section::api_mcp_real_swarmail` | exit 0, 1 passed | passed | 10.95 | 9.48 | 41.40 |
+| `api_section::api_mcp_bridge_real_mailpit` | exit 0, 1 passed | passed | 9.48 | 7.78 | 67.95 |
+| `api_section::api_mcp_bridge_real_mailhog` | exit 0, 1 passed | passed | 7.78 | 7.91 | 70.44 |
+| `api_section::api_mcp_bridge_real_mailslurper_source_build` | exit 0, 1 passed | passed on `fill_not_reached` (no cell measured) | 7.91 | 15.06 | 305.80 |
+| `api_section::testexec_real_swarmail` | exit 0, 1 passed | passed | 15.06 | 16.96 | 8.09 |
+| `api_section::testexec_real_mailpit` | exit 0, 1 passed | passed | 16.96 | 17.37 | 6.62 |
+| `api_section::testexec_real_mailpit_p32` | exit 0, 1 passed | passed | 17.37 | 17.01 | 7.75 |
+| `api_section::testexec_real_smtp4dev_p8` | exit 0, 1 passed | passed | 17.01 | 21.84 | 17.83 |
+| `api_section::testexec_real_smtp4dev_p32` | exit 0, 1 passed | passed | 21.84 | 25.57 | 17.75 |
+| `api_section::mutation_real_mailhog_delete` | exit 0, 1 passed | passed | 25.57 | 25.57 | 0.42 |
+| `api_section::mutation_real_mailhog_clear` | exit 0, 1 passed | passed | 25.57 | 25.57 | 0.44 |
+| `api_section::mutation_real_mailslurper_source_build_clear` | exit 0, 1 passed | passed | 25.57 | 25.57 | 0.79 |
+| `api_section::mutation_real_alkemio_mailslurper_clear` | exit 0, 1 passed | passed | 25.57 | 26.73 | 0.76 |
+
+`api_native_real_mailslurper_source_build` and
+`api_mcp_bridge_real_mailslurper_source_build` passed on `fill_not_reached`
+(0132 §6.4), the one other pass this README accepts for the source-built
+MailSlurper. Such a pass proves the shortfall, held exactly, and nothing of
+that route's operations: no cell was measured. The source build's clear has
+its own proof, `mutation_real_mailslurper_source_build_clear`, which passed.
+
+**What is frozen.**
+
+- [`protocol.json`](protocol.json) is protocol v4
+  (`fair-mail-comparison-v4`), `status` `frozen`, `unresolved` empty,
+  sha256 `c52d5d544eecffa96a8aa9bf286ba0de47a762938f095bd6b49979053f69f504`,
+  held as `FROZEN_PROTOCOL_V4_SHA`
+  (`v4::the_active_records_are_the_frozen_v4_pair`).
+- [`sources.lock.json`](sources.lock.json) is lock v5, the draft lock byte
+  for byte, sha256
+  `814495a76aafdea4f4f54fd3d7b8747273661bc6f27651c2fe34b01365f4e950`, held
+  as `FROZEN_LOCK_V5_SHA`. Its attributions that name where bytes were once
+  staged (`docs/evals/draft/captures-…`) are provenance and stay as written.
+- Relative to the draft, the protocol differs only in its status, its
+  `unresolved` list, its `change_reason` and the two citations above.
+  `clients_sha256`, every capability status, every measured path and the
+  264-chunk plan are the draft's. `mail_compare check` reports `protocol
+  fair-mail-comparison-v4 is ready for collection` from the active paths
+  with no other argument
+  (`v4::the_frozen_v4_validates_and_is_ready_for_collection`). The draft
+  directory is gone.
+- Protocol v3 and lock v4 are
+  [`history/2026-11-07-protocol.v3.json`](history/2026-11-07-protocol.v3.json)
+  (sha256 `229babaac849ae832ecb1a9f8ec742c970d0f36edc9d26d4ff9bb9c3c0d7224e`)
+  and
+  [`history/2026-11-07-sources.lock.v4.json`](history/2026-11-07-sources.lock.v4.json)
+  (sha256 `ed201599dd57441cbcf0c7e66e7c82a56dd217ef683b7bf4e72ae7ce9d3a04b1`),
+  the bytes that were active, unchanged. `FROZEN_PROTOCOL_V3_SHA` and
+  `FROZEN_LOCK_V4_SHA` follow the files. v3 is still collected from them,
+  by the `--documents docs/evals` route v2 uses. Its documents are rechecked
+  under `docs/evals`, not beside the lock
+  (`v4::protocol_v3_collects_from_its_history_bytes_by_the_documents_route_up_to_launch`):
+
+```bash
+drv=$(cargo bench --locked --no-run --bench mail_compare --message-format=json \
+  | grep -o '"executable":"[^"]*mail_compare-[^"]*"' | tail -n1 | cut -d'"' -f4)
+"$drv" check --protocol docs/evals/history/2026-11-07-protocol.v3.json \
+  --sources docs/evals/history/2026-11-07-sources.lock.v4.json --documents docs/evals
+scripts/compare-mail.sh collect --output /path/to/new-v3-output \
+  --protocol docs/evals/history/2026-11-07-protocol.v3.json \
+  --sources docs/evals/history/2026-11-07-sources.lock.v4.json --documents docs/evals \
+  --bin mailpit=… --bin mailhog=… --bin mailslurper-source-build=… --bin smtp4dev=… \
+  --bin inbucket=… --bin greenmail=… --runtime greenmail=… \
+  --bin alkemio-mailslurper=… --runtime alkemio-mailslurper=…
+```
+
+### Story E's ledger: the collection is the one step left
+
+Protocol v4 and lock v5 are frozen, by the two hashes above. What story E
+still needs is the collection: `collect-v4`'s 264 chunks (24 cost, 96
+native API, 48 MCP API, 24 waits and 72 test execution) on committed, clean
+`main`, then admission and publication (0132 §11, §12, §13). It reads the
+active pair and takes no `--protocol` or `--sources`. Every binary and
+runtime root below is a placeholder for the pinned bytes lock v5 names. The
+driver refuses to launch an executable whose digest differs from the lock's:
+
+```bash
+scripts/compare-mail.sh collect-v4 --output /path/to/new-output \
+  --bin mailpit=/path/to/mailpit --bin mailhog=/path/to/mailhog \
+  --bin mailslurper-source-build=/path/to/source-built-mailslurper \
+  --bin smtp4dev=/path/to/smtp4dev --bin inbucket=/path/to/inbucket \
+  --bin greenmail=/path/to/greenmail --runtime greenmail=/path/to/jre \
+  --bin alkemio-mailslurper=/path/to/alkemio-mailslurper --runtime alkemio-mailslurper=/path/to/musl
+```
+
+The same command with `--dry-run` prints the 264 coordinates in plan order
+and launches nothing
+(`v4::collect_v4_dry_run_prints_all_264_coordinates_with_their_owners`).
+
 ## What closes the remaining rows
 
 1. Build provenance for each executable needs genuine build evidence (an
@@ -2471,7 +2622,7 @@ run_one api_section::mutation_real_alkemio_mailslurper_clear
    then a measurement needs protocol v2's declared official-artifact claim
    scope, and it makes no built-from or equivalence claim. Protocol v3's
    MailHog `/api/v1/messages/{id}` read still lists its primary source as
-   open; lock v5 (draft) captures the tagged `docs/APIv1.md` for v4.
+   open; lock v5 captures the tagged `docs/APIv1.md` for v4.
 2. A best-available wait needs route, producer, registration and gap
    evidence, plus real-binary observation, before `wait-best` can run.
    MailHog's EventSource body is not captured. The reviewed websocket

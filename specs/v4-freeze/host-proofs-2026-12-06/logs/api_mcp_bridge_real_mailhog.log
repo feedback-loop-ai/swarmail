@@ -1,0 +1,11 @@
+7.78 15.49 19.81 4/5978 2533974
+
+running 1 test
+test api_section::api_mcp_bridge_real_mailhog ... host proof api.mcp.mailhog.r0.f1000: client-judge exit Some(0): client scope mail-compare-hostproof-2533976-1796557148611321881-api.mcp.mailhog.r0.f1000-client.scope: clean, removed
+host proof client scope clean: mcp mailhog: client scope mail-compare-hostproof-2533976-1796557148611321881-api.mcp.mailhog.r0.f1000-client.scope: clean, removed
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 713 filtered out; finished in 70.44s
+
+7.91 13.93 18.95 5/5863 2547780
+exit 0

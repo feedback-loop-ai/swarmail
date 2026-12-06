@@ -1063,3 +1063,127 @@ digests. Every host proof is owed again at the final head.
 **What is open.** The draft's `unresolved` list now holds three items: the
 operator's ruling on the inherited `raw_source`, unchanged; the freeze after
 the host proofs at the final head; and the collection.
+
+## Addendum 2026-12-06 (operator ruling, and record of the freeze): MailSlurper's inherited `raw_source` (#436)
+
+This addendum has two parts. The first records a ruling the operator made
+on 2026-12-06; the record itself rules nothing. The second records the
+freeze that followed, and rules nothing either. Every byte above it is
+unchanged.
+
+### The operator's ruling (2026-12-06)
+
+**What was asked.** Since #431's review the draft's `unresolved` list held
+one entry on this question (one of three by the time of #433): whether the
+representation that `GET /mail/{id}/messageraw` returns meets the
+`raw_source` definition, for the MailSlurper release (`mailslurper`) and
+the source build (`mailslurper-source-build`). Both
+inherited v3 cells said `not_supported`, citing the listener that registers
+that very route, and both follow one ruling. The dispatcher put the
+question to the operator with the evidence below. Each statement was
+checked against the cited files for this record.
+
+- **The source build, observed.** Its complete listing
+  (`mailslurper-observe-06-list-before.txt`) binds observe-a1 to the id
+  the observation requested. `GET /mail/{id}/messageraw` answered `200`,
+  `text/html; charset=UTF-8`, `Content-Length: 37`, with the decoded body
+  alone: `first for alice` and `line two`, each CRLF after them rewritten
+  as a CR followed by `<br />`
+  (`mailslurper-observe-09-get-messageraw.txt`). The 269 octets delivered
+  for observe-a1 carry eight header lines, `From`, `To`, `Subject`,
+  `Message-ID`, `Date`, `X-Observe`, `MIME-Version` and `Content-Type`
+  (`mailslurper-observe-04-smtp-deliveries.txt`). None of them is in the
+  reply.
+- **The release, from its own sources.** It does not start
+  (`mailslurper-official-failure.txt`: built with `CGO_ENABLED=0`, its
+  SQLite driver is a stub and the start is fatal at table creation), so it
+  was not observed. Its captured listener
+  (`mailslurper-setup-services-listener.go`) registers
+  `GET /mail/:id/messageraw` to `GetMailMessageRaw`. Its controller
+  (`mailslurper-service-controller.go`) answers with `context.HTML` of the
+  string `GetMailMessageRawByID` returns. Its storage
+  (`mailslurper-pkg-s-q-lite-storage.go`) scans the row's fields and
+  returns the `body` column alone. The release's and the source build's
+  three captures are byte-identical.
+- **MailHog.** Its cell is `supported` because its route returns a whole
+  message. `mailhog-apiv1.md` documents
+  `GET /api/v1/messages/{ message_id }/download`, "Download the complete
+  message", and `mailhog-server-api-v1.go`'s `download` writes each stored
+  header, a blank line and the body as `message/rfc822`. The headers are
+  rebuilt from a map, so that cell makes no octet-fidelity claim. The
+  MailSlurper route returns no header at all.
+- **The Alkemio image.** #432 decided its cell `not_supported` from the
+  pinned executable's own replies. `GET /mail/{id}` answered a JSON record
+  whose `body` is the decoded text with `<br/>` added and whose `Message`
+  is `null`
+  (`alkemio-observe-07-get-by-id.txt`, the cell's citation), and
+  `GET /mail/{id}/message` answered the HTML body
+  (`alkemio-observe-08-get-message.txt`).
+
+**Where the files differ from the dispatcher's account.** In one place.
+The account calls the Alkemio decision the same kind of observation. It
+is an observation of the same kind, the pinned executable's own replies,
+but the route differs: the Alkemio image's
+`GET /mail/{id}/messageraw` answered `404` for the known id
+(`alkemio-observe-09-get-messageraw.txt`), not a body. Its cell rests on
+the record and message routes and that `404`. Everything else in the
+account matches the files. The phrase "each line break rewritten" means,
+precisely, that the CR was kept and the LF was replaced by `<br />`.
+
+**The ruling.** Both inherited `raw_source` cells stay `not_supported`,
+under the one ruling. Each cell now cites the file that carries its own
+product's evidence. The source build's cell cites its observed reply,
+`mailslurper-observe-09-get-messageraw.txt` under
+`sources/mailslurper-source-build/`. The release's cell cites its own
+storage source, `mailslurper-pkg-s-q-lite-storage.go` under
+`sources/mailslurper/`, and no observation of a different executable. The
+statuses are unchanged.
+
+**What it does not rule.** It decides these two cells only. It makes no
+octet-fidelity claim for any `supported` cell; MailHog's stays a
+whole-message read without one. It says nothing of how the release would
+behave as a running server, since it was never observed. It changes no
+other capability cell, no client module, no measured path and not the
+chunk plan. It lifts nothing of §13: publication, and the lines that keep
+comparison figures unquoted, remain the operator's ruling after
+publication.
+
+### The freeze (record, 2026-12-06)
+
+**The host proofs.** The dispatcher's receipt
+(`specs/v4-freeze/host-proofs-2026-12-06/RECEIPT.md`) lists the 22 proofs
+that `docs/evals/README.md` owed: eight native API proofs, four MCP proofs,
+the 100,000-message fill, five test-execution proofs and four mutation
+proofs. Each ran alone on CPUs 0-31 on 2026-12-06 at tree
+`bb0f40d6843c6616d4fe5af2116b18830497a68e`, the tree #433 delivers. That
+is this branch's tree before the commit that staged the receipt, and that
+commit adds only the receipt's directory. Every proof exited 0 with one
+test passed. Two of them, `api_native_real_mailslurper_source_build` and
+`api_mcp_bridge_real_mailslurper_source_build`, passed on
+`fill_not_reached` (§6.4). Such a pass proves the shortfall, held exactly,
+and nothing of that route's operations. The receipt is output observed
+from one run, not reproducible bytes. The README's story E ledger lists
+each proof with its result and the load before and after.
+
+**What is frozen.** `docs/evals/protocol.json` is protocol v4, with
+`status` `frozen` and `unresolved` empty, sha256
+`c52d5d544eecffa96a8aa9bf286ba0de47a762938f095bd6b49979053f69f504`
+(`FROZEN_PROTOCOL_V4_SHA`). `docs/evals/sources.lock.json` is lock v5, the
+draft lock byte for byte, sha256
+`814495a76aafdea4f4f54fd3d7b8747273661bc6f27651c2fe34b01365f4e950`
+(`FROZEN_LOCK_V5_SHA`). Relative to the draft, the protocol differs only
+in its status, its `unresolved` list, its `change_reason` and the two
+citations above. `clients_sha256`, every capability status, every measured
+path and the 264-chunk plan are the draft's. `docs/evals/draft/` is gone.
+
+**§1.4.** The v3 and lock v4 bytes are
+`docs/evals/history/2026-11-07-protocol.v3.json` (sha256
+`229babaac849ae832ecb1a9f8ec742c970d0f36edc9d26d4ff9bb9c3c0d7224e`) and
+`docs/evals/history/2026-11-07-sources.lock.v4.json` (sha256
+`ed201599dd57441cbcf0c7e66e7c82a56dd217ef683b7bf4e72ae7ce9d3a04b1`). #370
+added both copies, and the active files no longer hold them.
+`FROZEN_PROTOCOL_V3_SHA` and `FROZEN_LOCK_V4_SHA` follow the files. v3 is
+still collected from those bytes by the `--documents docs/evals` route.
+
+**What is left.** Only the collection: `collect-v4`'s 264 chunks on
+committed, clean `main` (§11), then admission and publication (§12, §13).
