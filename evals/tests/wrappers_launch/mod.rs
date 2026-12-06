@@ -1361,7 +1361,7 @@ fn a_recipe_selection_reproves_every_declared_home_source() {
         ".config/swarmail-evals",
         ".local",
         ".local/share",
-        ".local/share/brokkr-0.15.2",
+        ".local/share/brokkr-0.17.0",
         ".local/share/claude",
         ".local/bin",
         ".claude",
@@ -1622,5 +1622,7 @@ mod nested;
 mod real_driver;
 #[path = "release_seam.rs"]
 mod release_seam;
+#[path = "retained.rs"]
+mod retained;
 #[path = "transcripts.rs"]
 mod transcripts;

@@ -5724,13 +5724,28 @@ fn only_the_holder_enters_the_delegated_scope() {
         fake.display(),
         std::env::var("PATH").unwrap_or_default()
     );
+    // The scripts were written a moment ago. A sibling test that forks while
+    // one is still open for writing holds that descriptor until its own
+    // exec, and the kernel refuses to run the file meanwhile (ETXTBSY), so
+    // the launch is retried for a bounded time.
     let run = |args: &[&str]| {
-        let st = std::process::Command::new(&scoped)
-            .args(args)
-            .env("PATH", &path)
-            .env("LOG", &log)
-            .status()
-            .unwrap();
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
+        let st = loop {
+            match std::process::Command::new(&scoped)
+                .args(args)
+                .env("PATH", &path)
+                .env("LOG", &log)
+                .status()
+            {
+                Err(e)
+                    if e.kind() == std::io::ErrorKind::ExecutableFileBusy
+                        && std::time::Instant::now() < deadline =>
+                {
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
+                other => break other.unwrap(),
+            }
+        };
         assert!(st.success());
     };
     let lines = |name: &str| -> Vec<String> {
