@@ -4,15 +4,19 @@
 //! answers with `items` where the document says `messages`; the client reads
 //! what the executable sends, as the wire driver and the 0129 adapter do.
 //!
-//! No captured document states a route to one message, a delete or a clear:
-//! MailHog's `APIv1.md` is not in the lock. So `get` scans the store for the
-//! id (labelled `client_scan`), and `delete` and `clear` are
-//! `not_inspected` until a lock v5 capture states them; they are never
-//! published as `not_supported` on missing evidence (0132 §6.3).
+//! Delete and clear are API v1's, cited from the tagged `docs/APIv1.md`
+//! (`sources/mailhog/mailhog-apiv1.md`, captured for #431) and the routes the
+//! vendored server registers (`mailhog-server-api-v1.go`): a bodyless
+//! `DELETE /api/v1/messages/{id}` deletes one message and a bodyless
+//! `DELETE /api/v1/messages` deletes all of them, each documented to return
+//! 200. MailHog documents no per-recipient clear, so its clear's scope is
+//! the whole store. The same document's `GET /api/v1/messages/{id}` is not
+//! used: `get` keeps its complete scan (labelled `client_scan`), because the
+//! method is frozen with the protocol and no measured operation changes.
 
 use super::{
-    Capability, Cite, Conn, Fetched, Method, OpError, Operation, Page, Paging, Spend, Summary,
-    escape, id_text, mime, scan, supported,
+    Capability, Cite, ClearScope, Conn, Fetched, Method, OpError, Operation, Page, Paging, Spend,
+    Summary, escape, id_text, mime, scan, segment, supported,
 };
 use serde_json::Value;
 use tokio::time::Instant;
@@ -31,6 +35,34 @@ const LIST: Cite = Cite {
     doc: DOC,
     needle: "\"/api/v2/messages\"",
 };
+const V1: &str = "mailhog-apiv1.md";
+const SERVER: &str = "mailhog-server-api-v1.go";
+const DELETED_200: Cite = Cite {
+    doc: V1,
+    needle: "Returns a ```200``` response code if message deletion was successful.",
+};
+const DELETE_ONE: [Cite; 3] = [
+    Cite {
+        doc: V1,
+        needle: "### DELETE /api/v1/messages/{ message_id }\n\nDelete an individual message",
+    },
+    DELETED_200,
+    Cite {
+        doc: SERVER,
+        needle: "r.Path(conf.WebPath + \"/api/v1/messages/{id}\").Methods(\"DELETE\").HandlerFunc(apiv1.delete_one)",
+    },
+];
+const DELETE_ALL: [Cite; 3] = [
+    Cite {
+        doc: V1,
+        needle: "### DELETE /api/v1/messages\n\nDeletes all messages",
+    },
+    DELETED_200,
+    Cite {
+        doc: SERVER,
+        needle: "r.Path(conf.WebPath + \"/api/v1/messages\").Methods(\"DELETE\").HandlerFunc(apiv1.delete_all)",
+    },
+];
 
 pub fn capability(op: Operation) -> Capability {
     match op {
@@ -44,8 +76,14 @@ pub fn capability(op: Operation) -> Capability {
             &["GET /api/v2/messages?start&limit"],
             &[LIST],
         ),
-        Operation::Delete | Operation::Clear => Capability::NotInspected {
-            why: "MailHog's APIv1.md, which its README names for delete, is not captured in lock v5",
+        Operation::Delete => {
+            supported(Method::ById, &["DELETE /api/v1/messages/{id}"], &DELETE_ONE)
+        }
+        Operation::Clear => Capability::Supported {
+            method: Method::ById,
+            routes: vec!["DELETE /api/v1/messages"],
+            cites: DELETE_ALL.to_vec(),
+            scope: Some(ClearScope::All),
         },
         _ => Capability::NotInspected {
             why: "derived elsewhere",
@@ -175,4 +213,38 @@ pub async fn get(
         }
     }
     Err(OpError::Oversized)
+}
+
+/// Delete one message by id (`DELETE /api/v1/messages/{id}`, no body): the
+/// id is one encoded path segment, and only the documented 200 succeeds.
+pub async fn delete(
+    c: &Conn,
+    id: &str,
+    deadline: Instant,
+    spend: &mut Spend,
+) -> Result<(), OpError> {
+    c.mutate(
+        reqwest::Method::DELETE,
+        &format!("/api/v1/messages/{}", segment(id)?),
+        None,
+        &[200],
+        deadline,
+        spend,
+    )
+    .await
+}
+
+/// Delete every message (`DELETE /api/v1/messages`, no body): the whole
+/// store, the only clear MailHog documents. Only the documented 200
+/// succeeds.
+pub async fn clear(c: &Conn, deadline: Instant, spend: &mut Spend) -> Result<(), OpError> {
+    c.mutate(
+        reqwest::Method::DELETE,
+        "/api/v1/messages",
+        None,
+        &[200],
+        deadline,
+        spend,
+    )
+    .await
 }

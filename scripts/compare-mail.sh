@@ -826,10 +826,10 @@ case "$mode" in
     [ "$step_status" -eq 0 ] || blocked collection-ready "the driver has no chunk plan for $protocol"
     plan=$(cat "$bin_dir/$run_token.plan")
     [ -n "$plan" ] || blocked collection-ready "the driver's chunk plan for $protocol is empty"
-    # The MCP API chunks are the eval crate's: it is built (or named) and
-    # frozen like the driver, before any chunk runs.
+    # The MCP API and test-execution chunks are the eval crate's: it is
+    # built (or named) and frozen like the driver, before any chunk runs.
     case "$plan" in
-      *api.mcp.*)
+      *api.mcp.*|*testexec.*)
         build_evals
         evals_bin=$(freeze_binary "$evals_bin" "$bin_dir") || blocked build "cannot freeze the eval binary"
         ;;
@@ -843,23 +843,32 @@ case "$mode" in
     # scope's only process (a process left in the scope's own cgroup would
     # stop it enabling controllers for leaves).
     # A coordinate is cost.<target>.r<n>, api.native.<target>.r<n>.f<fill>
-    # (the driver's `run`) or api.mcp.<target>.r<n>.f<fill> (the eval crate's
+    # (the driver's `run`), api.mcp.<target>.r<n>.f<fill> (the eval crate's
     # `api-mcp`, which drives `hold --control api-v1` and, for an adapter
-    # target, the bridge; story B of 0132). Every one takes the same flags.
-    # On an MCP chunk the holder, not api-mcp, is the chunk's driver: it owns
-    # the target's leaf and must be its scope's only process. So api-mcp runs
-    # under the bound outside that scope, and its --driver is a shim
-    # (`hold_shim`, written just before the chunk runs) that execs the
-    # driver's `hold` as the chunk's scope and every other mode (an adapter)
-    # in place. api-mcp itself runs in its chunk's client scope (issue #385):
-    # `systemd-run --scope` makes the unit, and the driver's `client-enter`
-    # records the membership from inside it before it execs api-mcp in place.
+    # target, the bridge; story B of 0132) or
+    # testexec.<target>.p<parallelism>.r<n> (the eval crate's `testexec`,
+    # which drives `hold --control testexec-v1` and runs the fixture workers
+    # of the reference suite; story D, collected since story E, #431). Every
+    # one takes the same flags. On an MCP or testexec chunk the holder, not
+    # the eval client, is the chunk's driver: it owns the target's leaf and
+    # must be its scope's only process. So the eval client runs under the
+    # bound outside that scope, and its --driver is a shim (`hold_shim`,
+    # written just before the chunk runs) that execs the driver's `hold` as
+    # the chunk's scope and every other mode (an adapter) in place. The eval
+    # client itself, with every fixture worker and adapter it starts, runs in
+    # its chunk's client scope (issue #385): `systemd-run --scope` makes the
+    # unit, and the driver's `client-enter` records the membership from
+    # inside it before it execs the eval client in place.
     chunk_command() {
-      local coord="$1" target rest unit w program scope
+      local coord="$1" target rest unit w program scope held=''
       case "$coord" in
         api.*)
           rest="${coord#api.*.}"
           target="${rest%%.r*}"
+          ;;
+        testexec.*)
+          rest="${coord#testexec.}"
+          target="${rest%.p*.r*}"
           ;;
         *)
           rest="${coord#*.}"
@@ -872,7 +881,11 @@ case "$mode" in
       scope=(systemd-run --user --scope -p Delegate=yes "--unit=$unit" --)
       hold_shim='' client_unit='' chunk_out="$output/chunks/$coord"
       case "$coord" in
-        api.mcp.*)
+        api.mcp.*) held=api-mcp ;;
+        testexec.*) held=testexec ;;
+      esac
+      case "$held" in
+        ?*)
           hold_shim="$scratch_root/$coord.hold"
           # Written privately, beside the scratch, and published under
           # chunks/ only once both scopes are judged clean (issue #385).
@@ -882,7 +895,7 @@ case "$mode" in
           client_receipt="$scratch_root/$coord.client-receipt.json"
           program=(systemd-run --user --scope --quiet "--unit=$unit-client" --
             "$driver" client-enter --unit "$client_unit" --handshake "$client_handshake" --
-            "$evals_bin" api-mcp --driver "$hold_shim")
+            "$evals_bin" "$held" --driver "$hold_shim")
           scope=()
           ;;
       esac
