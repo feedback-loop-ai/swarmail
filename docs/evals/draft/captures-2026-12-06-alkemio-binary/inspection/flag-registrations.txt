@@ -1,0 +1,13 @@
+# every call into package flag from a function outside package flag
+# caller	call address	callee
+main.main	95ba94	flag.(*FlagSet).Parse
+main.init	960a7f	flag.String
+main.init	960ad7	flag.String
+
+# string constants main.init loads (flag names, defaults and usage texts among them)
+main.init	960a41	"logformat"
+main.init	960a55	"simple"
+main.init	960a6a	"Format for logging. 'simple' or 'json'."
+main.init	960a99	"loglevel"
+main.init	960aad	"info"
+main.init	960ac2	"Level of logs to write. Valid values are 'debug', 'info', or 'error'."

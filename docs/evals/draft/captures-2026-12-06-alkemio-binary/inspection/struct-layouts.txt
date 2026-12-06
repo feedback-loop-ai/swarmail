@@ -1,0 +1,84 @@
+# layouts from the executable's runtime type data (found through .typelink)
+
+# struct controllers.ServiceController at b14740, 96 bytes
+# field	type	offset (hex)	embedded
+AuthFactory	authfactory.IAuthFactory	0 (0x0)	no
+CacheService	cache.ICacheService	16 (0x10)	no
+Config	*mailslurper.Configuration	32 (0x20)	no
+Database	mailslurper.IStorage	40 (0x28)	no
+JWTService	jwt.IJWTService	56 (0x38)	no
+Logger	*logrus.Entry	72 (0x48)	no
+ServerVersion	string	80 (0x50)	no
+
+# struct controllers.AdminController at b18640, 88 bytes
+# field	type	offset (hex)	embedded
+CacheService	cache.ICacheService	0 (0x0)	no
+Config	*mailslurper.Configuration	16 (0x10)	no
+ConfigFileName	string	24 (0x18)	no
+DebugMode	bool	40 (0x28)	no
+Renderer	*ui.TemplateRenderer	48 (0x30)	no
+Lock	*sync.Mutex	56 (0x38)	no
+Logger	*logrus.Entry	64 (0x40)	no
+ServerVersion	string	72 (0x48)	no
+
+# struct mailslurper.SMTPReader at ae7780, 40 bytes
+# field	type	offset (hex)	embedded
+Connection	net.Conn	0 (0x0)	no
+logger	*logrus.Entry	16 (0x10)	no
+killServerContext	context.Context	24 (0x18)	no
+
+# struct mailslurper.SMTPWorker at b381e0, 176 bytes
+# field	type	offset (hex)	embedded
+Connection	net.Conn	0 (0x0)	no
+EmailValidationService	mailslurper.EmailValidationProvider	16 (0x10)	no
+Error	error	32 (0x20)	no
+Reader	*mailslurper.SMTPReader	48 (0x30)	no
+Receiver	chan *mailslurper.MailItem	56 (0x38)	no
+State	mailslurper.SMTPWorkerState	64 (0x40)	no
+WorkerID	int	72 (0x48)	no
+Writer	*mailslurper.SMTPWriter	80 (0x50)	no
+XSSService	sanitizer.IXSSServiceProvider	88 (0x58)	no
+connectionCloseChannel	chan net.Conn	104 (0x68)	no
+killServerContext	context.Context	112 (0x70)	no
+pool	*mailslurper.ServerPool	128 (0x80)	no
+logger	*logrus.Entry	136 (0x88)	no
+logLevel	string	144 (0x90)	no
+logFormat	string	160 (0xa0)	no
+
+# struct mailslurper.ConnectionManager at b18880, 72 bytes
+# field	type	offset (hex)	embedded
+closeChannel	chan net.Conn	0 (0x0)	no
+config	*mailslurper.Configuration	8 (0x8)	no
+connectionPool	mailslurper.ConnectionPool	16 (0x10)	no
+killServerContext	context.Context	24 (0x18)	no
+logger	*logrus.Entry	40 (0x28)	no
+mailItemChannel	chan *mailslurper.MailItem	48 (0x30)	no
+poolMutex	sync.Mutex	56 (0x38)	no
+serverPool	*mailslurper.ServerPool	64 (0x40)	no
+
+# struct sessions.Session at b0e760, 72 bytes
+# field	type	offset (hex)	embedded
+ID	string	0 (0x0)	no
+Values	map[interface {}]interface {}	16 (0x10)	no
+Options	*sessions.Options	24 (0x18)	no
+IsNew	bool	32 (0x20)	no
+store	sessions.Store	40 (0x28)	no
+name	string	56 (0x38)	no
+
+# struct mailslurper.SMTPListener at b2abe0, 200 bytes
+# field	type	offset (hex)	embedded
+certificate	tls.Certificate	0 (0x0)	no
+config	*mailslurper.Configuration	96 (0x60)	no
+connectionManager	mailslurper.IConnectionManager	104 (0x68)	no
+killListenerChannel	chan bool	120 (0x78)	no
+killRecieverChannel	chan bool	128 (0x80)	no
+listener	net.Listener	136 (0x88)	no
+logger	*logrus.Entry	152 (0x98)	no
+mailItemChannel	chan *mailslurper.MailItem	160 (0xa0)	no
+receivers	[]mailslurper.IMailItemReceiver	168 (0xa8)	no
+serverPool	*mailslurper.ServerPool	192 (0xc0)	no
+
+# struct mailslurper.DatabaseReceiver at ae2180, 24 bytes
+# field	type	offset (hex)	embedded
+database	mailslurper.IStorage	0 (0x0)	no
+logger	*logrus.Entry	16 (0x10)	no

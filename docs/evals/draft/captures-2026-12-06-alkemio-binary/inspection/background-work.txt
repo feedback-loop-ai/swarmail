@@ -1,0 +1,42 @@
+# every call from an own function to runtime.newproc (a go statement)
+# caller	call address	function started (the funcval loaded just before the call)
+github.com/mailslurper/mailslurper/pkg/mailslurper.NewConnectionManager	91592b	github.com/mailslurper/mailslurper/pkg/mailslurper.NewConnectionManager.func1
+github.com/mailslurper/mailslurper/pkg/mailslurper.(*ConnectionManager).New	91639c	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPWorker).Work
+github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPListener).Dispatch	922842	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPListener).Dispatch.func1
+github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPListener).Dispatch	922878	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPListener).Dispatch.func2
+github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPWorker).Work	924623	github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPWorker).Work.func1
+github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPListener).Dispatch.func1	92b56a	?
+#   no fixed function: the pointer is read from data. The instructions before the call:
+#     92b4fa:	mov    rax,QWORD PTR [rsp+0x70]
+#     92b4ff:	mov    rcx,QWORD PTR [rsp+0xe8]
+#     92b507:	mov    rdx,QWORD PTR [rcx+0xa8]
+#     92b50e:	mov    rbx,QWORD PTR [rcx+0xb0]
+#     92b515:	test   rbx,rbx
+#     92b518:	jle    92b42b <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPListener).Dispatch.func1+0xbb>
+#     92b51e:	mov    QWORD PTR [rsp+0x40],rbx
+#     92b523:	mov    QWORD PTR [rsp+0x50],rax
+#     92b528:	xor    esi,esi
+#     92b52a:	jmp    92b53d <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SMTPListener).Dispatch.func1+0x1cd>
+#     92b52c:	mov    rbx,QWORD PTR [rsp+0x60]
+#     92b531:	lea    rdx,[rbx+0x10]
+#     92b535:	mov    rsi,rax
+#     92b538:	mov    rax,QWORD PTR [rsp+0x50]
+#     92b53d:	mov    QWORD PTR [rsp+0x60],rdx
+#     92b542:	mov    QWORD PTR [rsp+0x38],rsi
+#     92b547:	mov    rcx,QWORD PTR [rdx]
+#     92b54a:	test   BYTE PTR [rcx],al
+#     92b54c:	mov    rbx,QWORD PTR [rdx+0x8]
+#     92b550:	mov    DWORD PTR [rsp],0x20
+#     92b557:	add    rcx,0x18
+#     92b55b:	mov    QWORD PTR [rsp+0x8],rcx
+#     92b560:	mov    QWORD PTR [rsp+0x10],rbx
+#     92b565:	mov    QWORD PTR [rsp+0x18],rax
+#     92b56a:	call   43e9a0 <runtime.newproc>
+github.com/mailslurper/mailslurper/pkg/ui.StartBrowser	9453cb	github.com/mailslurper/mailslurper/pkg/ui.StartBrowser.func1
+main.setupAdminListener	95c976	main.setupAdminListener.func1
+main.setupServicesListener	95e536	main.setupServicesListener.func1
+
+# every call from an own function to time.NewTicker, NewTimer, AfterFunc, Tick, After or Sleep
+# caller	call address	callee
+github.com/mailslurper/mailslurper/pkg/mailslurper.(*ServerPool).NextWorker	929bca	time.NewTimer
+github.com/mailslurper/mailslurper/pkg/ui.StartBrowser	945395	time.NewTimer
