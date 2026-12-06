@@ -823,6 +823,66 @@ mod tests {
         addr
     }
 
+    /// A Mailpit read by id that states `shown` as the message's `ID`, with
+    /// this test's recipient and subject whatever the id.
+    async fn reading(shown: &'static str) -> SocketAddr {
+        let to = suite::primary(101);
+        let router = axum::Router::new().route(
+            "/api/v1/message/{id}",
+            axum::routing::get(move || {
+                let to = to.clone();
+                async move {
+                    axum::Json(json!({
+                        "ID": shown, "Subject": "Confirm your account",
+                        "From": {"Address": "noreply@example.invalid"},
+                        "To": [{"Address": to}], "Text": "code 123456", "HTML": "",
+                    }))
+                }
+            }),
+        );
+        let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = l.local_addr().unwrap();
+        tokio::spawn(async move {
+            let _ = axum::serve(l, router).await;
+        });
+        addr
+    }
+
+    #[tokio::test]
+    async fn a_fetch_of_another_id_with_the_same_content_fails() {
+        // #433: the native source reads through the shared Client::get, so
+        // a reply stating another message's id is wrong_id before the
+        // recipient and subject checks could pass it.
+        let trial = suite::plan_ids(163, [101]).remove(0);
+        for (shown, want) in [("m1", None), ("m2", Some("operation: fetch: wrong_id"))] {
+            let addr = reading(shown).await;
+            let client = Client::new("mailpit", addr).unwrap();
+            let src = NativeSource::new(
+                &client,
+                addr,
+                WaitMethod::Poll { interval_ms: 100 },
+                &trial,
+                (
+                    Instant::now() + Duration::from_secs(10),
+                    Clock(std::time::Instant::now()),
+                ),
+            );
+            let scope = src.scopes().remove(0);
+            let listed = Summary {
+                id: "m1".into(),
+                to: vec![suite::primary(101)],
+                subject: "Confirm your account".into(),
+            };
+            let got = src
+                .fetch(&[(scope, listed)], Some("Confirm your account"))
+                .await;
+            match want {
+                None => assert_eq!(got.unwrap().len(), 1),
+                Some(text) => assert_eq!(got.unwrap_err().text(), text),
+            }
+        }
+    }
+
     #[tokio::test]
     async fn the_stream_scan_answers_only_a_complete_required_set() {
         let trial = suite::plan_ids(163, [101]).remove(0);

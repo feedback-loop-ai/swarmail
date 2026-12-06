@@ -968,3 +968,98 @@ dispatcher runs it alone at the final head.
 Alkemio's `retention_cap`, the operator's ruling on the inherited
 `raw_source`, the freeze after the host proofs at the final head, and the
 collection.
+
+## Addendum 2026-12-06 (record): Alkemio's retention from its executable's bytes (#433)
+
+This record adds facts from bytes in the repository. It rules nothing new,
+and every byte above it is unchanged. It does not freeze: the draft keeps
+its status, and the active protocol and lock stay v3's.
+
+**What was supplied.** On 2026-12-06 the dispatcher inspected the pinned
+Alkemio executable (sha256 `1c7556f3…f46db6379`, lock v5's
+`executable_sha256`) on its host without running it, by the procedure
+`alkemio-inspect-binary.py` (Python 3.14.4, over the executable, its GNU
+objdump 2.46 disassembly and its GNU readelf 2.46 symbol table). It also
+observed a restart of that executable on its musl loader (sha256
+`0273b534…0e2e91a3`, lock v5's checked runtime member) on one SQLite file.
+Each cited file moved under `sources/alkemio-mailslurper/` with a lock v5
+document entry that says what it is: a host inspection of the executable's
+bytes, reproducible from it; the procedure; a launch input; or output of one
+observed run, not reproducible bytes. Files nothing cites were removed with
+the staging directory.
+
+**The cell.** alkemio-mailslurper `retention_cap` is **not supported** for
+the lock v5 executable on its SQLite launch, citing
+`alkemio-inspect-config-struct-runtime-type.txt`. The three things #432's
+record named as missing are bound to the executable:
+
+- Its complete flag registration: `main.init` calls `flag.String` twice,
+  `logformat` (default `simple`) and `loglevel` (default `info`), and
+  `main.main` calls `Parse`; no other command-line package is linked and no
+  own function reads the environment (`alkemio-inspect-flag-registrations.txt`,
+  `alkemio-inspect-packages.txt`, `alkemio-inspect-environment-reads.txt`).
+- How its loader decodes `config.json`: `main.setupConfig` passes that name
+  to `LoadConfigurationFromFile`, which opens it and calls
+  `LoadConfiguration`; that allocates a new `mailslurper.Configuration`,
+  reads the whole file and calls `encoding/json.Unmarshal` with a pointer to
+  it, storing nothing else into it. Its 24 keyed fields are the options it
+  recognizes, and `StorageType` is `json:"-"`. A key left out keeps Go's zero
+  value: an empty string, `0`, `false`, or a nil map for `credentials`. None
+  is a count or age limit (`alkemio-inspect-config-loader-calls.txt`,
+  `alkemio-inspect-config-loader-disassembly.txt`,
+  `alkemio-inspect-config-struct-runtime-type.txt`).
+- Whether anything deletes mail with no request: the removal
+  (`DeleteMailsAfterDate`, slot `0x28` of each `IStorage` table) has no
+  direct caller, and of the seven own sites calling a slot `0x28` only the
+  `DeleteMail` handler takes an `IStorage`, its `Database`, after
+  translating the requested prune code; the route registration alone
+  references that handler. The prune's two statements are the application's
+  only removal SQL. The listener's receivers run in the one goroutine with
+  no fixed function, and the only receiver stores mail (slot `0x58`). Two
+  timers wait for a worker and open the browser
+  (`alkemio-inspect-own-interface-tables.txt`,
+  `alkemio-inspect-delete-callers.txt`, `alkemio-inspect-struct-layouts.txt`,
+  `alkemio-inspect-own-sql-strings.txt`, `alkemio-inspect-removal-text.txt`,
+  `alkemio-inspect-sqlite-delete-disassembly.txt`,
+  `alkemio-inspect-background-work.txt`,
+  `alkemio-inspect-receiver-disassembly.txt`).
+
+The launch sets no cap, which the table's consistency check requires of a
+`not_supported` cell. Not traced: calls through reflection, and what the
+linked SQLite C library does with its own journal and temporary files
+(`alkemio-inspect-c-library-imports.txt`).
+
+**A fact of the storage.** With SQLite the executable removes an existing
+store file at startup: `(*SQLiteStorage).Create` calls `os.Stat` and then
+`os.Remove` before it creates its tables
+(`alkemio-inspect-storage-startup-disassembly.txt`,
+`alkemio-inspect-file-removal-calls.txt`). The restart agrees. On the config
+in `alkemio-restart-config.json`, the executable and loader in
+`alkemio-restart-binaries.sha256`, and the two deliveries in
+`alkemio-restart-02-smtp-deliveries.txt`, the first start held 2 messages
+(`alkemio-restart-03-first-mailcount-after-delivery.txt`) and exited 0
+(`alkemio-restart-05-first-exit.txt`). The file stayed at its path
+(`alkemio-restart-06-store-file-between-runs.txt`), the second start held 0
+(`alkemio-restart-07-second-mailcount.txt`), and the file's digest changed
+(`alkemio-restart-10-store-file-after-second-run.txt`). It is a removal at
+startup, not a cap; every measured chunk starts the target on a fresh
+scratch. The draft's storage record and the README say so. The source build
+and the official release were not inspected for it.
+
+**Built.** At `e986486d` the dispatcher ran
+`api_section::mutation_real_alkemio_mailslurper_clear` alone five times:
+one pass, and four failures in the wait for the seeded mail, an incomplete
+listing read while the store caught up. The four mutation proofs now wait
+for their seed by the measured settle rule within one 60 s bound and read
+strictly after the mutation; the other ignored real-binary proofs that read
+a listing while a store may still be storing or evicting use the same
+classification. `Client::get` no longer renames a read's answer: every
+family whose documented read reply states the message's id must state the
+requested one, or the read is `OpError::WrongId`, a `wrong_result` row with
+no successful latency. smtp4dev's and Inbucket's raw-source reads state no
+id, as their modules say. `clients_sha256` holds the changed modules'
+digests. Every host proof is owed again at the final head.
+
+**What is open.** The draft's `unresolved` list now holds three items: the
+operator's ruling on the inherited `raw_source`, unchanged; the freeze after
+the host proofs at the final head; and the collection.

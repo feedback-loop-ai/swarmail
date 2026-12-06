@@ -1,5 +1,0 @@
-Usage of {landing}/compare-bins/2026-11-07-alkemio-mailslurper/root/mailslurper:
-  -logformat string
-    	Format for logging. 'simple' or 'json'. (default "simple")
-  -loglevel string
-    	Level of logs to write. Valid values are 'debug', 'info', or 'error'. (default "info")
