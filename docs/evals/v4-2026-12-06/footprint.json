@@ -1,0 +1,121 @@
+{
+  "blocked": [
+    {
+      "result": "does not start (published result: sources/mailslurper/mailslurper-official-failure.txt)",
+      "target": "mailslurper"
+    }
+  ],
+  "footprint_version": 1,
+  "protocol_id": "fair-mail-comparison-v4",
+  "targets": [
+    {
+      "download_basis": "the release binary (cargo build --release --locked --bin swarmail)",
+      "download_bytes": 16959984,
+      "installed_basis": "the release binary alone: it needs no runtime",
+      "installed_bytes": 16959984,
+      "installed_files": 1,
+      "installed_trees": [],
+      "target": "swarmail"
+    },
+    {
+      "download_basis": "the pinned mailpit-linux-amd64.tar.gz",
+      "download_bytes": 10583464,
+      "installed_basis": "every regular file of the extraction root (the extracted archive), the executable counted once",
+      "installed_bytes": 27898891,
+      "installed_files": 3,
+      "installed_trees": [
+        {
+          "bytes": 27898891,
+          "files": 3,
+          "kind": "archive",
+          "sha256": "26c2a714c6fae727f171eb6da897580eb71176242a4b8477b4bfa9b45b08e764"
+        }
+      ],
+      "target": "mailpit"
+    },
+    {
+      "download_basis": "the pinned MailHog_linux_amd64",
+      "download_bytes": 13367472,
+      "installed_basis": "the executable and its checked members",
+      "installed_bytes": 13367472,
+      "installed_files": 1,
+      "installed_trees": [],
+      "target": "mailhog"
+    },
+    {
+      "download_basis": "the pinned mailslurper",
+      "download_bytes": 19942072,
+      "installed_basis": "the executable and its checked members",
+      "installed_bytes": 19942072,
+      "installed_files": 1,
+      "installed_trees": [],
+      "target": "mailslurper-source-build",
+      "unpinned_runtime": "unpinned, not counted: host glibc"
+    },
+    {
+      "download_basis": "the pinned Rnwood.Smtp4dev-linux-x64-3.16.1.zip",
+      "download_bytes": 76720353,
+      "installed_basis": "every regular file of the extraction root (the extracted archive), the executable counted once",
+      "installed_bytes": 101001124,
+      "installed_files": 46,
+      "installed_trees": [
+        {
+          "bytes": 101001124,
+          "files": 46,
+          "kind": "archive",
+          "sha256": "1d2e45253ac1771c90fbb7956e47e99fd807eb1b09335bd2334468cfed514769"
+        }
+      ],
+      "target": "smtp4dev",
+      "unpinned_runtime": "unpinned, not counted: host libraries of the self-contained .NET bundle"
+    },
+    {
+      "download_basis": "the pinned inbucket_3.2.0_linux_amd64.tar.gz",
+      "download_bytes": 10603388,
+      "installed_basis": "every regular file of the extraction root (the extracted archive), the executable counted once",
+      "installed_bytes": 25074802,
+      "installed_files": 72,
+      "installed_trees": [
+        {
+          "bytes": 25074802,
+          "files": 72,
+          "kind": "archive",
+          "sha256": "8faa96b69e363d0618e44b21c3994029ebe48258e8488fab2875bca33439b736"
+        }
+      ],
+      "target": "inbucket"
+    },
+    {
+      "download_basis": "the pinned greenmail-standalone-2.1.15.jar",
+      "download_bytes": 10989118,
+      "installed_basis": "the executable, its checked members and the whole pinned runtime tree",
+      "installed_bytes": 176558887,
+      "installed_files": 113,
+      "installed_trees": [
+        {
+          "bytes": 165569769,
+          "files": 112,
+          "kind": "runtime",
+          "sha256": "67a19e2c68fabf11c074e668a34a990db7e11d137aba78e1060f3e7074501e11"
+        }
+      ],
+      "target": "greenmail"
+    },
+    {
+      "download_basis": "the compressed layers of ghcr.io/alkem-io/test-suites/mailslurper:smtps-4c6aecc-p2 in the captured manifest (15 layers)",
+      "download_bytes": 291274262,
+      "installed_basis": "the executable, its checked members and the whole pinned runtime tree",
+      "installed_bytes": 22255072,
+      "installed_files": 2,
+      "installed_trees": [
+        {
+          "bytes": 596528,
+          "files": 1,
+          "kind": "runtime",
+          "sha256": "ef8813763d2d933853cd2a81e157d08c425fded8957ce57bef2a47dbcf9c41b3"
+        }
+      ],
+      "target": "alkemio-mailslurper"
+    }
+  ]
+}

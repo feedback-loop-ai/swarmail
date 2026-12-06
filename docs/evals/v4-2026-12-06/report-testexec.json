@@ -1,0 +1,6600 @@
+{
+  "chunks": [
+    {
+      "chunk": "testexec.swarmail.p1.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 7935415,
+          "n": 100,
+          "p50": 1586656,
+          "p95": 7331435
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1286225,
+        "coordinate": "testexec.swarmail.p1.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "mode": "native"
+        },
+        "planned": 100,
+        "policy": "inbox_clear",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6303326977,
+          "mean_anon": 1665024.0,
+          "mean_memory_current": 3414893.714285714,
+          "outcome": "measured",
+          "peak_anon": 2142208,
+          "peak_memory_current": 3837952,
+          "samples": 14,
+          "start_ns": 5124100597,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 134099,
+            "throttled_usec": 0,
+            "usage_usec": 162911,
+            "user_usec": 28812
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1178262209,
+        "trial_wall_ns": {
+          "max": 24439263,
+          "n": 100,
+          "p50": 8420041,
+          "p95": 23217014
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 6863531,
+          "n": 100,
+          "p50": 1085329,
+          "p95": 6294647
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          357855,
+          825599
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.swarmail.p8.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 11391523,
+          "n": 100,
+          "p50": 2303580,
+          "p95": 8984567
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1237116,
+        "coordinate": "testexec.swarmail.p8.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "mode": "native"
+        },
+        "planned": 100,
+        "policy": "inbox_clear",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5352407513,
+          "mean_anon": 2408448.0,
+          "mean_memory_current": 6397952.0,
+          "outcome": "measured",
+          "peak_anon": 3436544,
+          "peak_memory_current": 7917568,
+          "samples": 4,
+          "start_ns": 5128926991,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 99358,
+            "throttled_usec": 0,
+            "usage_usec": 144433,
+            "user_usec": 45076
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 222609427,
+        "trial_wall_ns": {
+          "max": 38796535,
+          "n": 100,
+          "p50": 12343600,
+          "p95": 34958828
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 10520598,
+          "n": 100,
+          "p50": 1594651,
+          "p95": 8135283
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          471240,
+          887296
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.swarmail.p32.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 12606928,
+          "n": 100,
+          "p50": 5294138,
+          "p95": 11871739
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1218075,
+        "coordinate": "testexec.swarmail.p32.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "mode": "native"
+        },
+        "planned": 100,
+        "policy": "inbox_clear",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5300270666,
+          "mean_anon": 3021482.6666666665,
+          "mean_memory_current": 6722901.333333333,
+          "outcome": "measured",
+          "peak_anon": 6344704,
+          "peak_memory_current": 9662464,
+          "samples": 3,
+          "start_ns": 5159064335,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 100186,
+            "throttled_usec": 0,
+            "usage_usec": 127832,
+            "user_usec": 27645
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 140488485,
+        "trial_wall_ns": {
+          "max": 114980555,
+          "n": 100,
+          "p50": 39722454,
+          "p95": 74845672
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 11523181,
+          "n": 100,
+          "p50": 4229708,
+          "p95": 10580120
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          326286,
+          1206388
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailpit.p1.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 10946151,
+          "n": 100,
+          "p50": 2164147,
+          "p95": 10151971
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1267145,
+        "coordinate": "testexec.mailpit.p1.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6980458876,
+          "mean_anon": 10693427.2,
+          "mean_memory_current": 16519987.2,
+          "outcome": "measured",
+          "peak_anon": 11849728,
+          "peak_memory_current": 18096128,
+          "samples": 20,
+          "start_ns": 5239819115,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 285170,
+            "throttled_usec": 0,
+            "usage_usec": 757738,
+            "user_usec": 472568
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1739675761,
+        "trial_wall_ns": {
+          "max": 51969642,
+          "n": 100,
+          "p50": 8922219,
+          "p95": 51036450
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 10234557,
+          "n": 100,
+          "p50": 1792225,
+          "p95": 9433044
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          276131,
+          893698
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailpit.p8.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 40331524,
+          "n": 100,
+          "p50": 9744411,
+          "p95": 37572554
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1570923,
+        "coordinate": "testexec.mailpit.p8.r0",
+        "final_cleanup": null,
+        "foreign_seen": 546,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6005456524,
+          "mean_anon": 12039054.222222222,
+          "mean_memory_current": 18945365.333333332,
+          "outcome": "measured",
+          "peak_anon": 13393920,
+          "peak_memory_current": 21381120,
+          "samples": 9,
+          "start_ns": 5253933400,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 204453,
+            "throttled_usec": 0,
+            "usage_usec": 783741,
+            "user_usec": 579288
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 750718764,
+        "trial_wall_ns": {
+          "max": 158837226,
+          "n": 100,
+          "p50": 47045834,
+          "p95": 132339917
+        },
+        "trials_with_foreign_seen": 62,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 39257676,
+          "n": 100,
+          "p50": 7746819,
+          "p95": 36363140
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          324123,
+          789050
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailpit.p32.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 357163806,
+          "n": 100,
+          "p50": 62528993,
+          "p95": 294862923
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 4142037,
+        "coordinate": "testexec.mailpit.p32.r0",
+        "final_cleanup": null,
+        "foreign_seen": 2294,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6708703140,
+          "mean_anon": 15126016.0,
+          "mean_memory_current": 23055616.0,
+          "outcome": "measured",
+          "peak_anon": 17612800,
+          "peak_memory_current": 25726976,
+          "samples": 16,
+          "start_ns": 5282999420,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 300917,
+            "throttled_usec": 0,
+            "usage_usec": 1691079,
+            "user_usec": 1390161
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1424782530,
+        "trial_wall_ns": {
+          "max": 1032637585,
+          "n": 100,
+          "p50": 398200011,
+          "p95": 885220625
+        },
+        "trials_with_foreign_seen": 96,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 356349499,
+          "n": 100,
+          "p50": 62087049,
+          "p95": 293941924
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          321097,
+          851718
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailhog.p1.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 8862576,
+          "n": 100,
+          "p50": 2127838,
+          "p95": 8246513
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1497573,
+        "coordinate": "testexec.mailhog.p1.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "backstop_ms": 1000,
+          "mode": "stream"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6622792031,
+          "mean_anon": 4701485.176470588,
+          "mean_memory_current": 7300035.764705882,
+          "outcome": "measured",
+          "peak_anon": 6209536,
+          "peak_memory_current": 8511488,
+          "samples": 17,
+          "start_ns": 5204088540,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 246905,
+            "throttled_usec": 0,
+            "usage_usec": 453754,
+            "user_usec": 206848
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1417848867,
+        "trial_wall_ns": {
+          "max": 27244730,
+          "n": 100,
+          "p50": 8051344,
+          "p95": 26463324
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 7934284,
+          "n": 100,
+          "p50": 1725117,
+          "p95": 7487760
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          269229,
+          688190
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailhog.p8.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 29751594,
+          "n": 100,
+          "p50": 4475292,
+          "p95": 14389604
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1543894,
+        "coordinate": "testexec.mailhog.p8.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "backstop_ms": 1000,
+          "mode": "stream"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5563428005,
+          "mean_anon": 4426956.8,
+          "mean_memory_current": 7666892.8,
+          "outcome": "measured",
+          "peak_anon": 6410240,
+          "peak_memory_current": 10096640,
+          "samples": 5,
+          "start_ns": 5230611447,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 145016,
+            "throttled_usec": 0,
+            "usage_usec": 335779,
+            "user_usec": 190763
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 331988934,
+        "trial_wall_ns": {
+          "max": 56921724,
+          "n": 100,
+          "p50": 15725176,
+          "p95": 53708757
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 28844962,
+          "n": 100,
+          "p50": 3632310,
+          "p95": 12704582
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          297932,
+          692337
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailhog.p32.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 31457476,
+          "n": 78,
+          "p50": 8169037,
+          "p95": 28257323
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 34,
+          "interference": 0,
+          "pass": 66,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 2,
+            "pass": 18
+          },
+          "magic-login": {
+            "harness": 2,
+            "pass": 18
+          },
+          "otp-backlog": {
+            "harness": 18,
+            "pass": 2
+          },
+          "recipient-crowd": {
+            "harness": 10,
+            "pass": 10
+          },
+          "reset-login": {
+            "harness": 2,
+            "pass": 18
+          }
+        },
+        "cleanup_failures": 34,
+        "client_cpu_usec": 1246949,
+        "coordinate": "testexec.mailhog.p32.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "backstop_ms": 1000,
+          "mode": "stream"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": null,
+          "end_ns": 5458366692,
+          "mean_anon": 4749312.0,
+          "mean_memory_current": 6383616.0,
+          "outcome": "target_exited",
+          "peak_anon": 7983104,
+          "peak_memory_current": 11190272,
+          "samples": 4,
+          "start_ns": 5263807878,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 103906,
+            "throttled_usec": 0,
+            "usage_usec": 266993,
+            "user_usec": 163086
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 193782729,
+        "trial_wall_ns": {
+          "max": 186655620,
+          "n": 100,
+          "p50": 42320140,
+          "p95": 148033473
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 30514836,
+          "n": 78,
+          "p50": 6326608,
+          "p95": 26360260
+        },
+        "waits_absent": 22,
+        "window_round_trips_ns": [
+          322068,
+          431284
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailslurper-source-build.p1.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 349458675,
+          "n": 99,
+          "p50": 10465984,
+          "p95": 266577438
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 1,
+          "interference": 0,
+          "pass": 40,
+          "timeout": 0,
+          "wrong_message": 59
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "wrong_message": 20
+          },
+          "otp-backlog": {
+            "harness": 1,
+            "wrong_message": 19
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "wrong_message": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1255017,
+        "coordinate": "testexec.mailslurper-source-build.p1.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_per_test",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 14001353464,
+          "mean_anon": 19194362.247191012,
+          "mean_memory_current": 22645633.438202247,
+          "outcome": "measured",
+          "peak_anon": 25460736,
+          "peak_memory_current": 28110848,
+          "samples": 89,
+          "start_ns": 5310819636,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 494000,
+            "throttled_usec": 0,
+            "usage_usec": 816130,
+            "user_usec": 322130
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 8689519422,
+        "trial_wall_ns": {
+          "max": 372647706,
+          "n": 100,
+          "p50": 24067991,
+          "p95": 286857116
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 348691517,
+          "n": 99,
+          "p50": 9805487,
+          "p95": 265772428
+        },
+        "waits_absent": 1,
+        "window_round_trips_ns": [
+          264209,
+          1230263
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailslurper-source-build.p8.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 2023745362,
+          "n": 97,
+          "p50": 135372063,
+          "p95": 1363144400
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 3,
+          "interference": 0,
+          "pass": 40,
+          "timeout": 0,
+          "wrong_message": 57
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "wrong_message": 20
+          },
+          "otp-backlog": {
+            "harness": 3,
+            "wrong_message": 17
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "wrong_message": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1195990,
+        "coordinate": "testexec.mailslurper-source-build.p8.r0",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 9994693428,
+          "mean_anon": 28566016.0,
+          "mean_memory_current": 33208746.666666668,
+          "outcome": "measured",
+          "peak_anon": 36184064,
+          "peak_memory_current": 40742912,
+          "samples": 48,
+          "start_ns": 5345186186,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 478224,
+            "throttled_usec": 0,
+            "usage_usec": 804211,
+            "user_usec": 325986
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 4648386074,
+        "trial_wall_ns": {
+          "max": 2036000625,
+          "n": 100,
+          "p50": 140354392,
+          "p95": 1226910429
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 2023024931,
+          "n": 97,
+          "p50": 134849316,
+          "p95": 1362590694
+        },
+        "waits_absent": 3,
+        "window_round_trips_ns": [
+          342036,
+          2638663
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailslurper-source-build.p32.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 4867110284,
+          "n": 93,
+          "p50": 845737683,
+          "p95": 4782258486
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 7,
+          "interference": 0,
+          "pass": 39,
+          "timeout": 0,
+          "wrong_message": 54
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "harness": 1,
+            "wrong_message": 19
+          },
+          "otp-backlog": {
+            "harness": 4,
+            "wrong_message": 16
+          },
+          "recipient-crowd": {
+            "harness": 1,
+            "pass": 19
+          },
+          "reset-login": {
+            "harness": 1,
+            "wrong_message": 19
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1447937,
+        "coordinate": "testexec.mailslurper-source-build.p32.r0",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 10262988850,
+          "mean_anon": 51784603.60784314,
+          "mean_memory_current": 59737991.52941176,
+          "outcome": "measured",
+          "peak_anon": 63885312,
+          "peak_memory_current": 71061504,
+          "samples": 51,
+          "start_ns": 5354833945,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 476783,
+            "throttled_usec": 0,
+            "usage_usec": 1056883,
+            "user_usec": 580101
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 4907163402,
+        "trial_wall_ns": {
+          "max": 4905490513,
+          "n": 100,
+          "p50": 859326946,
+          "p95": 4823424405
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 4866234360,
+          "n": 93,
+          "p50": 844814961,
+          "p95": 4781814227
+        },
+        "waits_absent": 7,
+        "window_round_trips_ns": [
+          315155,
+          5028035
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.smtp4dev.p1.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 331638673,
+          "n": 100,
+          "p50": 14300747,
+          "p95": 27571989
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1470349,
+        "coordinate": "testexec.smtp4dev.p1.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": false,
+          "end_ns": 18905838138,
+          "mean_anon": 154240892.47706422,
+          "mean_memory_current": 327462724.11009175,
+          "outcome": "measured",
+          "peak_anon": 166055936,
+          "peak_memory_current": 346046464,
+          "samples": 109,
+          "start_ns": 8268322542,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 990876,
+            "throttled_usec": 0,
+            "usage_usec": 8733601,
+            "user_usec": 7742726
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 10636493415,
+        "trial_wall_ns": {
+          "max": 432305979,
+          "n": 100,
+          "p50": 32013376,
+          "p95": 294410169
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 71159862,
+          "n": 100,
+          "p50": 4185154,
+          "p95": 16481044
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          258598,
+          1459396
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.smtp4dev.p8.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 326671993,
+          "n": 100,
+          "p50": 76116272,
+          "p95": 215029552
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1509972,
+        "coordinate": "testexec.smtp4dev.p8.r0",
+        "final_cleanup": null,
+        "foreign_seen": 604,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": false,
+          "end_ns": 16681463548,
+          "mean_anon": 166210716.6117647,
+          "mean_memory_current": 335895226.7294118,
+          "outcome": "measured",
+          "peak_anon": 198049792,
+          "peak_memory_current": 369881088,
+          "samples": 85,
+          "start_ns": 8318772816,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 1027251,
+            "throttled_usec": 0,
+            "usage_usec": 7487502,
+            "user_usec": 6460250
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 8361653814,
+        "trial_wall_ns": {
+          "max": 1995585052,
+          "n": 100,
+          "p50": 206431235,
+          "p95": 1905860502
+        },
+        "trials_with_foreign_seen": 44,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 67805026,
+          "n": 100,
+          "p50": 6166395,
+          "p95": 29245588
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          275240,
+          1470156
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.smtp4dev.p32.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 545404610,
+          "n": 100,
+          "p50": 293617331,
+          "p95": 453412276
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1641628,
+        "coordinate": "testexec.smtp4dev.p32.r0",
+        "final_cleanup": null,
+        "foreign_seen": 2321,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": false,
+          "end_ns": 16940635221,
+          "mean_anon": 215803268.41379312,
+          "mean_memory_current": 389328943.0804598,
+          "outcome": "measured",
+          "peak_anon": 286699520,
+          "peak_memory_current": 465289216,
+          "samples": 87,
+          "start_ns": 8438578132,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 947023,
+            "throttled_usec": 0,
+            "usage_usec": 8787288,
+            "user_usec": 7840264
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 8501073952,
+        "trial_wall_ns": {
+          "max": 6894813840,
+          "n": 100,
+          "p50": 680233748,
+          "p95": 6758296674
+        },
+        "trials_with_foreign_seen": 55,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 250622028,
+          "n": 100,
+          "p50": 9572177,
+          "p95": 116099929
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          261514,
+          1421675
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.inbucket.p1.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 6770305,
+          "n": 100,
+          "p50": 1359217,
+          "p95": 6192434
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1326129,
+        "coordinate": "testexec.inbucket.p1.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6493122436,
+          "mean_anon": 6165942.857142857,
+          "mean_memory_current": 9378962.285714285,
+          "outcome": "measured",
+          "peak_anon": 7741440,
+          "peak_memory_current": 10530816,
+          "samples": 14,
+          "start_ns": 5240726028,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 184410,
+            "throttled_usec": 0,
+            "usage_usec": 316498,
+            "user_usec": 132089
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1251512538,
+        "trial_wall_ns": {
+          "max": 25228964,
+          "n": 100,
+          "p50": 7370779,
+          "p95": 23930291
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 5816665,
+          "n": 100,
+          "p50": 947279,
+          "p95": 5432780
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          254090,
+          863060
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.inbucket.p8.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 11193639,
+          "n": 100,
+          "p50": 2590903,
+          "p95": 10052013
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1316538,
+        "coordinate": "testexec.inbucket.p8.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5547384828,
+          "mean_anon": 6449561.6,
+          "mean_memory_current": 9966387.2,
+          "outcome": "measured",
+          "peak_anon": 7905280,
+          "peak_memory_current": 11640832,
+          "samples": 5,
+          "start_ns": 5257409855,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 131052,
+            "throttled_usec": 0,
+            "usage_usec": 237394,
+            "user_usec": 106343
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 289256857,
+        "trial_wall_ns": {
+          "max": 51638998,
+          "n": 100,
+          "p50": 14455418,
+          "p95": 46517125
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 9627071,
+          "n": 100,
+          "p50": 1640067,
+          "p95": 8926317
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          264319,
+          725650
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.inbucket.p32.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 18710574,
+          "n": 100,
+          "p50": 6706665,
+          "p95": 16497445
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1307741,
+        "coordinate": "testexec.inbucket.p32.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5459921168,
+          "mean_anon": 6959104.0,
+          "mean_memory_current": 10521600.0,
+          "outcome": "measured",
+          "peak_anon": 9736192,
+          "peak_memory_current": 13148160,
+          "samples": 4,
+          "start_ns": 5281541527,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 103736,
+            "throttled_usec": 0,
+            "usage_usec": 191689,
+            "user_usec": 87952
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 177644553,
+        "trial_wall_ns": {
+          "max": 119279844,
+          "n": 100,
+          "p50": 44910732,
+          "p95": 98300255
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 16537801,
+          "n": 100,
+          "p50": 4808881,
+          "p95": 15365547
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          377893,
+          734998
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.greenmail.p1.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 516883018,
+          "n": 100,
+          "p50": 44852271,
+          "p95": 513107198
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1922661,
+        "coordinate": "testexec.greenmail.p1.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_per_test",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 63353529876,
+          "mean_anon": 120022205.1010453,
+          "mean_memory_current": 122953149.99303135,
+          "outcome": "measured",
+          "peak_anon": 129966080,
+          "peak_memory_current": 132894720,
+          "samples": 574,
+          "start_ns": 6117207189,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 323413,
+            "throttled_usec": 0,
+            "usage_usec": 4170555,
+            "user_usec": 3847141
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 57235306558,
+        "trial_wall_ns": {
+          "max": 1158807009,
+          "n": 100,
+          "p50": 219731492,
+          "p95": 1149916720
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 514946491,
+          "n": 100,
+          "p50": 44302804,
+          "p95": 512077493
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          244582,
+          1483742
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.greenmail.p8.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 530913113,
+          "n": 100,
+          "p50": 50514094,
+          "p95": 516800392
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1391546,
+        "coordinate": "testexec.greenmail.p8.r0",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 11212580006,
+          "mean_anon": 113220949.33333333,
+          "mean_memory_current": 117888644.74074075,
+          "outcome": "measured",
+          "peak_anon": 121913344,
+          "peak_memory_current": 128737280,
+          "samples": 54,
+          "start_ns": 6017696599,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 270070,
+            "throttled_usec": 0,
+            "usage_usec": 3455271,
+            "user_usec": 3185201
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 5193882998,
+        "trial_wall_ns": {
+          "max": 1075105333,
+          "n": 100,
+          "p50": 107020292,
+          "p95": 1047885128
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 530157155,
+          "n": 100,
+          "p50": 47808705,
+          "p95": 516058621
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          230135,
+          1917892
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.greenmail.p32.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 551381536,
+          "n": 100,
+          "p50": 128330095,
+          "p95": 540793000
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1357214,
+        "coordinate": "testexec.greenmail.p32.r0",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 8369241022,
+          "mean_anon": 126226104.32,
+          "mean_memory_current": 131080683.52,
+          "outcome": "measured",
+          "peak_anon": 148512768,
+          "peak_memory_current": 152461312,
+          "samples": 25,
+          "start_ns": 6116943200,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 298783,
+            "throttled_usec": 0,
+            "usage_usec": 3297107,
+            "user_usec": 2998324
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 2251244993,
+        "trial_wall_ns": {
+          "max": 1492757338,
+          "n": 100,
+          "p50": 340189771,
+          "p95": 1238077167
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 548636623,
+          "n": 100,
+          "p50": 121621626,
+          "p95": 536924775
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          363576,
+          2023952
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.alkemio-mailslurper.p1.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 150092813,
+          "n": 75,
+          "p50": 8896781,
+          "p95": 141258230
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 25,
+          "interference": 0,
+          "pass": 33,
+          "timeout": 0,
+          "wrong_message": 42
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "wrong_message": 20
+          },
+          "otp-backlog": {
+            "harness": 18,
+            "wrong_message": 2
+          },
+          "recipient-crowd": {
+            "harness": 7,
+            "pass": 13
+          },
+          "reset-login": {
+            "wrong_message": 20
+          }
+        },
+        "cleanup_failures": 11,
+        "client_cpu_usec": 1124654,
+        "coordinate": "testexec.alkemio-mailslurper.p1.r0",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_per_test",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 10299523634,
+          "mean_anon": 10990119.384615384,
+          "mean_memory_current": 13242289.23076923,
+          "outcome": "measured",
+          "peak_anon": 14528512,
+          "peak_memory_current": 17084416,
+          "samples": 52,
+          "start_ns": 5267877973,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 334245,
+            "throttled_usec": 0,
+            "usage_usec": 645402,
+            "user_usec": 311157
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 5030667012,
+        "trial_wall_ns": {
+          "max": 181615983,
+          "n": 100,
+          "p50": 23904492,
+          "p95": 106999674
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 149524981,
+          "n": 75,
+          "p50": 8312899,
+          "p95": 140676701
+        },
+        "waits_absent": 25,
+        "window_round_trips_ns": [
+          258879,
+          972357
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.alkemio-mailslurper.p8.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 15798704552,
+          "n": 61,
+          "p50": 261031665,
+          "p95": 14127706807
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 39,
+          "interference": 0,
+          "pass": 27,
+          "timeout": 0,
+          "wrong_message": 34
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 5,
+            "pass": 15
+          },
+          "magic-login": {
+            "harness": 5,
+            "wrong_message": 15
+          },
+          "otp-backlog": {
+            "harness": 16,
+            "wrong_message": 4
+          },
+          "recipient-crowd": {
+            "harness": 8,
+            "pass": 12
+          },
+          "reset-login": {
+            "harness": 5,
+            "wrong_message": 15
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 977664,
+        "coordinate": "testexec.alkemio-mailslurper.p8.r0",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 23551927395,
+          "mean_anon": 12271259.826086957,
+          "mean_memory_current": 13772147.014492754,
+          "outcome": "measured",
+          "peak_anon": 15667200,
+          "peak_memory_current": 18575360,
+          "samples": 138,
+          "start_ns": 5292333698,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 280755,
+            "throttled_usec": 0,
+            "usage_usec": 527390,
+            "user_usec": 246635
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 18258471018,
+        "trial_wall_ns": {
+          "max": 15811438068,
+          "n": 100,
+          "p50": 212354351,
+          "p95": 13389764830
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 15798162478,
+          "n": 61,
+          "p50": 260516102,
+          "p95": 14126935049
+        },
+        "waits_absent": 39,
+        "window_round_trips_ns": [
+          412158,
+          942219
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.alkemio-mailslurper.p32.r0",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 10264751158,
+          "n": 54,
+          "p50": 3549312899,
+          "p95": 10260549404
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 46,
+          "interference": 0,
+          "pass": 28,
+          "timeout": 0,
+          "wrong_message": 26
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 4,
+            "pass": 16
+          },
+          "magic-login": {
+            "harness": 11,
+            "wrong_message": 9
+          },
+          "otp-backlog": {
+            "harness": 19,
+            "wrong_message": 1
+          },
+          "recipient-crowd": {
+            "harness": 8,
+            "pass": 12
+          },
+          "reset-login": {
+            "harness": 4,
+            "wrong_message": 16
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 923149,
+        "coordinate": "testexec.alkemio-mailslurper.p32.r0",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 15710456901,
+          "mean_anon": 13292784.197530864,
+          "mean_memory_current": 16093993.086419754,
+          "outcome": "measured",
+          "peak_anon": 18264064,
+          "peak_memory_current": 20852736,
+          "samples": 81,
+          "start_ns": 5305704647,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 274338,
+            "throttled_usec": 0,
+            "usage_usec": 522176,
+            "user_usec": 247838
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 10403854508,
+        "trial_wall_ns": {
+          "max": 10308789663,
+          "n": 100,
+          "p50": 1764379823,
+          "p95": 10255745842
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 10263924808,
+          "n": 54,
+          "p50": 3548768061,
+          "p95": 10259912561
+        },
+        "waits_absent": 46,
+        "window_round_trips_ns": [
+          279487,
+          950395
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailpit.p1.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 11237261,
+          "n": 100,
+          "p50": 2196609,
+          "p95": 10189342
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1256704,
+        "coordinate": "testexec.mailpit.p1.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 7068544252,
+          "mean_anon": 10880204.8,
+          "mean_memory_current": 16398336.0,
+          "outcome": "measured",
+          "peak_anon": 11898880,
+          "peak_memory_current": 17907712,
+          "samples": 20,
+          "start_ns": 5251120758,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 254563,
+            "throttled_usec": 0,
+            "usage_usec": 765701,
+            "user_usec": 511139
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1816378169,
+        "trial_wall_ns": {
+          "max": 60310934,
+          "n": 100,
+          "p50": 9120403,
+          "p95": 50957842
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 10506692,
+          "n": 100,
+          "p50": 1800590,
+          "p95": 9478109
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          305607,
+          932721
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailpit.p8.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 63819661,
+          "n": 100,
+          "p50": 7411967,
+          "p95": 42766613
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1638879,
+        "coordinate": "testexec.mailpit.p8.r1",
+        "final_cleanup": null,
+        "foreign_seen": 659,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6168285238,
+          "mean_anon": 12029952.0,
+          "mean_memory_current": 18993896.727272727,
+          "outcome": "measured",
+          "peak_anon": 13901824,
+          "peak_memory_current": 21553152,
+          "samples": 11,
+          "start_ns": 5295994380,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 191344,
+            "throttled_usec": 0,
+            "usage_usec": 709895,
+            "user_usec": 518551
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 871618929,
+        "trial_wall_ns": {
+          "max": 197896648,
+          "n": 100,
+          "p50": 54151983,
+          "p95": 156957667
+        },
+        "trials_with_foreign_seen": 63,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 61815816,
+          "n": 100,
+          "p50": 6487511,
+          "p95": 40006730
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          277624,
+          677610
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailpit.p32.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 313631838,
+          "n": 100,
+          "p50": 64186693,
+          "p95": 291227067
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 4358140,
+        "coordinate": "testexec.mailpit.p32.r1",
+        "final_cleanup": null,
+        "foreign_seen": 2075,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6899744612,
+          "mean_anon": 15133354.666666666,
+          "mean_memory_current": 22357105.777777776,
+          "outcome": "measured",
+          "peak_anon": 17752064,
+          "peak_memory_current": 26292224,
+          "samples": 18,
+          "start_ns": 5326621237,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 258437,
+            "throttled_usec": 0,
+            "usage_usec": 1782658,
+            "user_usec": 1524220
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1572229907,
+        "trial_wall_ns": {
+          "max": 1036707780,
+          "n": 100,
+          "p50": 432202132,
+          "p95": 918504610
+        },
+        "trials_with_foreign_seen": 93,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 312865832,
+          "n": 100,
+          "p50": 63091515,
+          "p95": 290358126
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          302331,
+          887917
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailhog.p1.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 9269776,
+          "n": 100,
+          "p50": 2255800,
+          "p95": 8723454
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1549156,
+        "coordinate": "testexec.mailhog.p1.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "backstop_ms": 1000,
+          "mode": "stream"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6719674459,
+          "mean_anon": 5022464.0,
+          "mean_memory_current": 7196160.0,
+          "outcome": "measured",
+          "peak_anon": 6705152,
+          "peak_memory_current": 8237056,
+          "samples": 16,
+          "start_ns": 5263088759,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 262297,
+            "throttled_usec": 0,
+            "usage_usec": 462554,
+            "user_usec": 200256
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1455656795,
+        "trial_wall_ns": {
+          "max": 28774940,
+          "n": 100,
+          "p50": 8424780,
+          "p95": 27752980
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 8468052,
+          "n": 100,
+          "p50": 1825788,
+          "p95": 7956766
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          263017,
+          789241
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailhog.p8.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 15957224,
+          "n": 99,
+          "p50": 5736132,
+          "p95": 14139642
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 1,
+          "interference": 0,
+          "pass": 99,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "harness": 1,
+            "pass": 19
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1454618,
+        "coordinate": "testexec.mailhog.p8.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "backstop_ms": 1000,
+          "mode": "stream"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5631588734,
+          "mean_anon": 4902912.0,
+          "mean_memory_current": 7462229.333333333,
+          "outcome": "measured",
+          "peak_anon": 6950912,
+          "peak_memory_current": 9240576,
+          "samples": 6,
+          "start_ns": 5258748795,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 146668,
+            "throttled_usec": 0,
+            "usage_usec": 352351,
+            "user_usec": 205683
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 372067511,
+        "trial_wall_ns": {
+          "max": 66515541,
+          "n": 100,
+          "p50": 18181896,
+          "p95": 58317761
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 15200144,
+          "n": 99,
+          "p50": 4663998,
+          "p95": 12396731
+        },
+        "waits_absent": 1,
+        "window_round_trips_ns": [
+          236376,
+          624790
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailhog.p32.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 34513687,
+          "n": 98,
+          "p50": 12333612,
+          "p95": 29408587
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 2,
+          "interference": 0,
+          "pass": 98,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "harness": 2,
+            "pass": 18
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1507349,
+        "coordinate": "testexec.mailhog.p32.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "backstop_ms": 1000,
+          "mode": "stream"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5593886535,
+          "mean_anon": 4942233.6,
+          "mean_memory_current": 6811648.0,
+          "outcome": "measured",
+          "peak_anon": 7475200,
+          "peak_memory_current": 10571776,
+          "samples": 5,
+          "start_ns": 5317828854,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 135124,
+            "throttled_usec": 0,
+            "usage_usec": 349020,
+            "user_usec": 213896
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 275129768,
+        "trial_wall_ns": {
+          "max": 212936209,
+          "n": 100,
+          "p50": 69067921,
+          "p95": 174042781
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 33041497,
+          "n": 98,
+          "p50": 10023980,
+          "p95": 26301970
+        },
+        "waits_absent": 2,
+        "window_round_trips_ns": [
+          400406,
+          639428
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailslurper-source-build.p1.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 539087008,
+          "n": 100,
+          "p50": 20085701,
+          "p95": 332623583
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 40,
+          "timeout": 0,
+          "wrong_message": 60
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "wrong_message": 20
+          },
+          "otp-backlog": {
+            "wrong_message": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "wrong_message": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1253537,
+        "coordinate": "testexec.mailslurper-source-build.p1.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_per_test",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 15561623156,
+          "mean_anon": 18326140.27184466,
+          "mean_memory_current": 21688240.466019418,
+          "outcome": "measured",
+          "peak_anon": 24571904,
+          "peak_memory_current": 28069888,
+          "samples": 103,
+          "start_ns": 5446830737,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 482897,
+            "throttled_usec": 0,
+            "usage_usec": 813136,
+            "user_usec": 330238
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 10113862061,
+        "trial_wall_ns": {
+          "max": 571246771,
+          "n": 100,
+          "p50": 36516279,
+          "p95": 363904355
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 538333746,
+          "n": 100,
+          "p50": 19615623,
+          "p95": 331793154
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          236006,
+          1448275
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailslurper-source-build.p8.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 1570876021,
+          "n": 97,
+          "p50": 128514864,
+          "p95": 995747580
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 3,
+          "interference": 0,
+          "pass": 39,
+          "timeout": 0,
+          "wrong_message": 58
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "wrong_message": 20
+          },
+          "otp-backlog": {
+            "harness": 2,
+            "wrong_message": 18
+          },
+          "recipient-crowd": {
+            "harness": 1,
+            "pass": 19
+          },
+          "reset-login": {
+            "wrong_message": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1124669,
+        "coordinate": "testexec.mailslurper-source-build.p8.r1",
+        "final_cleanup": {
+          "removed": 399,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 9116745667,
+          "mean_anon": 28537909.89473684,
+          "mean_memory_current": 33321822.315789472,
+          "outcome": "measured",
+          "peak_anon": 38895616,
+          "peak_memory_current": 43642880,
+          "samples": 38,
+          "start_ns": 5437978981,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 419656,
+            "throttled_usec": 0,
+            "usage_usec": 754537,
+            "user_usec": 334880
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 3677928844,
+        "trial_wall_ns": {
+          "max": 1583648862,
+          "n": 100,
+          "p50": 126565172,
+          "p95": 992448619
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 1570012640,
+          "n": 97,
+          "p50": 125027629,
+          "p95": 994955815
+        },
+        "waits_absent": 3,
+        "window_round_trips_ns": [
+          378435,
+          2728563
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailslurper-source-build.p32.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 2887092369,
+          "n": 90,
+          "p50": 709904649,
+          "p95": 2643800244
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 10,
+          "interference": 0,
+          "pass": 38,
+          "timeout": 0,
+          "wrong_message": 52
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 1,
+            "pass": 19
+          },
+          "magic-login": {
+            "harness": 2,
+            "wrong_message": 18
+          },
+          "otp-backlog": {
+            "harness": 5,
+            "wrong_message": 15
+          },
+          "recipient-crowd": {
+            "harness": 1,
+            "pass": 19
+          },
+          "reset-login": {
+            "harness": 1,
+            "wrong_message": 19
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1202796,
+        "coordinate": "testexec.mailslurper-source-build.p32.r1",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 8439516353,
+          "mean_anon": 47803795.39393939,
+          "mean_memory_current": 56146975.03030303,
+          "outcome": "measured",
+          "peak_anon": 63401984,
+          "peak_memory_current": 70668288,
+          "samples": 33,
+          "start_ns": 5398196744,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 425923,
+            "throttled_usec": 0,
+            "usage_usec": 827994,
+            "user_usec": 402071
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 3040363574,
+        "trial_wall_ns": {
+          "max": 2915668655,
+          "n": 100,
+          "p50": 714361977,
+          "p95": 2664186032
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 2886265658,
+          "n": 90,
+          "p50": 709449630,
+          "p95": 2643019600
+        },
+        "waits_absent": 10,
+        "window_round_trips_ns": [
+          377934,
+          4624523
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.smtp4dev.p1.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 332277479,
+          "n": 100,
+          "p50": 13165863,
+          "p95": 27078346
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1474130,
+        "coordinate": "testexec.smtp4dev.p1.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": false,
+          "end_ns": 18917094144,
+          "mean_anon": 154965805.45794392,
+          "mean_memory_current": 327834308.1869159,
+          "outcome": "measured",
+          "peak_anon": 166682624,
+          "peak_memory_current": 345292800,
+          "samples": 107,
+          "start_ns": 8466455757,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 952338,
+            "throttled_usec": 0,
+            "usage_usec": 8630818,
+            "user_usec": 7678479
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 10449583435,
+        "trial_wall_ns": {
+          "max": 433939874,
+          "n": 100,
+          "p50": 32839556,
+          "p95": 289027073
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 70922443,
+          "n": 100,
+          "p50": 4527991,
+          "p95": 15758259
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          530051,
+          1429339
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.smtp4dev.p8.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 334875275,
+          "n": 100,
+          "p50": 77789382,
+          "p95": 226697867
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1487721,
+        "coordinate": "testexec.smtp4dev.p8.r1",
+        "final_cleanup": null,
+        "foreign_seen": 580,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": false,
+          "end_ns": 16846682596,
+          "mean_anon": 166285456.56470588,
+          "mean_memory_current": 335657562.35294116,
+          "outcome": "measured",
+          "peak_anon": 194322432,
+          "peak_memory_current": 367087616,
+          "samples": 85,
+          "start_ns": 8506958465,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 910344,
+            "throttled_usec": 0,
+            "usage_usec": 7297876,
+            "user_usec": 6387532
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 8338787402,
+        "trial_wall_ns": {
+          "max": 2020335211,
+          "n": 100,
+          "p50": 194698829,
+          "p95": 1912855612
+        },
+        "trials_with_foreign_seen": 45,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 126164796,
+          "n": 100,
+          "p50": 8078416,
+          "p95": 24091325
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          253589,
+          1376259
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.smtp4dev.p32.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 518817651,
+          "n": 100,
+          "p50": 285692376,
+          "p95": 436260576
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1566807,
+        "coordinate": "testexec.smtp4dev.p32.r1",
+        "final_cleanup": null,
+        "foreign_seen": 2396,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": false,
+          "end_ns": 16692792372,
+          "mean_anon": 214726728.28235295,
+          "mean_memory_current": 386474899.5764706,
+          "outcome": "measured",
+          "peak_anon": 282730496,
+          "peak_memory_current": 462860288,
+          "samples": 85,
+          "start_ns": 8323833312,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 964738,
+            "throttled_usec": 0,
+            "usage_usec": 8804029,
+            "user_usec": 7839292
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 8368040886,
+        "trial_wall_ns": {
+          "max": 6765331470,
+          "n": 100,
+          "p50": 652516625,
+          "p95": 6725166650
+        },
+        "trials_with_foreign_seen": 54,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 249733669,
+          "n": 100,
+          "p50": 8577598,
+          "p95": 52621283
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          319484,
+          1606163
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.inbucket.p1.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 6791054,
+          "n": 100,
+          "p50": 1445861,
+          "p95": 6509643
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1364663,
+        "coordinate": "testexec.inbucket.p1.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6583540055,
+          "mean_anon": 6101674.666666667,
+          "mean_memory_current": 9153467.733333332,
+          "outcome": "measured",
+          "peak_anon": 7868416,
+          "peak_memory_current": 10358784,
+          "samples": 15,
+          "start_ns": 5293896738,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 170668,
+            "throttled_usec": 0,
+            "usage_usec": 304663,
+            "user_usec": 133995
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1288872931,
+        "trial_wall_ns": {
+          "max": 27387169,
+          "n": 100,
+          "p50": 7632153,
+          "p95": 25037902
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 5795144,
+          "n": 100,
+          "p50": 973238,
+          "p95": 5617448
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          298604,
+          910810
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.inbucket.p8.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 10927856,
+          "n": 100,
+          "p50": 2043018,
+          "p95": 9107970
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1399841,
+        "coordinate": "testexec.inbucket.p8.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5553967289,
+          "mean_anon": 6447104.0,
+          "mean_memory_current": 9355264.0,
+          "outcome": "measured",
+          "peak_anon": 8208384,
+          "peak_memory_current": 11440128,
+          "samples": 5,
+          "start_ns": 5305336963,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 126990,
+            "throttled_usec": 0,
+            "usage_usec": 233032,
+            "user_usec": 106041
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 247939762,
+        "trial_wall_ns": {
+          "max": 43071058,
+          "n": 100,
+          "p50": 11851120,
+          "p95": 39710351
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 9886991,
+          "n": 100,
+          "p50": 1428608,
+          "p95": 7666027
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          240424,
+          720100
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.inbucket.p32.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 22789998,
+          "n": 100,
+          "p50": 7040786,
+          "p95": 18955136
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1299310,
+        "coordinate": "testexec.inbucket.p32.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5558385142,
+          "mean_anon": 6719488.0,
+          "mean_memory_current": 10427392.0,
+          "outcome": "measured",
+          "peak_anon": 9388032,
+          "peak_memory_current": 13058048,
+          "samples": 4,
+          "start_ns": 5332786521,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 118251,
+            "throttled_usec": 0,
+            "usage_usec": 222025,
+            "user_usec": 103775
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 224899070,
+        "trial_wall_ns": {
+          "max": 160084702,
+          "n": 100,
+          "p50": 56168080,
+          "p95": 124211336
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 21174988,
+          "n": 100,
+          "p50": 4791890,
+          "p95": 17101476
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          264820,
+          741951
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.greenmail.p1.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 539379972,
+          "n": 100,
+          "p50": 46407047,
+          "p95": 516002034
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 2076789,
+        "coordinate": "testexec.greenmail.p1.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_per_test",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 63910655470,
+          "mean_anon": 123743232.0,
+          "mean_memory_current": 126447065.15862069,
+          "outcome": "measured",
+          "peak_anon": 135503872,
+          "peak_memory_current": 138076160,
+          "samples": 580,
+          "start_ns": 6103594984,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 346235,
+            "throttled_usec": 0,
+            "usage_usec": 4540511,
+            "user_usec": 4194275
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 57805835854,
+        "trial_wall_ns": {
+          "max": 1191913830,
+          "n": 100,
+          "p50": 222893463,
+          "p95": 1154713489
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 536188796,
+          "n": 100,
+          "p50": 45148601,
+          "p95": 514962971
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          373846,
+          1424460
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.greenmail.p8.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 531221395,
+          "n": 100,
+          "p50": 50863483,
+          "p95": 518174106
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1402656,
+        "coordinate": "testexec.greenmail.p8.r1",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 11312951161,
+          "mean_anon": 120394789.92592593,
+          "mean_memory_current": 125387586.37037037,
+          "outcome": "measured",
+          "peak_anon": 131485696,
+          "peak_memory_current": 135700480,
+          "samples": 54,
+          "start_ns": 6121604353,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 279893,
+            "throttled_usec": 0,
+            "usage_usec": 3510230,
+            "user_usec": 3230337
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 5190281666,
+        "trial_wall_ns": {
+          "max": 1068194992,
+          "n": 100,
+          "p50": 105741728,
+          "p95": 1041529156
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 530411867,
+          "n": 100,
+          "p50": 48785078,
+          "p95": 517279356
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          257957,
+          2085148
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.greenmail.p32.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 550910407,
+          "n": 100,
+          "p50": 101337311,
+          "p95": 529468755
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1340134,
+        "coordinate": "testexec.greenmail.p32.r1",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 8301035670,
+          "mean_anon": 130233685.33333333,
+          "mean_memory_current": 135829674.66666666,
+          "outcome": "measured",
+          "peak_anon": 148176896,
+          "peak_memory_current": 153010176,
+          "samples": 24,
+          "start_ns": 6148285158,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 289016,
+            "throttled_usec": 0,
+            "usage_usec": 2975753,
+            "user_usec": 2686738
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 2151824202,
+        "trial_wall_ns": {
+          "max": 1408514640,
+          "n": 100,
+          "p50": 298200336,
+          "p95": 1201920417
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 547980764,
+          "n": 100,
+          "p50": 92762347,
+          "p95": 527707779
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          298343,
+          2074728
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.alkemio-mailslurper.p1.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 134439519,
+          "n": 78,
+          "p50": 6377754,
+          "p95": 32262134
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 22,
+          "interference": 0,
+          "pass": 36,
+          "timeout": 0,
+          "wrong_message": 42
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "wrong_message": 20
+          },
+          "otp-backlog": {
+            "harness": 18,
+            "wrong_message": 2
+          },
+          "recipient-crowd": {
+            "harness": 4,
+            "pass": 16
+          },
+          "reset-login": {
+            "wrong_message": 20
+          }
+        },
+        "cleanup_failures": 4,
+        "client_cpu_usec": 1102282,
+        "coordinate": "testexec.alkemio-mailslurper.p1.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_per_test",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 8843182516,
+          "mean_anon": 11238130.52631579,
+          "mean_memory_current": 13586108.631578946,
+          "outcome": "measured",
+          "peak_anon": 14258176,
+          "peak_memory_current": 16896000,
+          "samples": 38,
+          "start_ns": 5290007169,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 338582,
+            "throttled_usec": 0,
+            "usage_usec": 610192,
+            "user_usec": 271611
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 3552097661,
+        "trial_wall_ns": {
+          "max": 162254616,
+          "n": 100,
+          "p50": 18154163,
+          "p95": 76424001
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 133812164,
+          "n": 78,
+          "p50": 5899540,
+          "p95": 31742713
+        },
+        "waits_absent": 22,
+        "window_round_trips_ns": [
+          233000,
+          1282291
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.alkemio-mailslurper.p8.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 776794106,
+          "n": 70,
+          "p50": 142469272,
+          "p95": 523695228
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 30,
+          "interference": 0,
+          "pass": 26,
+          "timeout": 0,
+          "wrong_message": 44
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 6,
+            "pass": 14
+          },
+          "magic-login": {
+            "harness": 3,
+            "wrong_message": 17
+          },
+          "otp-backlog": {
+            "harness": 11,
+            "wrong_message": 9
+          },
+          "recipient-crowd": {
+            "harness": 8,
+            "pass": 12
+          },
+          "reset-login": {
+            "harness": 2,
+            "wrong_message": 18
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 955150,
+        "coordinate": "testexec.alkemio-mailslurper.p8.r1",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 7578799186,
+          "mean_anon": 11648040.96,
+          "mean_memory_current": 15167324.16,
+          "outcome": "measured",
+          "peak_anon": 14708736,
+          "peak_memory_current": 19632128,
+          "samples": 25,
+          "start_ns": 5258627371,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 185326,
+            "throttled_usec": 0,
+            "usage_usec": 430754,
+            "user_usec": 245427
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 2318962902,
+        "trial_wall_ns": {
+          "max": 791385160,
+          "n": 100,
+          "p50": 136620667,
+          "p95": 475213033
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 776056923,
+          "n": 70,
+          "p50": 142097530,
+          "p95": 522913452
+        },
+        "waits_absent": 30,
+        "window_round_trips_ns": [
+          406838,
+          1071263
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.alkemio-mailslurper.p32.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 2365097654,
+          "n": 53,
+          "p50": 882415373,
+          "p95": 2283244771
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 47,
+          "interference": 0,
+          "pass": 21,
+          "timeout": 0,
+          "wrong_message": 32
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 7,
+            "pass": 13
+          },
+          "magic-login": {
+            "harness": 5,
+            "wrong_message": 15
+          },
+          "otp-backlog": {
+            "harness": 19,
+            "wrong_message": 1
+          },
+          "recipient-crowd": {
+            "harness": 12,
+            "pass": 8
+          },
+          "reset-login": {
+            "harness": 4,
+            "wrong_message": 16
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 946275,
+        "coordinate": "testexec.alkemio-mailslurper.p32.r1",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 7818608166,
+          "mean_anon": 13933074.962962963,
+          "mean_memory_current": 18210967.703703705,
+          "outcome": "measured",
+          "peak_anon": 17985536,
+          "peak_memory_current": 21344256,
+          "samples": 27,
+          "start_ns": 5281025157,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 227972,
+            "throttled_usec": 0,
+            "usage_usec": 467141,
+            "user_usec": 239170
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 2536648956,
+        "trial_wall_ns": {
+          "max": 2418899244,
+          "n": 100,
+          "p50": 623032379,
+          "p95": 1846038621
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 2364327940,
+          "n": 53,
+          "p50": 882008355,
+          "p95": 2282802275
+        },
+        "waits_absent": 47,
+        "window_round_trips_ns": [
+          290979,
+          1384284
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.swarmail.p1.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 17046752,
+          "n": 100,
+          "p50": 1656458,
+          "p95": 9511703
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1336289,
+        "coordinate": "testexec.swarmail.p1.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "mode": "native"
+        },
+        "planned": 100,
+        "policy": "inbox_clear",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6500793105,
+          "mean_anon": 1814801.0666666667,
+          "mean_memory_current": 3824025.6,
+          "outcome": "measured",
+          "peak_anon": 2248704,
+          "peak_memory_current": 4329472,
+          "samples": 15,
+          "start_ns": 5158545734,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 141242,
+            "throttled_usec": 0,
+            "usage_usec": 209018,
+            "user_usec": 67775
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1341324888,
+        "trial_wall_ns": {
+          "max": 35734221,
+          "n": 100,
+          "p50": 8663200,
+          "p95": 27694629
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 16133918,
+          "n": 100,
+          "p50": 1156624,
+          "p95": 8486487
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          308703,
+          888868
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.swarmail.p8.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 13469346,
+          "n": 100,
+          "p50": 3592154,
+          "p95": 11253532
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1236265,
+        "coordinate": "testexec.swarmail.p8.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "mode": "native"
+        },
+        "planned": 100,
+        "policy": "inbox_clear",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5458295389,
+          "mean_anon": 2122547.2,
+          "mean_memory_current": 4997939.2,
+          "outcome": "measured",
+          "peak_anon": 3223552,
+          "peak_memory_current": 6172672,
+          "samples": 5,
+          "start_ns": 5147828927,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 120013,
+            "throttled_usec": 0,
+            "usage_usec": 162210,
+            "user_usec": 42196
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 309678464,
+        "trial_wall_ns": {
+          "max": 67032386,
+          "n": 100,
+          "p50": 18846951,
+          "p95": 53216035
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 12202203,
+          "n": 100,
+          "p50": 2092882,
+          "p95": 9597734
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          302963,
+          949353
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.swarmail.p32.r1",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 23132033,
+          "n": 100,
+          "p50": 7367603,
+          "p95": 18629540
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1209181,
+        "coordinate": "testexec.swarmail.p32.r1",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "mode": "native"
+        },
+        "planned": 100,
+        "policy": "inbox_clear",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5418786779,
+          "mean_anon": 3459072.0,
+          "mean_memory_current": 6455296.0,
+          "outcome": "measured",
+          "peak_anon": 5529600,
+          "peak_memory_current": 9043968,
+          "samples": 4,
+          "start_ns": 5183354794,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 103491,
+            "throttled_usec": 0,
+            "usage_usec": 154709,
+            "user_usec": 51217
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 234538638,
+        "trial_wall_ns": {
+          "max": 176295841,
+          "n": 100,
+          "p50": 54898191,
+          "p95": 136594939
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 20744023,
+          "n": 100,
+          "p50": 4775869,
+          "p95": 16063314
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          408522,
+          1344549
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailhog.p1.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 10930301,
+          "n": 100,
+          "p50": 2322226,
+          "p95": 8980208
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1453872,
+        "coordinate": "testexec.mailhog.p1.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "backstop_ms": 1000,
+          "mode": "stream"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6634359043,
+          "mean_anon": 4836171.294117647,
+          "mean_memory_current": 7328948.705882353,
+          "outcome": "measured",
+          "peak_anon": 6279168,
+          "peak_memory_current": 8675328,
+          "samples": 17,
+          "start_ns": 5203454080,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 242503,
+            "throttled_usec": 0,
+            "usage_usec": 456290,
+            "user_usec": 213788
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1429878255,
+        "trial_wall_ns": {
+          "max": 31152640,
+          "n": 100,
+          "p50": 8516653,
+          "p95": 27923602
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 10155187,
+          "n": 100,
+          "p50": 1882134,
+          "p95": 8132438
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          288215,
+          911331
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailhog.p8.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 13761397,
+          "n": 100,
+          "p50": 3695549,
+          "p95": 11769385
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1563369,
+        "coordinate": "testexec.mailhog.p8.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "backstop_ms": 1000,
+          "mode": "stream"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5494117246,
+          "mean_anon": 4485120.0,
+          "mean_memory_current": 7286784.0,
+          "outcome": "measured",
+          "peak_anon": 6918144,
+          "peak_memory_current": 10092544,
+          "samples": 5,
+          "start_ns": 5214076771,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 141112,
+            "throttled_usec": 0,
+            "usage_usec": 325456,
+            "user_usec": 184345
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 279329953,
+        "trial_wall_ns": {
+          "max": 52545738,
+          "n": 100,
+          "p50": 12741180,
+          "p95": 46046987
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 12807936,
+          "n": 100,
+          "p50": 2926236,
+          "p95": 10663708
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          285139,
+          616494
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailhog.p32.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 51667811,
+          "n": 99,
+          "p50": 9167663,
+          "p95": 30250285
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 1,
+          "interference": 0,
+          "pass": 99,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "harness": 1,
+            "pass": 19
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1537139,
+        "coordinate": "testexec.mailhog.p32.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "backstop_ms": 1000,
+          "mode": "stream"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5489187986,
+          "mean_anon": 5800960.0,
+          "mean_memory_current": 8385536.0,
+          "outcome": "measured",
+          "peak_anon": 7434240,
+          "peak_memory_current": 11268096,
+          "samples": 4,
+          "start_ns": 5243586317,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 116825,
+            "throttled_usec": 0,
+            "usage_usec": 335455,
+            "user_usec": 218629
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 244840191,
+        "trial_wall_ns": {
+          "max": 187397906,
+          "n": 100,
+          "p50": 51300026,
+          "p95": 156993189
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 46584592,
+          "n": 99,
+          "p50": 7912111,
+          "p95": 29245347
+        },
+        "waits_absent": 1,
+        "window_round_trips_ns": [
+          247377,
+          769323
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailslurper-source-build.p1.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 368992323,
+          "n": 99,
+          "p50": 10178040,
+          "p95": 231593737
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 1,
+          "interference": 0,
+          "pass": 40,
+          "timeout": 0,
+          "wrong_message": 59
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "wrong_message": 20
+          },
+          "otp-backlog": {
+            "harness": 1,
+            "wrong_message": 19
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "wrong_message": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1256914,
+        "coordinate": "testexec.mailslurper-source-build.p1.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_per_test",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 13688692136,
+          "mean_anon": 19599167.247058824,
+          "mean_memory_current": 22379869.364705883,
+          "outcome": "measured",
+          "peak_anon": 26423296,
+          "peak_memory_current": 29126656,
+          "samples": 85,
+          "start_ns": 5361587513,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 431492,
+            "throttled_usec": 0,
+            "usage_usec": 807002,
+            "user_usec": 375511
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 8325981862,
+        "trial_wall_ns": {
+          "max": 395220844,
+          "n": 100,
+          "p50": 22220111,
+          "p95": 255334078
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 368239511,
+          "n": 99,
+          "p50": 9692023,
+          "p95": 230785952
+        },
+        "waits_absent": 1,
+        "window_round_trips_ns": [
+          442406,
+          1575606
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailslurper-source-build.p8.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 1468416811,
+          "n": 94,
+          "p50": 120092335,
+          "p95": 1091447404
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 6,
+          "interference": 0,
+          "pass": 38,
+          "timeout": 0,
+          "wrong_message": 56
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 1,
+            "pass": 19
+          },
+          "magic-login": {
+            "wrong_message": 20
+          },
+          "otp-backlog": {
+            "harness": 4,
+            "wrong_message": 16
+          },
+          "recipient-crowd": {
+            "harness": 1,
+            "pass": 19
+          },
+          "reset-login": {
+            "wrong_message": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1136297,
+        "coordinate": "testexec.mailslurper-source-build.p8.r2",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 9267305690,
+          "mean_anon": 28826449.17073171,
+          "mean_memory_current": 34598312.585365854,
+          "outcome": "measured",
+          "peak_anon": 38309888,
+          "peak_memory_current": 43036672,
+          "samples": 41,
+          "start_ns": 5336766370,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 381144,
+            "throttled_usec": 0,
+            "usage_usec": 735621,
+            "user_usec": 354477
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 3929555742,
+        "trial_wall_ns": {
+          "max": 1483375279,
+          "n": 100,
+          "p50": 125203407,
+          "p95": 1050602341
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 1467792603,
+          "n": 94,
+          "p50": 119359951,
+          "p95": 1090712085
+        },
+        "waits_absent": 6,
+        "window_round_trips_ns": [
+          352356,
+          2527383
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailslurper-source-build.p32.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 2822867948,
+          "n": 88,
+          "p50": 768828643,
+          "p95": 2564608425
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 12,
+          "interference": 0,
+          "pass": 35,
+          "timeout": 0,
+          "wrong_message": 53
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 1,
+            "pass": 19
+          },
+          "magic-login": {
+            "harness": 1,
+            "wrong_message": 19
+          },
+          "otp-backlog": {
+            "harness": 5,
+            "wrong_message": 15
+          },
+          "recipient-crowd": {
+            "harness": 4,
+            "pass": 16
+          },
+          "reset-login": {
+            "harness": 1,
+            "wrong_message": 19
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1289712,
+        "coordinate": "testexec.mailslurper-source-build.p32.r2",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 8874337699,
+          "mean_anon": 49918505.51351351,
+          "mean_memory_current": 57764448.86486486,
+          "outcome": "measured",
+          "peak_anon": 63881216,
+          "peak_memory_current": 70836224,
+          "samples": 37,
+          "start_ns": 5357175751,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 456032,
+            "throttled_usec": 0,
+            "usage_usec": 875635,
+            "user_usec": 419604
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 3516117356,
+        "trial_wall_ns": {
+          "max": 2899646668,
+          "n": 100,
+          "p50": 745999132,
+          "p95": 2418385504
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 2822098886,
+          "n": 88,
+          "p50": 765519224,
+          "p95": 2563481477
+        },
+        "waits_absent": 12,
+        "window_round_trips_ns": [
+          360301,
+          4820143
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.smtp4dev.p1.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 331753861,
+          "n": 100,
+          "p50": 12937963,
+          "p95": 25469217
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1571658,
+        "coordinate": "testexec.smtp4dev.p1.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": false,
+          "end_ns": 18889742597,
+          "mean_anon": 154030383.4074074,
+          "mean_memory_current": 324935604.1481481,
+          "outcome": "measured",
+          "peak_anon": 164687872,
+          "peak_memory_current": 342306816,
+          "samples": 108,
+          "start_ns": 8282618174,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 1029914,
+            "throttled_usec": 0,
+            "usage_usec": 8772292,
+            "user_usec": 7742379
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 10606189498,
+        "trial_wall_ns": {
+          "max": 437584204,
+          "n": 100,
+          "p50": 33581837,
+          "p95": 294589239
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 71689199,
+          "n": 100,
+          "p50": 4322202,
+          "p95": 16582675
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          319153,
+          1291459
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.smtp4dev.p8.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 410667373,
+          "n": 100,
+          "p50": 79417103,
+          "p95": 222455700
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1509965,
+        "coordinate": "testexec.smtp4dev.p8.r2",
+        "final_cleanup": null,
+        "foreign_seen": 578,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": false,
+          "end_ns": 16810535185,
+          "mean_anon": 166185937.45454547,
+          "mean_memory_current": 336867141.8181818,
+          "outcome": "measured",
+          "peak_anon": 196231168,
+          "peak_memory_current": 372142080,
+          "samples": 88,
+          "start_ns": 8288129902,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 1013644,
+            "throttled_usec": 0,
+            "usage_usec": 7488904,
+            "user_usec": 6475261
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 8521419141,
+        "trial_wall_ns": {
+          "max": 2030763089,
+          "n": 100,
+          "p50": 213652797,
+          "p95": 1924232364
+        },
+        "trials_with_foreign_seen": 45,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 125963762,
+          "n": 100,
+          "p50": 6213885,
+          "p95": 27067726
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          278035,
+          1467291
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.smtp4dev.p32.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 640644627,
+          "n": 100,
+          "p50": 293898184,
+          "p95": 542071910
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1562199,
+        "coordinate": "testexec.smtp4dev.p32.r2",
+        "final_cleanup": null,
+        "foreign_seen": 2287,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": false,
+          "end_ns": 17034500816,
+          "mean_anon": 203512337.25842696,
+          "mean_memory_current": 374989122.1573034,
+          "outcome": "measured",
+          "peak_anon": 273203200,
+          "peak_memory_current": 448544768,
+          "samples": 89,
+          "start_ns": 8307672226,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 994438,
+            "throttled_usec": 0,
+            "usage_usec": 9224048,
+            "user_usec": 8229611
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 8725838611,
+        "trial_wall_ns": {
+          "max": 7076645788,
+          "n": 100,
+          "p50": 709433500,
+          "p95": 6865583934
+        },
+        "trials_with_foreign_seen": 55,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 350585915,
+          "n": 100,
+          "p50": 7712926,
+          "p95": 117348454
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          267265,
+          1604250
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.inbucket.p1.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 6546042,
+          "n": 100,
+          "p50": 1493139,
+          "p95": 6329563
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1411977,
+        "coordinate": "testexec.inbucket.p1.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6560397001,
+          "mean_anon": 6547592.533333333,
+          "mean_memory_current": 8836710.4,
+          "outcome": "measured",
+          "peak_anon": 7839744,
+          "peak_memory_current": 10129408,
+          "samples": 15,
+          "start_ns": 5264931415,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 189998,
+            "throttled_usec": 0,
+            "usage_usec": 311115,
+            "user_usec": 121118
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1294442354,
+        "trial_wall_ns": {
+          "max": 26981733,
+          "n": 100,
+          "p50": 8219492,
+          "p95": 24339824
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 5611918,
+          "n": 100,
+          "p50": 1050103,
+          "p95": 5497071
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          320455,
+          781456
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.inbucket.p8.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 10542188,
+          "n": 100,
+          "p50": 2282801,
+          "p95": 8983575
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1365803,
+        "coordinate": "testexec.inbucket.p8.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5534425935,
+          "mean_anon": 6637977.6,
+          "mean_memory_current": 8962048.0,
+          "outcome": "measured",
+          "peak_anon": 8327168,
+          "peak_memory_current": 10579968,
+          "samples": 5,
+          "start_ns": 5278999141,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 120222,
+            "throttled_usec": 0,
+            "usage_usec": 234252,
+            "user_usec": 114029
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 254615512,
+        "trial_wall_ns": {
+          "max": 55406410,
+          "n": 100,
+          "p50": 12553166,
+          "p95": 40001089
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 9606441,
+          "n": 100,
+          "p50": 1447493,
+          "p95": 8020697
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          294796,
+          809669
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.inbucket.p32.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 18117343,
+          "n": 100,
+          "p50": 5561392,
+          "p95": 16074315
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1340772,
+        "coordinate": "testexec.inbucket.p32.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5492891149,
+          "mean_anon": 6909952.0,
+          "mean_memory_current": 8300544.0,
+          "outcome": "measured",
+          "peak_anon": 9711616,
+          "peak_memory_current": 12177408,
+          "samples": 4,
+          "start_ns": 5305167287,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 98090,
+            "throttled_usec": 0,
+            "usage_usec": 197237,
+            "user_usec": 99147
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 186937497,
+        "trial_wall_ns": {
+          "max": 117678256,
+          "n": 100,
+          "p50": 49421038,
+          "p95": 110629996
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 16265926,
+          "n": 100,
+          "p50": 3836895,
+          "p95": 14333868
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          373174,
+          729157
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.greenmail.p1.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 520034565,
+          "n": 100,
+          "p50": 45350631,
+          "p95": 515380827
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1975427,
+        "coordinate": "testexec.greenmail.p1.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_per_test",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 63578286073,
+          "mean_anon": 111600730.50953206,
+          "mean_memory_current": 114499427.82668978,
+          "outcome": "measured",
+          "peak_anon": 121454592,
+          "peak_memory_current": 124710912,
+          "samples": 577,
+          "start_ns": 6124516646,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 357990,
+            "throttled_usec": 0,
+            "usage_usec": 4438492,
+            "user_usec": 4080503
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 57452524346,
+        "trial_wall_ns": {
+          "max": 1169738561,
+          "n": 100,
+          "p50": 219908360,
+          "p95": 1155716101
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 518966418,
+          "n": 100,
+          "p50": 44524461,
+          "p95": 514291310
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          282814,
+          1640438
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.greenmail.p8.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 534541019,
+          "n": 100,
+          "p50": 52721240,
+          "p95": 523673607
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1478592,
+        "coordinate": "testexec.greenmail.p8.r2",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 11348797817,
+          "mean_anon": 132281381.92592593,
+          "mean_memory_current": 136287573.33333334,
+          "outcome": "measured",
+          "peak_anon": 140017664,
+          "peak_memory_current": 143650816,
+          "samples": 54,
+          "start_ns": 6082749993,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 311530,
+            "throttled_usec": 0,
+            "usage_usec": 3732360,
+            "user_usec": 3420831
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 5264725487,
+        "trial_wall_ns": {
+          "max": 1084862639,
+          "n": 100,
+          "p50": 106580439,
+          "p95": 1047201109
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 533588089,
+          "n": 100,
+          "p50": 50032542,
+          "p95": 522818211
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          289307,
+          2038941
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.greenmail.p32.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 567563980,
+          "n": 100,
+          "p50": 162490620,
+          "p95": 549681491
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1410138,
+        "coordinate": "testexec.greenmail.p32.r2",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 8480655732,
+          "mean_anon": 124870826.66666667,
+          "mean_memory_current": 130782890.66666667,
+          "outcome": "measured",
+          "peak_anon": 141492224,
+          "peak_memory_current": 147849216,
+          "samples": 24,
+          "start_ns": 6337183009,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 290498,
+            "throttled_usec": 0,
+            "usage_usec": 3175414,
+            "user_usec": 2884917
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 2142455041,
+        "trial_wall_ns": {
+          "max": 1447396816,
+          "n": 100,
+          "p50": 324427978,
+          "p95": 1254369870
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 563420416,
+          "n": 100,
+          "p50": 159286400,
+          "p95": 545782629
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          404434,
+          2160961
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.alkemio-mailslurper.p1.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 135083735,
+          "n": 78,
+          "p50": 8253115,
+          "p95": 67074755
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 22,
+          "interference": 0,
+          "pass": 34,
+          "timeout": 0,
+          "wrong_message": 44
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "harness": 1,
+            "wrong_message": 19
+          },
+          "otp-backlog": {
+            "harness": 15,
+            "wrong_message": 5
+          },
+          "recipient-crowd": {
+            "harness": 6,
+            "pass": 14
+          },
+          "reset-login": {
+            "wrong_message": 20
+          }
+        },
+        "cleanup_failures": 7,
+        "client_cpu_usec": 1104067,
+        "coordinate": "testexec.alkemio-mailslurper.p1.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_per_test",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 9272535827,
+          "mean_anon": 10752099.902439024,
+          "mean_memory_current": 13984543.219512194,
+          "outcome": "measured",
+          "peak_anon": 15220736,
+          "peak_memory_current": 18202624,
+          "samples": 41,
+          "start_ns": 5342302716,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 303655,
+            "throttled_usec": 0,
+            "usage_usec": 626777,
+            "user_usec": 323122
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 3929022675,
+        "trial_wall_ns": {
+          "max": 153575926,
+          "n": 100,
+          "p50": 21680282,
+          "p95": 86881318
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 134551640,
+          "n": 78,
+          "p50": 7752490,
+          "p95": 66324578
+        },
+        "waits_absent": 22,
+        "window_round_trips_ns": [
+          494463,
+          1127900
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.alkemio-mailslurper.p8.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 919037701,
+          "n": 72,
+          "p50": 162705216,
+          "p95": 601926001
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 28,
+          "interference": 0,
+          "pass": 30,
+          "timeout": 0,
+          "wrong_message": 42
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 2,
+            "pass": 18
+          },
+          "magic-login": {
+            "harness": 3,
+            "wrong_message": 17
+          },
+          "otp-backlog": {
+            "harness": 9,
+            "wrong_message": 11
+          },
+          "recipient-crowd": {
+            "harness": 8,
+            "pass": 12
+          },
+          "reset-login": {
+            "harness": 6,
+            "wrong_message": 14
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 949109,
+        "coordinate": "testexec.alkemio-mailslurper.p8.r2",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 7783969434,
+          "mean_anon": 11785860.74074074,
+          "mean_memory_current": 14560369.777777778,
+          "outcome": "measured",
+          "peak_anon": 15859712,
+          "peak_memory_current": 18128896,
+          "samples": 27,
+          "start_ns": 5316517632,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 223959,
+            "throttled_usec": 0,
+            "usage_usec": 428152,
+            "user_usec": 204193
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 2466396007,
+        "trial_wall_ns": {
+          "max": 931819268,
+          "n": 100,
+          "p50": 151168179,
+          "p95": 486289831
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 918122092,
+          "n": 72,
+          "p50": 162217024,
+          "p95": 601400749
+        },
+        "waits_absent": 28,
+        "window_round_trips_ns": [
+          260852,
+          1090620
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.alkemio-mailslurper.p32.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 2408557244,
+          "n": 61,
+          "p50": 826052476,
+          "p95": 1822328516
+        },
+        "at_equal_results": false,
+        "blocked": null,
+        "by_class": {
+          "harness": 39,
+          "interference": 0,
+          "pass": 26,
+          "timeout": 0,
+          "wrong_message": 35
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "harness": 5,
+            "pass": 15
+          },
+          "magic-login": {
+            "harness": 5,
+            "wrong_message": 15
+          },
+          "otp-backlog": {
+            "harness": 16,
+            "wrong_message": 4
+          },
+          "recipient-crowd": {
+            "harness": 9,
+            "pass": 11
+          },
+          "reset-login": {
+            "harness": 4,
+            "wrong_message": 16
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 983675,
+        "coordinate": "testexec.alkemio-mailslurper.p32.r2",
+        "final_cleanup": {
+          "removed": 400,
+          "status": "done"
+        },
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "global_clear_after_suite",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 7917282606,
+          "mean_anon": 14132717.037037037,
+          "mean_memory_current": 17575936.0,
+          "outcome": "measured",
+          "peak_anon": 18300928,
+          "peak_memory_current": 22286336,
+          "samples": 27,
+          "start_ns": 5362851691,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 225955,
+            "throttled_usec": 0,
+            "usage_usec": 434690,
+            "user_usec": 208736
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 2553513092,
+        "trial_wall_ns": {
+          "max": 2438927877,
+          "n": 100,
+          "p50": 599460285,
+          "p95": 1834105366
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 2407425216,
+          "n": 61,
+          "p50": 825205978,
+          "p95": 1821603387
+        },
+        "waits_absent": 39,
+        "window_round_trips_ns": [
+          368847,
+          923073
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.swarmail.p1.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 6811734,
+          "n": 100,
+          "p50": 1320264,
+          "p95": 6431856
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1192771,
+        "coordinate": "testexec.swarmail.p1.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "mode": "native"
+        },
+        "planned": 100,
+        "policy": "inbox_clear",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6244876887,
+          "mean_anon": 1626742.1538461538,
+          "mean_memory_current": 3659303.3846153845,
+          "outcome": "measured",
+          "peak_anon": 2027520,
+          "peak_memory_current": 4317184,
+          "samples": 13,
+          "start_ns": 5165345766,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 122528,
+            "throttled_usec": 0,
+            "usage_usec": 164757,
+            "user_usec": 42228
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1078569134,
+        "trial_wall_ns": {
+          "max": 21654303,
+          "n": 100,
+          "p50": 7433097,
+          "p95": 20856245
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 5935549,
+          "n": 100,
+          "p50": 905490,
+          "p95": 5691828
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          337197,
+          912813
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.swarmail.p8.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 9590752,
+          "n": 100,
+          "p50": 2442482,
+          "p95": 8895699
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1215988,
+        "coordinate": "testexec.swarmail.p8.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "mode": "native"
+        },
+        "planned": 100,
+        "policy": "inbox_clear",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5380732086,
+          "mean_anon": 2357248.0,
+          "mean_memory_current": 5018624.0,
+          "outcome": "measured",
+          "peak_anon": 3309568,
+          "peak_memory_current": 6553600,
+          "samples": 4,
+          "start_ns": 5168902522,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 95218,
+            "throttled_usec": 0,
+            "usage_usec": 143952,
+            "user_usec": 48733
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 211116818,
+        "trial_wall_ns": {
+          "max": 35895305,
+          "n": 100,
+          "p50": 11944135,
+          "p95": 31757612
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 8746347,
+          "n": 100,
+          "p50": 1660145,
+          "p95": 7705521
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          252547,
+          832542
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.swarmail.p32.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 14321775,
+          "n": 100,
+          "p50": 4069004,
+          "p95": 13525592
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1178468,
+        "coordinate": "testexec.swarmail.p32.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "mode": "native"
+        },
+        "planned": 100,
+        "policy": "inbox_clear",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 5335250187,
+          "mean_anon": 3790848.0,
+          "mean_memory_current": 7531520.0,
+          "outcome": "measured",
+          "peak_anon": 6193152,
+          "peak_memory_current": 9875456,
+          "samples": 4,
+          "start_ns": 5188484321,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 87368,
+            "throttled_usec": 0,
+            "usage_usec": 129689,
+            "user_usec": 42321
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 145988127,
+        "trial_wall_ns": {
+          "max": 107323442,
+          "n": 100,
+          "p50": 39922311,
+          "p95": 83723175
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 12673042,
+          "n": 100,
+          "p50": 2782044,
+          "p95": 11834138
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          350852,
+          1170991
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailpit.p1.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 13482981,
+          "n": 100,
+          "p50": 2215214,
+          "p95": 9982582
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1249354,
+        "coordinate": "testexec.mailpit.p1.r2",
+        "final_cleanup": null,
+        "foreign_seen": 0,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 7104435106,
+          "mean_anon": 10728448.0,
+          "mean_memory_current": 16880230.4,
+          "outcome": "measured",
+          "peak_anon": 11710464,
+          "peak_memory_current": 18456576,
+          "samples": 20,
+          "start_ns": 5295845153,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 254435,
+            "throttled_usec": 0,
+            "usage_usec": 764399,
+            "user_usec": 509965
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1807606464,
+        "trial_wall_ns": {
+          "max": 66179254,
+          "n": 100,
+          "p50": 9261981,
+          "p95": 56391030
+        },
+        "trials_with_foreign_seen": 0,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 12786115,
+          "n": 100,
+          "p50": 1784670,
+          "p95": 9271689
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          338510,
+          929966
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailpit.p8.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 39890210,
+          "n": 100,
+          "p50": 6642895,
+          "p95": 33749533
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 1639490,
+        "coordinate": "testexec.mailpit.p8.r2",
+        "final_cleanup": null,
+        "foreign_seen": 477,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6042353818,
+          "mean_anon": 11574840.888888888,
+          "mean_memory_current": 18220828.444444444,
+          "outcome": "measured",
+          "peak_anon": 12996608,
+          "peak_memory_current": 20422656,
+          "samples": 9,
+          "start_ns": 5283866753,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 202872,
+            "throttled_usec": 0,
+            "usage_usec": 802243,
+            "user_usec": 599372
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 757598907,
+        "trial_wall_ns": {
+          "max": 145127282,
+          "n": 100,
+          "p50": 53180968,
+          "p95": 120985151
+        },
+        "trials_with_foreign_seen": 61,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 39105027,
+          "n": 100,
+          "p50": 5996835,
+          "p95": 32430082
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          379066,
+          804750
+        ]
+      }
+    },
+    {
+      "chunk": "testexec.mailpit.p32.r2",
+      "testexec": {
+        "ack_to_return_ns": {
+          "max": 302452638,
+          "n": 100,
+          "p50": 61360004,
+          "p95": 260625571
+        },
+        "at_equal_results": true,
+        "blocked": null,
+        "by_class": {
+          "harness": 0,
+          "interference": 0,
+          "pass": 100,
+          "timeout": 0,
+          "wrong_message": 0
+        },
+        "by_flow": {
+          "digest-lookalike": {
+            "pass": 20
+          },
+          "magic-login": {
+            "pass": 20
+          },
+          "otp-backlog": {
+            "pass": 20
+          },
+          "recipient-crowd": {
+            "pass": 20
+          },
+          "reset-login": {
+            "pass": 20
+          }
+        },
+        "cleanup_failures": 0,
+        "client_cpu_usec": 4693133,
+        "coordinate": "testexec.mailpit.p32.r2",
+        "final_cleanup": null,
+        "foreign_seen": 2064,
+        "method": {
+          "interval_ms": 100,
+          "mode": "poll"
+        },
+        "planned": 100,
+        "policy": "delete_by_id",
+        "resources": {
+          "affinity_held": true,
+          "end_ns": 6924095198,
+          "mean_anon": 15264881.777777778,
+          "mean_memory_current": 22534826.666666668,
+          "outcome": "measured",
+          "peak_anon": 17510400,
+          "peak_memory_current": 25890816,
+          "samples": 18,
+          "start_ns": 5336179863,
+          "target": {
+            "nr_throttled": 0,
+            "oom": 0,
+            "oom_kill": 0,
+            "system_usec": 284809,
+            "throttled_usec": 0,
+            "usage_usec": 1870118,
+            "user_usec": 1585309
+          }
+        },
+        "seed": 163,
+        "started": 100,
+        "suite_wall_ns": 1586928773,
+        "trial_wall_ns": {
+          "max": 1272214629,
+          "n": 100,
+          "p50": 389568480,
+          "p95": 1077783741
+        },
+        "trials_with_foreign_seen": 99,
+        "unstarted": 0,
+        "wait_ns": {
+          "max": 299122610,
+          "n": 100,
+          "p50": 57659756,
+          "p95": 256397627
+        },
+        "waits_absent": 0,
+        "window_round_trips_ns": [
+          402841,
+          980963
+        ]
+      }
+    }
+  ],
+  "protocol_id": "fair-mail-comparison-v4",
+  "protocol_sha256": "c52d5d544eecffa96a8aa9bf286ba0de47a762938f095bd6b49979053f69f504",
+  "report_version": 3,
+  "run_id": "collect-v4-20261206T173114Z-2242409"
+}

@@ -1,0 +1,6611 @@
+{
+  "blocked": [
+    {
+      "cells": [
+        {
+          "outcome": "blocked",
+          "profile": "cost-c1-reused",
+          "repetitions": 3,
+          "requested": 3000
+        },
+        {
+          "outcome": "blocked",
+          "profile": "cost-c8-reused",
+          "repetitions": 3,
+          "requested": 3000
+        },
+        {
+          "outcome": "blocked",
+          "profile": "cost-c32-reused",
+          "repetitions": 3,
+          "requested": 3000
+        },
+        {
+          "outcome": "blocked",
+          "profile": "cost-c32-fresh",
+          "repetitions": 3,
+          "requested": 3000
+        },
+        {
+          "outcome": "blocked",
+          "profile": "wait-common",
+          "repetitions": 3,
+          "requested": 220
+        },
+        {
+          "outcome": "blocked",
+          "profile": "wait-best",
+          "repetitions": 3,
+          "requested": 220
+        },
+        {
+          "outcome": "blocked",
+          "profile": "wait-tight",
+          "repetitions": 3,
+          "requested": 220
+        }
+      ],
+      "result": "does not start (published result: sources/mailslurper/mailslurper-official-failure.txt)",
+      "target": "mailslurper"
+    }
+  ],
+  "protocol_id": "fair-mail-comparison-v4",
+  "protocol_sha256": "c52d5d544eecffa96a8aa9bf286ba0de47a762938f095bd6b49979053f69f504",
+  "report_version": 3,
+  "run_id": "collect-v4-20261206T173114Z-2242409",
+  "wait_profiles": {
+    "cells": [
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              100811541
+            ],
+            [
+              95,
+              101838721
+            ],
+            [
+              99,
+              101970560
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 134863.0,
+          "median": 100804.0,
+          "min": 86904.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 4.984375,
+          "median": 4.3984375,
+          "min": 4.3984375,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              119827
+            ],
+            [
+              95,
+              156736
+            ],
+            [
+              99,
+              352635
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "swarmail",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              34466
+            ],
+            [
+              95,
+              44534
+            ],
+            [
+              99,
+              75633
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 80266.0,
+          "median": 66442.0,
+          "min": 61850.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "native",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 3.94140625,
+          "median": 3.734375,
+          "min": 3.4765625,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              125958
+            ],
+            [
+              95,
+              177926
+            ],
+            [
+              99,
+              202382
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "swarmail",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              11253981
+            ],
+            [
+              95,
+              11434252
+            ],
+            [
+              99,
+              11539612
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 185691.0,
+          "median": 181479.0,
+          "min": 174003.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 3.72265625,
+          "median": 3.4609375,
+          "min": 3.109375,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              125837
+            ],
+            [
+              95,
+              144543
+            ],
+            [
+              99,
+              187574
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "swarmail",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              101890509
+            ],
+            [
+              95,
+              103333886
+            ],
+            [
+              99,
+              103553931
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 803739.0,
+          "median": 677279.0,
+          "min": 660389.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 17.984375,
+          "median": 17.8046875,
+          "min": 17.53515625,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              720581
+            ],
+            [
+              95,
+              929636
+            ],
+            [
+              99,
+              1029123
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "mailpit",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              101906299
+            ],
+            [
+              95,
+              103116054
+            ],
+            [
+              99,
+              103782272
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 737870.0,
+          "median": 661009.0,
+          "min": 655191.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 17.7109375,
+          "median": 17.5078125,
+          "min": 17.4609375,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              714870
+            ],
+            [
+              95,
+              892395
+            ],
+            [
+              99,
+              1060753
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "mailpit",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              12126339
+            ],
+            [
+              95,
+              12982406
+            ],
+            [
+              99,
+              13555829
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 2701621.0,
+          "median": 2176662.0,
+          "min": 2153695.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 17.58984375,
+          "median": 17.52734375,
+          "min": 16.8671875,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              729528
+            ],
+            [
+              95,
+              995170
+            ],
+            [
+              99,
+              1080370
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "mailpit",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              101996419
+            ],
+            [
+              95,
+              102799887
+            ],
+            [
+              99,
+              102959708
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 513589.0,
+          "median": 494679.0,
+          "min": 468425.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 7.75,
+          "median": 7.74609375,
+          "min": 7.58203125,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              317539
+            ],
+            [
+              95,
+              515693
+            ],
+            [
+              99,
+              727865
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "mailhog",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              865364
+            ],
+            [
+              95,
+              1225775
+            ],
+            [
+              99,
+              1508699
+            ]
+          ]
+        },
+        "causes": {
+          "event": 300,
+          "initial_scan": 300
+        },
+        "cpu_total_usec": {
+          "max": 362285.0,
+          "median": 330180.0,
+          "min": 321544.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "stream",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 7.859375,
+          "median": 7.4296875,
+          "min": 7.33203125,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              506126
+            ],
+            [
+              95,
+              747922
+            ],
+            [
+              99,
+              907984
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "mailhog",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              11820622
+            ],
+            [
+              95,
+              12723126
+            ],
+            [
+              99,
+              13150644
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 1948528.0,
+          "median": 1827980.0,
+          "min": 1777450.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 8.00390625,
+          "median": 7.421875,
+          "min": 7.171875,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              301880
+            ],
+            [
+              95,
+              470038
+            ],
+            [
+              99,
+              733996
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "mailhog",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 128,
+          "samples": 172,
+          "values": [
+            [
+              50,
+              11442869
+            ],
+            [
+              95,
+              14225543
+            ],
+            [
+              99,
+              23308175
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 1720684.0,
+          "median": 1682961.0,
+          "min": 1629502.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 128,
+        "peak_memory_mib": {
+          "max": 20.8984375,
+          "median": 20.7578125,
+          "min": 20.64453125,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 299,
+          "values": [
+            [
+              50,
+              9715547
+            ],
+            [
+              95,
+              10779736
+            ],
+            [
+              99,
+              19790913
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetitions": 3,
+        "sent": 599,
+        "target": "mailslurper-source-build",
+        "timely": 471,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 93,
+          "samples": 207,
+          "values": [
+            [
+              50,
+              11971036
+            ],
+            [
+              95,
+              22231862
+            ],
+            [
+              99,
+              22896678
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 1713868.0,
+          "median": 1657637.0,
+          "min": 1638526.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 94,
+        "peak_memory_mib": {
+          "max": 21.09375,
+          "median": 20.546875,
+          "min": 20.34375,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 1,
+          "samples": 299,
+          "values": [
+            [
+              50,
+              9756194
+            ],
+            [
+              95,
+              10914090
+            ],
+            [
+              99,
+              34142605
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "mailslurper-source-build",
+        "timely": 506,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 100,
+          "samples": 200,
+          "values": [
+            [
+              50,
+              11913207
+            ],
+            [
+              95,
+              21294522
+            ],
+            [
+              99,
+              22296414
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 7501182.0,
+          "median": 6828985.0,
+          "min": 6746505.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 100,
+        "peak_memory_mib": {
+          "max": 21.1953125,
+          "median": 20.55078125,
+          "min": 20.41796875,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              9734873
+            ],
+            [
+              95,
+              10716527
+            ],
+            [
+              99,
+              19138582
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "mailslurper-source-build",
+        "timely": 500,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              103925523
+            ],
+            [
+              95,
+              108102450
+            ],
+            [
+              99,
+              112740558
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 12151274.0,
+          "median": 11937427.0,
+          "min": 11923456.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 337.57421875,
+          "median": 336.63671875,
+          "min": 335.2890625,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              4136181
+            ],
+            [
+              95,
+              5873962
+            ],
+            [
+              99,
+              18280480
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "smtp4dev",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              103724482
+            ],
+            [
+              95,
+              107719927
+            ],
+            [
+              99,
+              111508663
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 12113741.0,
+          "median": 11999492.0,
+          "min": 11958203.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 336.17578125,
+          "median": 335.48046875,
+          "min": 335.125,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              3860721
+            ],
+            [
+              95,
+              6090962
+            ],
+            [
+              99,
+              9939309
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "smtp4dev",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 13,
+          "samples": 287,
+          "values": [
+            [
+              50,
+              16681371
+            ],
+            [
+              95,
+              25119675
+            ],
+            [
+              99,
+              37420615
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 14719137.0,
+          "median": 14325315.0,
+          "min": 14161869.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 13,
+        "peak_memory_mib": {
+          "max": 317.7890625,
+          "median": 316.98828125,
+          "min": 314.1796875,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              3751083
+            ],
+            [
+              95,
+              6169731
+            ],
+            [
+              99,
+              17975375
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "smtp4dev",
+        "timely": 587,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              102059098
+            ],
+            [
+              95,
+              102699438
+            ],
+            [
+              99,
+              102855782
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 363626.0,
+          "median": 328472.0,
+          "min": 323237.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 10.29296875,
+          "median": 9.9296875,
+          "min": 9.46484375,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              364318
+            ],
+            [
+              95,
+              536202
+            ],
+            [
+              99,
+              698049
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "inbucket",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              101674280
+            ],
+            [
+              95,
+              102618604
+            ],
+            [
+              99,
+              102799586
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 373340.0,
+          "median": 320339.0,
+          "min": 320144.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 9.93359375,
+          "median": 9.85546875,
+          "min": 9.76171875,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              375609
+            ],
+            [
+              95,
+              565117
+            ],
+            [
+              99,
+              678431
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "inbucket",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              11919980
+            ],
+            [
+              95,
+              12351605
+            ],
+            [
+              99,
+              12892667
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 1142709.0,
+          "median": 1103006.0,
+          "min": 1078177.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": {
+          "max": 10.828125,
+          "median": 10.65234375,
+          "min": 9.9296875,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              353398
+            ],
+            [
+              95,
+              528347
+            ],
+            [
+              99,
+              655067
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "inbucket",
+        "timely": 600,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 3,
+          "samples": 80,
+          "values": [
+            [
+              50,
+              9462651508
+            ],
+            [
+              95,
+              10508972167
+            ],
+            [
+              99,
+              10557626997
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 3346150.0,
+          "median": 3279679.0,
+          "min": 3248280.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "method": "poll",
+        "missed": 3,
+        "peak_memory_mib": {
+          "max": 116.5625,
+          "median": 112.0859375,
+          "min": 112.02734375,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              2101021914
+            ],
+            [
+              95,
+              3977783588
+            ],
+            [
+              99,
+              4139283703
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetitions": 3,
+        "sent": 383,
+        "target": "greenmail",
+        "timely": 380,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": null,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": null,
+        "present_latency": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetitions": 3,
+        "sent": 0,
+        "target": "greenmail",
+        "timely": 0,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": null,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "method": "poll",
+        "missed": 0,
+        "peak_memory_mib": null,
+        "present_latency": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetitions": 3,
+        "sent": 0,
+        "target": "greenmail",
+        "timely": 0,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 64,
+          "samples": 236,
+          "values": [
+            [
+              50,
+              9227385
+            ],
+            [
+              95,
+              12091153
+            ],
+            [
+              99,
+              104747615
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 2146298.0,
+          "median": 1878855.0,
+          "min": 1865504.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 64,
+        "peak_memory_mib": {
+          "max": 17.88671875,
+          "median": 16.75,
+          "min": 16.5390625,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              6723446
+            ],
+            [
+              95,
+              9523635
+            ],
+            [
+              99,
+              14252254
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "alkemio-mailslurper",
+        "timely": 536,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 45,
+          "samples": 255,
+          "values": [
+            [
+              50,
+              9813912
+            ],
+            [
+              95,
+              12727905
+            ],
+            [
+              99,
+              13313241
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 2111784.0,
+          "median": 1892911.0,
+          "min": 1889518.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 45,
+        "peak_memory_mib": {
+          "max": 16.62890625,
+          "median": 16.55859375,
+          "min": 16.296875,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              7083266
+            ],
+            [
+              95,
+              10037024
+            ],
+            [
+              99,
+              13329832
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "alkemio-mailslurper",
+        "timely": 555,
+        "unrelated": 0
+      },
+      {
+        "ack_to_return": {
+          "censored": 38,
+          "samples": 262,
+          "values": [
+            [
+              50,
+              9729003
+            ],
+            [
+              95,
+              12817905
+            ],
+            [
+              99,
+              14440289
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_total_usec": {
+          "max": 7564884.0,
+          "median": 7474134.0,
+          "min": 7414849.0,
+          "n": 3
+        },
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 60,
+        "method": "poll",
+        "missed": 38,
+        "peak_memory_mib": {
+          "max": 18.55078125,
+          "median": 17.5078125,
+          "min": 16.40625,
+          "n": 3
+        },
+        "present_latency": {
+          "censored": 0,
+          "samples": 300,
+          "values": [
+            [
+              50,
+              7283915
+            ],
+            [
+              95,
+              9502725
+            ],
+            [
+              99,
+              10228465
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetitions": 3,
+        "sent": 600,
+        "target": "alkemio-mailslurper",
+        "timely": 562,
+        "unrelated": 0
+      }
+    ],
+    "repetitions": [
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101033120
+            ],
+            [
+              95,
+              101958738
+            ],
+            [
+              99,
+              102196417
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 62117,
+        "cpu_total_usec": 134863,
+        "cpu_user_usec": 72746,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 2297856,
+        "peak_memory_bytes": 5226496,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              130096
+            ],
+            [
+              95,
+              165583
+            ],
+            [
+              99,
+              360010
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 0,
+        "requests": 500,
+        "sent": 200,
+        "target": "swarmail",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              30618
+            ],
+            [
+              95,
+              47319
+            ],
+            [
+              99,
+              66315
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 54884,
+        "cpu_total_usec": 80266,
+        "cpu_user_usec": 25382,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": null,
+        "method": "native",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 2232320,
+        "peak_memory_bytes": 4132864,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              157448
+            ],
+            [
+              95,
+              183116
+            ],
+            [
+              99,
+              199917
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 0,
+        "requests": 220,
+        "sent": 200,
+        "target": "swarmail",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              11249514
+            ],
+            [
+              95,
+              11475230
+            ],
+            [
+              99,
+              11609262
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 98648,
+        "cpu_total_usec": 185691,
+        "cpu_user_usec": 87043,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 2203648,
+        "peak_memory_bytes": 3903488,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              127240
+            ],
+            [
+              95,
+              146026
+            ],
+            [
+              99,
+              167937
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 0,
+        "requests": 2094,
+        "sent": 200,
+        "target": "swarmail",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101719867
+            ],
+            [
+              95,
+              103070097
+            ],
+            [
+              99,
+              103502403
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 123280,
+        "cpu_total_usec": 677279,
+        "cpu_user_usec": 553999,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 11636736,
+        "peak_memory_bytes": 18857984,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              705593
+            ],
+            [
+              95,
+              809839
+            ],
+            [
+              99,
+              996922
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 0,
+        "requests": 500,
+        "sent": 200,
+        "target": "mailpit",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101858569
+            ],
+            [
+              95,
+              102970639
+            ],
+            [
+              99,
+              103067863
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 128780,
+        "cpu_total_usec": 661009,
+        "cpu_user_usec": 532229,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 11681792,
+        "peak_memory_bytes": 18309120,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              708177
+            ],
+            [
+              95,
+              871847
+            ],
+            [
+              99,
+              898316
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 0,
+        "requests": 500,
+        "sent": 200,
+        "target": "mailpit",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              12279479
+            ],
+            [
+              95,
+              13297511
+            ],
+            [
+              99,
+              14039763
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 322392,
+        "cpu_total_usec": 2701621,
+        "cpu_user_usec": 2379229,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 12075008,
+        "peak_memory_bytes": 17686528,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              745729
+            ],
+            [
+              95,
+              1034754
+            ],
+            [
+              99,
+              1068056
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 0,
+        "requests": 1901,
+        "sent": 200,
+        "target": "mailpit",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              102086981
+            ],
+            [
+              95,
+              102764550
+            ],
+            [
+              99,
+              102923250
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 114264,
+        "cpu_total_usec": 513589,
+        "cpu_user_usec": 399325,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 6737920,
+        "peak_memory_bytes": 8122368,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              311619
+            ],
+            [
+              95,
+              468254
+            ],
+            [
+              99,
+              793408
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 0,
+        "requests": 500,
+        "sent": 200,
+        "target": "mailhog",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              836470
+            ],
+            [
+              95,
+              1197812
+            ],
+            [
+              99,
+              1549366
+            ]
+          ]
+        },
+        "causes": {
+          "event": 100,
+          "initial_scan": 100
+        },
+        "cpu_system_usec": 86550,
+        "cpu_total_usec": 330180,
+        "cpu_user_usec": 243630,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": null,
+        "method": "stream",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 6746112,
+        "peak_memory_bytes": 7790592,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              490877
+            ],
+            [
+              95,
+              748814
+            ],
+            [
+              99,
+              891914
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 0,
+        "requests": 320,
+        "sent": 200,
+        "target": "mailhog",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              11927183
+            ],
+            [
+              95,
+              13068289
+            ],
+            [
+              99,
+              13476890
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 336540,
+        "cpu_total_usec": 1948528,
+        "cpu_user_usec": 1611988,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 6807552,
+        "peak_memory_bytes": 8392704,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              317580
+            ],
+            [
+              95,
+              470038
+            ],
+            [
+              99,
+              666799
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 0,
+        "requests": 1971,
+        "sent": 200,
+        "target": "mailhog",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 41,
+          "samples": 59,
+          "values": [
+            [
+              50,
+              11261506
+            ],
+            [
+              95,
+              22474551
+            ],
+            [
+              99,
+              23308175
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 312018,
+        "cpu_total_usec": 1720684,
+        "cpu_user_usec": 1408666,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 41,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 41,
+            "observed": 59
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 19042304,
+        "peak_memory_bytes": 21647360,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              9815465
+            ],
+            [
+              95,
+              10710476
+            ],
+            [
+              99,
+              19350912
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 0,
+        "requests": 1233,
+        "sent": 200,
+        "target": "mailslurper-source-build",
+        "timely": 159,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 35,
+          "samples": 65,
+          "values": [
+            [
+              50,
+              12027152
+            ],
+            [
+              95,
+              22032506
+            ],
+            [
+              99,
+              24010361
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 309150,
+        "cpu_total_usec": 1657637,
+        "cpu_user_usec": 1348487,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 35,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 35,
+            "observed": 65
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 19132416,
+        "peak_memory_bytes": 22118400,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              9711489
+            ],
+            [
+              95,
+              10858094
+            ],
+            [
+              99,
+              34162643
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 0,
+        "requests": 1249,
+        "sent": 200,
+        "target": "mailslurper-source-build",
+        "timely": 165,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 38,
+          "samples": 62,
+          "values": [
+            [
+              50,
+              12451033
+            ],
+            [
+              95,
+              21837658
+            ],
+            [
+              99,
+              22315461
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 1112973,
+        "cpu_total_usec": 7501182,
+        "cpu_user_usec": 6388209,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 38,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 38,
+            "observed": 62
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 19877888,
+        "peak_memory_bytes": 22224896,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              9722430
+            ],
+            [
+              95,
+              10778214
+            ],
+            [
+              99,
+              19242007
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 0,
+        "requests": 4974,
+        "sent": 200,
+        "target": "mailslurper-source-build",
+        "timely": 162,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              103617621
+            ],
+            [
+              95,
+              108331413
+            ],
+            [
+              99,
+              110252080
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 692663,
+        "cpu_total_usec": 12151274,
+        "cpu_user_usec": 11458611,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 171347968,
+        "peak_memory_bytes": 353972224,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              4287086
+            ],
+            [
+              95,
+              5569938
+            ],
+            [
+              99,
+              9810987
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 0,
+        "requests": 500,
+        "sent": 200,
+        "target": "smtp4dev",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              103373119
+            ],
+            [
+              95,
+              107954762
+            ],
+            [
+              99,
+              111508663
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 681519,
+        "cpu_total_usec": 12113741,
+        "cpu_user_usec": 11432222,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 171036672,
+        "peak_memory_bytes": 352505856,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              4102718
+            ],
+            [
+              95,
+              6239743
+            ],
+            [
+              99,
+              9939309
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 0,
+        "requests": 500,
+        "sent": 200,
+        "target": "smtp4dev",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 8,
+          "samples": 92,
+          "values": [
+            [
+              50,
+              16240889
+            ],
+            [
+              95,
+              21944520
+            ],
+            [
+              99,
+              43997004
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 937095,
+        "cpu_total_usec": 14161869,
+        "cpu_user_usec": 13224774,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 8,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 8,
+            "observed": 92
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 161468416,
+        "peak_memory_bytes": 329441280,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              3618133
+            ],
+            [
+              95,
+              5170324
+            ],
+            [
+              99,
+              10586662
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 0,
+        "requests": 1556,
+        "sent": 200,
+        "target": "smtp4dev",
+        "timely": 192,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              102184124
+            ],
+            [
+              95,
+              102702252
+            ],
+            [
+              99,
+              102836757
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 102910,
+        "cpu_total_usec": 328472,
+        "cpu_user_usec": 225562,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 8605696,
+        "peak_memory_bytes": 10792960,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              369918
+            ],
+            [
+              95,
+              519481
+            ],
+            [
+              99,
+              722083
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 0,
+        "requests": 500,
+        "sent": 200,
+        "target": "inbucket",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101671787
+            ],
+            [
+              95,
+              102681944
+            ],
+            [
+              99,
+              103151181
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 113805,
+        "cpu_total_usec": 320144,
+        "cpu_user_usec": 206339,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 8605696,
+        "peak_memory_bytes": 10235904,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              359368
+            ],
+            [
+              95,
+              521786
+            ],
+            [
+              99,
+              845897
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 0,
+        "requests": 500,
+        "sent": 200,
+        "target": "inbucket",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              11906294
+            ],
+            [
+              95,
+              12226389
+            ],
+            [
+              99,
+              12362926
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 253874,
+        "cpu_total_usec": 1103006,
+        "cpu_user_usec": 849132,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 9162752,
+        "peak_memory_bytes": 11169792,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              366812
+            ],
+            [
+              95,
+              526143
+            ],
+            [
+              99,
+              534279
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 0,
+        "requests": 1958,
+        "sent": 200,
+        "target": "inbucket",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 1,
+          "samples": 26,
+          "values": [
+            [
+              50,
+              9418964098
+            ],
+            [
+              95,
+              10508972167
+            ],
+            [
+              99,
+              10557626997
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 408776,
+        "cpu_total_usec": 3346150,
+        "cpu_user_usec": 2937374,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 1,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "unstarted": 20
+          },
+          "future": {
+            "error": 1,
+            "observed": 26,
+            "unstarted": 73
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 114884608,
+        "peak_memory_bytes": 117530624,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              2100029650
+            ],
+            [
+              95,
+              3988435321
+            ],
+            [
+              99,
+              4139283703
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 0,
+        "requests": 11686,
+        "sent": 127,
+        "target": "greenmail",
+        "timely": 126,
+        "unrelated": 0,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": null,
+        "outcomes": {
+          "empty": {
+            "unstarted": 20
+          },
+          "future": {
+            "unstarted": 100
+          },
+          "present": {
+            "unstarted": 100
+          }
+        },
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "present_latency": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 0,
+        "requests": 0,
+        "sent": 0,
+        "target": "greenmail",
+        "timely": 0,
+        "unrelated": 0,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": null,
+        "outcomes": {
+          "empty": {
+            "unstarted": 20
+          },
+          "future": {
+            "unstarted": 100
+          },
+          "present": {
+            "unstarted": 100
+          }
+        },
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "present_latency": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 0,
+        "requests": 0,
+        "sent": 0,
+        "target": "greenmail",
+        "timely": 0,
+        "unrelated": 0,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "ack_to_return": {
+          "censored": 32,
+          "samples": 68,
+          "values": [
+            [
+              50,
+              9158024
+            ],
+            [
+              95,
+              13537254
+            ],
+            [
+              99,
+              109875318
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 392995,
+        "cpu_total_usec": 2146298,
+        "cpu_user_usec": 1753303,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 32,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 32,
+            "observed": 68
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 16179200,
+        "peak_memory_bytes": 18755584,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              6863682
+            ],
+            [
+              95,
+              8369896
+            ],
+            [
+              99,
+              15226894
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 0,
+        "requests": 1271,
+        "sent": 200,
+        "target": "alkemio-mailslurper",
+        "timely": 168,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 14,
+          "samples": 86,
+          "values": [
+            [
+              50,
+              10007949
+            ],
+            [
+              95,
+              12902755
+            ],
+            [
+              99,
+              105745229
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 342313,
+        "cpu_total_usec": 2111784,
+        "cpu_user_usec": 1769471,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 14,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 14,
+            "observed": 86
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 15495168,
+        "peak_memory_bytes": 17362944,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              7547462
+            ],
+            [
+              95,
+              11246407
+            ],
+            [
+              99,
+              13329832
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 0,
+        "requests": 1290,
+        "sent": 200,
+        "target": "alkemio-mailslurper",
+        "timely": 186,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 11,
+          "samples": 89,
+          "values": [
+            [
+              50,
+              9693866
+            ],
+            [
+              95,
+              12119736
+            ],
+            [
+              99,
+              28051732
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 948654,
+        "cpu_total_usec": 7474134,
+        "cpu_user_usec": 6525480,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 11,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 11,
+            "observed": 89
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 15527936,
+        "peak_memory_bytes": 17203200,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              7785081
+            ],
+            [
+              95,
+              9502725
+            ],
+            [
+              99,
+              10230660
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 0,
+        "requests": 5358,
+        "sent": 200,
+        "target": "alkemio-mailslurper",
+        "timely": 189,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101949251
+            ],
+            [
+              95,
+              103203640
+            ],
+            [
+              99,
+              103393398
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 112920,
+        "cpu_total_usec": 660389,
+        "cpu_user_usec": 547469,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 11849728,
+        "peak_memory_bytes": 18669568,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              735499
+            ],
+            [
+              95,
+              867709
+            ],
+            [
+              99,
+              990651
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 1,
+        "requests": 500,
+        "sent": 200,
+        "target": "mailpit",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101707685
+            ],
+            [
+              95,
+              103116054
+            ],
+            [
+              99,
+              103278170
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 119733,
+        "cpu_total_usec": 655191,
+        "cpu_user_usec": 535458,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 11755520,
+        "peak_memory_bytes": 18571264,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              745598
+            ],
+            [
+              95,
+              880392
+            ],
+            [
+              99,
+              972767
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 1,
+        "requests": 500,
+        "sent": 200,
+        "target": "mailpit",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              12168740
+            ],
+            [
+              95,
+              12897806
+            ],
+            [
+              99,
+              13050094
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 266381,
+        "cpu_total_usec": 2176662,
+        "cpu_user_usec": 1910281,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 12140544,
+        "peak_memory_bytes": 18378752,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              740098
+            ],
+            [
+              95,
+              939224
+            ],
+            [
+              99,
+              1080370
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 1,
+        "requests": 1949,
+        "sent": 200,
+        "target": "mailpit",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101735186
+            ],
+            [
+              95,
+              102904596
+            ],
+            [
+              99,
+              103110915
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 136394,
+        "cpu_total_usec": 494679,
+        "cpu_user_usec": 358285,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 6766592,
+        "peak_memory_bytes": 7950336,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              357004
+            ],
+            [
+              95,
+              533067
+            ],
+            [
+              99,
+              619490
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 1,
+        "requests": 500,
+        "sent": 200,
+        "target": "mailhog",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              880904
+            ],
+            [
+              95,
+              1263927
+            ],
+            [
+              99,
+              1508699
+            ]
+          ]
+        },
+        "causes": {
+          "event": 100,
+          "initial_scan": 100
+        },
+        "cpu_system_usec": 98242,
+        "cpu_total_usec": 362285,
+        "cpu_user_usec": 264043,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": null,
+        "method": "stream",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 6832128,
+        "peak_memory_bytes": 8241152,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              541383
+            ],
+            [
+              95,
+              708789
+            ],
+            [
+              99,
+              879932
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 1,
+        "requests": 320,
+        "sent": 200,
+        "target": "mailhog",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              11804331
+            ],
+            [
+              95,
+              12519161
+            ],
+            [
+              99,
+              12728076
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 340025,
+        "cpu_total_usec": 1827980,
+        "cpu_user_usec": 1487955,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 6815744,
+        "peak_memory_bytes": 7782400,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              299555
+            ],
+            [
+              95,
+              446934
+            ],
+            [
+              99,
+              620662
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 1,
+        "requests": 1996,
+        "sent": 200,
+        "target": "mailhog",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 44,
+          "samples": 56,
+          "values": [
+            [
+              50,
+              11417411
+            ],
+            [
+              95,
+              13107622
+            ],
+            [
+              99,
+              104725193
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 316747,
+        "cpu_total_usec": 1682961,
+        "cpu_user_usec": 1366214,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 44,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 44,
+            "observed": 56
+          },
+          "present": {
+            "observed": 99,
+            "send_failed": 1
+          }
+        },
+        "peak_anon_bytes": 19128320,
+        "peak_memory_bytes": 21766144,
+        "present_latency": {
+          "censored": 0,
+          "samples": 99,
+          "values": [
+            [
+              50,
+              9690209
+            ],
+            [
+              95,
+              10717329
+            ],
+            [
+              99,
+              11545532
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 1,
+        "requests": 1238,
+        "sent": 199,
+        "target": "mailslurper-source-build",
+        "timely": 155,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 19,
+          "samples": 81,
+          "values": [
+            [
+              50,
+              11797829
+            ],
+            [
+              95,
+              14333417
+            ],
+            [
+              99,
+              22365275
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 325541,
+        "cpu_total_usec": 1713868,
+        "cpu_user_usec": 1388327,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 19,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 19,
+            "observed": 81
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 19533824,
+        "peak_memory_bytes": 21544960,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              9676824
+            ],
+            [
+              95,
+              10736985
+            ],
+            [
+              99,
+              18986875
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 1,
+        "requests": 1268,
+        "sent": 200,
+        "target": "mailslurper-source-build",
+        "timely": 181,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 32,
+          "samples": 68,
+          "values": [
+            [
+              50,
+              11852543
+            ],
+            [
+              95,
+              14261521
+            ],
+            [
+              99,
+              15279294
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 1072331,
+        "cpu_total_usec": 6828985,
+        "cpu_user_usec": 5756654,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 32,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 32,
+            "observed": 68
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 19845120,
+        "peak_memory_bytes": 21549056,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              9792352
+            ],
+            [
+              95,
+              10762825
+            ],
+            [
+              99,
+              14161453
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 1,
+        "requests": 5475,
+        "sent": 200,
+        "target": "mailslurper-source-build",
+        "timely": 168,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              103832766
+            ],
+            [
+              95,
+              107894115
+            ],
+            [
+              99,
+              112740558
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 716333,
+        "cpu_total_usec": 11937427,
+        "cpu_user_usec": 11221094,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 169771008,
+        "peak_memory_bytes": 351576064,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              3577766
+            ],
+            [
+              95,
+              5646413
+            ],
+            [
+              99,
+              18846941
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 1,
+        "requests": 500,
+        "sent": 200,
+        "target": "smtp4dev",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              104302734
+            ],
+            [
+              95,
+              108191207
+            ],
+            [
+              99,
+              109768665
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 638027,
+        "cpu_total_usec": 11999492,
+        "cpu_user_usec": 11361465,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 170573824,
+        "peak_memory_bytes": 351776768,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              3845262
+            ],
+            [
+              95,
+              5943072
+            ],
+            [
+              99,
+              8388801
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 1,
+        "requests": 500,
+        "sent": 200,
+        "target": "smtp4dev",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 3,
+          "samples": 97,
+          "values": [
+            [
+              50,
+              17192025
+            ],
+            [
+              95,
+              30439712
+            ],
+            [
+              99,
+              38102292
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 1020356,
+        "cpu_total_usec": 14719137,
+        "cpu_user_usec": 13698781,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 3,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 3,
+            "observed": 97
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 163852288,
+        "peak_memory_bytes": 333225984,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              3882382
+            ],
+            [
+              95,
+              6768111
+            ],
+            [
+              99,
+              18163831
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 1,
+        "requests": 1561,
+        "sent": 200,
+        "target": "smtp4dev",
+        "timely": 197,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              102014333
+            ],
+            [
+              95,
+              102760321
+            ],
+            [
+              99,
+              103175485
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 115321,
+        "cpu_total_usec": 363626,
+        "cpu_user_usec": 248305,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 8609792,
+        "peak_memory_bytes": 10412032,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              353487
+            ],
+            [
+              95,
+              570798
+            ],
+            [
+              99,
+              594964
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 1,
+        "requests": 500,
+        "sent": 200,
+        "target": "inbucket",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101837959
+            ],
+            [
+              95,
+              102634253
+            ],
+            [
+              99,
+              102769919
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 109208,
+        "cpu_total_usec": 373340,
+        "cpu_user_usec": 264132,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 9068544,
+        "peak_memory_bytes": 10334208,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              417669
+            ],
+            [
+              95,
+              582500
+            ],
+            [
+              99,
+              627545
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 1,
+        "requests": 500,
+        "sent": 200,
+        "target": "inbucket",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              11943624
+            ],
+            [
+              95,
+              12301971
+            ],
+            [
+              99,
+              12928454
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 244566,
+        "cpu_total_usec": 1142709,
+        "cpu_user_usec": 898143,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 8679424,
+        "peak_memory_bytes": 10412032,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              334020
+            ],
+            [
+              95,
+              536904
+            ],
+            [
+              99,
+              589974
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 1,
+        "requests": 1960,
+        "sent": 200,
+        "target": "inbucket",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 1,
+          "samples": 27,
+          "values": [
+            [
+              50,
+              9474658216
+            ],
+            [
+              95,
+              10447754647
+            ],
+            [
+              99,
+              10520616118
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 326754,
+        "cpu_total_usec": 3279679,
+        "cpu_user_usec": 2952925,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 1,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "unstarted": 20
+          },
+          "future": {
+            "error": 1,
+            "observed": 27,
+            "unstarted": 72
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 120311808,
+        "peak_memory_bytes": 122224640,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              2096071230
+            ],
+            [
+              95,
+              3944601097
+            ],
+            [
+              99,
+              4105926412
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 1,
+        "requests": 11949,
+        "sent": 128,
+        "target": "greenmail",
+        "timely": 127,
+        "unrelated": 0,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": null,
+        "outcomes": {
+          "empty": {
+            "unstarted": 20
+          },
+          "future": {
+            "unstarted": 100
+          },
+          "present": {
+            "unstarted": 100
+          }
+        },
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "present_latency": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 1,
+        "requests": 0,
+        "sent": 0,
+        "target": "greenmail",
+        "timely": 0,
+        "unrelated": 0,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": null,
+        "outcomes": {
+          "empty": {
+            "unstarted": 20
+          },
+          "future": {
+            "unstarted": 100
+          },
+          "present": {
+            "unstarted": 100
+          }
+        },
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "present_latency": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 1,
+        "requests": 0,
+        "sent": 0,
+        "target": "greenmail",
+        "timely": 0,
+        "unrelated": 0,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "ack_to_return": {
+          "censored": 18,
+          "samples": 82,
+          "values": [
+            [
+              50,
+              8944491
+            ],
+            [
+              95,
+              10684496
+            ],
+            [
+              99,
+              12428099
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 320531,
+        "cpu_total_usec": 1865504,
+        "cpu_user_usec": 1544973,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 18,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 18,
+            "observed": 82
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 14852096,
+        "peak_memory_bytes": 17342464,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              6452515
+            ],
+            [
+              95,
+              8199233
+            ],
+            [
+              99,
+              10084905
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 1,
+        "requests": 1277,
+        "sent": 200,
+        "target": "alkemio-mailslurper",
+        "timely": 182,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 10,
+          "samples": 90,
+          "values": [
+            [
+              50,
+              9032286
+            ],
+            [
+              95,
+              10787431
+            ],
+            [
+              99,
+              13094206
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 293091,
+        "cpu_total_usec": 1889518,
+        "cpu_user_usec": 1596427,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 10,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 10,
+            "observed": 90
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 14929920,
+        "peak_memory_bytes": 17088512,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              6721664
+            ],
+            [
+              95,
+              9286958
+            ],
+            [
+              99,
+              10383718
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 1,
+        "requests": 1288,
+        "sent": 200,
+        "target": "alkemio-mailslurper",
+        "timely": 190,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 16,
+          "samples": 84,
+          "values": [
+            [
+              50,
+              10900805
+            ],
+            [
+              95,
+              13539948
+            ],
+            [
+              99,
+              14440289
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 934932,
+        "cpu_total_usec": 7414849,
+        "cpu_user_usec": 6479917,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 16,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 16,
+            "observed": 84
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 16367616,
+        "peak_memory_bytes": 19451904,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              8257103
+            ],
+            [
+              95,
+              9722991
+            ],
+            [
+              99,
+              9867123
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 1,
+        "requests": 5210,
+        "sent": 200,
+        "target": "alkemio-mailslurper",
+        "timely": 184,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              100792295
+            ],
+            [
+              95,
+              101728453
+            ],
+            [
+              99,
+              101838921
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 57889,
+        "cpu_total_usec": 86904,
+        "cpu_user_usec": 29015,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 2166784,
+        "peak_memory_bytes": 4612096,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              116030
+            ],
+            [
+              95,
+              140485
+            ],
+            [
+              99,
+              182164
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 1,
+        "requests": 500,
+        "sent": 200,
+        "target": "swarmail",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              36660
+            ],
+            [
+              95,
+              73178
+            ],
+            [
+              99,
+              78579
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 36985,
+        "cpu_total_usec": 61850,
+        "cpu_user_usec": 24865,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": null,
+        "method": "native",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 2179072,
+        "peak_memory_bytes": 3645440,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              125426
+            ],
+            [
+              95,
+              143712
+            ],
+            [
+              99,
+              202382
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 1,
+        "requests": 220,
+        "sent": 200,
+        "target": "swarmail",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              11271095
+            ],
+            [
+              95,
+              11361295
+            ],
+            [
+              99,
+              11441166
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 99618,
+        "cpu_total_usec": 174003,
+        "cpu_user_usec": 74385,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 2146304,
+        "peak_memory_bytes": 3629056,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              122972
+            ],
+            [
+              95,
+              142278
+            ],
+            [
+              99,
+              187574
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 1,
+        "requests": 2094,
+        "sent": 200,
+        "target": "swarmail",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101971332
+            ],
+            [
+              95,
+              102438885
+            ],
+            [
+              99,
+              102799887
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 112376,
+        "cpu_total_usec": 468425,
+        "cpu_user_usec": 356049,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 6754304,
+        "peak_memory_bytes": 8126464,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              301179
+            ],
+            [
+              95,
+              445150
+            ],
+            [
+              99,
+              610633
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 2,
+        "requests": 500,
+        "sent": 200,
+        "target": "mailhog",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              845467
+            ],
+            [
+              95,
+              1167434
+            ],
+            [
+              99,
+              1352755
+            ]
+          ]
+        },
+        "causes": {
+          "event": 100,
+          "initial_scan": 100
+        },
+        "cpu_system_usec": 91157,
+        "cpu_total_usec": 321544,
+        "cpu_user_usec": 230387,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": null,
+        "method": "stream",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 6311936,
+        "peak_memory_bytes": 7688192,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              498190
+            ],
+            [
+              95,
+              646320
+            ],
+            [
+              99,
+              1022501
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 2,
+        "requests": 320,
+        "sent": 200,
+        "target": "mailhog",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              11777440
+            ],
+            [
+              95,
+              12073199
+            ],
+            [
+              99,
+              12360342
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 312223,
+        "cpu_total_usec": 1777450,
+        "cpu_user_usec": 1465227,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 6774784,
+        "peak_memory_bytes": 7520256,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              292603
+            ],
+            [
+              95,
+              452534
+            ],
+            [
+              99,
+              736270
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 2,
+        "requests": 2000,
+        "sent": 200,
+        "target": "mailhog",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 43,
+          "samples": 57,
+          "values": [
+            [
+              50,
+              11612178
+            ],
+            [
+              95,
+              13460269
+            ],
+            [
+              99,
+              20837770
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 325050,
+        "cpu_total_usec": 1629502,
+        "cpu_user_usec": 1304452,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 43,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 43,
+            "observed": 57
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 19595264,
+        "peak_memory_bytes": 21913600,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              9604027
+            ],
+            [
+              95,
+              11360934
+            ],
+            [
+              99,
+              33886180
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 2,
+        "requests": 1238,
+        "sent": 200,
+        "target": "mailslurper-source-build",
+        "timely": 157,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 39,
+          "samples": 61,
+          "values": [
+            [
+              50,
+              12049224
+            ],
+            [
+              95,
+              22551917
+            ],
+            [
+              99,
+              104489317
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 308386,
+        "cpu_total_usec": 1638526,
+        "cpu_user_usec": 1330140,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 40,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 39,
+            "observed": 61
+          },
+          "present": {
+            "error": 1,
+            "observed": 99
+          }
+        },
+        "peak_anon_bytes": 19660800,
+        "peak_memory_bytes": 21331968,
+        "present_latency": {
+          "censored": 1,
+          "samples": 99,
+          "values": [
+            [
+              50,
+              9817400
+            ],
+            [
+              95,
+              19027041
+            ],
+            [
+              99,
+              34142605
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 2,
+        "requests": 1247,
+        "sent": 200,
+        "target": "mailslurper-source-build",
+        "timely": 160,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 30,
+          "samples": 70,
+          "values": [
+            [
+              50,
+              11766670
+            ],
+            [
+              95,
+              22011367
+            ],
+            [
+              99,
+              22483628
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 963240,
+        "cpu_total_usec": 6746505,
+        "cpu_user_usec": 5783265,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 30,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 30,
+            "observed": 70
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 19308544,
+        "peak_memory_bytes": 21409792,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              9669350
+            ],
+            [
+              95,
+              10504758
+            ],
+            [
+              99,
+              11847623
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 2,
+        "requests": 5495,
+        "sent": 200,
+        "target": "mailslurper-source-build",
+        "timely": 170,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              104360604
+            ],
+            [
+              95,
+              107739364
+            ],
+            [
+              99,
+              111904801
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 639940,
+        "cpu_total_usec": 11923456,
+        "cpu_user_usec": 11283516,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 171241472,
+        "peak_memory_bytes": 352989184,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              4187477
+            ],
+            [
+              95,
+              6559417
+            ],
+            [
+              99,
+              16854699
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 2,
+        "requests": 500,
+        "sent": 200,
+        "target": "smtp4dev",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              103291806
+            ],
+            [
+              95,
+              107214343
+            ],
+            [
+              99,
+              108295264
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 678517,
+        "cpu_total_usec": 11958203,
+        "cpu_user_usec": 11279686,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 169680896,
+        "peak_memory_bytes": 351404032,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              3727989
+            ],
+            [
+              95,
+              5640542
+            ],
+            [
+              99,
+              7190659
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 2,
+        "requests": 500,
+        "sent": 200,
+        "target": "smtp4dev",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 2,
+          "samples": 98,
+          "values": [
+            [
+              50,
+              16575141
+            ],
+            [
+              95,
+              24491610
+            ],
+            [
+              99,
+              35208708
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 1040873,
+        "cpu_total_usec": 14325315,
+        "cpu_user_usec": 13284442,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 2,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 2,
+            "observed": 98
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 159907840,
+        "peak_memory_bytes": 332386304,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              3881169
+            ],
+            [
+              95,
+              5106744
+            ],
+            [
+              99,
+              11998127
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 2,
+        "requests": 1549,
+        "sent": 200,
+        "target": "smtp4dev",
+        "timely": 198,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101963457
+            ],
+            [
+              95,
+              102477728
+            ],
+            [
+              99,
+              102645446
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 87035,
+        "cpu_total_usec": 323237,
+        "cpu_user_usec": 236202,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 8617984,
+        "peak_memory_bytes": 9924608,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              362395
+            ],
+            [
+              95,
+              526795
+            ],
+            [
+              99,
+              698049
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 2,
+        "requests": 500,
+        "sent": 200,
+        "target": "inbucket",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101537453
+            ],
+            [
+              95,
+              102533344
+            ],
+            [
+              99,
+              102597475
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 84032,
+        "cpu_total_usec": 320339,
+        "cpu_user_usec": 236307,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 8687616,
+        "peak_memory_bytes": 10416128,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              361763
+            ],
+            [
+              95,
+              512738
+            ],
+            [
+              99,
+              589242
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 2,
+        "requests": 500,
+        "sent": 200,
+        "target": "inbucket",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              11920551
+            ],
+            [
+              95,
+              12420625
+            ],
+            [
+              99,
+              12892667
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 232756,
+        "cpu_total_usec": 1078177,
+        "cpu_user_usec": 845421,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 8863744,
+        "peak_memory_bytes": 11354112,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              347696
+            ],
+            [
+              95,
+              523849
+            ],
+            [
+              99,
+              684803
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 2,
+        "requests": 1961,
+        "sent": 200,
+        "target": "inbucket",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 1,
+          "samples": 27,
+          "values": [
+            [
+              50,
+              9468569468
+            ],
+            [
+              95,
+              10516924168
+            ],
+            [
+              99,
+              10518277774
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 311713,
+        "cpu_total_usec": 3248280,
+        "cpu_user_usec": 2936567,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 1,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "unstarted": 20
+          },
+          "future": {
+            "error": 1,
+            "observed": 27,
+            "unstarted": 72
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 115396608,
+        "peak_memory_bytes": 117469184,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              2101021914
+            ],
+            [
+              95,
+              3939466086
+            ],
+            [
+              99,
+              4107646677
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 2,
+        "requests": 11949,
+        "sent": 128,
+        "target": "greenmail",
+        "timely": 127,
+        "unrelated": 0,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": null,
+        "outcomes": {
+          "empty": {
+            "unstarted": 20
+          },
+          "future": {
+            "unstarted": 100
+          },
+          "present": {
+            "unstarted": 100
+          }
+        },
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "present_latency": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 2,
+        "requests": 0,
+        "sent": 0,
+        "target": "greenmail",
+        "timely": 0,
+        "unrelated": 0,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 0,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": null,
+        "outcomes": {
+          "empty": {
+            "unstarted": 20
+          },
+          "future": {
+            "unstarted": 100
+          },
+          "present": {
+            "unstarted": 100
+          }
+        },
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "present_latency": {
+          "censored": 0,
+          "samples": 0,
+          "values": [
+            [
+              50,
+              null
+            ],
+            [
+              95,
+              null
+            ],
+            [
+              99,
+              null
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 2,
+        "requests": 0,
+        "sent": 0,
+        "target": "greenmail",
+        "timely": 0,
+        "unrelated": 0,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "ack_to_return": {
+          "censored": 14,
+          "samples": 86,
+          "values": [
+            [
+              50,
+              9702682
+            ],
+            [
+              95,
+              11573425
+            ],
+            [
+              99,
+              104747615
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 302007,
+        "cpu_total_usec": 1878855,
+        "cpu_user_usec": 1576848,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 14,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 14,
+            "observed": 86
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 14807040,
+        "peak_memory_bytes": 17563648,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              6728937
+            ],
+            [
+              95,
+              9876100
+            ],
+            [
+              99,
+              12277775
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 2,
+        "requests": 1288,
+        "sent": 200,
+        "target": "alkemio-mailslurper",
+        "timely": 186,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 21,
+          "samples": 79,
+          "values": [
+            [
+              50,
+              10590959
+            ],
+            [
+              95,
+              12855537
+            ],
+            [
+              99,
+              12934185
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 293395,
+        "cpu_total_usec": 1892911,
+        "cpu_user_usec": 1599516,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 21,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 21,
+            "observed": 79
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 15826944,
+        "peak_memory_bytes": 17436672,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              7723936
+            ],
+            [
+              95,
+              9850362
+            ],
+            [
+              99,
+              10413845
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 2,
+        "requests": 1270,
+        "sent": 200,
+        "target": "alkemio-mailslurper",
+        "timely": 179,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 11,
+          "samples": 89,
+          "values": [
+            [
+              50,
+              8822951
+            ],
+            [
+              95,
+              10490611
+            ],
+            [
+              99,
+              10719102
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 1019626,
+        "cpu_total_usec": 7564884,
+        "cpu_user_usec": 6545258,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 11,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "error": 11,
+            "observed": 89
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 16502784,
+        "peak_memory_bytes": 18358272,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              6521906
+            ],
+            [
+              95,
+              7656789
+            ],
+            [
+              99,
+              9454784
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 2,
+        "requests": 5195,
+        "sent": 200,
+        "target": "alkemio-mailslurper",
+        "timely": 189,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              100653994
+            ],
+            [
+              95,
+              101700320
+            ],
+            [
+              99,
+              101823433
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 54878,
+        "cpu_total_usec": 100804,
+        "cpu_user_usec": 45926,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 2195456,
+        "peak_memory_bytes": 4612096,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              114176
+            ],
+            [
+              95,
+              143781
+            ],
+            [
+              99,
+              193015
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 2,
+        "requests": 500,
+        "sent": 200,
+        "target": "swarmail",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              26339
+            ],
+            [
+              95,
+              36830
+            ],
+            [
+              99,
+              41578
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 51040,
+        "cpu_total_usec": 66442,
+        "cpu_user_usec": 15402,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": null,
+        "method": "native",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 2162688,
+        "peak_memory_bytes": 3915776,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              102634
+            ],
+            [
+              95,
+              115398
+            ],
+            [
+              99,
+              120207
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 2,
+        "requests": 220,
+        "sent": 200,
+        "target": "swarmail",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              11241138
+            ],
+            [
+              95,
+              11373959
+            ],
+            [
+              99,
+              11449762
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 94512,
+        "cpu_total_usec": 181479,
+        "cpu_user_usec": 86967,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 2150400,
+        "peak_memory_bytes": 3260416,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              127050
+            ],
+            [
+              95,
+              136698
+            ],
+            [
+              99,
+              169871
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 2,
+        "requests": 2089,
+        "sent": 200,
+        "target": "swarmail",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              101917651
+            ],
+            [
+              95,
+              103385362
+            ],
+            [
+              99,
+              103553931
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 154910,
+        "cpu_total_usec": 803739,
+        "cpu_user_usec": 648829,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 11800576,
+        "peak_memory_bytes": 18386944,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              721703
+            ],
+            [
+              95,
+              950385
+            ],
+            [
+              99,
+              1050153
+            ]
+          ]
+        },
+        "profile": "wait-common",
+        "repetition": 2,
+        "requests": 500,
+        "sent": 200,
+        "target": "mailpit",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              102022199
+            ],
+            [
+              95,
+              103342111
+            ],
+            [
+              99,
+              104203778
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 142661,
+        "cpu_total_usec": 737870,
+        "cpu_user_usec": 595209,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 100,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 11763712,
+        "peak_memory_bytes": 18358272,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              686126
+            ],
+            [
+              95,
+              937100
+            ],
+            [
+              99,
+              1960432
+            ]
+          ]
+        },
+        "profile": "wait-best",
+        "repetition": 2,
+        "requests": 500,
+        "sent": 200,
+        "target": "mailpit",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      },
+      {
+        "ack_to_return": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              12071696
+            ],
+            [
+              95,
+              12587991
+            ],
+            [
+              99,
+              12873140
+            ]
+          ]
+        },
+        "causes": {},
+        "cpu_system_usec": 281833,
+        "cpu_total_usec": 2153695,
+        "cpu_user_usec": 1871862,
+        "duplicate": 0,
+        "duplicate_and_unrelated": 0,
+        "empty_correct": 20,
+        "interval_ms": 10,
+        "method": "poll",
+        "missed": 0,
+        "nr_throttled": 0,
+        "outcomes": {
+          "empty": {
+            "timeout": 20
+          },
+          "future": {
+            "observed": 100
+          },
+          "present": {
+            "observed": 100
+          }
+        },
+        "peak_anon_bytes": 12083200,
+        "peak_memory_bytes": 18444288,
+        "present_latency": {
+          "censored": 0,
+          "samples": 100,
+          "values": [
+            [
+              50,
+              697057
+            ],
+            [
+              95,
+              833073
+            ],
+            [
+              99,
+              928403
+            ]
+          ]
+        },
+        "profile": "wait-tight",
+        "repetition": 2,
+        "requests": 1960,
+        "sent": 200,
+        "target": "mailpit",
+        "timely": 200,
+        "unrelated": 0,
+        "window_outcome": "measured"
+      }
+    ]
+  }
+}

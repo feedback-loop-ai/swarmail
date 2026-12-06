@@ -1,0 +1,50 @@
+{
+  "index_version": 1,
+  "run_id": "collect-v4-20261206T173114Z-2242409",
+  "artifacts": {
+    "chunks.json": [
+      "0374824c95fb88533df2790abbb64b1ca81b29af49210f32fd94901d8996ab91",
+      473613
+    ],
+    "footprint.json": [
+      "447ff5d1d4c1b4570c0a10dbf6dda15fb09613a57574ebce78d3176811652e54",
+      4164
+    ],
+    "host.json": [
+      "a1a7843b173e86382b1a515d66fadea1374cc4decbcbe9042f6424df15afaeaa",
+      741
+    ],
+    "launches.json": [
+      "d46be6e39f3bff1ac8e729ae1bc51d240f5c66f76a39f6909cee1293004fa5a9",
+      1056139
+    ],
+    "manifest.json": [
+      "b140d084c26d0de041b039916a6eb717625cf0162a03409e3f238c24a2b90ce0",
+      9807
+    ],
+    "report-api.json": [
+      "2da873396ec26a4042d945c4d6066c7213468f91da52f0723cbff44c5647a651",
+      3731929
+    ],
+    "report-cost.json": [
+      "63e32dae9743ccd8fd1f8cfc5033ad66b5dd93e023b7b1afc003253f378f6b47",
+      138096
+    ],
+    "report-testexec.json": [
+      "4dcc02864bce194863d2f5f9921d77aa73039250aa9df51c2580083dcd017c08",
+      166061
+    ],
+    "report-waits.json": [
+      "15b765611049d5fc909684d3f046c51bfccaab9be7f3c32bca393a42878c9e21",
+      141759
+    ],
+    "report.json": [
+      "afab734e0d309ef8bafc1c8d815b7ffe7bf45c3573a7f8ed1e33b0767fefe65d",
+      442610
+    ],
+    "reproduce.txt": [
+      "0963fdb13189287ca686a7e3c0bdc74d9ec0157ff8f960e3f198e84731b70431",
+      1310
+    ]
+  }
+}
