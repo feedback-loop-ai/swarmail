@@ -1,0 +1,3 @@
+cleanup mailslurper-source-build: reaped=true group_gone=true listeners_closed=true scratch_removed=true forced=false
+mail_compare run: infrastructure failure: samples.jsonl: larger than the artifact bound; {landing}/compare-out-v3-2026-12-06/collect-1 is incomplete
+compare-mail: blocked at phase "collect-run": see the driver output above
