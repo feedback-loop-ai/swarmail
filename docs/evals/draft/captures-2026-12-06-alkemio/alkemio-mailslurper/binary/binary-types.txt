@@ -1,0 +1,158 @@
+ <1><89f8c>: Abbrev Number: 37 (DW_TAG_structure_type)
+    <89f8d>   DW_AT_name        : (string) github.com/mailslurper/mailslurper/pkg/mailslurper.Configuration
+    <89fce>   DW_AT_byte_size   : (udata) 328
+    <89fd0>   Unknown AT value: 2900: (data1) 25
+    <89fd1>   Unknown AT value: 2904: (addr) 0x12e900
+ <2><89fd9>: Abbrev Number: 22 (DW_TAG_member)
+    <89fda>   DW_AT_name        : (string) WWWAddress
+    <89fe5>   DW_AT_data_member_location: (udata) 0
+    <89fe6>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <89fea>   Unknown AT value: 2903: (flag) 0
+ <2><89feb>: Abbrev Number: 22 (DW_TAG_member)
+    <89fec>   DW_AT_name        : (string) WWWPort
+    <89ff4>   DW_AT_data_member_location: (udata) 16
+    <89ff5>   DW_AT_type        : (ref_addr) <0x3cdb0>, int
+    <89ff9>   Unknown AT value: 2903: (flag) 0
+ <2><89ffa>: Abbrev Number: 22 (DW_TAG_member)
+    <89ffb>   DW_AT_name        : (string) ServiceAddress
+    <8a00a>   DW_AT_data_member_location: (udata) 24
+    <8a00b>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a00f>   Unknown AT value: 2903: (flag) 0
+ <2><8a010>: Abbrev Number: 22 (DW_TAG_member)
+    <8a011>   DW_AT_name        : (string) ServicePort
+    <8a01d>   DW_AT_data_member_location: (udata) 40
+    <8a01e>   DW_AT_type        : (ref_addr) <0x3cdb0>, int
+    <8a022>   Unknown AT value: 2903: (flag) 0
+ <2><8a023>: Abbrev Number: 22 (DW_TAG_member)
+    <8a024>   DW_AT_name        : (string) SMTPAddress
+    <8a030>   DW_AT_data_member_location: (udata) 48
+    <8a031>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a035>   Unknown AT value: 2903: (flag) 0
+ <2><8a036>: Abbrev Number: 22 (DW_TAG_member)
+    <8a037>   DW_AT_name        : (string) SMTPPort
+    <8a040>   DW_AT_data_member_location: (udata) 64
+    <8a041>   DW_AT_type        : (ref_addr) <0x3cdb0>, int
+    <8a045>   Unknown AT value: 2903: (flag) 0
+ <2><8a046>: Abbrev Number: 22 (DW_TAG_member)
+    <8a047>   DW_AT_name        : (string) DBEngine
+    <8a050>   DW_AT_data_member_location: (udata) 72
+    <8a051>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a055>   Unknown AT value: 2903: (flag) 0
+ <2><8a056>: Abbrev Number: 22 (DW_TAG_member)
+    <8a057>   DW_AT_name        : (string) DBHost
+    <8a05e>   DW_AT_data_member_location: (udata) 88
+    <8a05f>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a063>   Unknown AT value: 2903: (flag) 0
+ <2><8a064>: Abbrev Number: 22 (DW_TAG_member)
+    <8a065>   DW_AT_name        : (string) DBPort
+    <8a06c>   DW_AT_data_member_location: (udata) 104
+    <8a06d>   DW_AT_type        : (ref_addr) <0x3cdb0>, int
+    <8a071>   Unknown AT value: 2903: (flag) 0
+ <2><8a072>: Abbrev Number: 22 (DW_TAG_member)
+    <8a073>   DW_AT_name        : (string) DBDatabase
+    <8a07e>   DW_AT_data_member_location: (udata) 112
+    <8a07f>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a083>   Unknown AT value: 2903: (flag) 0
+ <2><8a084>: Abbrev Number: 22 (DW_TAG_member)
+    <8a085>   DW_AT_name        : (string) DBUserName
+    <8a090>   DW_AT_data_member_location: (udata) 128
+    <8a092>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a096>   Unknown AT value: 2903: (flag) 0
+ <2><8a097>: Abbrev Number: 22 (DW_TAG_member)
+    <8a098>   DW_AT_name        : (string) DBPassword
+    <8a0a3>   DW_AT_data_member_location: (udata) 144
+    <8a0a5>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a0a9>   Unknown AT value: 2903: (flag) 0
+ <2><8a0aa>: Abbrev Number: 22 (DW_TAG_member)
+    <8a0ab>   DW_AT_name        : (string) MaxWorkers
+    <8a0b6>   DW_AT_data_member_location: (udata) 160
+    <8a0b8>   DW_AT_type        : (ref_addr) <0x3cdb0>, int
+    <8a0bc>   Unknown AT value: 2903: (flag) 0
+ <2><8a0bd>: Abbrev Number: 22 (DW_TAG_member)
+    <8a0be>   DW_AT_name        : (string) AutoStartBrowser
+    <8a0cf>   DW_AT_data_member_location: (udata) 168
+    <8a0d1>   DW_AT_type        : (ref_addr) <0x3c7c8>, bool
+    <8a0d5>   Unknown AT value: 2903: (flag) 0
+ <2><8a0d6>: Abbrev Number: 22 (DW_TAG_member)
+    <8a0d7>   DW_AT_name        : (string) CertFile
+    <8a0e0>   DW_AT_data_member_location: (udata) 176
+    <8a0e2>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a0e6>   Unknown AT value: 2903: (flag) 0
+ <2><8a0e7>: Abbrev Number: 22 (DW_TAG_member)
+    <8a0e8>   DW_AT_name        : (string) KeyFile
+    <8a0f0>   DW_AT_data_member_location: (udata) 192
+    <8a0f2>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a0f6>   Unknown AT value: 2903: (flag) 0
+ <2><8a0f7>: Abbrev Number: 22 (DW_TAG_member)
+    <8a0f8>   DW_AT_name        : (string) AdminCertFile
+    <8a106>   DW_AT_data_member_location: (udata) 208
+    <8a108>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a10c>   Unknown AT value: 2903: (flag) 0
+ <2><8a10d>: Abbrev Number: 22 (DW_TAG_member)
+    <8a10e>   DW_AT_name        : (string) AdminKeyFile
+    <8a11b>   DW_AT_data_member_location: (udata) 224
+    <8a11d>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a121>   Unknown AT value: 2903: (flag) 0
+ <2><8a122>: Abbrev Number: 22 (DW_TAG_member)
+    <8a123>   DW_AT_name        : (string) Theme
+    <8a129>   DW_AT_data_member_location: (udata) 240
+    <8a12b>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a12f>   Unknown AT value: 2903: (flag) 0
+ <2><8a130>: Abbrev Number: 22 (DW_TAG_member)
+    <8a131>   DW_AT_name        : (string) AuthSecret
+    <8a13c>   DW_AT_data_member_location: (udata) 256
+    <8a13e>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a142>   Unknown AT value: 2903: (flag) 0
+ <2><8a143>: Abbrev Number: 22 (DW_TAG_member)
+    <8a144>   DW_AT_name        : (string) AuthSalt
+    <8a14d>   DW_AT_data_member_location: (udata) 272
+    <8a14f>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a153>   Unknown AT value: 2903: (flag) 0
+ <2><8a154>: Abbrev Number: 22 (DW_TAG_member)
+    <8a155>   DW_AT_name        : (string) AuthenticationScheme
+    <8a16a>   DW_AT_data_member_location: (udata) 288
+    <8a16c>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8a170>   Unknown AT value: 2903: (flag) 0
+ <2><8a171>: Abbrev Number: 22 (DW_TAG_member)
+    <8a172>   DW_AT_name        : (string) AuthTimeoutInMinutes
+    <8a187>   DW_AT_data_member_location: (udata) 304
+    <8a189>   DW_AT_type        : (ref_addr) <0x3cdb0>, int
+    <8a18d>   Unknown AT value: 2903: (flag) 0
+ <2><8a18e>: Abbrev Number: 22 (DW_TAG_member)
+    <8a18f>   DW_AT_name        : (string) Credentials
+    <8a19b>   DW_AT_data_member_location: (udata) 312
+    <8a19d>   DW_AT_type        : (ref_addr) <0x52e79>, map[string]string, *hash<string,string>, hash<string,string>
+    <8a1a1>   Unknown AT value: 2903: (flag) 0
+ <2><8a1a2>: Abbrev Number: 22 (DW_TAG_member)
+    <8a1a3>   DW_AT_name        : (string) StorageType
+    <8a1af>   DW_AT_data_member_location: (udata) 320
+    <8a1b1>   DW_AT_type        : (ref_addr) <0x89919>, github.com/mailslurper/mailslurper/pkg/mailslurper.StorageType
+    <8a1b5>   Unknown AT value: 2903: (flag) 0
+ <2><8a1b6>: Abbrev Number: 0
+ <1><8e968>: Abbrev Number: 37 (DW_TAG_structure_type)
+    <8e969>   DW_AT_name        : (string) github.com/mailslurper/mailslurper/pkg/mailslurper.DeleteMailRequest
+    <8e9ae>   DW_AT_byte_size   : (udata) 16
+    <8e9af>   Unknown AT value: 2900: (data1) 25
+    <8e9b0>   Unknown AT value: 2904: (addr) 0xa9000
+ <2><8e9b8>: Abbrev Number: 22 (DW_TAG_member)
+    <8e9b9>   DW_AT_name        : (string) PruneCode
+    <8e9c3>   DW_AT_data_member_location: (udata) 0
+    <8e9c4>   DW_AT_type        : (ref_addr) <0x8bedc>, github.com/mailslurper/mailslurper/pkg/mailslurper.PruneCode
+    <8e9c8>   Unknown AT value: 2903: (flag) 0
+ <2><8e9c9>: Abbrev Number: 0
+ <1><8cab8>: Abbrev Number: 37 (DW_TAG_structure_type)
+    <8cab9>   DW_AT_name        : (string) github.com/mailslurper/mailslurper/pkg/mailslurper.PruneOption
+    <8caf8>   DW_AT_byte_size   : (udata) 32
+    <8caf9>   Unknown AT value: 2900: (data1) 25
+    <8cafa>   Unknown AT value: 2904: (addr) 0xbbb40
+ <2><8cb02>: Abbrev Number: 22 (DW_TAG_member)
+    <8cb03>   DW_AT_name        : (string) PruneCode
+    <8cb0d>   DW_AT_data_member_location: (udata) 0
+    <8cb0e>   DW_AT_type        : (ref_addr) <0x8bedc>, github.com/mailslurper/mailslurper/pkg/mailslurper.PruneCode
+    <8cb12>   Unknown AT value: 2903: (flag) 0
+ <2><8cb13>: Abbrev Number: 22 (DW_TAG_member)
+    <8cb14>   DW_AT_name        : (string) Description
+    <8cb20>   DW_AT_data_member_location: (udata) 16
+    <8cb21>   DW_AT_type        : (ref_addr) <0x3cdc0>, string
+    <8cb25>   Unknown AT value: 2903: (flag) 0
+ <2><8cb26>: Abbrev Number: 0
