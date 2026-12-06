@@ -1,0 +1,122 @@
+2026-12-06T22:20:39+02:00	stopped
+2026-12-06T22:20:50+02:00	first	101222	1796588449.6583668280	/tmp/swarmail-eval-hK3V4q/agent-0/home/.claude/projects/-tmp-swarmail-eval-hK3V4q-agent-0-work/dc362024-8896-44e3-a5bc-da1edc8f0bfe.jsonl
+2026-12-06T22:20:50+02:00	driver	pid=2277172 ppid=2276954 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-hK3V4q/agent-0/work
+2026-12-06T22:21:09+02:00	last	284323	1796588468.0125295970	/tmp/swarmail-eval-hK3V4q/agent-0/home/.claude/projects/-tmp-swarmail-eval-hK3V4q-agent-0-work/dc362024-8896-44e3-a5bc-da1edc8f0bfe.jsonl
+2026-12-06T22:21:11+02:00	first	101222	1796588470.3404619260	/tmp/swarmail-eval-kxlgzZ/agent-0/home/.claude/projects/-tmp-swarmail-eval-kxlgzZ-agent-0-work/3063cc55-3ebd-4e22-95ce-9369cb20b453.jsonl
+2026-12-06T22:21:11+02:00	driver	pid=2280834 ppid=2280708 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-kxlgzZ/agent-0/work
+2026-12-06T22:21:30+02:00	last	283715	1796588489.6248269160	/tmp/swarmail-eval-kxlgzZ/agent-0/home/.claude/projects/-tmp-swarmail-eval-kxlgzZ-agent-0-work/3063cc55-3ebd-4e22-95ce-9369cb20b453.jsonl
+2026-12-06T22:21:32+02:00	first	101222	1796588492.0988609510	/tmp/swarmail-eval-2Pf3MO/agent-0/home/.claude/projects/-tmp-swarmail-eval-2Pf3MO-agent-0-work/fbafa3be-2466-4a14-827d-2f692a4fde96.jsonl
+2026-12-06T22:21:32+02:00	driver	pid=2282558 ppid=2282489 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-2Pf3MO/agent-0/work
+2026-12-06T22:21:51+02:00	last	285112	1796588510.5261144540	/tmp/swarmail-eval-2Pf3MO/agent-0/home/.claude/projects/-tmp-swarmail-eval-2Pf3MO-agent-0-work/fbafa3be-2466-4a14-827d-2f692a4fde96.jsonl
+2026-12-06T22:21:53+02:00	first	101222	1796588512.9101472510	/tmp/swarmail-eval-HMsvOD/agent-0/home/.claude/projects/-tmp-swarmail-eval-HMsvOD-agent-0-work/5c787aa1-037d-4d78-bdb0-70e3f4b6c878.jsonl
+2026-12-06T22:21:53+02:00	driver	pid=2285141 ppid=2285002 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-HMsvOD/agent-0/work
+2026-12-06T22:22:12+02:00	last	282007	1796588528.2513582990	/tmp/swarmail-eval-HMsvOD/agent-0/home/.claude/projects/-tmp-swarmail-eval-HMsvOD-agent-0-work/5c787aa1-037d-4d78-bdb0-70e3f4b6c878.jsonl
+2026-12-06T22:22:14+02:00	first	101222	1796588533.9874372100	/tmp/swarmail-eval-99jbdl/agent-0/home/.claude/projects/-tmp-swarmail-eval-99jbdl-agent-0-work/aaaabe03-a476-4d3b-be03-ef2bb50de380.jsonl
+2026-12-06T22:22:14+02:00	driver	pid=2288867 ppid=2288773 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-99jbdl/agent-0/work
+2026-12-06T22:22:34+02:00	last	284985	1796588550.3355843020	/tmp/swarmail-eval-99jbdl/agent-0/home/.claude/projects/-tmp-swarmail-eval-99jbdl-agent-0-work/aaaabe03-a476-4d3b-be03-ef2bb50de380.jsonl
+2026-12-06T22:22:37+02:00	first	100709	1796588556.7473873160	/tmp/swarmail-eval-QfDLuU/agent-0/home/.claude/projects/-tmp-swarmail-eval-QfDLuU-agent-0-work/a45121e2-b60f-453c-9bb7-130b50865c4a.jsonl
+2026-12-06T22:22:37+02:00	driver	pid=2291459 ppid=2291388 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-QfDLuU/agent-0/work
+2026-12-06T22:22:52+02:00	last	332796	1796588568.9629183660	/tmp/swarmail-eval-QfDLuU/agent-0/home/.claude/projects/-tmp-swarmail-eval-QfDLuU-agent-0-work/a45121e2-b60f-453c-9bb7-130b50865c4a.jsonl
+2026-12-06T22:22:54+02:00	first	100709	1796588573.7789846210	/tmp/swarmail-eval-u6ey4G/agent-0/home/.claude/projects/-tmp-swarmail-eval-u6ey4G-agent-0-work/8a786a06-072c-4634-bcaf-03e2e4b3ddb3.jsonl
+2026-12-06T22:22:54+02:00	driver	pid=2292634 ppid=2292565 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-u6ey4G/agent-0/work
+2026-12-06T22:23:09+02:00	last	339908	1796588588.5411466430	/tmp/swarmail-eval-u6ey4G/agent-0/home/.claude/projects/-tmp-swarmail-eval-u6ey4G-agent-0-work/8a786a06-072c-4634-bcaf-03e2e4b3ddb3.jsonl
+2026-12-06T22:23:10+02:00	first	100709	1796588590.9012201700	/tmp/swarmail-eval-8BuDUl/agent-0/home/.claude/projects/-tmp-swarmail-eval-8BuDUl-agent-0-work/4c87a760-2721-4009-8b48-5980b15277a3.jsonl
+2026-12-06T22:23:10+02:00	driver	pid=2299719 ppid=2299423 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-8BuDUl/agent-0/work
+2026-12-06T22:23:27+02:00	last	292953	1796588606.4945629850	/tmp/swarmail-eval-8BuDUl/agent-0/home/.claude/projects/-tmp-swarmail-eval-8BuDUl-agent-0-work/4c87a760-2721-4009-8b48-5980b15277a3.jsonl
+2026-12-06T22:23:29+02:00	first	100709	1796588608.9604686100	/tmp/swarmail-eval-xdvC14/agent-0/home/.claude/projects/-tmp-swarmail-eval-xdvC14-agent-0-work/2a1c6919-e8f9-4cc1-9244-dff39967484d.jsonl
+2026-12-06T22:23:29+02:00	driver	pid=2317165 ppid=2316557 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-xdvC14/agent-0/work
+2026-12-06T22:23:43+02:00	last	342039	1796588622.2946520480	/tmp/swarmail-eval-xdvC14/agent-0/home/.claude/projects/-tmp-swarmail-eval-xdvC14-agent-0-work/2a1c6919-e8f9-4cc1-9244-dff39967484d.jsonl
+2026-12-06T22:23:45+02:00	first	100709	1796588624.8046865790	/tmp/swarmail-eval-5NpmLj/agent-0/home/.claude/projects/-tmp-swarmail-eval-5NpmLj-agent-0-work/f87da42a-cd2b-4202-acc4-e46a8dcac5f8.jsonl
+2026-12-06T22:23:45+02:00	driver	pid=2322423 ppid=2322348 {home}/.local/share/brokkr-0.17.0/brokkr driver claude cwd=/tmp/swarmail-eval-5NpmLj/agent-0/work
+2026-12-06T22:24:01+02:00	last	336987	1796588637.6558633720	/tmp/swarmail-eval-5NpmLj/agent-0/home/.claude/projects/-tmp-swarmail-eval-5NpmLj-agent-0-work/f87da42a-cd2b-4202-acc4-e46a8dcac5f8.jsonl
+2026-12-06T22:24:04+02:00	first	106794	1796588644.1749530540	/tmp/swarmail-eval-bxsIAq/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-24-02-01a24d07-2015-7f40-a24d-6f06fb013dc6.jsonl
+2026-12-06T22:24:04+02:00	driver	pid=2334500 ppid=2334241 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-bxsIAq/agent-0/work
+2026-12-06T22:24:36+02:00	last	208906	1796588674.8903756050	/tmp/swarmail-eval-bxsIAq/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-24-02-01a24d07-2015-7f40-a24d-6f06fb013dc6.jsonl
+2026-12-06T22:24:37+02:00	first	23031	1796588677.1254063520	/tmp/swarmail-eval-A5G7Ab/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-24-36-01a24d07-a43a-7980-a51b-b6895031405b.jsonl
+2026-12-06T22:24:37+02:00	driver	pid=2352338 ppid=2352257 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-A5G7Ab/agent-0/work
+2026-12-06T22:25:04+02:00	last	223622	1796588703.6457711910	/tmp/swarmail-eval-A5G7Ab/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-24-36-01a24d07-a43a-7980-a51b-b6895031405b.jsonl
+2026-12-06T22:25:06+02:00	first	23031	1796588706.1828060930	/tmp/swarmail-eval-Iu4jkQ/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-25-06-01a24d08-1489-70b1-a25a-bdadd38822ba.jsonl
+2026-12-06T22:25:06+02:00	driver	pid=2354592 ppid=2354480 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-Iu4jkQ/agent-0/work
+2026-12-06T22:25:45+02:00	last	233539	1796588743.8153238020	/tmp/swarmail-eval-Iu4jkQ/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-25-06-01a24d08-1489-70b1-a25a-bdadd38822ba.jsonl
+2026-12-06T22:25:46+02:00	first	23031	1796588746.3133581670	/tmp/swarmail-eval-r25yEA/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-25-45-01a24d08-b1b2-79d2-bb12-eaa668d306c6.jsonl
+2026-12-06T22:25:46+02:00	driver	pid=2358602 ppid=2358490 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-r25yEA/agent-0/work
+2026-12-06T22:26:18+02:00	last	241762	1796588777.5257875550	/tmp/swarmail-eval-r25yEA/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-25-45-01a24d08-b1b2-79d2-bb12-eaa668d306c6.jsonl
+2026-12-06T22:26:19+02:00	first	23031	1796588779.6928173660	/tmp/swarmail-eval-LSmehH/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-26-19-01a24d09-3512-7f33-9090-97bc8ed3dbcd.jsonl
+2026-12-06T22:26:19+02:00	driver	pid=2363262 ppid=2363164 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-LSmehH/agent-0/work
+2026-12-06T22:26:57+02:00	last	211565	1796588816.0083169570	/tmp/swarmail-eval-LSmehH/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-26-19-01a24d09-3512-7f33-9090-97bc8ed3dbcd.jsonl
+2026-12-06T22:26:59+02:00	first	19269	1796588819.1483601540	/tmp/swarmail-eval-qYmevA/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-26-58-01a24d09-cf1a-7710-b794-aa03198eee9b.jsonl
+2026-12-06T22:26:59+02:00	driver	pid=2367768 ppid=2367642 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-qYmevA/agent-0/work
+2026-12-06T22:27:30+02:00	last	216554	1796588848.9947707500	/tmp/swarmail-eval-qYmevA/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-26-58-01a24d09-cf1a-7710-b794-aa03198eee9b.jsonl
+2026-12-06T22:27:31+02:00	first	19269	1796588851.1818008370	/tmp/swarmail-eval-SCB0df/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-27-30-01a24d0a-4c8d-7f60-a474-6f40b81447ba.jsonl
+2026-12-06T22:27:31+02:00	driver	pid=2371622 ppid=2371202 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-SCB0df/agent-0/work
+2026-12-06T22:27:55+02:00	last	200000	1796588874.7101245150	/tmp/swarmail-eval-SCB0df/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-27-30-01a24d0a-4c8d-7f60-a474-6f40b81447ba.jsonl
+2026-12-06T22:27:57+02:00	first	19269	1796588876.9741556610	/tmp/swarmail-eval-8WBA0g/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-27-56-01a24d0a-b0f5-7e31-a091-10ec481fbf61.jsonl
+2026-12-06T22:27:57+02:00	driver	pid=2378429 ppid=2378357 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-8WBA0g/agent-0/work
+2026-12-06T22:28:29+02:00	last	245872	1796588908.0605833150	/tmp/swarmail-eval-8WBA0g/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-27-56-01a24d0a-b0f5-7e31-a091-10ec481fbf61.jsonl
+2026-12-06T22:28:31+02:00	first	19269	1796588910.4027786010	/tmp/swarmail-eval-lR6xWQ/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-28-29-01a24d0b-3344-7b60-a5f4-33ec5ef9c49e.jsonl
+2026-12-06T22:28:31+02:00	driver	pid=2382794 ppid=2382699 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-lR6xWQ/agent-0/work
+2026-12-06T22:28:57+02:00	last	217859	1796588935.8219652270	/tmp/swarmail-eval-lR6xWQ/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-28-29-01a24d0b-3344-7b60-a5f4-33ec5ef9c49e.jsonl
+2026-12-06T22:28:58+02:00	first	19269	1796588938.2219981240	/tmp/swarmail-eval-wBuEeL/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-28-57-01a24d0b-9f91-7872-9181-306876daa3e8.jsonl
+2026-12-06T22:28:58+02:00	driver	pid=2385165 ppid=2385097 {home}/.local/share/brokkr-0.17.0/brokkr driver codex cwd=/tmp/swarmail-eval-wBuEeL/agent-0/work
+2026-12-06T22:29:30+02:00	last	277299	1796588969.1924196000	/tmp/swarmail-eval-wBuEeL/agent-0/home/.codex/sessions/2026/12/06/rollout-2026-12-06T22-28-57-01a24d0b-9f91-7872-9181-306876daa3e8.jsonl
+2026-12-06T22:29:33+02:00	first	53018	1796588973.3904767320	/tmp/swarmail-eval-kms8KC/agent-0/home/.dsh/sessions/brokkr/seat-N927bc/--tmp-swarmail-eval-kms8KC-agent-0-work--/session-a7e1f2fb-cb4e-4e75-8a99-5c8171c10267/session.v4.jsonl
+2026-12-06T22:29:33+02:00	driver	pid=2389322 ppid=2389255 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-kms8KC/agent-0/work
+2026-12-06T22:29:33+02:00	first	0	1796588973.3344759700	/tmp/swarmail-eval-kms8KC/agent-0/home/.dsh/sessions/brokkr/seat-N927bc/--tmp-swarmail-eval-kms8KC-agent-0-work--/session-a7e1f2fb-cb4e-4e75-8a99-5c8171c10267/session.lock
+2026-12-06T22:29:33+02:00	driver	pid=2389322 ppid=2389255 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-kms8KC/agent-0/work
+2026-12-06T22:30:50+02:00	last	0	1796588973.3344759700	/tmp/swarmail-eval-kms8KC/agent-0/home/.dsh/sessions/brokkr/seat-N927bc/--tmp-swarmail-eval-kms8KC-agent-0-work--/session-a7e1f2fb-cb4e-4e75-8a99-5c8171c10267/session.lock
+2026-12-06T22:30:50+02:00	last	212166	1796589049.1185073140	/tmp/swarmail-eval-kms8KC/agent-0/home/.dsh/sessions/brokkr/seat-N927bc/--tmp-swarmail-eval-kms8KC-agent-0-work--/session-a7e1f2fb-cb4e-4e75-8a99-5c8171c10267/session.v4.jsonl
+2026-12-06T22:30:52+02:00	first	53018	1796589052.0025465620	/tmp/swarmail-eval-efaJ7L/agent-0/home/.dsh/sessions/brokkr/seat-2K4h0v/--tmp-swarmail-eval-efaJ7L-agent-0-work--/session-70937bb7-6c7b-47f0-ada5-86a15a338d73/session.v4.jsonl
+2026-12-06T22:30:52+02:00	driver	pid=2417496 ppid=2417425 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-efaJ7L/agent-0/work
+2026-12-06T22:30:52+02:00	first	0	1796589051.9565459360	/tmp/swarmail-eval-efaJ7L/agent-0/home/.dsh/sessions/brokkr/seat-2K4h0v/--tmp-swarmail-eval-efaJ7L-agent-0-work--/session-70937bb7-6c7b-47f0-ada5-86a15a338d73/session.lock
+2026-12-06T22:30:52+02:00	driver	pid=2417496 ppid=2417425 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-efaJ7L/agent-0/work
+2026-12-06T22:32:08+02:00	last	0	1796589051.9565459360	/tmp/swarmail-eval-efaJ7L/agent-0/home/.dsh/sessions/brokkr/seat-2K4h0v/--tmp-swarmail-eval-efaJ7L-agent-0-work--/session-70937bb7-6c7b-47f0-ada5-86a15a338d73/session.lock
+2026-12-06T22:32:08+02:00	last	211042	1796589127.0865683800	/tmp/swarmail-eval-efaJ7L/agent-0/home/.dsh/sessions/brokkr/seat-2K4h0v/--tmp-swarmail-eval-efaJ7L-agent-0-work--/session-70937bb7-6c7b-47f0-ada5-86a15a338d73/session.v4.jsonl
+2026-12-06T22:32:10+02:00	first	53018	1796589130.0006080370	/tmp/swarmail-eval-roTeHy/agent-0/home/.dsh/sessions/brokkr/seat-KwYFAE/--tmp-swarmail-eval-roTeHy-agent-0-work--/session-064019e1-3b7c-445f-8f17-175a4f721dbc/session.v4.jsonl
+2026-12-06T22:32:10+02:00	driver	pid=2437599 ppid=2437438 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-roTeHy/agent-0/work
+2026-12-06T22:32:10+02:00	first	0	1796589129.9536073980	/tmp/swarmail-eval-roTeHy/agent-0/home/.dsh/sessions/brokkr/seat-KwYFAE/--tmp-swarmail-eval-roTeHy-agent-0-work--/session-064019e1-3b7c-445f-8f17-175a4f721dbc/session.lock
+2026-12-06T22:32:10+02:00	driver	pid=2437599 ppid=2437438 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-roTeHy/agent-0/work
+2026-12-06T22:32:49+02:00	last	0	1796589129.9536073980	/tmp/swarmail-eval-roTeHy/agent-0/home/.dsh/sessions/brokkr/seat-KwYFAE/--tmp-swarmail-eval-roTeHy-agent-0-work--/session-064019e1-3b7c-445f-8f17-175a4f721dbc/session.lock
+2026-12-06T22:32:49+02:00	last	146353	1796589167.8931237160	/tmp/swarmail-eval-roTeHy/agent-0/home/.dsh/sessions/brokkr/seat-KwYFAE/--tmp-swarmail-eval-roTeHy-agent-0-work--/session-064019e1-3b7c-445f-8f17-175a4f721dbc/session.v4.jsonl
+2026-12-06T22:32:51+02:00	first	53018	1796589170.7745916060	/tmp/swarmail-eval-gweZBd/agent-0/home/.dsh/sessions/brokkr/seat-rFANhu/--tmp-swarmail-eval-gweZBd-agent-0-work--/session-3455d44f-6e21-4975-9d15-4d491f20ad9a/session.v4.jsonl
+2026-12-06T22:32:51+02:00	driver	pid=2444645 ppid=2444573 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-gweZBd/agent-0/work
+2026-12-06T22:32:51+02:00	first	0	1796589170.7271622840	/tmp/swarmail-eval-gweZBd/agent-0/home/.dsh/sessions/brokkr/seat-rFANhu/--tmp-swarmail-eval-gweZBd-agent-0-work--/session-3455d44f-6e21-4975-9d15-4d491f20ad9a/session.lock
+2026-12-06T22:32:51+02:00	driver	pid=2444645 ppid=2444573 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-gweZBd/agent-0/work
+2026-12-06T22:33:40+02:00	last	0	1796589170.7271622840	/tmp/swarmail-eval-gweZBd/agent-0/home/.dsh/sessions/brokkr/seat-rFANhu/--tmp-swarmail-eval-gweZBd-agent-0-work--/session-3455d44f-6e21-4975-9d15-4d491f20ad9a/session.lock
+2026-12-06T22:33:40+02:00	last	139757	1796589218.5338128850	/tmp/swarmail-eval-gweZBd/agent-0/home/.dsh/sessions/brokkr/seat-rFANhu/--tmp-swarmail-eval-gweZBd-agent-0-work--/session-3455d44f-6e21-4975-9d15-4d491f20ad9a/session.v4.jsonl
+2026-12-06T22:33:42+02:00	first	53018	1796589221.6302537710	/tmp/swarmail-eval-xgFy5N/agent-0/home/.dsh/sessions/brokkr/seat-nqjUrr/--tmp-swarmail-eval-xgFy5N-agent-0-work--/session-f819d363-4338-40f9-b232-37bbc1d3ccb5/session.v4.jsonl
+2026-12-06T22:33:42+02:00	driver	pid=2449539 ppid=2449472 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-xgFy5N/agent-0/work
+2026-12-06T22:33:42+02:00	first	0	1796589221.5838543930	/tmp/swarmail-eval-xgFy5N/agent-0/home/.dsh/sessions/brokkr/seat-nqjUrr/--tmp-swarmail-eval-xgFy5N-agent-0-work--/session-f819d363-4338-40f9-b232-37bbc1d3ccb5/session.lock
+2026-12-06T22:33:42+02:00	driver	pid=2449539 ppid=2449472 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-xgFy5N/agent-0/work
+2026-12-06T22:34:27+02:00	last	153962	1796589261.5883988140	/tmp/swarmail-eval-xgFy5N/agent-0/home/.dsh/sessions/brokkr/seat-nqjUrr/--tmp-swarmail-eval-xgFy5N-agent-0-work--/session-f819d363-4338-40f9-b232-37bbc1d3ccb5/session.v4.jsonl
+2026-12-06T22:34:27+02:00	last	0	1796589221.5838543930	/tmp/swarmail-eval-xgFy5N/agent-0/home/.dsh/sessions/brokkr/seat-nqjUrr/--tmp-swarmail-eval-xgFy5N-agent-0-work--/session-f819d363-4338-40f9-b232-37bbc1d3ccb5/session.lock
+2026-12-06T22:34:30+02:00	first	53116	1796589270.2653677070	/tmp/swarmail-eval-4UVrsm/agent-0/home/.dsh/sessions/brokkr/seat-xJYo6B/--tmp-swarmail-eval-4UVrsm-agent-0-work--/session-c3318a66-3e65-4cb4-86ca-ce06af6661cb/session.v4.jsonl
+2026-12-06T22:34:30+02:00	driver	pid=2464292 ppid=2464182 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-4UVrsm/agent-0/work
+2026-12-06T22:34:30+02:00	first	0	1796589270.2195162750	/tmp/swarmail-eval-4UVrsm/agent-0/home/.dsh/sessions/brokkr/seat-xJYo6B/--tmp-swarmail-eval-4UVrsm-agent-0-work--/session-c3318a66-3e65-4cb4-86ca-ce06af6661cb/session.lock
+2026-12-06T22:34:30+02:00	driver	pid=2464292 ppid=2464182 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-4UVrsm/agent-0/work
+2026-12-06T22:36:11+02:00	last	0	1796589270.2195162750	/tmp/swarmail-eval-4UVrsm/agent-0/home/.dsh/sessions/brokkr/seat-xJYo6B/--tmp-swarmail-eval-4UVrsm-agent-0-work--/session-c3318a66-3e65-4cb4-86ca-ce06af6661cb/session.lock
+2026-12-06T22:36:11+02:00	last	142886	1796589362.7167750690	/tmp/swarmail-eval-4UVrsm/agent-0/home/.dsh/sessions/brokkr/seat-xJYo6B/--tmp-swarmail-eval-4UVrsm-agent-0-work--/session-c3318a66-3e65-4cb4-86ca-ce06af6661cb/session.v4.jsonl
+2026-12-06T22:36:13+02:00	first	53116	1796589373.1491533320	/tmp/swarmail-eval-v84H9T/agent-0/home/.dsh/sessions/brokkr/seat-ENhfmF/--tmp-swarmail-eval-v84H9T-agent-0-work--/session-d3881ea9-d0d3-44ed-8bc4-6c3a992c41d0/session.v4.jsonl
+2026-12-06T22:36:13+02:00	driver	pid=2471430 ppid=2471362 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-v84H9T/agent-0/work
+2026-12-06T22:36:13+02:00	first	0	1796589373.1029164140	/tmp/swarmail-eval-v84H9T/agent-0/home/.dsh/sessions/brokkr/seat-ENhfmF/--tmp-swarmail-eval-v84H9T-agent-0-work--/session-d3881ea9-d0d3-44ed-8bc4-6c3a992c41d0/session.lock
+2026-12-06T22:36:13+02:00	driver	pid=2471430 ppid=2471362 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-v84H9T/agent-0/work
+2026-12-06T22:37:33+02:00	last	135450	1796589452.1829926130	/tmp/swarmail-eval-v84H9T/agent-0/home/.dsh/sessions/brokkr/seat-ENhfmF/--tmp-swarmail-eval-v84H9T-agent-0-work--/session-d3881ea9-d0d3-44ed-8bc4-6c3a992c41d0/session.v4.jsonl
+2026-12-06T22:37:33+02:00	last	0	1796589373.1029164140	/tmp/swarmail-eval-v84H9T/agent-0/home/.dsh/sessions/brokkr/seat-ENhfmF/--tmp-swarmail-eval-v84H9T-agent-0-work--/session-d3881ea9-d0d3-44ed-8bc4-6c3a992c41d0/session.lock
+2026-12-06T22:37:35+02:00	first	53116	1796589454.7030269080	/tmp/swarmail-eval-b7J8xW/agent-0/home/.dsh/sessions/brokkr/seat-i9ZKEE/--tmp-swarmail-eval-b7J8xW-agent-0-work--/session-272f0623-285e-42e1-8aeb-a39de0d26d77/session.v4.jsonl
+2026-12-06T22:37:35+02:00	driver	pid=2480292 ppid=2480224 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-b7J8xW/agent-0/work
+2026-12-06T22:37:35+02:00	first	0	1796589454.6570262820	/tmp/swarmail-eval-b7J8xW/agent-0/home/.dsh/sessions/brokkr/seat-i9ZKEE/--tmp-swarmail-eval-b7J8xW-agent-0-work--/session-272f0623-285e-42e1-8aeb-a39de0d26d77/session.lock
+2026-12-06T22:37:35+02:00	driver	pid=2480292 ppid=2480224 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-b7J8xW/agent-0/work
+2026-12-06T22:38:35+02:00	last	0	1796589454.6570262820	/tmp/swarmail-eval-b7J8xW/agent-0/home/.dsh/sessions/brokkr/seat-i9ZKEE/--tmp-swarmail-eval-b7J8xW-agent-0-work--/session-272f0623-285e-42e1-8aeb-a39de0d26d77/session.lock
+2026-12-06T22:38:35+02:00	last	115822	1796589507.4917459660	/tmp/swarmail-eval-b7J8xW/agent-0/home/.dsh/sessions/brokkr/seat-i9ZKEE/--tmp-swarmail-eval-b7J8xW-agent-0-work--/session-272f0623-285e-42e1-8aeb-a39de0d26d77/session.v4.jsonl
+2026-12-06T22:38:37+02:00	first	53116	1796589517.3813577200	/tmp/swarmail-eval-5YoN5P/agent-0/home/.dsh/sessions/brokkr/seat-BOgNev/--tmp-swarmail-eval-5YoN5P-agent-0-work--/session-bd401686-feb3-428c-a8d0-163a4847afc9/session.v4.jsonl
+2026-12-06T22:38:37+02:00	driver	pid=2492008 ppid=2491940 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-5YoN5P/agent-0/work
+2026-12-06T22:38:37+02:00	first	0	1796589517.3308803000	/tmp/swarmail-eval-5YoN5P/agent-0/home/.dsh/sessions/brokkr/seat-BOgNev/--tmp-swarmail-eval-5YoN5P-agent-0-work--/session-bd401686-feb3-428c-a8d0-163a4847afc9/session.lock
+2026-12-06T22:38:37+02:00	driver	pid=2492008 ppid=2491940 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-5YoN5P/agent-0/work
+2026-12-06T22:39:52+02:00	last	0	1796589517.3308803000	/tmp/swarmail-eval-5YoN5P/agent-0/home/.dsh/sessions/brokkr/seat-BOgNev/--tmp-swarmail-eval-5YoN5P-agent-0-work--/session-bd401686-feb3-428c-a8d0-163a4847afc9/session.lock
+2026-12-06T22:39:52+02:00	last	127061	1796589591.4958928810	/tmp/swarmail-eval-5YoN5P/agent-0/home/.dsh/sessions/brokkr/seat-BOgNev/--tmp-swarmail-eval-5YoN5P-agent-0-work--/session-bd401686-feb3-428c-a8d0-163a4847afc9/session.v4.jsonl
+2026-12-06T22:39:54+02:00	first	53116	1796589594.0029271100	/tmp/swarmail-eval-T7pqDl/agent-0/home/.dsh/sessions/brokkr/seat-bcaiAj/--tmp-swarmail-eval-T7pqDl-agent-0-work--/session-a6622206-5d79-46c1-bf96-e8d1b99861f0/session.v4.jsonl
+2026-12-06T22:39:54+02:00	driver	pid=2523330 ppid=2523171 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-T7pqDl/agent-0/work
+2026-12-06T22:39:54+02:00	first	0	1796589593.9619265500	/tmp/swarmail-eval-T7pqDl/agent-0/home/.dsh/sessions/brokkr/seat-bcaiAj/--tmp-swarmail-eval-T7pqDl-agent-0-work--/session-a6622206-5d79-46c1-bf96-e8d1b99861f0/session.lock
+2026-12-06T22:39:54+02:00	driver	pid=2523330 ppid=2523171 {home}/.local/share/brokkr-0.17.0/brokkr driver dsh cwd=/tmp/swarmail-eval-T7pqDl/agent-0/work
+2026-12-06T22:41:59+02:00	last	157521	1796589712.2925421280	/tmp/swarmail-eval-T7pqDl/agent-0/home/.dsh/sessions/brokkr/seat-bcaiAj/--tmp-swarmail-eval-T7pqDl-agent-0-work--/session-a6622206-5d79-46c1-bf96-e8d1b99861f0/session.v4.jsonl
+2026-12-06T22:41:59+02:00	last	0	1796589593.9619265500	/tmp/swarmail-eval-T7pqDl/agent-0/home/.dsh/sessions/brokkr/seat-bcaiAj/--tmp-swarmail-eval-T7pqDl-agent-0-work--/session-a6622206-5d79-46c1-bf96-e8d1b99861f0/session.lock
+2026-12-06T22:42:15+02:00	stopped
