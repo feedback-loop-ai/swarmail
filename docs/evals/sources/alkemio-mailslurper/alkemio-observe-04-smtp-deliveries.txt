@@ -1,0 +1,34 @@
+--- delivered to alice@observe.test, 269 octets:
+From: sender@observe.test
+To: alice@observe.test
+Subject: observe-a1
+Message-ID: <observe-a1@observe.test>
+Date: Sun, 06 Dec 2026 03:00:00 +0000
+X-Observe: header-observe-a1
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+first for alice
+line two
+--- delivered to alice@observe.test, 260 octets:
+From: sender@observe.test
+To: alice@observe.test
+Subject: observe-a2
+Message-ID: <observe-a2@observe.test>
+Date: Sun, 06 Dec 2026 03:00:00 +0000
+X-Observe: header-observe-a2
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+second for alice
+--- delivered to bob@observe.test, 255 octets:
+From: sender@observe.test
+To: bob@observe.test
+Subject: observe-b1
+Message-ID: <observe-b1@observe.test>
+Date: Sun, 06 Dec 2026 03:00:00 +0000
+X-Observe: header-observe-b1
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+first for bob

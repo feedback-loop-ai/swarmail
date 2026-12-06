@@ -1,0 +1,11 @@
+$ curl -sS -i http://127.0.0.1:{http_port}/mail/31575a3a-2fd8-4445-6ca2-1361d7b328fb/message
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Content-Type: text/html; charset=UTF-8
+Vary: Origin
+Date: Sun, 06 Dec 2026 05:07:42 GMT
+Content-Length: 35
+
+first for alice
+<br/>line two
+<br/>
