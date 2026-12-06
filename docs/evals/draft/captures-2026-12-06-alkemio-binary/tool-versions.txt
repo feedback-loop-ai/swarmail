@@ -1,3 +1,0 @@
-GNU objdump (GNU Binutils for Ubuntu) 2.46
-GNU readelf (GNU Binutils for Ubuntu) 2.46
-Python 3.14.4

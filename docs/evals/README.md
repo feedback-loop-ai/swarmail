@@ -800,6 +800,26 @@ batches of five. The cgo build also sometimes closes a fresh SMTP session
 before its banner (2 of 9 runs of its cap proof): a collection will count that
 as a send failure in its cell.
 
+**Alkemio's store at startup (#433).** With SQLite, the pinned Alkemio
+executable removes an existing store file at startup, before it creates its
+tables: `(*SQLiteStorage).Create` calls `os.Stat` on the configured file and,
+when it exists, `os.Remove`, then runs the two `CREATE TABLE` statements;
+`ConnectToStorage` calls `Connect` and then `Create`, and `main.setupDatabase`
+calls it once (`alkemio-inspect-storage-startup-disassembly.txt`,
+`alkemio-inspect-file-removal-calls.txt`). The dispatcher's restart
+observation agrees: two messages delivered, a count of 2, a clean stop, the
+file still at the same path, a count of 0 after the second start on the same
+config and file, and a different file digest
+(`alkemio-restart-03-first-mailcount-after-delivery.txt`,
+`alkemio-restart-06-store-file-between-runs.txt`,
+`alkemio-restart-07-second-mailcount.txt`,
+`alkemio-restart-10-store-file-after-second-run.txt`). That is
+a removal at startup, not a cap: nothing bounds the store while the process
+runs, and every measured chunk starts the target on a fresh scratch, so no
+collection depends on it. It is established for this executable and its
+SQLite backend only; the source build and the official release were not
+inspected for it.
+
 **Three conditions readiness rests on, named.** Beyond the operator's four
 rulings, `mail_compare check` passes the frozen pair only because of three
 conditions entailed by the issue and the rulings, each with the refusal it
@@ -830,8 +850,8 @@ replacement of two files. The protocol v4 draft
 ([`draft/sources.lock.v5.json`](draft/sources.lock.v5.json)) are a draft: this
 driver's owed sections are empty since #431 (stories B, C and D built `api`,
 `waits` and `testexec`, below), so what refuses a *frozen* protocol 4 now is the
-freeze rule itself: anything left in `unresolved` (the draft holds four items),
-any `not_inspected` capability cell (Alkemio's `retention_cap`), and any
+freeze rule itself: anything left in `unresolved` (the draft holds three items
+since #433), any `not_inspected` capability cell (none since #433), and any
 `not_inspected` API cell the client tables return (none since #432). The host proofs are owed again at the final
 head (story E's ledger, below), and `collect-v4` refuses a draft at `check`, so
 nothing can be collected for a v4 yet. `admit-v4` admits a directory against the protocol it
@@ -2180,9 +2200,9 @@ nothing cites were removed with the staging directory.
 |---|---|---|
 | alkemio-mailslurper native `clear` | **supported**, scope `all`, `{"pruneCode":"all"}` | the image's `alkemio-setup-services-listener.go` (`DELETE /mail`) and `alkemio-service-controller.go` (binds the request, answers 200 with `strconv.Itoa` of the rows deleted); `alkemio-observe-binaries.sha256` (the executable and loader started, both lock v5's); `alkemio-observe-config.json` (a fresh SQLite store); `alkemio-observe-02-pruneoptions.txt` (all four options: `60plus`, `30plus`, `2wksplus`, `all` "All emails"); `alkemio-observe-03-list-fresh.txt` (empty before delivery); `alkemio-observe-04-smtp-deliveries.txt` (two messages to Alice, one to Bob, octets as sent); `alkemio-observe-06-list-before.txt` (one complete page of the three); `alkemio-observe-10-delete-all.txt` (the request, and 200 with `3`); `alkemio-observe-12-list-after.txt` (the complete listing after it, empty) |
 | alkemio-mailslurper `raw_source` | not supported, on the documented HTTP surface; the cell cites `alkemio-observe-07-get-by-id.txt` | `alkemio-setup-services-listener.go` and `alkemio-setup-admin-listener.go` inventory the routes, and none returns a source. For observe-a1, whose id the listing gives, `GET /mail/{id}` answered the JSON record: its `body` is the decoded text with `<br/>` added, `Message` is `null`, and no field holds the delivered header block (`alkemio-observe-07-get-by-id.txt`). `GET /mail/{id}/message` answered that HTML body (`alkemio-observe-08-get-message.txt`). `GET /mail/{id}/messageraw` answered 404 for the same known id (`alkemio-observe-09-get-messageraw.txt`). None of the three shows the delivered `Message-ID`, `Date`, `X-Observe` or `MIME-Version` lines |
-| alkemio-mailslurper `retention_cap` | **not inspected** | narrowed, still open: see below |
+| alkemio-mailslurper `retention_cap` | **not inspected** at #432 | narrowed, open at #432: see below; #433 decides it **not supported** from the executable's own bytes (next section) |
 
-**Alkemio's `retention_cap`, narrowed but open.** `alkemio-binary-types.txt`
+**Alkemio's `retention_cap`, narrowed but open at #432.** `alkemio-binary-types.txt`
 gives the executable's `Configuration` structure whole: 25 members, none a
 count or age limit on stored mail. They are the addresses and ports, the
 database settings, `MaxWorkers`, `AutoStartBrowser`, the certificate and key
@@ -2239,28 +2259,130 @@ cell in the client tables, and the refusal is still proved against a table
 that keeps one open
 (`v4::a_frozen_v4_reads_its_api_cells_from_the_client_tables`).
 
-**Records.** The draft's `unresolved` list holds four items: Alkemio's
-`retention_cap`, the operator's ruling on the release and source build's
-inherited `raw_source`, the freeze after the host proofs at the final head,
-and the collection. Any one of them alone refuses a frozen protocol 4, and
-Alkemio's `not_inspected` `retention_cap` cell refuses it even if the prose
-list were emptied.
+**Records.** #432 left four items in the draft's `unresolved` list:
+Alkemio's `retention_cap`, the operator's ruling on the release and source
+build's inherited `raw_source`, the freeze after the host proofs at the final
+head, and the collection. #433 decides the first (next section).
+
+## Protocol v4: Alkemio's retention from its executable's bytes, and one read-id rule (#433, 2026-12-06)
+
+Issue #433 (part of #351 and #349) closes the Alkemio retention entry from
+the pinned executable's own bytes, makes the mutation proofs' wait for their
+seeded mail follow the measured path's settle rule, and gives every native
+read one rule for the id it returns. It freezes nothing and collects nothing:
+`draft/protocol.v4.json` keeps `"status": "draft"`, `protocol.json` and
+`sources.lock.json` stay the active v3 pair, and no `FROZEN_PROTOCOL_V4_SHA`
+or `FROZEN_LOCK_V5_SHA` exists. 0132's record addendum of 2026-12-06 (#433)
+states the same facts.
+
+**The evidence, and what it is.** The dispatcher inspected the pinned Alkemio
+executable (lock v5's `executable_sha256`, `1c7556f3…f46db6379`) on its host
+on 2026-12-06 without running it: `inspect-binary.py`, archived as
+`alkemio-inspect-binary.py` and locked as the procedure, read the ELF
+sections, the symbol table (GNU readelf 2.46), a disassembly of `.text` (GNU
+objdump 2.46) and the Go runtime's own type data with Python 3.14.4. Its
+seventeen cited outputs are `alkemio-inspect-*.txt`, each locked as a host
+inspection of the executable's bytes that the same executable and tool
+versions reproduce. It also observed a restart of that executable on its
+musl loader (lock v5's checked runtime member) on one SQLite file
+(`alkemio-restart-*`): the rendered config and the deliveries are launch
+inputs, `alkemio-restart-binaries.sha256` is the `sha256sum` of what it
+started, and the replies, exit statuses and file listings are one run's
+record, not reproducible bytes. The tests hash every archived file and check
+its meaning offline; none replays an observation. The usage observation, the
+restart's other steps, both procedures of the observations and the staging
+manifest are cited by nothing and were removed with the staging directory.
+
+| Question #432 left | What the executable's bytes show | Evidence |
+|---|---|---|
+| its complete flag registration | three calls enter package `flag` from outside it: `main.init` calls `flag.String` twice (`logformat`, default `simple`; `loglevel`, default `info`) and `main.main` calls `Parse`. No other command-line package is linked, and no own function reads the environment | `alkemio-inspect-flag-registrations.txt`, `alkemio-inspect-packages.txt`, `alkemio-inspect-environment-reads.txt` |
+| how its loader decodes `config.json`, every option and the default of each one left out | `main.setupConfig` hands `config.json` to `LoadConfigurationFromFile`, its only caller; that opens the file and calls `LoadConfiguration`, which allocates a new `mailslurper.Configuration`, reads the whole file and calls `encoding/json.Unmarshal` with a `*mailslurper.Configuration` pointing to it, storing nothing into it before or after. The structure has 25 fields; 24 carry a JSON key and `StorageType` is tagged `json:"-"`. A key left out keeps its zero value: `""` for `wwwAddress`, `serviceAddress`, `smtpAddress`, `dbEngine`, `dbHost`, `dbDatabase`, `dbUserName`, `dbPassword`, `certFile`, `keyFile`, `adminCertFile`, `adminKeyFile`, `theme`, `authSecret`, `authSalt` and `authenticationScheme`; `0` for `wwwPort`, `servicePort`, `smtpPort`, `dbPort`, `maxWorkers` and `authTimeoutInMinutes`; `false` for `autoStartBrowser`; a nil map for `credentials`. None is a count or age limit on stored mail. Later validation and backend selection may reject or derive values; they add no field | `alkemio-inspect-config-loader-calls.txt`, `alkemio-inspect-config-loader-disassembly.txt`, `alkemio-inspect-config-struct-runtime-type.txt` |
+| whether startup, ingest, storage or background work deletes mail with no request | the mail removal, `DeleteMailsAfterDate`, is slot `0x28` of each storage's `IStorage` table, and nothing calls it directly. Of the seven own sites that call a slot `0x28`, only `(*ServiceController).DeleteMail` takes the table from its `Database IStorage` field, after `PruneCode.ConvertToDate`; the others are connection, error, session and JWT interfaces. Only the route registration in `main.setupServicesListener` references that handler. The application's only removal statements are the prune's two; every other `DELETE FROM`, `DROP TABLE` or `TRUNCATE` is the SQLite library's own. The one goroutine with no fixed function runs the listener's receivers, and the only receiver (`DatabaseReceiver`) calls slot `0x58`, `StoreMail`. Two timers wait for a free worker and open the browser; there is no ticker. Startup removes the SQLite file and is described with the storage (above, "Alkemio's store at startup") | `alkemio-inspect-own-interface-tables.txt`, `alkemio-inspect-delete-callers.txt`, `alkemio-inspect-struct-layouts.txt`, `alkemio-inspect-own-sql-strings.txt`, `alkemio-inspect-removal-text.txt`, `alkemio-inspect-sqlite-delete-disassembly.txt`, `alkemio-inspect-background-work.txt`, `alkemio-inspect-receiver-disassembly.txt`, `alkemio-inspect-storage-startup-disassembly.txt`, `alkemio-inspect-file-removal-calls.txt`; the restart in `alkemio-restart-config.json`, `alkemio-restart-binaries.sha256`, `alkemio-restart-02-smtp-deliveries.txt`, `alkemio-restart-03-first-mailcount-after-delivery.txt`, `alkemio-restart-05-first-exit.txt`, `alkemio-restart-06-store-file-between-runs.txt`, `alkemio-restart-07-second-mailcount.txt`, `alkemio-restart-10-store-file-after-second-run.txt` |
+
+So alkemio-mailslurper's `retention_cap` is **not supported** for the lock
+v5 executable on its SQLite launch, citing
+`alkemio-inspect-config-struct-runtime-type.txt`: no option sets a count or
+age cap and no background work removes mail while it runs. The launch sets
+no cap, as the capability table's consistency check requires of a
+`not_supported` cell. The limits of this evidence: the slot scan sees
+indirect calls through a loaded table slot in the 378 own functions, not a
+call made through reflection (no method-value or method-expression wrapper
+of `DeleteMailsAfterDate` exists); what the linked SQLite C library does with
+its own journal and temporary files is not traced, though the executable
+imports `unlink`, `rmdir`, `ftruncate` and `getenv`
+(`alkemio-inspect-c-library-imports.txt`); the MySQL and MSSQL storages are
+read only as far as their tables and statements. The source build and the
+official release were not inspected.
+
+**The mutation proofs' wait.** At `e986486d` the dispatcher ran
+`api_section::mutation_real_alkemio_mailslurper_clear` alone five times
+against the pinned executable and loader. One passed ("10 messages of two
+recipients, none left"); four failed within a second, each at
+`api_section.rs:7293` with "a complete listing: Incomplete". The clear
+worked: MailSlurper answers `250` before it stores, so a listing read while it
+catches up can have a count and a page that disagree, and the wait panicked
+on it before any mutation. Now the four mutation proofs wait for their ten
+seeded messages by the measured path's rule (`api::settled`): fewer than ten,
+or a listing that moved under the scan, is read again every 100 ms until one
+60 s deadline that also bounds each read; any other answer is final. Only
+exactly ten distinct ids, six for one recipient and four for the other,
+pass; more, no store-wide listing, a refusal or a malformed page fails at
+once, and the bound fails naming the count seen or that the listing stayed
+incomplete. The listing after the mutation is read once and strictly: an
+incomplete one there fails the proof
+(`api_section::a_host_proofs_seed_wait_reads_a_store_still_storing_again_until_it_shows_the_seed`,
+`api_section::a_host_proofs_seed_wait_fails_at_its_bound_on_a_listing_that_never_completes`,
+`api_section::a_host_proofs_seed_wait_keeps_the_settle_rule_and_its_one_bound`).
+The other ignored real-binary proofs that read a listing while a store may
+still be storing or evicting now use the same classification within their
+own original bounds: `eight_targets::listed_all` (the round-trip, hostile
+input and cap proofs), the 262-message scan and MailHog's 1,200-message
+check, Mailpit's cap probe (a scan that moves while it evicts is read again
+inside its 20 s window; its range and oldest-only checks are unchanged), and
+the MailSlurper wire-corpus capture and MCP adapter test, which now need one
+complete page whose items are its `totalRecords` and use that very reply
+(`a_real_proofs_wire_wait_reads_a_moving_or_short_store_again_and_stops_on_anything_final`,
+`a_raw_mailslurper_listing_is_complete_only_when_its_own_page_matches_its_count`).
+Mailpit's and MailHog's MCP adapter tests read their own complete page after
+the count and are unchanged; so are event visibility, the measured reads,
+the confirmed fill and every post-mutation check.
+
+**One rule for the id a read returns.** `Client::get` no longer renames a
+read's answer to the requested id. Every family whose documented read reply
+states the message's id must state the requested one, compared as the id's
+text, or the read is `wrong_id` (`OpError::WrongId`), a `wrong_result` row
+with no successful latency for `get`, `extract_code` and `extract_link`
+alike: Swarmail (`repo:src/api.rs`, `repo:src/model.rs`), Mailpit
+(`mailpit-swagger.json`'s `Message.ID`), MailHog (unchanged: one read by id)
+and the MailSlurper family, for the release, the source build and the Alkemio
+image (`GetMailByID`'s `MailItem`, and Alkemio's observed record). GreenMail's
+folder entries state their `uid`: the one entry of the requested uid is the
+answer, a nonempty folder of other uids is `wrong_id`, an empty folder is a
+404 and two of that uid are incomplete. smtp4dev's `GetMessageSourceRaw` and
+Inbucket's `source` route answer the message source alone and state no id,
+each module says so citing its document, and each names its result by the
+key it addressed, never by a sender's `Message-ID`
+(`api_section::every_read_that_states_an_id_must_state_the_requested_one`,
+`api_section::greenmails_read_takes_the_one_entry_stating_the_requested_uid`,
+`api_section::a_raw_source_read_states_no_id_and_is_named_by_the_key_it_addressed`).
+The evals crate's native source reads through the same `Client::get`, so its
+fetch fails on a wrong id before its recipient and subject checks
+(`native_source::tests::a_fetch_of_another_id_with_the_same_content_fails`).
+`clients_sha256` holds every changed module's digest.
+
+**Records.** The draft's `unresolved` list holds three items: the operator's
+ruling on the release and source build's inherited `raw_source` (unchanged,
+byte for byte), the freeze after the host proofs at the final head, and the
+collection. No capability cell is `not_inspected`.
 
 ### What the freeze still needs (the dispatcher's ledger)
 
-1. **Alkemio `retention_cap`.** Bound to the pinned executable, not to an
-   image member beside it: its complete flag registration; how its
-   configuration loader decodes `config.json`, with every option it
-   recognizes and the default of each one left out; and whether startup,
-   ingest, storage or background work deletes mail with no request. The
-   launch settings, the four manual prune codes and the 600 retained
-   deliveries cannot answer those questions.
-2. **The MailSlurper release and source build's inherited `raw_source`.**
+1. **The MailSlurper release and source build's inherited `raw_source`.**
    The operator's ruling, from the cited messageraw evidence above (the
    listener, the controller, the storage, and since #432 the source build's
    observed answer), on whether that route's returned representation meets
    the `raw_source` definition. Both cells follow the one ruling.
-3. **The host proofs, at the final head, one at a time.** Story B's
+2. **The host proofs, at the final head, one at a time.** Story B's
    `api_native_real_<target>` for the eight launchable targets and its four
    MCP proofs (commands above). Story D's two testexec proofs passed 100 of
    100 at `eb9e34c` (PR #384). Issue #388's three passed at `57a54ec`. Those
@@ -2271,7 +2393,16 @@ list were emptied.
    with every started row exact on `GET /api/v1/messages/{id}`, and every
    teardown receipt true; a `fill_not_reached`, blocked or unstarted row fails
    it. #431 also adds three mutation proofs, and #432 a fourth for the
-   Alkemio image's clear; none has run.
+   Alkemio image's clear. #431's three and the strengthened read proof have
+   not run. #432's ran at `e986486d`: the dispatcher ran
+   `api_section::mutation_real_alkemio_mailslurper_clear` alone, five times,
+   against the pinned executable and loader, by the procedure below. One
+   passed ("10 messages of two recipients, none left"); four failed within a
+   second in the wait for the seeded mail, each "panicked at
+   tests/mail_compare/api_section.rs:7293:10: a complete listing:
+   Incomplete", before any mutation. #433 makes that wait settle (above).
+   Every proof, these four included, is owed again at the final head, each
+   in its own dispatcher invocation.
    Each mutation proof holds its pinned executable with the driver's `hold`, alone in a
    delegated scope. Before launch it checks the executable against lock v5,
    and the Alkemio proof also checks its loader against lock v5's checked
@@ -2313,20 +2444,24 @@ run_one api_section::mutation_real_mailslurper_source_build_clear
 # issue #431's review: the read by id, in its own dispatcher invocation
 run_one api_section::api_native_real_mailhog
 # issue #432: the Alkemio image's clear, in its own dispatcher invocation
+# (ran five times at e986486d: 1 pass, 4 seed-wait failures; owed again)
 run_one api_section::mutation_real_alkemio_mailslurper_clear
 ```
 
    A pass prints `host proof passed: mutation <target> <operation>: …` with
    the leaf it removed, and the read proof `host proof passed: native mailhog
    read by id at fill 1000: …` with each cell's exact count. The source build acknowledges mail before it stores
-   it (its README). For each clear proof, all ten seeded messages, six for
-   one recipient and four for another, must be visible within 60 s on a
-   fresh instance; a shortfall fails, naming the count. A pass then needs the
-   complete listing of the whole store empty after the shared clear.
-4. **The freeze.** Status `frozen`, `unresolved` empty, `FROZEN_PROTOCOL_V4_SHA`
+   it (its README), and so does the Alkemio image. For each mutation proof,
+   all ten seeded messages, six for one recipient and four for another, must
+   be listed completely within one 60 s bound on a fresh instance, by the
+   settle rule (#433): a short or moving listing is read again, and the bound
+   fails naming the count or the incomplete listing. A pass then needs one
+   strict complete listing after the mutation: the seven survivors exactly
+   after a delete, the whole store empty after a clear.
+3. **The freeze.** Status `frozen`, `unresolved` empty, `FROZEN_PROTOCOL_V4_SHA`
    and `FROZEN_LOCK_V5_SHA` in the tests, and the v3 pair moved under
    `history/`.
-5. **The collection.** `collect-v4` with its 264 chunks on committed, clean
+4. **The collection.** `collect-v4` with its 264 chunks on committed, clean
    `main`, then admission and publication (0132 §11, §12).
 
 ## What closes the remaining rows

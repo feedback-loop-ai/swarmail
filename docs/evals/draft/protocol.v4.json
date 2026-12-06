@@ -3,7 +3,7 @@
   "id": "fair-mail-comparison-v4",
   "status": "draft",
   "supersedes": "fair-mail-comparison-v3",
-  "change_reason": "Protocol v4 (accepted decision 0132, issues #349 and #351, part of #163) adds what a user of a mail mock pays to operate it. It keeps protocol v3's nine targets, products, corpus, statistics and capabilities, and replaces the unenforced local budget with an enforced one: every target runs in a driver-owned cgroup v2 leaf limited to 2 CPUs, 2048 MiB, no swap and 4096 tasks, pinned to two cores by affinity, sampled every 100 ms and removed with cgroup.kill. Story A of 0132 builds the cost section (four profiles at 1, 8 and 32 sessions); stories B, C and D built the API, wait and test-execution sections, and story E's preparation (#431) decided the capability cells from captured documents, added the 72 test-execution chunks to the collected plan (264 in all) and recorded clients_sha256. The API and test-execution sections read GreenMail over REST and the cost section's visibility check reads it over POP3, as v3 does (acceptance answer 8): a recorded fact of the method, not an open item. MailHog's native read is API v1's documented read by id. Issue #432 decided the Alkemio image's native clear (scope all) from its pinned executable's observation on a fresh store and narrowed its raw_source negative to the observed record. The one cell no captured byte decides (Alkemio's retention_cap), the operator's ruling on the inherited raw_source of the MailSlurper release and source build, the host proofs at the final head, the freeze and the collection are listed under unresolved, so this draft cannot freeze. Every capped target is launched with the same 150,000 cap. It is a separate run with a separate denominator: no table or statistic merges a v4 cell with a v2 or v3 cell, and v3 stays as frozen.",
+  "change_reason": "Protocol v4 (accepted decision 0132, issues #349 and #351, part of #163) adds what a user of a mail mock pays to operate it. It keeps protocol v3's nine targets, products, corpus, statistics and capabilities, and replaces the unenforced local budget with an enforced one: every target runs in a driver-owned cgroup v2 leaf limited to 2 CPUs, 2048 MiB, no swap and 4096 tasks, pinned to two cores by affinity, sampled every 100 ms and removed with cgroup.kill. Story A of 0132 builds the cost section (four profiles at 1, 8 and 32 sessions); stories B, C and D built the API, wait and test-execution sections, and story E's preparation (#431) decided the capability cells from captured documents, added the 72 test-execution chunks to the collected plan (264 in all) and recorded clients_sha256. The API and test-execution sections read GreenMail over REST and the cost section's visibility check reads it over POP3, as v3 does (acceptance answer 8): a recorded fact of the method, not an open item. MailHog's native read is API v1's documented read by id. Issue #432 decided the Alkemio image's native clear (scope all) from its pinned executable's observation on a fresh store and narrowed its raw_source negative to the observed record. Issue #433 decided the Alkemio image's retention_cap (not_supported) from a host inspection of its pinned executable's own bytes: its two registered flags, the configuration its loader decodes and every site that can remove mail; it also made every native read whose documented reply states the message's id prove that id. The operator's ruling on the inherited raw_source of the MailSlurper release and source build, the host proofs at the final head, the freeze and the collection are listed under unresolved, so this draft cannot freeze. Every capped target is launched with the same 150,000 cap. It is a separate run with a separate denominator: no table or statistic merges a v4 cell with a v2 or v3 cell, and v3 stays as frozen.",
   "targets": [
     "swarmail",
     "mailpit",
@@ -383,7 +383,7 @@
         "max_messages": null,
         "backend": "scratch_file",
         "prune": "no_cap_observed",
-        "compression": "not established: SQLite inside the owned scratch on the rendered plain config; no retention-cap setting is shown"
+        "compression": "not established: SQLite inside the owned scratch on the rendered plain config; no retention-cap setting is shown. At startup the pinned executable removes an existing SQLite store file before it creates its tables ((*SQLiteStorage).Create calls os.Stat, then os.Remove: alkemio-inspect-storage-startup-disassembly.txt, alkemio-inspect-file-removal-calls.txt), and a restart on the same config and store file went from 2 stored messages to 0 (alkemio-restart-03-first-mailcount-after-delivery.txt, alkemio-restart-07-second-mailcount.txt). That is a removal at startup, not a cap: nothing bounds the store while the process runs, and every measured chunk starts the target on a fresh scratch. Established for this executable and its SQLite backend only"
       }
     ]
   },
@@ -575,18 +575,18 @@
   },
   "clients_sha256": {
     "extract.rs": "73d5290cc14fcce219218114644b5728e13f56811037a8d66d956d7621d1ee00",
-    "greenmail.rs": "9fd00f29b47a020c582c1ef5f434ed2900f638f945815209e1fc5c76bd06e85d",
-    "inbucket.rs": "77f5026c806aac85629160b6d02b9ddcef6d96ff9b0aa96c5be2ac0dc4a6b62c",
-    "mailhog.rs": "1c6c3632df6e028ff2cfe8d1000cea42656fc20b1041c1fafa5593ea169fd86c",
-    "mailpit.rs": "d852e93846009002f589d01516bd6104e398be892f05cf5b31926088d198801b",
-    "mailslurper.rs": "d289e76ca07d73b7598fd54a3454b74380ff4ef71625818ce2b86f1c4829755b",
+    "greenmail.rs": "d790e2994619f329c4ca949eb6eb46b9a60e6f45a05deb6ce8b40f86c6fb9d83",
+    "inbucket.rs": "32f5a26194cc8e943d5484ba1ad65da36ac215a0b977e14ecfb06f01e25a4f82",
+    "mailhog.rs": "b7459727c43bd2af2d8acfd18632c706b8404bcb236dd5ccc917986d3c973a19",
+    "mailpit.rs": "e544ef0900040e689f70a5ff419eea2c0c5b1c22d7450f29167e265cb199c6a3",
+    "mailslurper.rs": "728a4dd79ff9dc369db089aae317e4472f72d4ff22018d5b03ea372c1018fde7",
     "mime.rs": "4e4be352d5900aeeac3b669894111b7f5d8d1b4daddc8291ced6b06f3a7a75ae",
-    "mod.rs": "26e2cf1ce36c89b2b13bed105bfbeb5175e32b0195e3c8a11968a67e9dc78969",
+    "mod.rs": "a5914ad4784f3f9e23214974a89031785fabf1908bbbe0f523bb204ece78dbd7",
     "observe.rs": "c2e12c69c7a13495500b5f5fdd2bb43d82caf08cf60729a76fb76799b3381d09",
     "smtp.rs": "bffeb2aa8fc11c371eed85ba12fe130c394b3377030198c86ac639e480f0f097",
-    "smtp4dev.rs": "122ca842737d847470fcfa713e16eb5b38944ce5b2e57c5e12a1297ef7496f9e",
+    "smtp4dev.rs": "d8e93583a3c76321c158f2267f7bcbfe29ab0a7c9576a053d5ad041d74626452",
     "stream.rs": "93cd1818aaf0535bc04fd991539333c14bdb04f2d70db5b8dce5b51e7398d26c",
-    "swarmail.rs": "f2dca32df491471bdcd0509f4bcb0266d34385e86661c7daaa1b1f038bd3e143"
+    "swarmail.rs": "704193c98a8ca3da5263c5653a2e55d73338b544dbf15638a537cd7c5fb47d8c"
   },
   "api": {
     "repetitions": 3,
@@ -617,9 +617,8 @@
     "wait_profile": "wait-best"
   },
   "unresolved": [
-    "story E (0132 §6.3, §10): alkemio-mailslurper retention_cap stays not_inspected. #432's record narrows it without settling it. The pinned executable's own DWARF data gives its Configuration structure whole: 25 members (addresses and ports, the database settings, MaxWorkers, AutoStartBrowser, the certificate and key files, Theme, the authentication settings, Credentials and StorageType), none a count or age limit on stored mail (alkemio-binary-types.txt). Among its own packages' functions in its symbol table, the only ones named for deleting mail are the three storages' DeleteMailsAfterDate (alkemio-binary-functions.txt). The image's entry point registers two flags, logformat (default simple) and loglevel (default info), loads config.json from the working directory through LoadConfigurationFromFile, validates it and opens the configured storage (alkemio-mailslurper.go, alkemio-setup-config.go, alkemio-setup-database.go); those are image members beside the executable, and nothing attests that it was built from them. A function list shows no callers, and a structure layout shows no decoder. Still missing, bound to the pinned executable: its complete flag registration; how its configuration loader decodes config.json, every option it recognizes and the default of each one left out; and whether startup, ingest, storage or background work deletes mail with no request. The launch settings, the four manual prune codes and the 600 retained deliveries cannot answer those",
     "story E (0132 §6.3, §10): the operator's ruling on raw_source for mailslurper (the official release) and mailslurper-source-build. v3's record, which v4 keeps, has both cells not_supported, citing their listener; that same listener (mailslurper-setup-services-listener.go) registers GET /mail/:id/messageraw, and the controller's GetMailMessageRaw (mailslurper-service-controller.go) answers it with the body column that GetMailMessageRawByID reads (mailslurper-pkg-s-q-lite-storage.go), as HTML. #431 decides only the not_inspected cells, so both inherited cells stay as recorded until the operator rules, from that evidence, whether the returned representation meets the raw_source definition; both cells then follow the one ruling. The pinned source build's own observation of 2026-12-06 (#432) records the route's answer, as evidence for the ruling and not a ruling: for observe-a1, which that build's complete listing binds to the requested id (mailslurper-observe-06-list-before.txt), GET /mail/{id}/messageraw answered 200 text/html with the decoded body alone, each CRLF in it rewritten as a CR and <br />, and none of the delivered header lines, X-Observe included (mailslurper-observe-09-get-messageraw.txt, against the octets as sent in mailslurper-observe-04-smtp-deliveries.txt). The release was not observed: it does not start",
-    "story E (0132 §10): the freeze (status frozen, unresolved empty, FROZEN_PROTOCOL_V4_SHA and FROZEN_LOCK_V5_SHA), after the dispatcher's host proofs at the final head listed in docs/evals/README.md (story D's two testexec proofs passed at eb9e34c, PR #384; issue #388's three passed at 57a54ec; issue #431's three mutation proofs, the strengthened api_native_real_mailhog read proof and #432's mutation_real_alkemio_mailslurper_clear have not run)",
+    "story E (0132 §10): the freeze (status frozen, unresolved empty, FROZEN_PROTOCOL_V4_SHA and FROZEN_LOCK_V5_SHA), after the dispatcher's host proofs at the final head listed in docs/evals/README.md (story D's two testexec proofs passed at eb9e34c, PR #384; issue #388's three passed at 57a54ec; issue #431's three mutation proofs and the strengthened api_native_real_mailhog read proof have not run; #432's mutation_real_alkemio_mailslurper_clear ran alone five times at e986486d against the pinned executable and loader, one pass and four failures in its wait for the seeded mail, an incomplete listing read while the store caught up, which #433 makes the proofs' wait settle; every proof is owed again, one by one, at the final head)",
     "story E (0132 §11): the collection, collect-v4's 264 chunks on committed, clean main, after the freeze"
   ],
   "capabilities": [
@@ -786,8 +785,8 @@
         "cite": "sources/alkemio-mailslurper/alkemio-setup-services-listener.go"
       },
       "retention_cap": {
-        "status": "not_inspected",
-        "cite": null
+        "status": "not_supported",
+        "cite": "sources/alkemio-mailslurper/alkemio-inspect-config-struct-runtime-type.txt"
       },
       "raw_source": {
         "status": "not_supported",

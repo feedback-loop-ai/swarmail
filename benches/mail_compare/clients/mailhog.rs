@@ -12,9 +12,9 @@
 //! the handler loads the requested id and marshals what it loaded, so `get`
 //! is one bounded, bodyless request (`by_id`), and the extractions time that
 //! same read plus the frozen extractor. The decoded `ID` must be the id
-//! asked for, checked here before the shared dispatch names the result by
-//! the requested id: a reply naming another message, even one carrying
-//! identical content, is [`OpError::WrongId`], a `wrong_result` row. The
+//! asked for, by the one rule every family's read follows
+//! ([`super::requested`], #433): a reply naming another message, even one
+//! carrying identical content, is [`OpError::WrongId`], a `wrong_result` row. The
 //! memory store's `Load` answers an id it does not hold with no message
 //! (`null`, status 200), which is no message and so `malformed`.
 //!
@@ -202,11 +202,7 @@ pub async fn get(
             spend,
         )
         .await?;
-    let f = decode_item(&v).ok_or(OpError::Malformed)?;
-    if f.id != id {
-        return Err(OpError::WrongId);
-    }
-    Ok(f)
+    super::requested(decode_item(&v).ok_or(OpError::Malformed)?, id)
 }
 
 /// Delete one message by id (`DELETE /api/v1/messages/{id}`, no body): the

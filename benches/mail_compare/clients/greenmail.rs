@@ -3,7 +3,12 @@
 //! and acceptance answer 8: v4 reads GreenMail over REST, v3 keeps POP3).
 //! It lists one user's folder with every message's whole MIME source; there
 //! is no route to one message, so `get` reads the user's folder and picks the
-//! uid (a scan of the mailbox). It documents no delete of a message, and
+//! uid (a scan of the mailbox). Each entry states its `uid` beside its
+//! `mimeMessage` (`greenmail-openapi.yml`): the one entry whose `uid` is the
+//! requested id is the answer, and a nonempty folder holding only other uids
+//! answered this read with other messages, [`OpError::WrongId`] (#433); an
+//! empty folder holds none (404), and two entries of that uid are
+//! incomplete. It documents no delete of a message, and
 //! its only clear is the purge of every mail.
 
 use super::{
@@ -126,7 +131,13 @@ pub async fn get(
             found = Some(f);
         }
     }
-    found.ok_or(OpError::Status(404))
+    match found {
+        Some(f) => super::requested(f, id),
+        // An empty folder holds no message at all.
+        None if all.is_empty() => Err(OpError::Status(404)),
+        // A folder of other uids answered this read with other messages.
+        None => Err(OpError::WrongId),
+    }
 }
 
 pub async fn clear(c: &Conn, deadline: Instant, spend: &mut Spend) -> Result<(), OpError> {

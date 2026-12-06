@@ -4,6 +4,14 @@
 //! and the service controller, whose `GetMailCollection` reads the
 //! `pageNumber` and `to` query parameters. Pages hold a fixed 50 items.
 //!
+//! `GET /mail/{id}` answers the `MailItem` that `GetMailByID` loads for the
+//! requested id (`mailslurper-service-controller.go`,
+//! `mailslurper-pkg-s-q-lite-storage.go`, under the release's and the source
+//! build's pins), and Alkemio's executable answered its record with the
+//! requested `id` (`alkemio-observe-07-get-by-id.txt`): for every product the
+//! decoded `id` must be the one asked for, or the read is
+//! [`OpError::WrongId`] (#433).
+//!
 //! Reads are judged per family (`api::documented_discrepancy`): MailSlurper
 //! keeps one decoded body per message, v3's fidelity record documents that,
 //! so one absent body part with everything else exact is `inexact_fidelity`,
@@ -305,7 +313,7 @@ pub async fn get(
     let v = c
         .get_json(&format!("/mail/{}", segment(id)?), deadline, spend)
         .await?;
-    decode_message(&v).ok_or(OpError::Malformed)
+    super::requested(decode_message(&v).ok_or(OpError::Malformed)?, id)
 }
 
 /// The clear: `DELETE /mail` with `{"pruneCode":"all"}`, the option the
