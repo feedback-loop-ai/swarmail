@@ -357,12 +357,10 @@ fn v2_and_v3_history_bytes_round_trip_unchanged() {
 /// What still keeps every frozen protocol 4 from freezing once nothing is
 /// owed: the API operation cells no captured document states (0132 §6.3,
 /// §10), read from the client modules' tables. Lock v5's capture of
-/// MailHog's APIv1.md and MailSlurper's prune codes (story E) empties it.
-const API_NOT_INSPECTED: [&str; 4] = [
-    "a frozen protocol 4 has no not_inspected api cell, but mailhog native delete is: MailHog's APIv1.md, which its README names for delete, is not captured in lock v5",
-    "a frozen protocol 4 has no not_inspected api cell, but mailhog native clear is: MailHog's APIv1.md, which its README names for delete, is not captured in lock v5",
-    "a frozen protocol 4 has no not_inspected api cell, but mailslurper-source-build native clear is: the prune codes that would clear every message are not in a captured document",
-    "a frozen protocol 4 has no not_inspected api cell, but alkemio-mailslurper native clear is: the prune codes that would clear every message are not in a captured document",
+/// MailHog's APIv1.md and release-1.15.0's prune package (#431) decided
+/// every other one; the Alkemio image carries no source of that package.
+const API_NOT_INSPECTED: [&str; 1] = [
+    "a frozen protocol 4 has no not_inspected api cell, but alkemio-mailslurper native clear is: the image registers DELETE /mail, but its prune codes, request and all-mail semantics live in a pkg/mailslurper the image carries no source of",
 ];
 
 #[test]
@@ -566,16 +564,32 @@ fn a_v4_swarmail_spec_is_never_built_uncapped() {
 // ---- T1.5 ------------------------------------------------------------------
 
 #[test]
-fn this_driver_refuses_a_frozen_v4_naming_the_owed_sections() {
+fn this_driver_owes_no_section_and_still_refuses_what_the_record_leaves_open() {
+    // Story B built the api section, story C the waits section and story E
+    // (#431) put story D's suite into the collected plan: nothing is owed.
+    assert!(protocol::OWED_SECTIONS.is_empty());
     let w = refusals(p4(frozen_ready()).validate());
+    assert!(!w.contains("section(s) are owed"), "{w}");
+    // The ordinary validator and the one told nothing is owed agree.
+    assert_eq!(
+        p4(frozen_ready()).validate(),
+        p4(frozen_ready()).validate_owing(&[])
+    );
+    // What still refuses the freeze is the record's own open cell.
+    assert_eq!(
+        p4(frozen_ready())
+            .validate()
+            .expect_err("one cell is open")
+            .0,
+        API_NOT_INSPECTED
+    );
+    // The driver's validator can still name an owed section.
+    let w = refusals(p4(frozen_ready()).validate_owing(&["testexec"]));
     assert!(
         w.contains("this driver cannot freeze protocol 4: the testexec section(s) are owed"),
         "{w}"
     );
-    // Story B built the api section and story C the waits section: only D's
-    // remains owed.
-    assert_eq!(protocol::OWED_SECTIONS, ["testexec"]);
-    // A draft is not refused for it.
+    // A draft is not refused for any of it.
     p4(draft()).validate().unwrap();
 }
 
@@ -620,33 +634,37 @@ fn a_frozen_v4_reads_its_api_cells_from_the_client_tables() {
             }
         }
     }
-    assert_eq!(
-        want,
-        [
-            "mailhog native delete",
-            "mailhog native clear",
-            "mailslurper-source-build native clear",
-            "alkemio-mailslurper native clear",
-        ]
-    );
+    assert_eq!(want, ["alkemio-mailslurper native clear"]);
     for (line, cell) in API_NOT_INSPECTED.iter().zip(&want) {
         assert!(line.contains(&format!("but {cell} is: ")), "{line}");
     }
-    // A target outside the protocol is not read: without MailHog only the
-    // MailSlurper builds' clear remain.
+    // A target outside the protocol is not read: without the Alkemio image
+    // no api cell is open.
     let mut v = frozen_ready();
     v["targets"] = json!(
         v["targets"]
             .as_array()
             .unwrap()
             .iter()
-            .filter(|t| *t != "mailhog")
+            .filter(|t| *t != "alkemio-mailslurper")
             .cloned()
             .collect::<Vec<_>>()
     );
     let w = refusals(p4(v).validate_owing(&[]));
-    assert!(!w.contains("but mailhog native"), "{w}");
-    assert!(w.contains(API_NOT_INSPECTED[2]), "{w}");
+    assert!(!w.contains("api cell"), "{w}");
+    // And without the source build, the image's cell is still refused.
+    let mut v = frozen_ready();
+    v["targets"] = json!(
+        v["targets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|t| *t != "mailslurper-source-build")
+            .cloned()
+            .collect::<Vec<_>>()
+    );
+    let w = refusals(p4(v).validate_owing(&[]));
+    assert!(w.contains(API_NOT_INSPECTED[0]), "{w}");
     // A draft is not refused for its api cells: they block only freezing.
     p4(draft()).validate_owing(&[]).unwrap();
     // A surface the section does not name is not read.
@@ -891,7 +909,14 @@ fn the_v4_draft_validates_and_is_not_ready_for_collection() {
     let l = lock_from(lock5()).unwrap();
     let w = refusals(protocol::collection_ready(&p, &l));
     assert!(w.contains("protocol is a draft, not frozen"), "{w}");
-    assert!(w.contains("unresolved: story B"), "{w}");
+    assert!(w.contains("unresolved: story E"), "{w}");
+    // Exactly the four open items: the two cells no captured byte decides,
+    // the freeze and the collection.
+    assert_eq!(
+        w.lines().filter(|l| l.starts_with("unresolved:")).count(),
+        4,
+        "{w}"
+    );
     // Nothing else is wrong with it: the refusals are the draft's own.
     // MailHog's stream is selected (T10b passed), so no best wait is open.
     assert!(!w.contains("best wait unresolved"), "{w}");
@@ -923,27 +948,44 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
         "api",
         // Story D's test-execution section (0132 §8).
         "testexec",
+        // Story E's client digests (0132 §9.2, §10).
+        "clients_sha256",
         "unresolved",
         "capabilities",
     ];
-    // Capabilities: v3's, except that story C closes the native_wait cells
-    // v3 left not_inspected (0132 §7.2), each as a cited fact.
+    // Capabilities: v3's, except that a cell v3 left not_inspected may be
+    // decided as a cited fact: story C's native_wait cells (0132 §7.2) and
+    // the cells story E's captures decide (#431). A cell v3 decided is
+    // never changed, and only the two Alkemio cells stay open.
     let (dc, vc) = (
         d["capabilities"].as_array().unwrap(),
         v3["capabilities"].as_array().unwrap(),
     );
     assert_eq!(dc.len(), vc.len());
+    let mut decided = Vec::new();
+    let mut open = Vec::new();
     for (a, b) in dc.iter().zip(vc) {
         let (mut a, mut b) = (a.clone(), b.clone());
-        if b["native_wait"]["status"] == "not_inspected" {
-            assert_ne!(
-                a["native_wait"]["status"], "not_inspected",
-                "{}",
-                b["target"]
-            );
-            assert!(a["native_wait"]["cite"].is_string(), "{}", b["target"]);
-            a["native_wait"] = Value::Null;
-            b["native_wait"] = Value::Null;
+        for key in [
+            "server_search",
+            "native_wait",
+            "retention_cap",
+            "raw_source",
+        ] {
+            if b[key]["status"] != "not_inspected" {
+                continue;
+            }
+            let cell = format!("{} {key}", b["target"].as_str().unwrap());
+            if a[key]["status"] == "not_inspected" {
+                open.push(cell);
+                continue;
+            }
+            assert!(a[key]["cite"].is_string(), "{cell}");
+            if key != "native_wait" {
+                decided.push(format!("{cell} {}", a[key]["status"].as_str().unwrap()));
+            }
+            a[key] = Value::Null;
+            b[key] = Value::Null;
         }
         assert_eq!(
             a, b,
@@ -951,6 +993,18 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
             b["target"]
         );
     }
+    assert_eq!(
+        decided,
+        [
+            "swarmail raw_source supported",
+            "mailhog retention_cap not_supported",
+            "mailhog raw_source supported",
+            "inbucket server_search not_supported",
+            "greenmail server_search not_supported",
+            "alkemio-mailslurper raw_source not_supported",
+        ]
+    );
+    assert_eq!(open, ["alkemio-mailslurper retention_cap"]);
     let mut keys: Vec<&String> = d.keys().chain(v3.keys()).collect();
     keys.sort();
     keys.dedup();
@@ -1015,7 +1069,7 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
 }
 
 #[test]
-fn the_v4_draft_names_greenmail_rest_as_unresolved_and_restores_the_wait_budget() {
+fn the_v4_draft_records_greenmail_rest_as_a_fact_and_restores_the_wait_budget() {
     let d = draft();
     let owed: Vec<&str> = d["unresolved"]
         .as_array()
@@ -1023,15 +1077,17 @@ fn the_v4_draft_names_greenmail_rest_as_unresolved_and_restores_the_wait_budget(
         .iter()
         .map(|x| x.as_str().unwrap())
         .collect();
-    let rest = owed
-        .iter()
-        .find(|x| x.contains("GreenMail"))
-        .expect("an entry for GreenMail's read path");
+    // GreenMail's read paths are the accepted ruling's (acceptance answer
+    // 8), recorded in the method, never an open item (#431).
+    assert!(!owed.iter().any(|x| x.contains("GreenMail")), "{owed:?}");
+    let reason = d["change_reason"].as_str().unwrap();
     assert!(
-        rest.contains("REST") && rest.contains("POP3") && rest.contains("story B"),
-        "{rest}"
+        reason.contains("read GreenMail over REST")
+            && reason.contains("reads it over POP3")
+            && reason.contains("acceptance answer 8")
+            && reason.contains("not an open item"),
+        "{reason}"
     );
-    assert!(rest.contains("answer 8"), "{rest}");
     // Story C restored the wait budget with its profiles: the longest wait
     // (30 s) plus one request bound (10 s), as v3's.
     assert!(
@@ -1067,9 +1123,19 @@ impl Wrapped for Value {
     }
 }
 
-/// Story C's wait evidence added to each pinned lock 4 entry, as (kind,
-/// file name under `sources/<target>/`), and the pin keys lock 5 moves.
-/// Nothing else in a lock 5 pin may differ from lock 4's.
+/// Story C's wait evidence and story E's capability evidence (#431: the
+/// documents the capability cells cite) added to each pinned lock 4 entry,
+/// as (kind, file name under `sources/<target>/`), and the pin keys lock 5
+/// moves. Nothing else in a lock 5 pin may differ from lock 4's.
+/// Release-1.15.0's prune package members (#431), one copy per product
+/// whose pin the archive is.
+const MAILSLURPER_PRUNE: &[(&str, &str)] = &[
+    ("source", "mailslurper-pkg-delete-mail-request.go"),
+    ("source", "mailslurper-pkg-prune-options.go"),
+    ("source", "mailslurper-pkg-prune-code.go"),
+    ("source", "mailslurper-pkg-s-q-lite-storage.go"),
+];
+
 #[allow(clippy::type_complexity)]
 const LOCK5_MOVES: [(&str, &[(&str, &str)], &[&str]); 8] = [
     (
@@ -1095,11 +1161,18 @@ const LOCK5_MOVES: [(&str, &[(&str, &str)], &[&str]); 8] = [
             ("source", "mailhog-smtp-session.go"),
             ("license", "mailhog-goose-license.md"),
             ("source", "mailhog-goose.go"),
+            ("api", "mailhog-apiv1.md"),
+            ("setup", "mailhog-config.md"),
+            ("source", "mailhog-storage-memory.go"),
         ],
+        &["documents", "storage", "wait"],
+    ),
+    ("mailslurper", MAILSLURPER_PRUNE, &["documents", "wait"]),
+    (
+        "mailslurper-source-build",
+        MAILSLURPER_PRUNE,
         &["documents", "wait"],
     ),
-    ("mailslurper", &[], &["wait"]),
-    ("mailslurper-source-build", &[], &["wait"]),
     (
         "smtp4dev",
         &[
@@ -1230,6 +1303,10 @@ fn lock_v5_differs_from_lock_v4_only_in_version_caps_launches_and_wait_evidence(
                 let st = pin["storage"].as_object_mut().unwrap();
                 st.remove("max_messages");
                 st.remove("basis");
+            }
+            // #431: MailHog's basis now cites its option table and store.
+            if t == "mailhog" {
+                pin["storage"].as_object_mut().unwrap().remove("basis");
             }
         }
         assert_eq!(
@@ -2562,10 +2639,10 @@ async fn the_sampler_writes_a_row_per_tick_and_one_at_each_bound() {
 fn the_draft_plans_24_cost_and_24_waits_chunks_in_rotation_order() {
     let p = p4(draft());
     let all = runner::plan_v4(&p);
-    // Story B's API chunks follow the cost and waits chunks (0132 §11.2: 24
-    // cost, 24 waits, 96 native, 48 mcp), so the cost-and-waits plan is the
-    // first 48, unchanged.
-    assert_eq!(all.len(), 48 + 96 + 48);
+    // Story B's API chunks follow the cost and waits chunks, and story D's
+    // suite follows them (0132 §11.2: 24 cost, 24 waits, 96 native, 48 mcp,
+    // 72 testexec), so the cost-and-waits plan is the first 48, unchanged.
+    assert_eq!(all.len(), 48 + 96 + 48 + 72);
     let plan: Vec<runner::Chunk> = all[..48].to_vec();
     assert!(
         plan.iter()
@@ -4884,9 +4961,11 @@ fn adm_protocol() -> (Protocol, Vec<u8>) {
 /// The admission fixture's protocol over `reps` repetitions.
 fn adm_protocol_n(reps: u32) -> (Protocol, Vec<u8>) {
     let mut v = draft();
-    // The cost section's admission: a draft without the API section plans
-    // only cost chunks (the API chunk's admission is proved in `api.rs`).
+    // The cost section's admission: a draft without the API and suite
+    // sections plans only cost chunks (the API chunk's admission is proved
+    // in `api.rs`, the suite's in `suite_section.rs`).
     v.as_object_mut().unwrap().remove("api");
+    v.as_object_mut().unwrap().remove("testexec");
     let mut prof = v["throughput"][1].clone();
     prof["repetitions"] = json!(reps);
     prof["messages"] = json!(4);
@@ -4899,6 +4978,34 @@ fn adm_protocol_n(reps: u32) -> (Protocol, Vec<u8>) {
     let bytes = serde_json::to_vec(&v).unwrap();
     (p4(v), bytes)
 }
+
+/// The suite admission fixture's protocol (#431): the draft's 72-chunk
+/// test-execution section beside one cost profile over one repetition and a
+/// `wait-best` profile with no instances, whose chunks carry windows and no
+/// rows, so every planned coordinate is cheap to author.
+fn adm_suite_protocol() -> (Protocol, Vec<u8>) {
+    let mut v = draft();
+    v.as_object_mut().unwrap().remove("api");
+    let mut prof = v["throughput"][1].clone();
+    prof["repetitions"] = json!(1);
+    prof["messages"] = json!(4);
+    prof["warmup_messages"] = json!(0);
+    prof["sessions"] = json!(2);
+    v["throughput"] = json!([prof]);
+    let mut best = v["waits"][1].clone();
+    assert_eq!(best["name"], "wait-best");
+    for k in ["present", "future", "empty"] {
+        best[k] = json!(0);
+    }
+    best["repetitions"] = json!(1);
+    v["waits"] = json!([best]);
+    let bytes = serde_json::to_vec(&v).unwrap();
+    (p4(v), bytes)
+}
+
+/// The run id of a suite fixture: a collect-v4 run's, so each testexec
+/// chunk's client scope unit can be named from it.
+const SUITE_RUN: &str = "collect-v4-20261206T000000Z-7";
 
 fn adm_host(nproc: u32) -> records::HostFacts {
     records::HostFacts {
@@ -4946,6 +5053,12 @@ struct Build {
     no_launch: Option<&'static str>,
     edit: Option<(&'static str, Edit)>,
     ledger: Option<(&'static str, LedgerEdit)>,
+    /// The suite fixture (#431): `adm_suite_protocol`'s plan, test
+    /// execution included, under a collect-v4 run id.
+    suite: bool,
+    /// One suite chunk, by coordinate, and an edit of its testexec.json
+    /// (the record and the report are then written from the edited bytes).
+    suite_edit: Option<(&'static str, Edit)>,
 }
 
 struct Fixture {
@@ -4976,7 +5089,11 @@ impl Fixture {
 
 fn build_run(b: Build) -> Fixture {
     let root = fixture();
-    let (p, pbytes) = adm_protocol_n(b.reps.max(1));
+    let (p, pbytes) = if b.suite {
+        adm_suite_protocol()
+    } else {
+        adm_protocol_n(b.reps.max(1))
+    };
     let sbytes = serde_json::to_vec(&lock5()).unwrap();
     let lock = SourceLock::parse(&sbytes).unwrap();
     let bins: Vec<String> = p
@@ -5023,6 +5140,8 @@ fn build_run(b: Build) -> Fixture {
         let is = |x: Option<&str>| x == Some(name.as_str());
         let run_id = if is(b.other_run) {
             "run-other"
+        } else if b.suite {
+            SUITE_RUN
         } else {
             "run-adm"
         };
@@ -5102,23 +5221,56 @@ fn build_run(b: Build) -> Fixture {
             let mut rd = records::RunDir::create(&dir, &m).unwrap();
             let mut rep = Rep::new(c.repetition(), (1_000_000, 500_000), 300);
             rep.target = c.target();
+            rep.profile = match c {
+                runner::Chunk::Waits { .. } => protocol::BEST_WAIT,
+                runner::Chunk::Testexec { parallelism: 1, .. } => "testexec.p1",
+                runner::Chunk::Testexec { parallelism: 8, .. } => "testexec.p8",
+                runner::Chunk::Testexec { .. } => "testexec.p32",
+                _ => rep.profile,
+            };
             if nothing {
                 (rep.unopened, rep.outcome) = (true, records::WindowOutcome::ChunkDeadline);
             }
-            let rows = if nothing {
-                unstarted_rows(run_id, &rep, "chunk deadline")
-            } else {
-                msg_rows(run_id, &rep)
+            let rows = match c {
+                runner::Chunk::Cost { .. } if nothing => {
+                    unstarted_rows(run_id, &rep, "chunk deadline")
+                }
+                runner::Chunk::Cost { .. } => msg_rows(run_id, &rep),
+                // A zero-instance wait profile and a suite plan no rows.
+                _ => Vec::new(),
             };
             for r in &rows {
                 rd.append(r).unwrap();
             }
-            let res = res_rows(run_id, &rep);
+            let mut res = res_rows(run_id, &rep);
+            if let runner::Chunk::Testexec { .. } = c {
+                // A suite chunk's third window is its suite window.
+                for r in &mut res {
+                    if let records::ResourceRow::Window(w) = r
+                        && w.window == records::WindowKind::Measure
+                    {
+                        w.window = records::WindowKind::Suite;
+                    }
+                }
+            }
             for r in &res {
                 rd.append_resource(r).unwrap();
             }
             let mut report =
                 serde_json::to_value(report::report_v4(&p, &m, &rows, &[&res[..]], &life)).unwrap();
+            if let Some(coord) = suite_chunk::coord_of(&c) {
+                let mut rec = serde_json::to_value(crate::suite_section::clean(&coord)).unwrap();
+                if let Some((who, edit)) = b.suite_edit
+                    && who == name
+                {
+                    edit(&mut rec);
+                }
+                rd.write_artifact("testexec.json", &serde_json::to_vec_pretty(&rec).unwrap())
+                    .unwrap();
+                if let Ok(rec) = serde_json::from_value::<suite::SuiteRecord>(rec) {
+                    report[suite::SECTION] = suite_chunk::suite_report(&rec, &res);
+                }
+            }
             if let Some((who, edit)) = b.edit
                 && who == name
             {
@@ -5139,7 +5291,11 @@ fn build_run(b: Build) -> Fixture {
             load_after: "0.15 0.20 0.30 1/200 99".into(),
             scope_clean: true,
             driver: "/driver/mail_compare".into(),
-            client: None,
+            // A suite chunk's eval client ran in its own client scope.
+            client: report::held_client(&c)
+                .then(|| report::client_unit(run_id, &name))
+                .flatten()
+                .map(|unit| clean_receipt(&unit)),
         };
         if let Some((who, edit)) = b.ledger
             && who == name
@@ -5450,10 +5606,245 @@ fn admit_v4_refuses_a_row_whose_launch_has_no_receipt() {
 }
 
 #[test]
+fn a_complete_suite_run_seals_its_testexec_report_and_then_verifies() {
+    // Story E (#431): the collected plan ends with the suites, and admit-v4
+    // admits each by the same rules as every other chunk, plus its record,
+    // its suite window and its client scope's receipt.
+    let f = build_run(Build {
+        suite: true,
+        ..Default::default()
+    });
+    let plan = runner::plan_v4(&f.p);
+    assert_eq!(plan.len(), 8 + 8 + 72);
+    assert!(
+        plan[16..]
+            .iter()
+            .all(|c| matches!(c, runner::Chunk::Testexec { .. }))
+    );
+    let sealed = f.admit(true).expect("a complete suite run seals");
+    assert_eq!(sealed.chunks, 88);
+    let report = &sealed.files["report-testexec.json"];
+    let chunks = report["chunks"].as_array().unwrap();
+    let names: Vec<String> = plan[16..].iter().map(runner::Chunk::name).collect();
+    assert_eq!(
+        chunks
+            .iter()
+            .map(|c| c["chunk"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        names
+    );
+    // Each entry is the section admit_chunk recomputed from the record.
+    for c in chunks {
+        assert_eq!(c["testexec"]["by_class"]["pass"], 100, "{c}");
+    }
+    assert_eq!(report["run_id"], SUITE_RUN);
+    assert!(f.dir().join("report-testexec.json").is_file());
+    let verified = f.admit(false).expect("a sealed suite run verifies");
+    assert_eq!(verified.files["report-testexec.json"], *report);
+    // The seal never overwrites: a second seal refuses by the file's name.
+    let w = f.admit(true).unwrap_err();
+    assert!(w.contains("already exists"), "{w}");
+    // A tampered section report, even with the index fixed, is refused.
+    rewrite_and_reindex(&f.dir(), "report-testexec.json", |v| {
+        v["chunks"][0]["testexec"]["by_class"]["pass"] = json!(99)
+    });
+    let w = f.admit(false).unwrap_err();
+    assert!(
+        w.contains("report-testexec.json disagrees with the chunks it was derived from"),
+        "{w}"
+    );
+    // A run that is not a suite run seals no section report.
+    let cost = build_run(Build::default());
+    let sealed = cost.admit(true).unwrap();
+    assert!(!sealed.files.contains_key("report-testexec.json"));
+}
+
+#[test]
+fn admit_v4_refuses_each_missing_extra_swapped_unsealed_or_tampered_suite_coordinate() {
+    let suite = |b: Build| build_run(Build { suite: true, ..b });
+    let refused = |f: Fixture, want: &str| {
+        for seal in [true, false] {
+            let w = f.admit(seal).unwrap_err();
+            assert!(w.contains(want), "{want}: {w}");
+        }
+    };
+    // Missing: a planned suite coordinate without its sealed chunk.
+    refused(
+        suite(Build {
+            skip: Some("testexec.mailpit.p8.r1"),
+            ..Default::default()
+        }),
+        "chunk testexec.mailpit.p8.r1 is missing",
+    );
+    // Unsealed: written, never finalized.
+    refused(
+        suite(Build {
+            unsealed: Some("testexec.smtp4dev.p32.r2"),
+            ..Default::default()
+        }),
+        "testexec.smtp4dev.p32.r2",
+    );
+    // Extra: a suite coordinate the protocol does not plan.
+    let f = suite(Build::default());
+    std::fs::create_dir(f.dir().join("chunks/testexec.mailpit.p4.r0")).unwrap();
+    refused(
+        f,
+        "chunk testexec.mailpit.p4.r0 is not in the protocol's plan",
+    );
+    // Duplicate: a second ledger entry claiming a planned coordinate.
+    let f = suite(Build::default());
+    std::fs::copy(
+        f.dir().join("ledger/testexec.mailpit.p8.r0.json"),
+        f.dir().join("ledger/testexec.mailpit.p4.r0.json"),
+    )
+    .unwrap();
+    refused(
+        f,
+        "ledger entry testexec.mailpit.p4.r0 is not in the protocol's plan",
+    );
+    // Swapped: one coordinate's record under another's chunk.
+    refused(
+        suite(Build {
+            suite_edit: Some(("testexec.mailpit.p8.r0", |v| {
+                v["parallelism"] = json!(32);
+            })),
+            ..Default::default()
+        }),
+        "chunk testexec.mailpit.p8.r0",
+    );
+    // Tampered: a record field changed, its report rewritten to match it.
+    refused(
+        suite(Build {
+            suite_edit: Some(("testexec.inbucket.p1.r0", |v| {
+                v["seed"] = json!(164);
+            })),
+            ..Default::default()
+        }),
+        "chunk testexec.inbucket.p1.r0",
+    );
+    // Tampered report: the record intact, the section report not its own.
+    refused(
+        suite(Build {
+            edit: Some(("testexec.greenmail.p8.r0", |v| {
+                v["testexec"]["by_class"]["pass"] = json!(99);
+            })),
+            ..Default::default()
+        }),
+        "the report disagrees with the rows it was derived from at testexec",
+    );
+    // A suite chunk's eval client must be proved gone: no receipt refuses.
+    refused(
+        suite(Build {
+            ledger: Some(("testexec.swarmail.p32.r0", |e| e.client = None)),
+            ..Default::default()
+        }),
+        "nothing proves that no process the testexec chunk started survived it",
+    );
+    // A receipt for another coordinate's client scope refuses.
+    refused(
+        suite(Build {
+            ledger: Some(("testexec.swarmail.p32.r0", |e| {
+                if let Some(r) = e.client.as_mut() {
+                    r.unit = r.unit.replace("p32", "p8");
+                }
+            })),
+            ..Default::default()
+        }),
+        "is for",
+    );
+    // An executable other than the run's for that target refuses.
+    refused(
+        suite(Build {
+            other_digest: Some("testexec.mailhog.p8.r2"),
+            ..Default::default()
+        }),
+        "its executable digest is not the lock's",
+    );
+    // An infrastructure exit in the ledger: the run is incomplete.
+    refused(
+        suite(Build {
+            ledger: Some(("testexec.smtp4dev.p1.r1", |e| e.exit = 2)),
+            ..Default::default()
+        }),
+        "the run is incomplete and is never admitted",
+    );
+}
+
+/// The sha256 of decision 0132 as it stood before #431's addendum: the
+/// accepted text and its 2026-11-18 and 2026-11-19 addenda.
+const DECISION_0132_BEFORE_431: &str =
+    "299302a70a4a5af3d8506b6454a08d7475dd65369a47943c4a79644761e2d02f";
+
+#[test]
+fn the_0132_addendum_of_2026_12_06_appends_and_cites_bytes_in_the_repository() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text
+        .find("\n## Addendum 2026-12-06 (record): story E's capability evidence (#431)\n")
+        .expect("the #431 addendum");
+    // The accepted text and its earlier addenda, byte for byte, as prefix.
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_BEFORE_431
+    );
+    let addendum = &text[at..];
+    // Every document it cites is a lock v5 document of a pin that uses it,
+    // or the candidate's own file.
+    let lock = lock5();
+    let docs: Vec<String> = lock["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|e| {
+            e["pin"]["documents"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default()
+        })
+        .map(|d| d["path"].as_str().unwrap().to_owned())
+        .collect();
+    let mut cited = 0;
+    for word in addendum.split('`') {
+        if word.ends_with(".go") || word.ends_with(".md") || word.ends_with(".yml") {
+            if let Some(rel) = word.strip_prefix("repo:") {
+                assert!(root.join(rel).is_file(), "{word}");
+            } else if word.contains('/') {
+                // A repository path the record points the reader to.
+                assert!(root.join(word).is_file(), "{word}");
+                continue;
+            } else {
+                assert!(
+                    docs.iter().any(|d| d.ends_with(&format!("/{word}"))),
+                    "{word} is no lock v5 document"
+                );
+            }
+            cited += 1;
+        }
+    }
+    assert!(cited >= 14, "{cited}");
+    // The cells it leaves open are the draft's.
+    let d = draft();
+    let open: Vec<&str> = d["unresolved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_str().unwrap())
+        .collect();
+    assert_eq!(open.len(), 4, "{open:?}");
+    assert!(open[0].contains("alkemio-mailslurper retention_cap stays not_inspected"));
+    assert!(open[1].contains("alkemio-mailslurper native clear stays not_inspected"));
+    assert!(open[2].starts_with("story E (0132 §10): the freeze"));
+    assert!(open[3].starts_with("story E (0132 §11): the collection"));
+}
+
+#[test]
 fn admit_v4_refuses_an_empty_plan_without_panicking() {
     let mut v = draft();
     v["throughput"] = json!([]);
     v.as_object_mut().unwrap().remove("api");
+    v.as_object_mut().unwrap().remove("testexec");
     v["waits"] = json!([]);
     v["budgets"]["wait_operation_ms"] = json!(10_000);
     let p = p4(v);
@@ -6365,8 +6756,8 @@ case "$1" in
     fi
     printf '{"unit":"%s","cgroup":"/user.slice/%s","verdict":"clean","observation":"removed","members":[],"complete":true,"notes":[]}' "$unit" "$unit" > "$out"
     exit 0 ;;
-  api-mcp)
-    # The eval crate's api-mcp: it runs its --driver's `hold`, as the real
+  api-mcp|testexec)
+    # The eval crate's api-mcp or testexec: it runs its --driver's `hold`, as the real
     # one spawns the holder, and ends with it. With FAKE_ADAPTER set it
     # first starts an adapter whose child ignores TERM and lives on, blocked
     # on the fixture's FIFO, after it acknowledged its readiness (`survivor`);
@@ -7260,6 +7651,181 @@ fn collect_v4_dry_run_prints_48_commands_in_plan_order_and_starts_nothing() {
     std::fs::write(rig.repo().join("scratch.txt"), "dirty").unwrap();
     let (code, text) = rig.run(&extra, &[]);
     assert_eq!(code, 0, "{text}");
+}
+
+#[test]
+fn collect_v4_dry_run_prints_all_264_coordinates_with_their_owners() {
+    // The draft's whole collected plan, as the real driver plans it (story
+    // E, #431): 192 cost, waits and API coordinates, then the 72 suites.
+    let plan: Vec<String> = runner::plan_v4(&p4(draft()))
+        .iter()
+        .map(runner::Chunk::name)
+        .collect();
+    assert_eq!(plan.len(), 264);
+    let rig = v4_rig_planned(&[], plan.clone());
+    let mut dry = DRAFT_ROUTE.to_vec();
+    dry.push("--dry-run");
+    let (code, text) = rig.run(&dry, &[]);
+    assert_eq!(code, 0, "{text}");
+    let lines: Vec<&str> = text.lines().filter(|l| l.contains('\t')).collect();
+    assert_eq!(lines.len(), 264, "{text}");
+    let bound = "timeout --kill-after=30 560 taskset -c 0-7 ";
+    for (line, coord) in lines.iter().zip(&plan) {
+        let (name, cmd) = line.split_once('\t').unwrap();
+        assert_eq!(name, coord);
+        assert!(cmd.starts_with(bound), "{line}");
+        assert!(cmd.contains(&format!(" --chunk {coord} ")), "{line}");
+        assert!(cmd.contains(" --mode collect "), "{line}");
+        let target = runner::Chunk::parse(coord, &p4(draft())).unwrap().target();
+        if target == TargetKind::Swarmail {
+            assert!(cmd.contains(" --bin swarmail="), "{line}");
+        } else {
+            assert!(cmd.contains(&format!(" --bin {target}=/")), "{line}");
+            assert!(!cmd.contains(" --bin swarmail="), "{line}");
+        }
+        match target {
+            TargetKind::Greenmail => {
+                assert!(cmd.contains(" --runtime greenmail=/never/jre"), "{line}")
+            }
+            TargetKind::AlkemioMailslurper => {
+                assert!(
+                    cmd.contains(" --runtime alkemio-mailslurper=/never/musl"),
+                    "{line}"
+                )
+            }
+            _ => assert!(!cmd.contains(" --runtime "), "{line}"),
+        }
+        let held = if coord.starts_with("api.mcp.") {
+            Some("api-mcp")
+        } else if coord.starts_with("testexec.") {
+            Some("testexec")
+        } else {
+            None
+        };
+        match held {
+            // The eval client in its own client scope, never delegated, and
+            // the holder reached only through the shim.
+            Some(program) => {
+                assert!(
+                    cmd.starts_with(&format!(
+                        "{bound}systemd-run --user --scope --quiet --unit=mail-compare-"
+                    )),
+                    "{line}"
+                );
+                assert!(cmd.contains(&format!("-{coord}-client -- ")), "{line}");
+                assert!(cmd.contains(" client-enter --unit mail-compare-"), "{line}");
+                assert!(cmd.contains(&format!(" {program} --driver ")), "{line}");
+                assert!(cmd.contains(&format!("{coord}.hold ")), "{line}");
+                assert!(cmd.contains(&format!("{coord}.pending ")), "{line}");
+                assert!(!cmd.contains("Delegate"), "{line}");
+                assert!(!cmd.contains(" run --mode "), "{line}");
+            }
+            // The driver's own run, alone in a delegated scope.
+            None => {
+                assert!(
+                    cmd.starts_with(&format!(
+                        "{bound}systemd-run --user --scope -p Delegate=yes --unit=mail-compare-"
+                    )),
+                    "{line}"
+                );
+                assert!(cmd.contains(" run --mode collect "), "{line}");
+                assert!(!cmd.contains("client-enter"), "{line}");
+            }
+        }
+    }
+    // Each coordinate once, the suites last, at the protocol's parallelisms.
+    let unique: BTreeSet<&str> = lines
+        .iter()
+        .map(|l| l.split('\t').next().unwrap())
+        .collect();
+    assert_eq!(unique.len(), 264);
+    assert!(lines[192..].iter().all(|l| l.starts_with("testexec.")));
+    assert!(!lines[..192].iter().any(|l| l.starts_with("testexec.")));
+    for par in [1, 8, 32] {
+        let n = lines[192..]
+            .iter()
+            .filter(|l| l.contains(&format!(".p{par}.r")))
+            .count();
+        assert_eq!(n, 24, "p{par}");
+    }
+    // Nothing was launched or written: only the plan and the version were
+    // read, and the eval executable named, never built or run.
+    assert!(!rig.out().exists());
+    let log = rig.log();
+    assert!(
+        log.iter()
+            .all(|l| l.contains(" targets --protocol") || l.ends_with("systemctl --version")),
+        "{log:?}"
+    );
+}
+
+#[test]
+fn collect_v4_runs_a_testexec_chunk_as_the_eval_client_beside_its_holder() {
+    // A suite coordinate is the eval crate's `testexec` in a fresh client
+    // scope of its own (issue #385's discipline), the holder alone in the
+    // chunk's delegated scope through the shim, its receipt judged and
+    // written to the ledger before the chunk is published.
+    let plan: Vec<String> = ["testexec.mailhog.p8.r0", "testexec.swarmail.p1.r1"]
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect();
+    let rig = v4_rig_planned(&[], plan);
+    let (code, text) = rig.run(&DRAFT_ROUTE, &[]);
+    assert_eq!(code, 0, "{text}");
+    let log = rig.log();
+    for coord in ["testexec.mailhog.p8.r0", "testexec.swarmail.p1.r1"] {
+        let at = |l: &&String| l.contains(&format!("--chunk {coord} "));
+        let eval = log
+            .iter()
+            .find(|l| l.starts_with("driver testexec --driver ") && at(l))
+            .unwrap_or_else(|| panic!("{coord}: {log:?}"));
+        let target = if coord.contains("mailhog") {
+            "mailhog"
+        } else {
+            "swarmail"
+        };
+        assert!(eval.contains(&format!("--bin {target}=")), "{eval}");
+        let scoped: Vec<&String> = log
+            .iter()
+            .filter(|l| l.starts_with("systemd-run ") && at(l))
+            .collect();
+        assert_eq!(scoped.len(), 2, "{coord}: {log:?}");
+        assert!(
+            scoped[0].contains(&format!("-{coord}-client -- ")) && !scoped[0].contains("Delegate"),
+            "{}",
+            scoped[0]
+        );
+        assert!(
+            scoped[1]
+                .starts_with("systemd-run --user --scope -p Delegate=yes --unit=mail-compare-")
+                && scoped[1].contains(" hold --mode collect ")
+                && !scoped[1].contains("testexec --driver"),
+            "{}",
+            scoped[1]
+        );
+        assert!(
+            log.iter().any(|l| l.starts_with("driver hold ") && at(&l)),
+            "{coord}: {log:?}"
+        );
+        let entry =
+            json(&std::fs::read(rig.out().join("ledger").join(format!("{coord}.json"))).unwrap());
+        assert_eq!(entry["scope_clean"], true, "{entry}");
+        assert_eq!(entry["client"]["verdict"], "clean", "{entry}");
+        assert!(
+            entry["client"]["unit"]
+                .as_str()
+                .unwrap()
+                .ends_with(&format!("-{coord}-client.scope")),
+            "{entry}"
+        );
+        assert!(
+            rig.out()
+                .join("chunks")
+                .join(coord)
+                .join("index.json")
+                .is_file()
+        );
+    }
 }
 
 #[test]
