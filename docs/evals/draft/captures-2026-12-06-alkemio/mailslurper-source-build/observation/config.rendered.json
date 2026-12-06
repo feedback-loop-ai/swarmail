@@ -1,0 +1,7 @@
+{
+  "wwwAddress": "127.0.0.1", "wwwPort": {ui_port},
+  "serviceAddress": "127.0.0.1", "servicePort": {http_port},
+  "smtpAddress": "127.0.0.1", "smtpPort": {ui_port},
+  "dbEngine": "SQLite", "dbDatabase": "{out}/run/data/mailslurper.db",
+  "maxWorkers": 1000, "autoStartBrowser": false
+}
