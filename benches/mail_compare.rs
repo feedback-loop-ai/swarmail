@@ -919,6 +919,17 @@ fn prepare_for(
         return Err("--output already exists; runs are never overwritten or resumed".into());
     }
     let scratch = PathBuf::from(one(&f, "scratch")?);
+    // A whole-run collection (no chunk) whose conforming size cannot fit the
+    // artifact bound could never be sealed: refused here, before scratch is
+    // created and before any launch (issue #437). A chunk never reaches it.
+    let whole = match (&chunk, mode) {
+        (None, "collect") => {
+            let planned = runner::plan(&p);
+            records::conforming_plan_fits(&planned, records::MAX_ARTIFACT_BYTES)?;
+            Some(planned)
+        }
+        _ => None,
+    };
     // Protocol 4: delegation, the scratch's backing and the CPU layout are
     // checked, the driver pinned to the client CPUs and the scope adopted,
     // all before the runtime exists and before anything is created. There is
@@ -947,7 +958,7 @@ fn prepare_for(
             let (planned, windows) = runner::plan_chunk(&p, c);
             (planned, Some(windows))
         }
-        None => (runner::plan(&p), None),
+        None => (whole.unwrap_or_else(|| runner::plan(&p)), None),
     };
     let host = scope.as_ref().map(|sc| {
         let systemd = f
