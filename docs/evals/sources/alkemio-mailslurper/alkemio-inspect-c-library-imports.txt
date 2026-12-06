@@ -1,0 +1,6 @@
+# of getenv, secure_getenv, unlink, unlinkat, remove, rename, truncate, ftruncate, rmdir, the ones in the executable's dynamic symbol table
+# (dynamic symbols in all: 466)
+ftruncate
+getenv
+rmdir
+unlink

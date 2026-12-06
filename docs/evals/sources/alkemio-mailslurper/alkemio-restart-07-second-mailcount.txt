@@ -1,0 +1,10 @@
+$ curl -sS -i http://127.0.0.1:{http_port}/mailcount
+HTTP/1.1 200 OK
+Access-Control-Allow-Origin: *
+Content-Type: application/json; charset=UTF-8
+Vary: Origin
+Date: Sun, 06 Dec 2026 07:30:59 GMT
+Content-Length: 16
+
+{"mailCount":0}
+

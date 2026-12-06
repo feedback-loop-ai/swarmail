@@ -929,12 +929,11 @@ fn the_v4_draft_validates_and_is_not_ready_for_collection() {
     let w = refusals(protocol::collection_ready(&p, &l));
     assert!(w.contains("protocol is a draft, not frozen"), "{w}");
     assert!(w.contains("unresolved: story E"), "{w}");
-    // Exactly the four open items (#432): the one cell no captured byte
-    // decides (Alkemio's retention_cap), the operator's ruling on
+    // Exactly the three open items (#433): the operator's ruling on
     // MailSlurper's inherited raw_source, the freeze and the collection.
     assert_eq!(
         w.lines().filter(|l| l.starts_with("unresolved:")).count(),
-        4,
+        3,
         "{w}"
     );
     // Nothing else is wrong with it: the refusals are the draft's own.
@@ -975,8 +974,8 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
     ];
     // Capabilities: v3's, except that a cell v3 left not_inspected may be
     // decided as a cited fact: story C's native_wait cells (0132 §7.2) and
-    // the cells story E's captures decide (#431). A cell v3 decided is
-    // never changed, and only Alkemio's retention_cap stays open (#432).
+    // the cells story E's captures decide (#431, #432, #433). A cell v3
+    // decided is never changed, and none stays open since #433.
     let (dc, vc) = (
         d["capabilities"].as_array().unwrap(),
         v3["capabilities"].as_array().unwrap(),
@@ -1021,10 +1020,11 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
             "mailhog raw_source supported",
             "inbucket server_search not_supported",
             "greenmail server_search not_supported",
+            "alkemio-mailslurper retention_cap not_supported",
             "alkemio-mailslurper raw_source not_supported",
         ]
     );
-    assert_eq!(open, ["alkemio-mailslurper retention_cap"]);
+    assert!(open.is_empty(), "{open:?}");
     let mut keys: Vec<&String> = d.keys().chain(v3.keys()).collect();
     keys.sort();
     keys.dedup();
@@ -1054,8 +1054,20 @@ fn the_v4_draft_differs_from_v3_only_where_0132_says() {
     );
     assert_eq!(da.len(), va.len());
     for (a, b) in da.iter().zip(va) {
-        for k in ["target", "backend", "prune", "compression"] {
+        for k in ["target", "backend", "prune"] {
             assert_eq!(a[k], b[k], "{} {k}", b["target"]);
+        }
+        // Only Alkemio's storage text moves (#433): v3's text, whole, then
+        // the startup removal its executable's bytes show.
+        let (ac, bc) = (a["compression"].as_str(), b["compression"].as_str());
+        if b["target"] == "alkemio-mailslurper" {
+            let rest = ac.unwrap().strip_prefix(bc.unwrap()).unwrap();
+            assert!(
+                rest.starts_with(". At startup the pinned executable removes"),
+                "{rest}"
+            );
+        } else {
+            assert_eq!(ac, bc, "{} compression", b["target"]);
         }
         let want = if b["max_messages"].is_null() {
             Value::Null
@@ -1276,6 +1288,52 @@ const LOCK5_MOVES: [(&str, &[(&str, &str)], &[&str]); 8] = [
             ("api", "alkemio-observe-09-get-messageraw.txt"),
             ("api", "alkemio-observe-10-delete-all.txt"),
             ("api", "alkemio-observe-12-list-after.txt"),
+            // #433: the host inspection of the executable's own bytes, its
+            // procedure, and the restart observation on one store file.
+            ("build_evidence", "alkemio-inspect-packages.txt"),
+            ("build_evidence", "alkemio-inspect-flag-registrations.txt"),
+            ("build_evidence", "alkemio-inspect-environment-reads.txt"),
+            ("build_evidence", "alkemio-inspect-config-loader-calls.txt"),
+            (
+                "build_evidence",
+                "alkemio-inspect-config-loader-disassembly.txt",
+            ),
+            (
+                "build_evidence",
+                "alkemio-inspect-config-struct-runtime-type.txt",
+            ),
+            ("build_evidence", "alkemio-inspect-own-interface-tables.txt"),
+            ("build_evidence", "alkemio-inspect-struct-layouts.txt"),
+            ("build_evidence", "alkemio-inspect-delete-callers.txt"),
+            ("build_evidence", "alkemio-inspect-own-sql-strings.txt"),
+            ("build_evidence", "alkemio-inspect-removal-text.txt"),
+            (
+                "build_evidence",
+                "alkemio-inspect-sqlite-delete-disassembly.txt",
+            ),
+            ("build_evidence", "alkemio-inspect-background-work.txt"),
+            ("build_evidence", "alkemio-inspect-receiver-disassembly.txt"),
+            ("build_evidence", "alkemio-inspect-file-removal-calls.txt"),
+            (
+                "build_evidence",
+                "alkemio-inspect-storage-startup-disassembly.txt",
+            ),
+            ("build_evidence", "alkemio-inspect-c-library-imports.txt"),
+            ("build_evidence", "alkemio-inspect-binary.py"),
+            ("setup", "alkemio-restart-binaries.sha256"),
+            ("setup", "alkemio-restart-config.json"),
+            ("setup", "alkemio-restart-02-smtp-deliveries.txt"),
+            (
+                "api",
+                "alkemio-restart-03-first-mailcount-after-delivery.txt",
+            ),
+            ("setup", "alkemio-restart-05-first-exit.txt"),
+            ("setup", "alkemio-restart-06-store-file-between-runs.txt"),
+            ("api", "alkemio-restart-07-second-mailcount.txt"),
+            (
+                "setup",
+                "alkemio-restart-10-store-file-after-second-run.txt",
+            ),
         ],
         &["documents", "wait"],
     ),
@@ -5838,6 +5896,15 @@ fn admit_v4_refuses_each_missing_extra_swapped_unsealed_or_tampered_suite_coordi
     );
 }
 
+/// The heading of 0132's #433 record.
+const RETENTION_RECORD_HEADING: &str =
+    "\n## Addendum 2026-12-06 (record): Alkemio's retention from its executable's bytes (#433)\n";
+
+/// sha256 of decision 0132 through #432's record, before #433's record was
+/// appended.
+const DECISION_0132_WITH_432_RECORD: &str =
+    "11a799ae301abac268187fb61a18c6e3bd891bf35cbe65e3f541a1ea273b2664";
+
 /// The heading of 0132's #432 record.
 const ALKEMIO_RECORD_HEADING: &str =
     "\n## Addendum 2026-12-06 (record): the Alkemio cells from the pinned binary (#432)\n";
@@ -5906,9 +5973,9 @@ fn the_0132_addendum_of_2026_12_06_appends_and_cites_bytes_in_the_repository() {
         }
     }
     assert!(cited >= 14, "{cited}");
-    // Of the items it left open, #432 decided the Alkemio clear: the
-    // retention cell, the inherited ruling, the freeze and the collection
-    // stay, in that order.
+    // Of the items it left open, #432 decided the Alkemio clear and #433
+    // its retention cell: the inherited ruling, the freeze and the
+    // collection stay, in that order.
     let d = draft();
     let open: Vec<&str> = d["unresolved"]
         .as_array()
@@ -5916,12 +5983,16 @@ fn the_0132_addendum_of_2026_12_06_appends_and_cites_bytes_in_the_repository() {
         .iter()
         .map(|x| x.as_str().unwrap())
         .collect();
-    assert_eq!(open.len(), 4, "{open:?}");
-    assert!(open[0].contains("alkemio-mailslurper retention_cap stays not_inspected"));
-    assert!(open[1].contains("the operator's ruling on raw_source"));
-    assert!(open[2].starts_with("story E (0132 §10): the freeze"));
-    assert!(open[3].starts_with("story E (0132 §11): the collection"));
-    assert!(!open.iter().any(|x| x.contains("native clear")), "{open:?}");
+    assert_eq!(open.len(), 3, "{open:?}");
+    assert!(open[0].contains("the operator's ruling on raw_source"));
+    assert!(open[1].starts_with("story E (0132 §10): the freeze"));
+    assert!(open[2].starts_with("story E (0132 §11): the collection"));
+    assert!(
+        !open
+            .iter()
+            .any(|x| x.contains("native clear") || x.contains("retention_cap")),
+        "{open:?}"
+    );
     // The follow-up appended after it keeps the addendum's bytes too.
     let follow = text
         .find("\n## Follow-up 2026-12-06 (record): #431's review corrections\n")
@@ -12739,7 +12810,10 @@ fn the_source_builds_messageraw_is_recorded_for_the_ruling_and_rules_nothing() {
 }
 
 #[test]
-fn alkemios_retention_cap_stays_open_naming_what_the_executable_must_still_show() {
+fn alkemios_432_inventories_still_say_what_they_said() {
+    // #432 read these from the DWARF data, the symbol table and the image's
+    // own source files; #433 decides the cell from the executable's bytes
+    // (below), and these stay true beside it.
     let doc = |f| doc432("alkemio-mailslurper", f);
     // The compiled Configuration: 25 members, none a count or age limit.
     let types = doc("alkemio-binary-types.txt");
@@ -12795,45 +12869,23 @@ fn alkemios_retention_cap_stays_open_naming_what_the_executable_must_still_show(
             .contains("mailslurper.LoadConfigurationFromFile(CONFIGURATION_FILE_NAME)")
     );
     assert!(doc("alkemio-setup-database.go").contains("mailslurper.ConnectToStorage("));
-    // That does not establish the binary's options: the cell stays open,
-    // naming what is missing, and it refuses a freeze on its own.
+    // A deliberately open retention cell still refuses a freeze on its own,
+    // and so does an open entry with every capability closed.
     let d = draft();
-    let cell = d["capabilities"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|c| c["target"] == "alkemio-mailslurper")
-        .unwrap()
-        .clone();
-    assert_eq!(
-        cell["retention_cap"],
-        json!({"status": "not_inspected", "cite": null})
-    );
-    let entry = d["unresolved"][0].as_str().unwrap();
-    for needle in [
-        "alkemio-mailslurper retention_cap stays not_inspected",
-        "alkemio-binary-types.txt",
-        "alkemio-binary-functions.txt",
-        "alkemio-mailslurper.go",
-        "alkemio-setup-config.go",
-        "alkemio-setup-database.go",
-        "complete flag registration",
-        "the default of each one left out",
-        "deletes mail with no request",
-        "nothing attests",
-    ] {
-        assert!(entry.contains(needle), "{needle}: {entry}");
+    let mut caps = d["capabilities"].clone();
+    for c in caps.as_array_mut().unwrap() {
+        if c["target"] == "alkemio-mailslurper" {
+            c["retention_cap"] = json!({"status": "not_inspected", "cite": null});
+        }
     }
-    // Emptying the prose list does not free it: the cell refuses alone.
     let mut v = frozen_ready();
-    v["capabilities"] = d["capabilities"].clone();
+    v["capabilities"] = caps;
     assert_eq!(
         refusals(p4(v).validate_owing(&[])),
         "a frozen protocol 4 has no not_inspected capability, but alkemio-mailslurper retention_cap is"
     );
-    // And the entry alone refuses with every capability closed.
     let mut v = frozen_ready();
-    v["unresolved"] = json!([entry]);
+    v["unresolved"] = json!(["an open fixture entry"]);
     assert_eq!(
         refusals(p4(v).validate_owing(&[])),
         "a frozen protocol has nothing unresolved, but 1 entries remain"
@@ -12852,8 +12904,13 @@ fn the_0132_record_of_432_appends_and_cites_documents_of_their_own_pins() {
         protocol::sha256_hex(&text.as_bytes()[..at]),
         DECISION_0132_WITH_431_FOLLOW_UP
     );
-    let record = &text[at..];
-    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    // The record runs to the next record (#433's), which follows it.
+    let end = text
+        .find(RETENTION_RECORD_HEADING)
+        .expect("the #433 record");
+    assert!(end > at);
+    let record = &text[at..end];
+    assert_eq!(record.matches("\n## ").count(), 1, "one record");
     // Every document it names is a lock v5 document of the pin that owns
     // it: the Alkemio image's, or the source build's own observation.
     let mut cited = BTreeSet::new();
@@ -12910,5 +12967,809 @@ fn the_0132_record_of_432_appends_and_cites_documents_of_their_own_pins() {
                     .contains(&needle.replace('\n', " ")),
             "the record states {needle:?}"
         );
+    }
+}
+
+// ---- #433: Alkemio's retention from its executable's own bytes --------------
+
+/// What a #433 document is: a host inspection of the executable's bytes,
+/// the procedure that made it, a launch input of the restart observation,
+/// the `sha256sum` of what it started, or output observed in that one run.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Made {
+    Inspection,
+    Procedure,
+    Input,
+    Digests,
+    Observed,
+}
+
+/// The documents #433 adds to the Alkemio pin: (kind, file, what it is).
+const ALKEMIO_433_DOCS: [(&str, &str, Made); 26] = [
+    (
+        "build_evidence",
+        "alkemio-inspect-packages.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-flag-registrations.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-environment-reads.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-config-loader-calls.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-config-loader-disassembly.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-config-struct-runtime-type.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-own-interface-tables.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-struct-layouts.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-delete-callers.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-own-sql-strings.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-removal-text.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-sqlite-delete-disassembly.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-background-work.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-receiver-disassembly.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-file-removal-calls.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-storage-startup-disassembly.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-c-library-imports.txt",
+        Made::Inspection,
+    ),
+    (
+        "build_evidence",
+        "alkemio-inspect-binary.py",
+        Made::Procedure,
+    ),
+    ("setup", "alkemio-restart-binaries.sha256", Made::Digests),
+    ("setup", "alkemio-restart-config.json", Made::Input),
+    (
+        "setup",
+        "alkemio-restart-02-smtp-deliveries.txt",
+        Made::Input,
+    ),
+    (
+        "api",
+        "alkemio-restart-03-first-mailcount-after-delivery.txt",
+        Made::Observed,
+    ),
+    ("setup", "alkemio-restart-05-first-exit.txt", Made::Observed),
+    (
+        "setup",
+        "alkemio-restart-06-store-file-between-runs.txt",
+        Made::Observed,
+    ),
+    (
+        "api",
+        "alkemio-restart-07-second-mailcount.txt",
+        Made::Observed,
+    ),
+    (
+        "setup",
+        "alkemio-restart-10-store-file-after-second-run.txt",
+        Made::Observed,
+    ),
+];
+
+/// A #433 document of the Alkemio pin, as text.
+fn doc433(file: &str) -> String {
+    doc432("alkemio-mailslurper", file)
+}
+
+/// 0132's #433 record, from its heading to the end.
+fn record433() -> String {
+    let text = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("docs/decisions/0132-mail-comparison-protocol-v4.md"),
+    )
+    .unwrap();
+    let at = text
+        .find(RETENTION_RECORD_HEADING)
+        .expect("the #433 record");
+    text[at..].to_owned()
+}
+
+#[test]
+fn the_433_documents_live_under_the_alkemio_pin_and_say_what_they_are() {
+    let pin = pin5("alkemio-mailslurper");
+    let exe = pin["artifact"]["executable_sha256"].as_str().unwrap();
+    let loader = pin["runtime"]["checked_members"][0]["sha256"]
+        .as_str()
+        .unwrap();
+    let added: Vec<&str> = pin["documents"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|d| d["path"].as_str().unwrap())
+        .filter(|p| p.contains("/alkemio-inspect-") || p.contains("/alkemio-restart-"))
+        .collect();
+    assert_eq!(added.len(), ALKEMIO_433_DOCS.len(), "{added:?}");
+    let readme = std::fs::read_to_string(evals_dir().join("README.md")).unwrap();
+    let record = record433();
+    let draft = String::from_utf8(DRAFT_PROTOCOL.to_vec()).unwrap();
+    for (kind, file, made) in ALKEMIO_433_DOCS {
+        let path = format!("sources/alkemio-mailslurper/{file}");
+        let d = pin["documents"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|d| d["path"] == path)
+            .unwrap_or_else(|| panic!("{path} is no Alkemio document"))
+            .clone();
+        assert_eq!(d["kind"], kind, "{path}");
+        // The bytes at rest are the ones locked.
+        let bytes = std::fs::read(evals_dir().join(&path)).unwrap();
+        assert_eq!(d["size"], bytes.len() as u64, "{path}");
+        assert_eq!(d["sha256"], protocol::sha256_hex(&bytes), "{path}");
+        let att = &d["attribution"]["observed"];
+        assert_eq!(att["from"], "supplied", "{path}");
+        let record_text = att["record"].as_str().unwrap();
+        for needle in [
+            "docs/evals/draft/captures-2026-12-06-alkemio-binary/",
+            "(commit 6710df66)",
+            &format!("sha256 {}", d["sha256"].as_str().unwrap()),
+            "2026-12-06",
+            "dispatcher",
+            exe,
+        ] {
+            assert!(record_text.contains(needle), "{path}: {needle}");
+        }
+        let says: &[&str] = match made {
+            Made::Inspection => &[
+                "a host inspection of the executable's bytes",
+                "GNU objdump 2.46",
+                "GNU readelf 2.46",
+                "Python 3.14.4",
+                "nothing was executed",
+                "reproduce",
+            ],
+            Made::Procedure => &["the procedure", "a procedure, not output", "Python 3.14.4"],
+            Made::Input => &["a launch input, not output", loader],
+            Made::Digests => &["sha256sum output", loader],
+            Made::Observed => &[
+                "A record of one run",
+                "record that one run and are not reproducible",
+                loader,
+            ],
+        };
+        for needle in says {
+            assert!(
+                record_text.contains(needle),
+                "{path}: {needle}: {record_text}"
+            );
+        }
+        // Nothing but the inspection claims to be reproducible.
+        if made != Made::Inspection {
+            assert!(!record_text.contains("reproduce it"), "{path}");
+        }
+        // Each is cited: by the draft, the README or 0132's #433 record.
+        let quoted = format!("`{file}`");
+        assert!(
+            draft.contains(file) || readme.contains(&quoted) || record.contains(&quoted),
+            "{file} is cited nowhere"
+        );
+    }
+    // The staging directory is gone, and with it every uncited file.
+    assert!(
+        !evals_dir()
+            .join("draft/captures-2026-12-06-alkemio-binary")
+            .exists()
+    );
+    // The restart started lock v5's executable and loader.
+    let bins = doc433("alkemio-restart-binaries.sha256");
+    let digests: Vec<&str> = bins
+        .lines()
+        .map(|l| l.split_whitespace().next().unwrap())
+        .collect();
+    assert_eq!(digests, [exe, loader]);
+}
+
+#[test]
+fn lock_v5_refuses_an_altered_433_inspection_or_observation() {
+    let lock = lock_from(lock5()).unwrap();
+    lock.verify_files(&evals_dir()).unwrap();
+    for file in [
+        "alkemio-inspect-delete-callers.txt",
+        "alkemio-restart-07-second-mailcount.txt",
+        "alkemio-inspect-binary.py",
+    ] {
+        let tmp = tempfile::tempdir().unwrap();
+        for pin in std::fs::read_dir(evals_dir().join("sources"))
+            .unwrap()
+            .flatten()
+        {
+            let to = tmp.path().join("sources").join(pin.file_name());
+            std::fs::create_dir_all(&to).unwrap();
+            for f in std::fs::read_dir(pin.path()).unwrap().flatten() {
+                std::fs::copy(f.path(), to.join(f.file_name())).unwrap();
+            }
+        }
+        let at = tmp.path().join("sources/alkemio-mailslurper").join(file);
+        let mut b = std::fs::read(&at).unwrap();
+        b[0] ^= 1;
+        std::fs::write(&at, b).unwrap();
+        let e = lock.verify_files(tmp.path()).unwrap_err().to_string();
+        assert!(e.contains(file), "{e}");
+    }
+}
+
+#[test]
+fn alkemios_executable_registers_two_flags_and_reads_no_option_from_its_environment() {
+    let flags = doc433("alkemio-inspect-flag-registrations.txt");
+    let calls: Vec<(String, String)> = flags
+        .split("\n\n")
+        .next()
+        .unwrap()
+        .lines()
+        .filter(|l| !l.starts_with('#'))
+        .map(|l| {
+            let c: Vec<&str> = l.split('\t').collect();
+            (c[0].to_owned(), c[2].to_owned())
+        })
+        .collect();
+    assert_eq!(
+        calls,
+        [
+            ("main.main", "flag.(*FlagSet).Parse"),
+            ("main.init", "flag.String"),
+            ("main.init", "flag.String"),
+        ]
+        .map(|(a, b)| (a.to_owned(), b.to_owned()))
+    );
+    let strings: Vec<&str> = flags
+        .lines()
+        .filter(|l| l.starts_with("main.init\t") && l.contains('"'))
+        .map(|l| l.rsplit('\t').next().unwrap())
+        .collect();
+    assert_eq!(
+        strings,
+        [
+            "\"logformat\"",
+            "\"simple\"",
+            "\"Format for logging. 'simple' or 'json'.\"",
+            "\"loglevel\"",
+            "\"info\"",
+            "\"Level of logs to write. Valid values are 'debug', 'info', or 'error'.\"",
+        ]
+    );
+    // No other command-line package: only Go's own `flag` has the word.
+    let packages = doc433("alkemio-inspect-packages.txt");
+    let named: Vec<&str> = packages
+        .lines()
+        .filter_map(|l| l.split_whitespace().nth(1))
+        .filter(|p| {
+            let p = p.to_ascii_lowercase();
+            ["flag", "cobra", "kingpin", "urfave", "viper", "envconfig"]
+                .iter()
+                .any(|w| p.contains(w))
+        })
+        .collect();
+    assert_eq!(named, ["flag"]);
+    // No own function reads the environment.
+    assert!(doc433("alkemio-inspect-environment-reads.txt").contains(
+        "# of those, callers in package main or under github.com/mailslurper/mailslurper/: 0\n"
+    ));
+}
+
+/// The decoded configuration's JSON keys and each field's Go type, whose
+/// zero value is what `encoding/json` leaves for a key left out.
+const ALKEMIO_CONFIG_KEYS: [(&str, &str); 24] = [
+    ("wwwAddress", "string"),
+    ("wwwPort", "int"),
+    ("serviceAddress", "string"),
+    ("servicePort", "int"),
+    ("smtpAddress", "string"),
+    ("smtpPort", "int"),
+    ("dbEngine", "string"),
+    ("dbHost", "string"),
+    ("dbPort", "int"),
+    ("dbDatabase", "string"),
+    ("dbUserName", "string"),
+    ("dbPassword", "string"),
+    ("maxWorkers", "int"),
+    ("autoStartBrowser", "bool"),
+    ("certFile", "string"),
+    ("keyFile", "string"),
+    ("adminCertFile", "string"),
+    ("adminKeyFile", "string"),
+    ("theme", "string"),
+    ("authSecret", "string"),
+    ("authSalt", "string"),
+    ("authenticationScheme", "string"),
+    ("authTimeoutInMinutes", "int"),
+    ("credentials", "map[string]string"),
+];
+
+#[test]
+fn alkemios_loader_decodes_config_json_into_a_fresh_configuration_with_no_cap_option() {
+    // config.json is the one name main.setupConfig hands the loader, and
+    // each loader has exactly one caller.
+    let calls = doc433("alkemio-inspect-config-loader-calls.txt");
+    for line in [
+        "LoadConfigurationFromFile\nmain.setupConfig\t95cfa6\n\n",
+        "pkg/mailslurper.LoadConfiguration\ngithub.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile\t914d78\n\n",
+        "# every call to main.setupConfig\nmain.main\t95bbb0\n\n",
+        "pkg/mailslurper.LoadConfiguration\t914c70\tencoding/json.Unmarshal\n",
+    ] {
+        assert!(calls.contains(line), "{line}");
+    }
+    let dis = doc433("alkemio-inspect-config-loader-disassembly.txt");
+    assert!(dis.contains("; string 11 bytes: \"config.json\"\n  95cf99:"));
+    // LoadConfiguration: a buffer, a new Configuration, the whole file read
+    // and json.Unmarshal into that object; nothing else is called, and
+    // nothing is stored into the object before or after the decode.
+    let body = dis
+        .split(
+            "<github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfiguration>: 310 bytes\n",
+        )
+        .nth(1)
+        .unwrap();
+    let called: Vec<&str> = body
+        .lines()
+        .filter(|l| l.contains("\tcall "))
+        .map(|l| l.split('<').nth(1).unwrap().trim_end_matches('>'))
+        .collect();
+    assert_eq!(
+        called,
+        [
+            "runtime.makeslice",
+            "runtime.newobject",
+            "io/ioutil.readAll",
+            "encoding/json.Unmarshal",
+            "runtime.morestack_noctxt",
+        ]
+    );
+    assert!(body.contains("914bf3:\tlea    rax,[rip+0x22fd06]        # b44900 <runtime.rodata+0x12e900>    ; runtime type: struct mailslurper.Configuration"));
+    assert!(body.contains("914c5a:\tlea    rax,[rip+0x1fc5ff]        # b11260 <runtime.rodata+0xfb260>    ; runtime type: ptr *mailslurper.Configuration"));
+    // The new object (kept at [rsp+0x40]) is the decoder's target.
+    assert!(body.contains(
+        "914c03:\tmov    rax,QWORD PTR [rsp+0x8]\n  914c08:\tmov    QWORD PTR [rsp+0x40],rax"
+    ));
+    assert!(body.contains("914c66:\tmov    rax,QWORD PTR [rsp+0x40]\n  914c6b:\tmov    QWORD PTR [rsp+0x20],rax\n  914c70:\tcall"));
+    for l in body.lines() {
+        let ins = l.split('\t').nth(1).unwrap_or("");
+        let dest = ins.split(',').next().unwrap_or("");
+        assert!(
+            !(ins.starts_with("mov") && dest.contains("PTR [r") && !dest.contains("PTR [rsp")),
+            "a store through a pointer: {l}"
+        );
+    }
+    // The structure the pointer names: 25 fields, 24 keys and StorageType,
+    // which the file cannot set. None is a count or age limit on stored
+    // mail, and a key left out keeps its type's zero value.
+    let types = doc433("alkemio-inspect-config-struct-runtime-type.txt");
+    let pointer = types
+        .split("runtime type at b11260: ptr *mailslurper.Configuration")
+        .nth(1)
+        .unwrap();
+    assert!(pointer.contains(
+        "#   points to the runtime type at b44900: struct mailslurper.Configuration, 328 bytes"
+    ));
+    let fields: Vec<Vec<&str>> = pointer
+        .lines()
+        .filter(|l| !l.starts_with('#') && l.contains('\t'))
+        .map(|l| l.split('\t').collect())
+        .collect();
+    assert_eq!(fields.len(), 25);
+    let keyed: Vec<(&str, &str)> = fields
+        .iter()
+        .filter(|f| f[4] != "json:\"-\"")
+        .map(|f| {
+            (
+                f[4].trim_start_matches("json:\"").trim_end_matches('"'),
+                f[1],
+            )
+        })
+        .collect();
+    assert_eq!(keyed, ALKEMIO_CONFIG_KEYS);
+    let unkeyed: Vec<&str> = fields
+        .iter()
+        .filter(|f| f[4] == "json:\"-\"")
+        .map(|f| f[0])
+        .collect();
+    assert_eq!(unkeyed, ["StorageType"]);
+    for (key, _) in ALKEMIO_CONFIG_KEYS {
+        let k = key.to_ascii_lowercase();
+        for word in [
+            "retention",
+            "prune",
+            "expire",
+            "ttl",
+            "keep",
+            "limit",
+            "maxmail",
+            "maxage",
+        ] {
+            assert!(!k.contains(word), "{key} could be a cap");
+        }
+    }
+    // maxWorkers bounds the SMTP worker pool, which waits for a free worker.
+    assert!(
+        doc433("alkemio-inspect-background-work.txt")
+            .contains("(*ServerPool).NextWorker\t929bca\ttime.NewTimer")
+    );
+}
+
+#[test]
+fn alkemios_executable_deletes_mail_only_when_a_request_reaches_delete_mail() {
+    // The storage prune is slot 0x28 of each IStorage table.
+    let tables = doc433("alkemio-inspect-own-interface-tables.txt");
+    for storage in ["MSSQLStorage", "MySQLStorage", "SQLiteStorage"] {
+        let table = tables
+            .split(&format!("# go.itab.*github.com/mailslurper/mailslurper/pkg/mailslurper.{storage},github.com/mailslurper/mailslurper/pkg/mailslurper.IStorage"))
+            .nth(1)
+            .unwrap();
+        assert!(table.contains(&format!(
+            "\n2\t0x28\tgithub.com/mailslurper/mailslurper/pkg/mailslurper.(*{storage}).DeleteMailsAfterDate\n"
+        )));
+    }
+    let callers = doc433("alkemio-inspect-delete-callers.txt");
+    // Nothing calls a DeleteMailsAfterDate directly.
+    assert!(callers.starts_with(
+        "# every direct call to a function named DeleteMailsAfterDate\n# caller\tcall address\tcallee\n\n"
+    ));
+    // Seven own sites call slot 0x28 of some table; only DeleteMail takes
+    // it from its Database (offset 0x28 of the ServiceController), after
+    // translating the requested prune code.
+    let sites = callers.lines().filter(|l| l.starts_with("## ")).count();
+    assert_eq!(sites, 7);
+    assert!(callers.contains("\n# sites: 7\n"));
+    let delete = callers
+        .split("(*ServiceController).DeleteMail: slot loaded at 9585cc")
+        .nth(1)
+        .unwrap();
+    assert!(delete.contains("PruneCode.ConvertToDate>\n  9585a8:\tmov    rax,QWORD PTR [rsp+0x160]\n  9585b0:\tmov    rcx,QWORD PTR [rax+0x28]"));
+    let layouts = doc433("alkemio-inspect-struct-layouts.txt");
+    assert!(layouts.contains("Database\tmailslurper.IStorage\t40 (0x28)\tno\n"));
+    assert!(layouts.contains("JWTService\tjwt.IJWTService\t56 (0x38)\tno\n"));
+    // The handler is referenced from the route registration alone.
+    let refs: Vec<&str> = callers
+        .split("method-value wrapper (-fm)\n# function\taddress\tinstruction\n")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .map(|l| l.split('\t').next().unwrap())
+        .collect();
+    assert_eq!(
+        refs,
+        [
+            "main.setupServicesListener",
+            "github.com/mailslurper/mailslurper/cmd/mailslurper/controllers.(*ServiceController).DeleteMail-fm",
+        ]
+    );
+    // The application's own removal statements are the prune's two.
+    let removal = doc433("alkemio-inspect-removal-text.txt");
+    let own: Vec<&str> = removal
+        .lines()
+        .filter(|l| l.contains("github.com/mailslurper/"))
+        .collect();
+    assert_eq!(own.len(), 2);
+    for l in &own {
+        assert!(l.ends_with("(*SQLiteStorage).DeleteMailsAfterDate"), "{l}");
+    }
+    // Background work: the one goroutine with no fixed function runs each
+    // of the listener's receivers, and the only receiver stores mail (slot
+    // 0x58, StoreMail); two timers and no ticker.
+    let bg = doc433("alkemio-inspect-background-work.txt");
+    let timers: Vec<&str> = bg
+        .split("Tick, After or Sleep\n# caller\tcall address\tcallee\n")
+        .nth(1)
+        .unwrap()
+        .lines()
+        .filter(|l| !l.is_empty())
+        .collect();
+    assert_eq!(timers.len(), 2);
+    assert!(timers.iter().all(|t| t.ends_with("\ttime.NewTimer")));
+    assert!(bg.contains("#     92b507:\tmov    rdx,QWORD PTR [rcx+0xa8]"));
+    assert!(layouts.contains("receivers\t[]mailslurper.IMailItemReceiver\t168 (0xa8)\tno\n"));
+    let receivers: Vec<&str> = tables
+        .lines()
+        .filter(|l| {
+            l.contains(",github.com/mailslurper/mailslurper/pkg/mailslurper.IMailItemReceiver at ")
+        })
+        .collect();
+    assert_eq!(receivers.len(), 1);
+    assert!(receivers[0].contains("mailslurper.DatabaseReceiver,"));
+    let receive = doc433("alkemio-inspect-receiver-disassembly.txt");
+    assert!(receive.contains(
+        "918201:\tmov    rax,QWORD PTR [rsp+0x78]\n  918206:\tmov    rax,QWORD PTR [rax+0x58]"
+    ));
+    // No table slot 0x28 is loaded there: every +0x28 is a stack slot.
+    assert!(
+        receive
+            .lines()
+            .filter(|l| l.contains("+0x28]"))
+            .all(|l| l.contains("[rsp+0x28]")),
+        "{receive}"
+    );
+    let indirect: Vec<&str> = receive.lines().filter(|l| l.contains("call   r")).collect();
+    assert_eq!(
+        indirect.len(),
+        2,
+        "StoreMail, then the error's Error: {indirect:?}"
+    );
+    assert!(tables.contains(
+        "\n8\t0x58\tgithub.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).StoreMail\n"
+    ));
+}
+
+#[test]
+fn alkemios_sqlite_store_is_removed_at_startup_which_is_not_a_cap() {
+    // setupDatabase -> ConnectToStorage -> Connect (0x18), Create (0x20);
+    // Create: os.Stat on the file, os.Remove when it exists, then tables.
+    let startup = doc433("alkemio-inspect-storage-startup-disassembly.txt");
+    assert!(startup.contains(
+        "call   92a420 <github.com/mailslurper/mailslurper/pkg/mailslurper.ConnectToStorage>"
+    ));
+    assert!(startup.contains("92a4ad:\tmov    rdx,QWORD PTR [rcx+0x18]"));
+    assert!(startup.contains("92a4cf:\tmov    rcx,QWORD PTR [rax+0x20]"));
+    let create = startup
+        .split("<github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).Create>: 1115 bytes\n")
+        .nth(1)
+        .unwrap();
+    assert!(create.contains("925b4e:\tcall   4ea250 <os.Stat>\n  925b53:\tcmp    QWORD PTR [rsp+0x20],0x0\n  925b59:\tje     925e15"));
+    assert!(create.contains("925e31:\tcall   4e9350 <os.Remove>"));
+    assert!(create.contains("925e43:\tje     925b5f"));
+    assert!(create.contains("925b87:\tlea    rdx,[rip+0x255d87]        # b7b915 <go.string.*+0x2a8d5>    ; string 203 bytes: \"\\n\\t\\tCREATE TABLE mailitem"));
+    let removals = doc433("alkemio-inspect-file-removal-calls.txt");
+    let calls: Vec<&str> = removals.lines().filter(|l| !l.starts_with('#')).collect();
+    assert_eq!(
+        calls,
+        [
+            "github.com/mailslurper/mailslurper/pkg/mailslurper.(*Configuration).SaveConfiguration\t914e69\tio/ioutil.WriteFile",
+            "github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).Create\t925e31\tos.Remove",
+        ]
+    );
+    // The restart: both starts on the same config and store file; two
+    // messages held, a clean stop, the file still there, none after.
+    let config = doc433("alkemio-restart-config.json");
+    assert!(
+        config.contains(
+            "\"dbEngine\": \"SQLite\", \"dbDatabase\": \"{out}/run/data/mailslurper.db\""
+        )
+    );
+    let sent = doc433("alkemio-restart-02-smtp-deliveries.txt");
+    assert_eq!(sent.matches("--- delivered to ").count(), 2);
+    let count = |f: &str| {
+        let t = doc433(f);
+        let (request, status, body) = transcript(&t);
+        assert!(request.ends_with("/mailcount"), "{request}");
+        assert_eq!(status, "HTTP/1.1 200 OK");
+        json(body.trim_end().as_bytes())["mailCount"].clone()
+    };
+    assert_eq!(
+        count("alkemio-restart-03-first-mailcount-after-delivery.txt"),
+        2
+    );
+    assert_eq!(
+        doc433("alkemio-restart-05-first-exit.txt"),
+        "server-exit=0\n"
+    );
+    let file = |f: &str| {
+        let t = doc433(f);
+        assert!(
+            t.starts_with("$ ls data; sha256sum data/*\nmailslurper.db\n"),
+            "{t}"
+        );
+        let (digest, path) = t.lines().nth(2).unwrap().split_once("  ").unwrap();
+        assert_eq!(path, "data/mailslurper.db");
+        digest.to_owned()
+    };
+    let between = file("alkemio-restart-06-store-file-between-runs.txt");
+    assert_eq!(count("alkemio-restart-07-second-mailcount.txt"), 0);
+    assert_ne!(
+        between,
+        file("alkemio-restart-10-store-file-after-second-run.txt")
+    );
+    // The draft's storage record and the README say so, as a removal at
+    // startup and not a cap, for this executable and backend alone.
+    let d = draft();
+    let row = |t: &str| {
+        d["storage"]["retention"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|r| r["target"] == t)
+            .unwrap()
+            .clone()
+    };
+    let r = row("alkemio-mailslurper");
+    assert_eq!(r["max_messages"], Value::Null);
+    assert_eq!(r["prune"], "no_cap_observed");
+    let text = r["compression"].as_str().unwrap();
+    for needle in [
+        "removes an existing SQLite store file before it creates its tables",
+        "alkemio-inspect-storage-startup-disassembly.txt",
+        "alkemio-inspect-file-removal-calls.txt",
+        "alkemio-restart-03-first-mailcount-after-delivery.txt",
+        "alkemio-restart-07-second-mailcount.txt",
+        "a removal at startup, not a cap",
+        "every measured chunk starts the target on a fresh scratch",
+        "this executable and its SQLite backend only",
+    ] {
+        assert!(text.contains(needle), "{needle}: {text}");
+    }
+    for t in ["mailslurper", "mailslurper-source-build"] {
+        assert!(
+            !row(t)["compression"].as_str().unwrap().contains("startup"),
+            "{t}"
+        );
+    }
+    let readme = std::fs::read_to_string(evals_dir().join("README.md")).unwrap();
+    for needle in [
+        "`alkemio-inspect-storage-startup-disassembly.txt`",
+        "`alkemio-restart-07-second-mailcount.txt`",
+        "a removal at startup, not a cap",
+        "fresh scratch",
+    ] {
+        assert!(readme.contains(needle), "the README: {needle}");
+    }
+}
+
+/// sha256 of the inherited raw_source entry as #432 left it: the operator's
+/// ruling is not #433's, so the entry stays byte for byte.
+const INHERITED_RAW_SOURCE_ENTRY: &str =
+    "1d82f91c188c41d5fb1206bea379e45536422f879805716849182a44546c38bd";
+
+#[test]
+fn alkemios_retention_cap_is_decided_not_supported_and_its_launch_sets_no_cap() {
+    let d = draft();
+    let cell = d["capabilities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["target"] == "alkemio-mailslurper")
+        .unwrap()
+        .clone();
+    assert_eq!(
+        cell["retention_cap"],
+        json!({"status": "not_supported", "cite": "sources/alkemio-mailslurper/alkemio-inspect-config-struct-runtime-type.txt"})
+    );
+    // The table's own consistency check passes: the citation is a document
+    // of the pin, and a not_supported cell's launch sets no cap.
+    let (p, lock) = (p4(d.clone()), lock_from(lock5()).unwrap());
+    protocol::capabilities_match(&p, &lock).unwrap();
+    let pin = pin5("alkemio-mailslurper");
+    assert_eq!(pin["storage"]["cap_flag"], Value::Null);
+    assert_eq!(pin["storage"]["max_messages"], Value::Null);
+    // The same check refuses the cell beside a launched cap.
+    let mut l = lock5();
+    for e in l["entries"].as_array_mut().unwrap() {
+        if e["target"] == "alkemio-mailslurper" {
+            e["pin"]["storage"]["cap_flag"] = json!("--max");
+        }
+    }
+    let w = refusals(protocol::capabilities_match(&p, &lock_from(l).unwrap()));
+    assert!(
+        w.contains(
+            "capabilities: alkemio-mailslurper retention_cap is not_supported but its launch sets one"
+        ),
+        "{w}"
+    );
+    // The entry is gone: the three left are the inherited ruling, byte for
+    // byte as #432 left it, the freeze and the collection.
+    let open: Vec<&str> = d["unresolved"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_str().unwrap())
+        .collect();
+    assert_eq!(open.len(), 3);
+    assert_eq!(
+        protocol::sha256_hex(open[0].as_bytes()),
+        INHERITED_RAW_SOURCE_ENTRY
+    );
+    assert!(open[1].contains(
+        "#432's mutation_real_alkemio_mailslurper_clear ran alone five times at e986486d"
+    ));
+    assert!(open[1].contains("every proof is owed again, one by one, at the final head"));
+    assert_eq!(d["status"], "draft");
+}
+
+#[test]
+fn the_0132_record_of_433_appends_after_every_earlier_byte() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text
+        .find(RETENTION_RECORD_HEADING)
+        .expect("the #433 record");
+    // Everything before it, #432's record included, byte for byte.
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_WITH_432_RECORD
+    );
+    let record = &text[at..];
+    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    // Every file it names is a lock v5 document of the Alkemio pin, and it
+    // cites every #433 document.
+    let docs = pin5("alkemio-mailslurper")["documents"].clone();
+    let mut cited = BTreeSet::new();
+    for word in record.split('`') {
+        if word.starts_with("alkemio-")
+            && [".txt", ".json", ".sha256", ".py", ".go"]
+                .iter()
+                .any(|e| word.ends_with(e))
+        {
+            let path = format!("sources/alkemio-mailslurper/{word}");
+            assert!(
+                docs.as_array().unwrap().iter().any(|d| d["path"] == path),
+                "{word} is no lock v5 document of the Alkemio pin"
+            );
+            cited.insert(word.to_owned());
+        }
+    }
+    for (_, file, _) in ALKEMIO_433_DOCS {
+        assert!(cited.contains(file), "the record cites {file}");
+    }
+    let flat = record.replace('\n', " ");
+    for needle in [
+        "rules nothing new",
+        "does not freeze",
+        "**not supported**",
+        "a removal at startup, not a cap",
+        "fresh scratch",
+        "were not inspected",
+        "e986486d",
+        "`OpError::WrongId`",
+        "three items",
+    ] {
+        assert!(flat.contains(needle), "the record states {needle:?}");
     }
 }

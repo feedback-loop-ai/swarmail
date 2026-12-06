@@ -1,0 +1,235 @@
+000000000095cf60 <main.setupConfig>: 510 bytes
+  95cf60:	mov    rcx,QWORD PTR fs:0xfffffffffffffff8
+  95cf69:	lea    rax,[rsp-0x130]
+  95cf71:	cmp    rax,QWORD PTR [rcx+0x10]
+  95cf75:	jbe    95d154 <main.setupConfig+0x1f4>
+  95cf7b:	sub    rsp,0x1b0
+  95cf82:	mov    QWORD PTR [rsp+0x1a8],rbp
+  95cf8a:	lea    rbp,[rsp+0x1a8]
+  95cf92:	lea    rax,[rip+0x1fb1ae]        # b58147 <go.string.*+0x7107>    ; string 11 bytes: "config.json"
+  95cf99:	mov    QWORD PTR [rsp],rax
+  95cf9d:	mov    QWORD PTR [rsp+0x8],0xb
+  95cfa6:	call   914cf0 <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile>
+  95cfab:	mov    rax,QWORD PTR [rsp+0x10]
+  95cfb0:	mov    rcx,QWORD PTR [rsp+0x20]
+  95cfb5:	mov    rdx,QWORD PTR [rsp+0x18]
+  95cfba:	cmp    DWORD PTR [rip+0x9f15ef],0x0        # 134e5b0 <runtime.writeBarrier>
+  95cfc1:	jne    95d143 <main.setupConfig+0x1e3>
+  95cfc7:	mov    QWORD PTR [rip+0x9d0762],rax        # 132d730 <main.config>
+  95cfce:	test   rdx,rdx
+  95cfd1:	je     95d120 <main.setupConfig+0x1c0>
+  95cfd7:	mov    QWORD PTR [rsp+0x38],rcx
+  95cfdc:	mov    rax,QWORD PTR [rip+0x9d076d]        # 132d750 <main.logger>
+  95cfe3:	mov    QWORD PTR [rsp+0x48],rax
+  95cfe8:	je     95cfee <main.setupConfig+0x8e>
+  95cfea:	mov    rdx,QWORD PTR [rdx+0x8]
+  95cfee:	mov    QWORD PTR [rsp+0x50],rdx
+  95cff3:	mov    rax,QWORD PTR [rip+0x8c8dee]        # 1225de8 <github.com/sirupsen/logrus.ErrorKey+0x8>
+  95cffa:	mov    QWORD PTR [rsp+0x30],rax
+  95cfff:	mov    rcx,QWORD PTR [rip+0x8c8dda]        # 1225de0 <github.com/sirupsen/logrus.ErrorKey>
+  95d006:	mov    QWORD PTR [rsp+0x40],rcx
+  95d00b:	xorps  xmm0,xmm0
+  95d00e:	movups XMMWORD PTR [rsp+0x68],xmm0
+  95d013:	movups XMMWORD PTR [rsp+0x78],xmm0
+  95d018:	movups XMMWORD PTR [rsp+0x88],xmm0
+  95d020:	lea    rdi,[rsp+0x98]
+  95d028:	lea    rdi,[rdi-0x30]
+  95d02c:	mov    QWORD PTR [rsp-0x10],rbp
+  95d031:	lea    rbp,[rsp-0x10]
+  95d036:	call   46340c <runtime.duffzero+0xdc>
+  95d03b:	mov    rbp,QWORD PTR [rbp+0x0]
+  95d03f:	lea    rbx,[rsp+0x98]
+  95d047:	mov    QWORD PTR [rsp+0x78],rbx
+  95d04c:	call   44ffd0 <runtime.fastrand>
+  95d051:	mov    eax,DWORD PTR [rsp]
+  95d054:	mov    DWORD PTR [rsp+0x74],eax
+  95d058:	lea    rax,[rip+0x14c5e1]        # aa9640 <runtime.rodata+0x93640>    ; runtime type: map logrus.Fields
+  95d05f:	mov    QWORD PTR [rsp],rax
+  95d063:	lea    rax,[rsp+0x68]
+  95d068:	mov    QWORD PTR [rsp+0x8],rax
+  95d06d:	mov    rcx,QWORD PTR [rsp+0x40]
+  95d072:	mov    QWORD PTR [rsp+0x10],rcx
+  95d077:	mov    rcx,QWORD PTR [rsp+0x30]
+  95d07c:	mov    QWORD PTR [rsp+0x18],rcx
+  95d081:	call   41a3e0 <runtime.mapassign_faststr>
+  95d086:	mov    rax,QWORD PTR [rsp+0x20]
+  95d08b:	mov    rcx,QWORD PTR [rsp+0x50]
+  95d090:	mov    QWORD PTR [rax],rcx
+  95d093:	cmp    DWORD PTR [rip+0x9f1516],0x0        # 134e5b0 <runtime.writeBarrier>
+  95d09a:	jne    95d130 <main.setupConfig+0x1d0>
+  95d0a0:	mov    rcx,QWORD PTR [rsp+0x38]
+  95d0a5:	mov    QWORD PTR [rax+0x8],rcx
+  95d0a9:	mov    rax,QWORD PTR [rsp+0x48]
+  95d0ae:	mov    QWORD PTR [rsp],rax
+  95d0b2:	lea    rax,[rsp+0x68]
+  95d0b7:	mov    QWORD PTR [rsp+0x8],rax
+  95d0bc:	call   836be0 <github.com/sirupsen/logrus.(*Entry).WithFields>
+  95d0c1:	mov    rax,QWORD PTR [rsp+0x10]
+  95d0c6:	xorps  xmm0,xmm0
+  95d0c9:	movups XMMWORD PTR [rsp+0x58],xmm0
+  95d0ce:	lea    rcx,[rip+0x1168eb]        # a739c0 <runtime.rodata+0x5d9c0>    ; runtime type: string string
+  95d0d5:	mov    QWORD PTR [rsp+0x58],rcx
+  95d0da:	lea    rcx,[rip+0x4318ef]        # d8e9d0 <main..stmp_3>
+  95d0e1:	mov    QWORD PTR [rsp+0x60],rcx
+  95d0e6:	mov    QWORD PTR [rsp],rax
+  95d0ea:	lea    rax,[rip+0x217ea4]        # b74f95 <go.string.*+0x23f55>    ; string 54 bytes: "There was an error reading the configuration file '%s'"
+  95d0f1:	mov    QWORD PTR [rsp+0x8],rax
+  95d0f6:	mov    QWORD PTR [rsp+0x10],0x36
+  95d0ff:	lea    rax,[rsp+0x58]
+  95d104:	mov    QWORD PTR [rsp+0x18],rax
+  95d109:	mov    QWORD PTR [rsp+0x20],0x1
+  95d112:	mov    QWORD PTR [rsp+0x28],0x1
+  95d11b:	call   838880 <github.com/sirupsen/logrus.(*Entry).Fatalf>
+  95d120:	mov    rbp,QWORD PTR [rsp+0x1a8]
+  95d128:	add    rsp,0x1b0
+  95d12f:	ret
+  95d130:	lea    rdi,[rax+0x8]
+  95d134:	mov    rax,QWORD PTR [rsp+0x38]
+  95d139:	call   462900 <runtime.gcWriteBarrier>
+  95d13e:	jmp    95d0a9 <main.setupConfig+0x149>
+  95d143:	lea    rdi,[rip+0x9d05e6]        # 132d730 <main.config>
+  95d14a:	call   462900 <runtime.gcWriteBarrier>
+  95d14f:	jmp    95cfce <main.setupConfig+0x6e>
+  95d154:	call   460980 <runtime.morestack_noctxt>
+  95d159:	jmp    95cf60 <main.setupConfig>
+  95d15e:	int3
+  95d15f:	int3
+
+0000000000914cf0 <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile>: 249 bytes
+  914cf0:	mov    rcx,QWORD PTR fs:0xfffffffffffffff8
+  914cf9:	cmp    rsp,QWORD PTR [rcx+0x10]
+  914cfd:	jbe    914ddf <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile+0xef>
+  914d03:	sub    rsp,0x48
+  914d07:	mov    QWORD PTR [rsp+0x40],rbp
+  914d0c:	lea    rbp,[rsp+0x40]
+  914d11:	lea    rax,[rip+0x22fbe8]        # b44900 <runtime.rodata+0x12e900>    ; runtime type: struct mailslurper.Configuration
+  914d18:	mov    QWORD PTR [rsp],rax
+  914d1c:	call   413f60 <runtime.newobject>
+  914d21:	mov    rax,QWORD PTR [rsp+0x8]
+  914d26:	mov    QWORD PTR [rsp+0x38],rax
+  914d2b:	mov    rcx,QWORD PTR [rsp+0x50]
+  914d30:	mov    QWORD PTR [rsp],rcx
+  914d34:	mov    rcx,QWORD PTR [rsp+0x58]
+  914d39:	mov    QWORD PTR [rsp+0x8],rcx
+  914d3e:	mov    QWORD PTR [rsp+0x10],0x0
+  914d47:	mov    DWORD PTR [rsp+0x18],0x0
+  914d4f:	call   4e7b70 <os.OpenFile>
+  914d54:	mov    rax,QWORD PTR [rsp+0x20]
+  914d59:	mov    rcx,QWORD PTR [rsp+0x30]
+  914d5e:	mov    rdx,QWORD PTR [rsp+0x28]
+  914d63:	test   rdx,rdx
+  914d66:	jne    914dc1 <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile+0xd1>
+  914d68:	lea    rcx,[rip+0x486eb1]        # d9bc20 <go.itab.*os.File,io.Reader>
+  914d6f:	mov    QWORD PTR [rsp],rcx
+  914d73:	mov    QWORD PTR [rsp+0x8],rax
+  914d78:	call   914bb0 <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfiguration>
+  914d7d:	mov    rax,QWORD PTR [rsp+0x20]
+  914d82:	mov    rcx,QWORD PTR [rsp+0x18]
+  914d87:	mov    rdx,QWORD PTR [rsp+0x10]
+  914d8c:	test   rcx,rcx
+  914d8f:	je     914daa <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile+0xba>
+  914d91:	mov    QWORD PTR [rsp+0x60],rdx
+  914d96:	mov    QWORD PTR [rsp+0x68],rcx
+  914d9b:	mov    QWORD PTR [rsp+0x70],rax
+  914da0:	mov    rbp,QWORD PTR [rsp+0x40]
+  914da5:	add    rsp,0x48
+  914da9:	ret
+  914daa:	mov    QWORD PTR [rsp+0x60],rdx
+  914daf:	xorps  xmm0,xmm0
+  914db2:	movups XMMWORD PTR [rsp+0x68],xmm0
+  914db7:	mov    rbp,QWORD PTR [rsp+0x40]
+  914dbc:	add    rsp,0x48
+  914dc0:	ret
+  914dc1:	mov    rax,QWORD PTR [rsp+0x38]
+  914dc6:	mov    QWORD PTR [rsp+0x60],rax
+  914dcb:	mov    QWORD PTR [rsp+0x68],rdx
+  914dd0:	mov    QWORD PTR [rsp+0x70],rcx
+  914dd5:	mov    rbp,QWORD PTR [rsp+0x40]
+  914dda:	add    rsp,0x48
+  914dde:	ret
+  914ddf:	call   460980 <runtime.morestack_noctxt>
+  914de4:	jmp    914cf0 <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile>
+  914de9:	int3
+  914dea:	int3
+  914deb:	int3
+  914dec:	int3
+  914ded:	int3
+  914dee:	int3
+  914def:	int3
+
+0000000000914bb0 <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfiguration>: 310 bytes
+  914bb0:	mov    rcx,QWORD PTR fs:0xfffffffffffffff8
+  914bb9:	cmp    rsp,QWORD PTR [rcx+0x10]
+  914bbd:	jbe    914cdc <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfiguration+0x12c>
+  914bc3:	sub    rsp,0x50
+  914bc7:	mov    QWORD PTR [rsp+0x48],rbp
+  914bcc:	lea    rbp,[rsp+0x48]
+  914bd1:	lea    rax,[rip+0x15f0a8]        # a73c80 <runtime.rodata+0x5dc80>    ; runtime type: uint8 uint8
+  914bd8:	mov    QWORD PTR [rsp],rax
+  914bdc:	mov    QWORD PTR [rsp+0x8],0x1000
+  914be5:	mov    QWORD PTR [rsp+0x10],0x1000
+  914bee:	call   44af00 <runtime.makeslice>
+  914bf3:	lea    rax,[rip+0x22fd06]        # b44900 <runtime.rodata+0x12e900>    ; runtime type: struct mailslurper.Configuration
+  914bfa:	mov    QWORD PTR [rsp],rax
+  914bfe:	call   413f60 <runtime.newobject>
+  914c03:	mov    rax,QWORD PTR [rsp+0x8]
+  914c08:	mov    QWORD PTR [rsp+0x40],rax
+  914c0d:	mov    rcx,QWORD PTR [rsp+0x58]
+  914c12:	mov    QWORD PTR [rsp],rcx
+  914c16:	mov    rcx,QWORD PTR [rsp+0x60]
+  914c1b:	mov    QWORD PTR [rsp+0x8],rcx
+  914c20:	mov    QWORD PTR [rsp+0x10],0x200
+  914c29:	call   582990 <io/ioutil.readAll>
+  914c2e:	mov    rax,QWORD PTR [rsp+0x38]
+  914c33:	mov    rcx,QWORD PTR [rsp+0x30]
+  914c38:	mov    rdx,QWORD PTR [rsp+0x28]
+  914c3d:	mov    rbx,QWORD PTR [rsp+0x20]
+  914c42:	mov    rsi,QWORD PTR [rsp+0x18]
+  914c47:	test   rcx,rcx
+  914c4a:	jne    914cbe <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfiguration+0x10e>
+  914c4c:	mov    QWORD PTR [rsp],rsi
+  914c50:	mov    QWORD PTR [rsp+0x8],rbx
+  914c55:	mov    QWORD PTR [rsp+0x10],rdx
+  914c5a:	lea    rax,[rip+0x1fc5ff]        # b11260 <runtime.rodata+0xfb260>    ; runtime type: ptr *mailslurper.Configuration
+  914c61:	mov    QWORD PTR [rsp+0x18],rax
+  914c66:	mov    rax,QWORD PTR [rsp+0x40]
+  914c6b:	mov    QWORD PTR [rsp+0x20],rax
+  914c70:	call   73d480 <encoding/json.Unmarshal>
+  914c75:	mov    rax,QWORD PTR [rsp+0x30]
+  914c7a:	mov    rcx,QWORD PTR [rsp+0x28]
+  914c7f:	test   rcx,rcx
+  914c82:	je     914ca2 <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfiguration+0xf2>
+  914c84:	mov    rdx,QWORD PTR [rsp+0x40]
+  914c89:	mov    QWORD PTR [rsp+0x68],rdx
+  914c8e:	mov    QWORD PTR [rsp+0x70],rcx
+  914c93:	mov    QWORD PTR [rsp+0x78],rax
+  914c98:	mov    rbp,QWORD PTR [rsp+0x48]
+  914c9d:	add    rsp,0x50
+  914ca1:	ret
+  914ca2:	mov    rax,QWORD PTR [rsp+0x40]
+  914ca7:	mov    QWORD PTR [rsp+0x68],rax
+  914cac:	xorps  xmm0,xmm0
+  914caf:	movups XMMWORD PTR [rsp+0x70],xmm0
+  914cb4:	mov    rbp,QWORD PTR [rsp+0x48]
+  914cb9:	add    rsp,0x50
+  914cbd:	ret
+  914cbe:	mov    rdx,QWORD PTR [rsp+0x40]
+  914cc3:	mov    QWORD PTR [rsp+0x68],rdx
+  914cc8:	mov    QWORD PTR [rsp+0x70],rcx
+  914ccd:	mov    QWORD PTR [rsp+0x78],rax
+  914cd2:	mov    rbp,QWORD PTR [rsp+0x48]
+  914cd7:	add    rsp,0x50
+  914cdb:	ret
+  914cdc:	call   460980 <runtime.morestack_noctxt>
+  914ce1:	jmp    914bb0 <github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfiguration>
+  914ce6:	int3
+  914ce7:	int3
+  914ce8:	int3
+  914ce9:	int3
+  914cea:	int3
+  914ceb:	int3
+  914cec:	int3
+  914ced:	int3
+  914cee:	int3
+  914cef:	int3
+

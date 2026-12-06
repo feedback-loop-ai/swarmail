@@ -4731,6 +4731,269 @@ async fn real_mailpit_through_the_adapter_lists_searches_reads_and_waits_faithfu
     assert!(facts.proved() && !facts.forced_kill, "{facts:?}");
 }
 
+/// A real-binary proof's wait for `want` messages over the v3 wire (#433),
+/// by the measured path's rule ([`api::settled`]): fewer than `want`, or a
+/// scan whose pages moved under it ([`wire::WireError::Incomplete`]), is a
+/// store still catching up and is read again until the one `deadline`, which
+/// also caps every read; any other answer is final, the wire's own error
+/// kept as it was. A read the deadline cuts leaves the answer before it.
+async fn wire_settled<T, F, Fut>(
+    deadline: tokio::time::Instant,
+    want: usize,
+    len: impl Fn(&T) -> usize,
+    mut read: F,
+) -> Result<T, wire::WireError>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<T, wire::WireError>>,
+{
+    let last = std::cell::Cell::new(None);
+    let got = api::settled(deadline, want, len, || {
+        let next = read();
+        let last = &last;
+        async move {
+            match tokio::time::timeout_at(deadline, next).await {
+                Err(_) => Err(clients::OpError::Timeout),
+                Ok(Ok(v)) => Ok(v),
+                Ok(Err(e)) => {
+                    last.set(Some(e));
+                    Err(match e {
+                        wire::WireError::Incomplete => clients::OpError::Incomplete,
+                        wire::WireError::Timeout => clients::OpError::Timeout,
+                        // Final, whatever it was: kept in `last`.
+                        _ => clients::OpError::Malformed,
+                    })
+                }
+            }
+        }
+    })
+    .await;
+    got.map_err(|e| match e {
+        clients::OpError::Timeout if last.get().is_none() => wire::WireError::Timeout,
+        _ => last.get().unwrap_or(wire::WireError::Timeout),
+    })
+}
+
+/// A raw MailSlurper listing page as the same rule reads it (#433):
+/// `Ok(Some(reply))` when that very reply is complete, one page whose
+/// distinct items are exactly `want` and its `totalRecords`; `Ok(None)` when
+/// the store is still catching up (fewer records, or a page and a count
+/// that disagree); `Err` for anything final (a refusal, a malformed reply,
+/// more than `want`). A reported total alone never supplies ids.
+fn slurper_listing(status: u16, v: &serde_json::Value, want: usize) -> Result<Option<()>, String> {
+    let n = if status != 200 {
+        Err(clients::OpError::Status(status))
+    } else {
+        match (v["totalRecords"].as_u64(), &v["mailItems"]) {
+            (Some(0), serde_json::Value::Null) => Ok(0),
+            (Some(total), serde_json::Value::Array(items)) => {
+                let ids: std::collections::BTreeSet<Option<&str>> =
+                    items.iter().map(|m| m["id"].as_str()).collect();
+                if ids.contains(&None) {
+                    Err(clients::OpError::Malformed)
+                } else if ids.len() == items.len() && items.len() as u64 == total {
+                    Ok(items.len())
+                } else {
+                    Err(clients::OpError::Incomplete)
+                }
+            }
+            _ => Err(clients::OpError::Malformed),
+        }
+    };
+    if api::unsettled(&n, want) {
+        return Ok(None);
+    }
+    match n {
+        Ok(n) if n == want => Ok(Some(())),
+        Ok(n) => Err(format!("{n} listed, more than the {want} sent")),
+        Err(e) => Err(format!("the listing failed: {e:?}")),
+    }
+}
+
+/// Read a raw MailSlurper listing with `read` until [`slurper_listing`]
+/// settles it or the next read could not begin before `deadline`; the
+/// complete reply itself is returned, never a later one.
+async fn slurper_settled<F, Fut>(
+    deadline: tokio::time::Instant,
+    want: usize,
+    mut read: F,
+) -> Result<(Vec<u8>, serde_json::Value), String>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = (u16, Vec<u8>)>,
+{
+    loop {
+        let (status, body) = tokio::time::timeout_at(deadline, read())
+            .await
+            .map_err(|_| format!("no complete listing of {want} within the bound"))?;
+        let v: serde_json::Value = serde_json::from_slice(&body).unwrap_or_default();
+        match slurper_listing(status, &v, want)? {
+            Some(()) => return Ok((body, v)),
+            None if tokio::time::Instant::now() + api::SETTLE_POLL >= deadline => {
+                return Err(format!(
+                    "no complete listing of {want} within the bound: {}",
+                    String::from_utf8_lossy(&body)
+                ));
+            }
+            None => tokio::time::sleep(api::SETTLE_POLL).await,
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_real_proofs_wire_wait_reads_a_moving_or_short_store_again_and_stops_on_anything_final() {
+    use wire::WireError as W;
+    let run = |answers: Vec<Result<Vec<u8>, W>>| async move {
+        let start = tokio::time::Instant::now();
+        let reads = std::cell::Cell::new(0usize);
+        let got = wire_settled(start + Duration::from_secs(1), 3, Vec::len, || {
+            let k = reads.get();
+            reads.set(k + 1);
+            let a = answers[k.min(answers.len() - 1)].clone();
+            async move { a }
+        })
+        .await;
+        (got, reads.get())
+    };
+    // Moving, then short, then every message: read again until it shows.
+    assert_eq!(
+        run(vec![Err(W::Incomplete), Ok(vec![1]), Ok(vec![1, 2, 3])]).await,
+        (Ok(vec![1, 2, 3]), 3)
+    );
+    // Moving to the bound: the wire's own Incomplete.
+    assert_eq!(
+        run(vec![Err(W::Incomplete)]).await,
+        (Err(W::Incomplete), 10)
+    );
+    // Short to the bound: the last count stands.
+    assert_eq!(run(vec![Ok(vec![1])]).await, (Ok(vec![1]), 10));
+    // Final at once: too many, or any other error, kept as it was.
+    for answer in [
+        Ok(vec![1, 2, 3, 4]),
+        Err(W::Malformed),
+        Err(W::Refused),
+        Err(W::Io),
+        Err(W::Oversized),
+    ] {
+        assert_eq!(run(vec![answer.clone()]).await, (answer, 1));
+    }
+    // A read the bound cuts is no answer: the one before stands.
+    let start = tokio::time::Instant::now();
+    let reads = std::cell::Cell::new(0usize);
+    let got = wire_settled(start + Duration::from_secs(1), 3, Vec::len, || {
+        reads.set(reads.get() + 1);
+        let first = reads.get() == 1;
+        async move {
+            if first {
+                Ok(vec![1u8])
+            } else {
+                std::future::pending().await
+            }
+        }
+    })
+    .await;
+    assert_eq!((got, reads.get()), (Ok(vec![1]), 2));
+    // The first read cut by the bound is a timeout.
+    let got = wire_settled(
+        tokio::time::Instant::now() + Duration::from_secs(1),
+        3,
+        Vec::<u8>::len,
+        std::future::pending,
+    )
+    .await;
+    assert_eq!(got, Err(W::Timeout));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_raw_mailslurper_listing_is_complete_only_when_its_own_page_matches_its_count() {
+    let page = |ids: &[&str], total: u64| {
+        let items: Vec<serde_json::Value> =
+            ids.iter().map(|i| serde_json::json!({"id": i})).collect();
+        serde_json::json!({"mailItems": items, "totalPages": 1, "totalRecords": total})
+    };
+    // A count that reached the sent number with a page that did not is not
+    // complete: the very reply must hold every id.
+    assert_eq!(slurper_listing(200, &page(&["a", "b"], 3), 3), Ok(None));
+    assert_eq!(slurper_listing(200, &page(&["a"], 1), 3), Ok(None));
+    assert_eq!(
+        slurper_listing(200, &page(&["a", "a", "b"], 3), 3),
+        Ok(None)
+    );
+    assert_eq!(
+        slurper_listing(
+            200,
+            &serde_json::json!({"mailItems": null, "totalRecords": 0}),
+            3
+        ),
+        Ok(None)
+    );
+    assert_eq!(
+        slurper_listing(200, &page(&["a", "b", "c"], 3), 3),
+        Ok(Some(()))
+    );
+    for (status, v, e) in [
+        (
+            200,
+            page(&["a", "b", "c", "d"], 4),
+            "4 listed, more than the 3 sent",
+        ),
+        (
+            500,
+            page(&["a", "b", "c"], 3),
+            "the listing failed: Status(500)",
+        ),
+        (
+            200,
+            serde_json::json!({"mailItems": [{"id": 1}], "totalRecords": 1}),
+            "the listing failed: Malformed",
+        ),
+        (200, serde_json::json!([]), "the listing failed: Malformed"),
+    ] {
+        assert_eq!(slurper_listing(status, &v, 3), Err(e.to_owned()), "{v}");
+    }
+    // The settling read returns that complete reply, after a moving and a
+    // short one, and fails at its bound on one that never completes.
+    let replies = [
+        page(&["a", "b"], 3),
+        page(&["a"], 1),
+        page(&["a", "b", "c"], 3),
+    ];
+    let reads = std::cell::Cell::new(0usize);
+    let (body, v) = slurper_settled(
+        tokio::time::Instant::now() + Duration::from_secs(10),
+        3,
+        || {
+            let k = reads.get();
+            reads.set(k + 1);
+            let r = replies[k.min(2)].to_string().into_bytes();
+            async move { (200, r) }
+        },
+    )
+    .await
+    .unwrap();
+    assert_eq!((v, reads.get()), (page(&["a", "b", "c"], 3), 3));
+    assert_eq!(body, page(&["a", "b", "c"], 3).to_string().into_bytes());
+    let e = slurper_settled(
+        tokio::time::Instant::now() + Duration::from_secs(1),
+        3,
+        || async { (200, page(&["a", "b"], 3).to_string().into_bytes()) },
+    )
+    .await
+    .unwrap_err();
+    assert!(
+        e.starts_with("no complete listing of 3 within the bound"),
+        "{e}"
+    );
+    let e = slurper_settled(
+        tokio::time::Instant::now() + Duration::from_secs(1),
+        3,
+        || async { (404, b"{}".to_vec()) },
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(e, "the listing failed: Status(404)");
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 #[ignore = "needs MAIL_COMPARE_MAILPIT and MAIL_COMPARE_MAILHOG (pinned executables)"]
 async fn real_competitors_decode_complete_scans_searches_and_stored_bodies() {
@@ -4753,16 +5016,10 @@ async fn real_competitors_decode_complete_scans_searches_and_stored_bodies() {
         for i in 0..2 {
             send_as(owned.smtp, None, &format!("unrelated {i}"), "nothing").await;
         }
-        let until = Instant::now() + Duration::from_secs(30);
-        let listing = loop {
-            match owned.list_all(8).await {
-                Ok(l) if l.len() == 262 => break l,
-                other => {
-                    let seen = other.map(|l| l.len());
-                    assert!(Instant::now() < until, "{t}: never listed 262: {seen:?}");
-                    tokio::time::sleep(Duration::from_millis(25)).await;
-                }
-            }
+        let until = tokio::time::Instant::now() + Duration::from_secs(30);
+        let listing = match wire_settled(until, 262, Vec::len, || owned.list_all(8)).await {
+            Ok(l) if l.len() == 262 => l,
+            other => panic!("{t}: never listed 262: {:?}", other.map(|l| l.len())),
         };
         let ids: std::collections::BTreeSet<_> = listing.iter().map(|(_, id)| id).collect();
         assert_eq!(ids.len(), 262, "{t}: distinct ids");
@@ -4853,11 +5110,31 @@ async fn real_competitor_caps_are_probed_against_the_declared_storage_facts() {
     // is not synchronous with acceptance, so a workload must never reach
     // the cap, never that eviction timing or order is established. If it
     // does evict inside the window, only a prefix of the oldest may go.
-    let window = Instant::now();
+    // A scan that moves while it evicts is read again, by the settle
+    // rule's classification (#433), within the same window; every other
+    // error is final, and a read the window cuts leaves the one before.
+    let window = tokio::time::Instant::now() + Duration::from_secs(20);
+    let mut last = None;
     let kept = loop {
-        let kept = owned.list_all(8).await.unwrap();
-        if kept.len() < 8 || window.elapsed() > Duration::from_secs(20) {
-            break kept;
+        match tokio::time::timeout_at(window, owned.list_all(8)).await {
+            Ok(Ok(kept)) if kept.len() < 8 => break kept,
+            Ok(Ok(kept)) => last = Some(kept),
+            Ok(Err(e))
+                if !api::unsettled(
+                    &Err(match e {
+                        wire::WireError::Incomplete => clients::OpError::Incomplete,
+                        _ => clients::OpError::Malformed,
+                    }),
+                    0,
+                ) =>
+            {
+                panic!("Mailpit cap probe listing: {e:?}")
+            }
+            Ok(Err(_)) => {}
+            Err(_) => break last.expect("a complete listing within the window"),
+        }
+        if tokio::time::Instant::now() + Duration::from_millis(250) >= window {
+            break last.expect("a complete listing within the window");
         }
         tokio::time::sleep(Duration::from_millis(250)).await;
     };
@@ -4891,15 +5168,11 @@ async fn real_competitor_caps_are_probed_against_the_declared_storage_facts() {
     for i in 0..1200 {
         send_authored(&owned, &wire::authored(163, "capprobe0002", i, &kinds)).await;
     }
-    let until = Instant::now() + Duration::from_secs(60);
-    loop {
-        let n = owned.list_all(8).await.map(|l| l.len());
-        if matches!(n, Ok(1200)) {
-            break;
-        }
-        assert!(Instant::now() < until, "MailHog never listed 1200: {n:?}");
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    let until = tokio::time::Instant::now() + Duration::from_secs(60);
+    let n = wire_settled(until, 1200, Vec::len, || owned.list_all(8))
+        .await
+        .map(|l| l.len());
+    assert_eq!(n, Ok(1200), "MailHog never listed 1200");
     assert!(owned.shutdown().await.proved());
 }
 
@@ -6830,17 +7103,14 @@ async fn capture_wire_corpus_mailslurper() {
         send_raw(owned.smtp, false, rcpt, raw).await;
     }
     let list = "/mail?pageNumber=1".to_owned();
-    // Accept is not storage for MailSlurper: wait for all of them.
-    let until = Instant::now() + Duration::from_secs(10);
-    let listed = loop {
-        let (s, body) = owned.http.get(&list).await.unwrap();
-        let v = json(&body);
-        if s == 200 && v["totalRecords"] == mail.len() {
-            break (body, v);
-        }
-        assert!(Instant::now() < until, "{t} never listed all of them");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    };
+    // Accept is not storage for MailSlurper: wait for all of them, by one
+    // complete page whose items are its count (#433), and keep that reply.
+    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    let listed = slurper_settled(until, mail.len(), || async {
+        owned.http.get(&list).await.unwrap()
+    })
+    .await
+    .unwrap_or_else(|e| panic!("{t} never listed all of them: {e}"));
     let id_of = |subject: &str| -> String {
         listed.1["mailItems"]
             .as_array()
@@ -7521,13 +7791,20 @@ async fn real_mailslurper_through_the_adapter_lists_searches_reads_and_waits() {
         assert!(!is_error, "{name} {args}: {v}");
         v
     };
-    // MailSlurper sends its 250 before it stores the mail: wait for all three.
-    let until = Instant::now() + Duration::from_secs(10);
-    while call(&mut c, "mailslurper_list", serde_json::json!({})).await["totalRecords"] != 3 {
-        assert!(Instant::now() < until, "MailSlurper never listed all three");
-        tokio::time::sleep(Duration::from_millis(20)).await;
-    }
-    let listed = call(&mut c, "mailslurper_list", serde_json::json!({})).await;
+    // MailSlurper sends its 250 before it stores the mail: wait for all
+    // three, by one complete page whose items are its count (#433), and
+    // read the id from that very reply.
+    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    let listed = loop {
+        let v = call(&mut c, "mailslurper_list", serde_json::json!({})).await;
+        match slurper_listing(200, &v, 3) {
+            Ok(Some(())) => break v,
+            Ok(None) if tokio::time::Instant::now() + api::SETTLE_POLL < until => {
+                tokio::time::sleep(api::SETTLE_POLL).await
+            }
+            other => panic!("MailSlurper never listed all three: {other:?}: {v}"),
+        }
+    };
     let first = listed["mailItems"][0]["id"].as_str().unwrap().to_owned();
     let hits = call(
         &mut c,

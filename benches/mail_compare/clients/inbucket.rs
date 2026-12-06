@@ -3,6 +3,11 @@
 //! (named by the address's local part), listed whole, a message's source by
 //! id, delete by id and purge of one mailbox. The narrowest clear is
 //! therefore one recipient's mailbox.
+//!
+//! The read states no id: the client's `source` command prints the message
+//! source of `mailbox/{name}/{id}/source` (`inbucket-rest-apiv1.sh`,
+//! `inbucket-rest-routes.go`), so `get` names its result by the key it
+//! addressed, and a sender's `Message-ID` is never taken for it.
 
 use super::{
     Capability, Cite, ClearScope, Conn, Fetched, Method, OpError, Operation, Page, Paging, Scope,

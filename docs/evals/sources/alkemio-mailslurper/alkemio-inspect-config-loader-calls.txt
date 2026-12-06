@@ -1,0 +1,17 @@
+# every call to github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile
+main.setupConfig	95cfa6
+
+# every call to github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfiguration
+github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile	914d78
+
+# every call to main.setupConfig
+main.main	95bbb0
+
+# every call from an own function into encoding/json, encoding/xml or encoding/gob
+github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfiguration	914c70	encoding/json.Unmarshal
+github.com/mailslurper/mailslurper/pkg/mailslurper.(*Configuration).SaveConfiguration	914e26	encoding/json.Marshal
+github.com/mailslurper/mailslurper/pkg/mailslurper.GetServerVersionFromMaster	92a94b	encoding/json.Unmarshal
+
+# every call from an own function to os.Open, os.OpenFile, os.Create, io/ioutil.ReadFile, io/ioutil.ReadAll, io/ioutil.ReadDir, os.ReadFile
+github.com/mailslurper/mailslurper/pkg/mailslurper.LoadConfigurationFromFile	914d4f	os.OpenFile
+github.com/mailslurper/mailslurper/cmd/mailslurper/www._escLocalFS.Open	935d46	os.OpenFile

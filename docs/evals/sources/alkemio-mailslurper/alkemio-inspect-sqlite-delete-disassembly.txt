@@ -1,0 +1,288 @@
+0000000000928900 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate>: 1587 bytes
+  928900:	mov    rcx,QWORD PTR fs:0xfffffffffffffff8
+  928909:	lea    rax,[rsp-0xa8]
+  928911:	cmp    rax,QWORD PTR [rcx+0x10]
+  928915:	jbe    928f29 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x629>
+  92891b:	sub    rsp,0x128
+  928922:	mov    QWORD PTR [rsp+0x120],rbp
+  92892a:	lea    rbp,[rsp+0x120]
+  928932:	mov    rax,QWORD PTR [rsp+0x140]
+  92893a:	test   rax,rax
+  92893d:	jg     928e74 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x574>
+  928943:	mov    ecx,0x0
+  928948:	mov    edx,0x0
+  92894d:	lea    rbx,[rsp+0x60]
+  928952:	mov    QWORD PTR [rsp+0x78],rcx
+  928957:	mov    QWORD PTR [rsp+0x70],rdx
+  92895c:	mov    QWORD PTR [rsp+0xf8],rbx
+  928964:	nop
+  928965:	jg     928e37 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x537>
+  92896b:	xor    esi,esi
+  92896d:	xor    edi,edi
+  92896f:	mov    QWORD PTR [rsp],0x0
+  928977:	lea    rax,[rip+0x251f9b]        # b7a919 <go.string.*+0x298d9>    ; string 98 bytes: "DELETE FROM attachment WHERE attachment.mailItemID IN (SELECT mailitem.id FROM mailitem WHERE 1=1 "
+  92897e:	mov    QWORD PTR [rsp+0x8],rax
+  928983:	mov    QWORD PTR [rsp+0x10],0x62
+  92898c:	mov    QWORD PTR [rsp+0x18],rdi
+  928991:	mov    QWORD PTR [rsp+0x20],rsi
+  928996:	lea    rax,[rip+0x2286aa]        # b51047 <go.string.*+0x7>    ; string 1 bytes: ")"
+  92899d:	mov    QWORD PTR [rsp+0x28],rax
+  9289a2:	mov    QWORD PTR [rsp+0x30],0x1
+  9289ab:	call   44ed00 <runtime.concatstring3>
+  9289b0:	mov    rax,QWORD PTR [rsp+0x130]
+  9289b8:	mov    rcx,QWORD PTR [rax+0x8]
+  9289bc:	mov    rdx,QWORD PTR [rsp+0x38]
+  9289c1:	mov    QWORD PTR [rsp+0xd8],rdx
+  9289c9:	mov    rbx,QWORD PTR [rsp+0x40]
+  9289ce:	mov    QWORD PTR [rsp+0x60],rbx
+  9289d3:	mov    rsi,QWORD PTR [rip+0xa0479e]        # 132d178 <context.background>
+  9289da:	mov    QWORD PTR [rsp],rcx
+  9289de:	lea    rcx,[rip+0x47fa7b]        # da8460 <go.itab.*context.emptyCtx,context.Context>
+  9289e5:	mov    QWORD PTR [rsp+0x8],rcx
+  9289ea:	mov    QWORD PTR [rsp+0x10],rsi
+  9289ef:	mov    QWORD PTR [rsp+0x18],rdx
+  9289f4:	mov    QWORD PTR [rsp+0x20],rbx
+  9289f9:	mov    rsi,QWORD PTR [rsp+0xf8]
+  928a01:	mov    QWORD PTR [rsp+0x28],rsi
+  928a06:	mov    rdi,QWORD PTR [rsp+0x70]
+  928a0b:	mov    QWORD PTR [rsp+0x30],rdi
+  928a10:	mov    r8,QWORD PTR [rsp+0x78]
+  928a15:	mov    QWORD PTR [rsp+0x38],r8
+  928a1a:	call   84eb90 <database/sql.(*DB).ExecContext>
+  928a1f:	mov    rax,QWORD PTR [rsp+0x50]
+  928a24:	mov    rcx,QWORD PTR [rsp+0x58]
+  928a29:	test   rax,rax
+  928a2c:	jne    928d12 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x412>
+  928a32:	nop
+  928a33:	mov    rax,QWORD PTR [rsp+0x140]
+  928a3b:	test   rax,rax
+  928a3e:	jg     928cd5 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x3d5>
+  928a44:	xor    ecx,ecx
+  928a46:	xor    edx,edx
+  928a48:	mov    QWORD PTR [rsp],0x0
+  928a50:	lea    rax,[rip+0x23d5a2]        # b65ff9 <go.string.*+0x14fb9>    ; string 30 bytes: "DELETE FROM mailitem WHERE 1=1"
+  928a57:	mov    QWORD PTR [rsp+0x8],rax
+  928a5c:	mov    QWORD PTR [rsp+0x10],0x1e
+  928a65:	mov    QWORD PTR [rsp+0x18],rcx
+  928a6a:	mov    QWORD PTR [rsp+0x20],rdx
+  928a6f:	call   44ec90 <runtime.concatstring2>
+  928a74:	mov    rax,QWORD PTR [rsp+0x130]
+  928a7c:	mov    rax,QWORD PTR [rax+0x8]
+  928a80:	mov    rcx,QWORD PTR [rsp+0x28]
+  928a85:	mov    QWORD PTR [rsp+0xd0],rcx
+  928a8d:	mov    rdx,QWORD PTR [rsp+0x30]
+  928a92:	mov    QWORD PTR [rsp+0x68],rdx
+  928a97:	mov    rbx,QWORD PTR [rip+0xa046da]        # 132d178 <context.background>
+  928a9e:	mov    QWORD PTR [rsp],rax
+  928aa2:	lea    rax,[rip+0x47f9b7]        # da8460 <go.itab.*context.emptyCtx,context.Context>
+  928aa9:	mov    QWORD PTR [rsp+0x8],rax
+  928aae:	mov    QWORD PTR [rsp+0x10],rbx
+  928ab3:	mov    QWORD PTR [rsp+0x18],rcx
+  928ab8:	mov    QWORD PTR [rsp+0x20],rdx
+  928abd:	mov    rax,QWORD PTR [rsp+0xf8]
+  928ac5:	mov    QWORD PTR [rsp+0x28],rax
+  928aca:	mov    rax,QWORD PTR [rsp+0x70]
+  928acf:	mov    QWORD PTR [rsp+0x30],rax
+  928ad4:	mov    rax,QWORD PTR [rsp+0x78]
+  928ad9:	mov    QWORD PTR [rsp+0x38],rax
+  928ade:	call   84eb90 <database/sql.(*DB).ExecContext>
+  928ae3:	mov    rax,QWORD PTR [rsp+0x40]
+  928ae8:	mov    rcx,QWORD PTR [rsp+0x48]
+  928aed:	mov    rdx,QWORD PTR [rsp+0x50]
+  928af2:	mov    rbx,QWORD PTR [rsp+0x58]
+  928af7:	test   rdx,rdx
+  928afa:	jne    928bb0 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x2b0>
+  928b00:	mov    rax,QWORD PTR [rax+0x20]
+  928b04:	mov    QWORD PTR [rsp],rcx
+  928b08:	call   rax
+  928b0a:	mov    rax,QWORD PTR [rsp+0x8]
+  928b0f:	mov    rcx,QWORD PTR [rsp+0x10]
+  928b14:	mov    rdx,QWORD PTR [rsp+0x18]
+  928b19:	test   rcx,rcx
+  928b1c:	je     928b88 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x288>
+  928b1e:	mov    QWORD PTR [rsp],rcx
+  928b22:	mov    QWORD PTR [rsp+0x8],rdx
+  928b27:	lea    rax,[rip+0x24d12c]        # b75c5a <go.string.*+0x24c1a>    ; string 56 bytes: "Error getting count of rows affected when deleting mails"
+  928b2e:	mov    QWORD PTR [rsp+0x10],rax
+  928b33:	mov    QWORD PTR [rsp+0x18],0x38
+  928b3c:	mov    QWORD PTR [rsp+0x20],0x0
+  928b45:	xorps  xmm0,xmm0
+  928b48:	movups XMMWORD PTR [rsp+0x28],xmm0
+  928b4d:	call   85b490 <github.com/pkg/errors.Wrapf>
+  928b52:	mov    rax,QWORD PTR [rsp+0x38]
+  928b57:	mov    rcx,QWORD PTR [rsp+0x40]
+  928b5c:	mov    QWORD PTR [rsp+0x148],0x0
+  928b68:	mov    QWORD PTR [rsp+0x150],rax
+  928b70:	mov    QWORD PTR [rsp+0x158],rcx
+  928b78:	mov    rbp,QWORD PTR [rsp+0x120]
+  928b80:	add    rsp,0x128
+  928b87:	ret
+  928b88:	mov    QWORD PTR [rsp+0x148],rax
+  928b90:	mov    QWORD PTR [rsp+0x150],rcx
+  928b98:	mov    QWORD PTR [rsp+0x158],rdx
+  928ba0:	mov    rbp,QWORD PTR [rsp+0x120]
+  928ba8:	add    rsp,0x128
+  928baf:	ret
+  928bb0:	mov    QWORD PTR [rsp+0x80],rdx
+  928bb8:	mov    QWORD PTR [rsp+0xe8],rbx
+  928bc0:	mov    rax,QWORD PTR [rsp+0x138]
+  928bc8:	mov    QWORD PTR [rsp],rax
+  928bcc:	mov    rax,QWORD PTR [rsp+0x140]
+  928bd4:	mov    QWORD PTR [rsp+0x8],rax
+  928bd9:	call   4113a0 <runtime.convTstring>
+  928bde:	mov    rax,QWORD PTR [rsp+0x10]
+  928be3:	mov    QWORD PTR [rsp+0xf0],rax
+  928beb:	mov    rcx,QWORD PTR [rsp+0xd0]
+  928bf3:	mov    QWORD PTR [rsp],rcx
+  928bf7:	mov    rcx,QWORD PTR [rsp+0x68]
+  928bfc:	mov    QWORD PTR [rsp+0x8],rcx
+  928c01:	call   4113a0 <runtime.convTstring>
+  928c06:	mov    rax,QWORD PTR [rsp+0x10]
+  928c0b:	xorps  xmm0,xmm0
+  928c0e:	movups XMMWORD PTR [rsp+0x100],xmm0
+  928c16:	movups XMMWORD PTR [rsp+0x110],xmm0
+  928c1e:	lea    rcx,[rip+0x14ad9b]        # a739c0 <runtime.rodata+0x5d9c0>    ; runtime type: string string
+  928c25:	mov    QWORD PTR [rsp+0x100],rcx
+  928c2d:	mov    rdx,QWORD PTR [rsp+0xf0]
+  928c35:	mov    QWORD PTR [rsp+0x108],rdx
+  928c3d:	mov    QWORD PTR [rsp+0x110],rcx
+  928c45:	mov    QWORD PTR [rsp+0x118],rax
+  928c4d:	mov    rax,QWORD PTR [rsp+0x80]
+  928c55:	mov    QWORD PTR [rsp],rax
+  928c59:	mov    rax,QWORD PTR [rsp+0xe8]
+  928c61:	mov    QWORD PTR [rsp+0x8],rax
+  928c66:	lea    rax,[rip+0x23f7b1]        # b6841e <go.string.*+0x173de>    ; string 33 bytes: "Error deleting mails after %s: %s"
+  928c6d:	mov    QWORD PTR [rsp+0x10],rax
+  928c72:	mov    QWORD PTR [rsp+0x18],0x21
+  928c7b:	lea    rax,[rsp+0x100]
+  928c83:	mov    QWORD PTR [rsp+0x20],rax
+  928c88:	mov    QWORD PTR [rsp+0x28],0x2
+  928c91:	mov    QWORD PTR [rsp+0x30],0x2
+  928c9a:	call   85b490 <github.com/pkg/errors.Wrapf>
+  928c9f:	mov    rax,QWORD PTR [rsp+0x38]
+  928ca4:	mov    rcx,QWORD PTR [rsp+0x40]
+  928ca9:	mov    QWORD PTR [rsp+0x148],0x0
+  928cb5:	mov    QWORD PTR [rsp+0x150],rax
+  928cbd:	mov    QWORD PTR [rsp+0x158],rcx
+  928cc5:	mov    rbp,QWORD PTR [rsp+0x120]
+  928ccd:	add    rsp,0x128
+  928cd4:	ret
+  928cd5:	lea    rax,[rsp+0x90]
+  928cdd:	mov    QWORD PTR [rsp],rax
+  928ce1:	xorps  xmm0,xmm0
+  928ce4:	movups XMMWORD PTR [rsp+0x8],xmm0
+  928ce9:	lea    rax,[rip+0x234d98]        # b5da88 <go.string.*+0xca48>    ; string 19 bytes: " AND dateSent <= ? "
+  928cf0:	mov    QWORD PTR [rsp+0x18],rax
+  928cf5:	mov    QWORD PTR [rsp+0x20],0x13
+  928cfe:	call   44ec90 <runtime.concatstring2>
+  928d03:	mov    rcx,QWORD PTR [rsp+0x28]
+  928d08:	mov    rdx,QWORD PTR [rsp+0x30]
+  928d0d:	jmp    928a48 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x148>
+  928d12:	mov    QWORD PTR [rsp+0x88],rax
+  928d1a:	mov    QWORD PTR [rsp+0xe0],rcx
+  928d22:	mov    rax,QWORD PTR [rsp+0x138]
+  928d2a:	mov    QWORD PTR [rsp],rax
+  928d2e:	mov    rax,QWORD PTR [rsp+0x140]
+  928d36:	mov    QWORD PTR [rsp+0x8],rax
+  928d3b:	call   4113a0 <runtime.convTstring>
+  928d40:	mov    rax,QWORD PTR [rsp+0x10]
+  928d45:	mov    QWORD PTR [rsp+0xf0],rax
+  928d4d:	mov    rcx,QWORD PTR [rsp+0xd8]
+  928d55:	mov    QWORD PTR [rsp],rcx
+  928d59:	mov    rcx,QWORD PTR [rsp+0x60]
+  928d5e:	mov    QWORD PTR [rsp+0x8],rcx
+  928d63:	call   4113a0 <runtime.convTstring>
+  928d68:	mov    rax,QWORD PTR [rsp+0x10]
+  928d6d:	xorps  xmm0,xmm0
+  928d70:	movups XMMWORD PTR [rsp+0x100],xmm0
+  928d78:	movups XMMWORD PTR [rsp+0x110],xmm0
+  928d80:	lea    rcx,[rip+0x14ac39]        # a739c0 <runtime.rodata+0x5d9c0>    ; runtime type: string string
+  928d87:	mov    QWORD PTR [rsp+0x100],rcx
+  928d8f:	mov    rdx,QWORD PTR [rsp+0xf0]
+  928d97:	mov    QWORD PTR [rsp+0x108],rdx
+  928d9f:	mov    QWORD PTR [rsp+0x110],rcx
+  928da7:	mov    QWORD PTR [rsp+0x118],rax
+  928daf:	mov    rax,QWORD PTR [rsp+0x88]
+  928db7:	mov    QWORD PTR [rsp],rax
+  928dbb:	mov    rax,QWORD PTR [rsp+0xe0]
+  928dc3:	mov    QWORD PTR [rsp+0x8],rax
+  928dc8:	lea    rax,[rip+0x249d97]        # b72b66 <go.string.*+0x21b26>    ; string 49 bytes: "Error deleting attachments for mails after %s: %s"
+  928dcf:	mov    QWORD PTR [rsp+0x10],rax
+  928dd4:	mov    QWORD PTR [rsp+0x18],0x31
+  928ddd:	lea    rax,[rsp+0x100]
+  928de5:	mov    QWORD PTR [rsp+0x20],rax
+  928dea:	mov    QWORD PTR [rsp+0x28],0x2
+  928df3:	mov    QWORD PTR [rsp+0x30],0x2
+  928dfc:	call   85b490 <github.com/pkg/errors.Wrapf>
+  928e01:	mov    rax,QWORD PTR [rsp+0x40]
+  928e06:	mov    rcx,QWORD PTR [rsp+0x38]
+  928e0b:	mov    QWORD PTR [rsp+0x148],0x0
+  928e17:	mov    QWORD PTR [rsp+0x150],rcx
+  928e1f:	mov    QWORD PTR [rsp+0x158],rax
+  928e27:	mov    rbp,QWORD PTR [rsp+0x120]
+  928e2f:	add    rsp,0x128
+  928e36:	ret
+  928e37:	lea    rax,[rsp+0xb0]
+  928e3f:	mov    QWORD PTR [rsp],rax
+  928e43:	xorps  xmm0,xmm0
+  928e46:	movups XMMWORD PTR [rsp+0x8],xmm0
+  928e4b:	lea    rax,[rip+0x23b50f]        # b64361 <go.string.*+0x13321>    ; string 28 bytes: " AND mailitem.dateSent <= ? "
+  928e52:	mov    QWORD PTR [rsp+0x18],rax
+  928e57:	mov    QWORD PTR [rsp+0x20],0x1c
+  928e60:	call   44ec90 <runtime.concatstring2>
+  928e65:	mov    rsi,QWORD PTR [rsp+0x30]
+  928e6a:	mov    rdi,QWORD PTR [rsp+0x28]
+  928e6f:	jmp    92896f <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x6f>
+  928e74:	mov    rcx,QWORD PTR [rsp+0x138]
+  928e7c:	mov    QWORD PTR [rsp],rcx
+  928e80:	mov    QWORD PTR [rsp+0x8],rax
+  928e85:	call   4113a0 <runtime.convTstring>
+  928e8a:	mov    rax,QWORD PTR [rsp+0x10]
+  928e8f:	mov    QWORD PTR [rsp+0xf0],rax
+  928e97:	lea    rcx,[rip+0x16dc02]        # a96aa0 <runtime.rodata+0x80aa0>    ; runtime type: interface interface {}
+  928e9e:	mov    QWORD PTR [rsp],rcx
+  928ea2:	lea    rcx,[rsp+0x60]
+  928ea7:	mov    QWORD PTR [rsp+0x8],rcx
+  928eac:	xorps  xmm0,xmm0
+  928eaf:	movups XMMWORD PTR [rsp+0x10],xmm0
+  928eb4:	mov    QWORD PTR [rsp+0x20],0x1
+  928ebd:	call   44b000 <runtime.growslice>
+  928ec2:	mov    rax,QWORD PTR [rsp+0x28]
+  928ec7:	mov    rcx,QWORD PTR [rsp+0x30]
+  928ecc:	mov    rdx,QWORD PTR [rsp+0x38]
+  928ed1:	lea    rbx,[rip+0x14aae8]        # a739c0 <runtime.rodata+0x5d9c0>    ; runtime type: string string
+  928ed8:	mov    QWORD PTR [rax],rbx
+  928edb:	cmp    DWORD PTR [rip+0xa256ce],0x0        # 134e5b0 <runtime.writeBarrier>
+  928ee2:	jne    928f10 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x610>
+  928ee4:	mov    rsi,QWORD PTR [rsp+0xf0]
+  928eec:	mov    QWORD PTR [rax+0x8],rsi
+  928ef0:	lea    rsi,[rcx+0x1]
+  928ef4:	mov    rdi,QWORD PTR [rsp+0x140]
+  928efc:	test   rdi,rdi
+  928eff:	mov    rcx,rdx
+  928f02:	mov    rdx,rsi
+  928f05:	mov    rbx,rax
+  928f08:	mov    rax,rdi
+  928f0b:	jmp    928952 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x52>
+  928f10:	lea    rdi,[rax+0x8]
+  928f14:	mov    rsi,rax
+  928f17:	mov    rax,QWORD PTR [rsp+0xf0]
+  928f1f:	call   462900 <runtime.gcWriteBarrier>
+  928f24:	mov    rax,rsi
+  928f27:	jmp    928ef0 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate+0x5f0>
+  928f29:	call   460980 <runtime.morestack_noctxt>
+  928f2e:	jmp    928900 <github.com/mailslurper/mailslurper/pkg/mailslurper.(*SQLiteStorage).DeleteMailsAfterDate>
+  928f33:	int3
+  928f34:	int3
+  928f35:	int3
+  928f36:	int3
+  928f37:	int3
+  928f38:	int3
+  928f39:	int3
+  928f3a:	int3
+  928f3b:	int3
+  928f3c:	int3
+  928f3d:	int3
+  928f3e:	int3
+  928f3f:	int3
+

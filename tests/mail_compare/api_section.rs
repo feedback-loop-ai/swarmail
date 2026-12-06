@@ -7285,15 +7285,84 @@ fn hold_pinned(dir: &Path, target: TargetKind) -> Held {
     }
 }
 
-/// Every id of the held store, complete, within one bound.
-async fn all_ids(c: &clients::Client) -> BTreeSet<String> {
-    let d = tokio::time::Instant::now() + Duration::from_secs(60);
-    c.all_ids(d)
-        .await
-        .expect("a complete listing")
-        .expect("a store-wide listing")
-        .into_iter()
-        .collect()
+/// The bound of a host proof's wait for the mail it seeded, and of each
+/// strict listing after its mutation.
+const SEED_WAIT: Duration = Duration::from_secs(60);
+
+/// A host proof's wait for the `want` messages it seeded (#433), as the
+/// measured path waits for a fill ([`api::settled`], [`api::unsettled`]): a
+/// store that answers `250` before it stores (MailSlurper) can show fewer,
+/// or a count and a page that disagree ([`clients::OpError::Incomplete`]),
+/// while it catches up, so either is read again every
+/// [`api::SETTLE_POLL`] until the one `deadline`. Any other answer is final:
+/// enough, too many, a refusal, a malformed page, or no store-wide listing
+/// at all. Only exactly `want` distinct ids pass; anything else is a
+/// diagnosis naming the target, the count wanted and what the store showed.
+async fn seeded<F, Fut>(
+    target: &str,
+    want: usize,
+    deadline: tokio::time::Instant,
+    mut read: F,
+) -> Result<BTreeSet<String>, String>
+where
+    F: FnMut() -> Fut,
+    Fut: std::future::Future<Output = Result<Option<Vec<String>>, clients::OpError>>,
+{
+    // No store-wide listing is final: it can never show the seed.
+    let len = |ids: &Option<BTreeSet<String>>| ids.as_ref().map_or(usize::MAX, BTreeSet::len);
+    let got = api::settled(deadline, want, len, || {
+        let next = read();
+        async move { Ok(next.await?.map(|ids| ids.into_iter().collect())) }
+    })
+    .await;
+    match got {
+        Ok(Some(ids)) if ids.len() == want => Ok(ids),
+        Ok(Some(ids)) if ids.len() < want => Err(format!(
+            "{target}: {} of {want} seeded messages visible within the bound",
+            ids.len()
+        )),
+        Ok(Some(ids)) => Err(format!(
+            "{target}: {} messages listed, more than the {want} seeded",
+            ids.len()
+        )),
+        Ok(None) => Err(format!(
+            "{target}: no store-wide listing to wait for {want} seeded messages"
+        )),
+        Err(clients::OpError::Incomplete) => Err(format!(
+            "{target}: the listing of {want} seeded messages stayed incomplete within the bound"
+        )),
+        Err(e) => Err(format!(
+            "{target}: the wait for {want} seeded messages failed: {e:?}"
+        )),
+    }
+}
+
+/// [`seeded`] over the held store's complete listing, each read within the
+/// wait's own `deadline`.
+async fn seeded_ids(
+    c: &clients::Client,
+    want: usize,
+    deadline: tokio::time::Instant,
+) -> Result<BTreeSet<String>, String> {
+    seeded(&c.target, want, deadline, || c.all_ids(deadline)).await
+}
+
+/// Every id of the held store after a mutation: one complete listing,
+/// read once. Strict: an incomplete listing here is a failure, never read
+/// again, so an acknowledged mutation whose effect a later read might hide
+/// is never passed.
+async fn listed_once(
+    c: &clients::Client,
+    deadline: tokio::time::Instant,
+) -> Result<BTreeSet<String>, String> {
+    match c.all_ids(deadline).await {
+        Ok(Some(ids)) => Ok(ids.into_iter().collect()),
+        Ok(None) => Err(format!("{}: no store-wide listing", c.target)),
+        Err(e) => Err(format!(
+            "{}: the listing after the mutation: {e:?}",
+            c.target
+        )),
+    }
 }
 
 fn mutation_real(target: TargetKind, op: Operation) {
@@ -7339,20 +7408,11 @@ fn mutation_real(target: TargetKind, op: Operation) {
             assert_eq!(sent, clients::smtp::Sent::Accepted, "send {i}");
         }
         s.quit().await;
-        // Every accepted message visible, by a complete listing, within 60 s.
-        let end = std::time::Instant::now() + Duration::from_secs(60);
-        let before = loop {
-            let ids = all_ids(&c).await;
-            if ids.len() == 10 {
-                break ids;
-            }
-            assert!(
-                std::time::Instant::now() < end,
-                "{target}: {} of 10 visible after 60 s",
-                ids.len()
-            );
-            tokio::time::sleep(Duration::from_millis(200)).await;
-        };
+        // Every accepted message visible, by a complete listing, within one
+        // bound: the measured path's settle rule (#433).
+        let before = seeded_ids(&c, 10, tokio::time::Instant::now() + SEED_WAIT)
+            .await
+            .unwrap_or_else(|e| panic!("{e}"));
         let d = tokio::time::Instant::now() + Duration::from_secs(60);
         let mut spend = Spend::default();
         let mine: Vec<String> = c
@@ -7372,7 +7432,9 @@ fn mutation_real(target: TargetKind, op: Operation) {
                         .await
                         .unwrap_or_else(|e| panic!("{target}: delete {id}: {e:?}"));
                 }
-                let after = all_ids(&c).await;
+                let after = listed_once(&c, tokio::time::Instant::now() + SEED_WAIT)
+                    .await
+                    .unwrap_or_else(|e| panic!("{e}"));
                 let want: BTreeSet<String> = before.difference(&victims).cloned().collect();
                 assert_eq!(after, want, "{target}: exactly the victims went");
                 "3 victims gone, 7 survivors (3 siblings, 4 of another recipient) kept".to_owned()
@@ -7381,7 +7443,9 @@ fn mutation_real(target: TargetKind, op: Operation) {
                 c.clear(&a, d, &mut spend)
                     .await
                     .unwrap_or_else(|e| panic!("{target}: clear: {e:?}"));
-                let after = all_ids(&c).await;
+                let after = listed_once(&c, tokio::time::Instant::now() + SEED_WAIT)
+                    .await
+                    .unwrap_or_else(|e| panic!("{e}"));
                 assert!(after.is_empty(), "{target}: {} left after the clear", after.len());
                 assert!(c.list(&b, d, &mut spend).await.unwrap().is_empty());
                 "10 messages of two recipients, none left".to_owned()
@@ -7428,6 +7492,154 @@ fn mutation_real_mailhog(op: Operation) {
 
 fn mutation_real_source_build(op: Operation) {
     mutation_real(TargetKind::MailslurperSourceBuild, op)
+}
+
+/// A MailSlurper listing page of `ids` that states `total` records.
+fn slurper_page(ids: &[String], total: usize) -> String {
+    let items: Vec<Value> = ids
+        .iter()
+        .map(|id| json!({"id": id, "toAddresses": ["seed@mail-compare.invalid"], "subject": "s"}))
+        .collect();
+    json!({"mailItems": items, "totalPages": 1, "totalRecords": total}).to_string()
+}
+
+/// A MailSlurper-shaped store whose `k`th listing (from 0) shows the first
+/// `shown(k).0` of ten ids while stating `shown(k).1` records, and a count of
+/// its reads.
+async fn seeding_store(
+    shown: impl Fn(u64) -> (usize, usize) + Send + Sync + 'static,
+) -> (clients::Client, Arc<std::sync::atomic::AtomicU64>) {
+    let reads = Arc::new(std::sync::atomic::AtomicU64::new(0));
+    let counted = reads.clone();
+    let ids: Vec<String> = (0..10).map(|i| format!("seed-{i}")).collect();
+    let addr = responder(move |p| {
+        assert_eq!(p, "/mail?pageNumber=1", "one page holds the seed");
+        let k = counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        let (n, total) = shown(k);
+        (200, slurper_page(&ids[..n], total))
+    })
+    .await;
+    (
+        clients::Client::new("alkemio-mailslurper", addr).unwrap(),
+        reads,
+    )
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_host_proofs_seed_wait_reads_a_store_still_storing_again_until_it_shows_the_seed() {
+    // The dispatcher's failures of #432's Alkemio proof (#433): MailSlurper
+    // answered 250 before it stored, so the first listing's page and count
+    // disagreed (Incomplete). The wait reads again: incomplete, then short,
+    // then the whole seed.
+    let seq = |k: u64| match k {
+        0 => (9, 10),
+        1 => (7, 7),
+        _ => (10, 10),
+    };
+    let (c, reads) = seeding_store(seq).await;
+    let d = tokio::time::Instant::now() + SEED_WAIT;
+    let got = seeded_ids(&c, 10, d).await.unwrap();
+    assert_eq!(
+        got,
+        (0..10)
+            .map(|i| format!("seed-{i}"))
+            .collect::<BTreeSet<_>>()
+    );
+    assert_eq!(reads.load(std::sync::atomic::Ordering::SeqCst), 3);
+    // After a mutation the listing is strict: the first incomplete answer
+    // fails, though the store would list everything on the next read.
+    let (c, reads) = seeding_store(|k| if k == 0 { (9, 10) } else { (0, 0) }).await;
+    let e = listed_once(&c, d).await.unwrap_err();
+    assert_eq!(
+        e,
+        "alkemio-mailslurper: the listing after the mutation: Incomplete"
+    );
+    assert_eq!(reads.load(std::sync::atomic::Ordering::SeqCst), 1);
+    assert_eq!(listed_once(&c, d).await.unwrap(), BTreeSet::new());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_host_proofs_seed_wait_fails_at_its_bound_on_a_listing_that_never_completes() {
+    // Whatever the number of reads the bound allows, a listing whose page
+    // never matches its count fails, saying so.
+    let (c, reads) = seeding_store(|_| (9, 10)).await;
+    let d = tokio::time::Instant::now() + Duration::from_millis(300);
+    let e = seeded_ids(&c, 10, d).await.unwrap_err();
+    assert_eq!(
+        e,
+        "alkemio-mailslurper: the listing of 10 seeded messages stayed incomplete within the bound"
+    );
+    assert!(reads.load(std::sync::atomic::Ordering::SeqCst) >= 1);
+    assert!(tokio::time::Instant::now() >= d - api::SETTLE_POLL);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_host_proofs_seed_wait_keeps_the_settle_rule_and_its_one_bound() {
+    let ids = |n: usize| -> Option<Vec<String>> { Some((0..n).map(|i| format!("m{i}")).collect()) };
+    let run = |answers: Vec<Result<Option<Vec<String>>, clients::OpError>>| async move {
+        let start = tokio::time::Instant::now();
+        let deadline = start + Duration::from_millis(1_000);
+        let reads = std::cell::Cell::new(0usize);
+        let got = seeded("t", 10, deadline, || {
+            let k = reads.get();
+            reads.set(k + 1);
+            let a = answers[k.min(answers.len() - 1)].clone();
+            async move { a }
+        })
+        .await;
+        (got, reads.get(), tokio::time::Instant::now() - start)
+    };
+    // Short until the bound: read every SETTLE_POLL, the last count named.
+    let (got, reads, took) = run(vec![Ok(ids(7))]).await;
+    assert_eq!(
+        got.unwrap_err(),
+        "t: 7 of 10 seeded messages visible within the bound"
+    );
+    assert_eq!((reads, took), (10, Duration::from_millis(900)));
+    // A read again that the bound cuts is no answer: the last one stands.
+    let (got, reads, _) = run(vec![Ok(ids(7)), Err(clients::OpError::Timeout)]).await;
+    assert_eq!(
+        (got.unwrap_err(), reads),
+        (
+            "t: 7 of 10 seeded messages visible within the bound".to_owned(),
+            2
+        )
+    );
+    // Final answers end the wait at once, each with its own diagnosis.
+    for (answer, want) in [
+        (Ok(ids(10)), Ok(10)),
+        (
+            Ok(ids(11)),
+            Err("t: 11 messages listed, more than the 10 seeded".to_owned()),
+        ),
+        (
+            Ok(None),
+            Err("t: no store-wide listing to wait for 10 seeded messages".to_owned()),
+        ),
+        (
+            Err(clients::OpError::Malformed),
+            Err("t: the wait for 10 seeded messages failed: Malformed".to_owned()),
+        ),
+        (
+            Err(clients::OpError::Status(500)),
+            Err("t: the wait for 10 seeded messages failed: Status(500)".to_owned()),
+        ),
+    ] {
+        let (got, reads, took) = run(vec![answer]).await;
+        assert_eq!(
+            (got.map(|s| s.len()), reads, took),
+            (want, 1, Duration::ZERO)
+        );
+    }
+    // Incomplete to the bound is named as such.
+    let (got, reads, _) = run(vec![Err(clients::OpError::Incomplete)]).await;
+    assert_eq!(
+        (got.unwrap_err(), reads),
+        (
+            "t: the listing of 10 seeded messages stayed incomplete within the bound".to_owned(),
+            10
+        )
+    );
 }
 
 #[test]
@@ -7512,4 +7724,211 @@ fn the_mutation_host_proofs_are_discovered_and_refuse_without_their_bytes() {
         ),
         "{text}"
     );
+}
+
+// ---- #433: one rule for the id a read returns -------------------------------
+
+/// One `Client::get` of `id` against a store answering `reply(path, shown)`,
+/// where `shown` is the id the reply states: the result and the paths
+/// requested.
+async fn read_stating(
+    target: &str,
+    scope: &Scope,
+    id: &str,
+    shown: &str,
+    reply: impl Fn(&str, &str) -> (u16, String) + Send + Sync + 'static,
+) -> (Result<clients::Fetched, clients::OpError>, Vec<String>) {
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let log = seen.clone();
+    let shown = shown.to_owned();
+    let addr = responder(move |p| {
+        log.lock().unwrap().push(p.to_owned());
+        reply(p, &shown)
+    })
+    .await;
+    let c = clients::Client::new(target, addr).unwrap();
+    let d = tokio::time::Instant::now() + Duration::from_secs(10);
+    let got = c.get(scope, id, d, &mut Spend::default()).await;
+    let paths = seen.lock().unwrap().clone();
+    (got, paths)
+}
+
+/// The authored read fixture as each identity-bearing family's documented
+/// read reply states it, under the id `shown`: the same content whatever
+/// the id.
+fn stated_read(family: Family, a: &api::Authored, shown: &str) -> String {
+    let raw = api::fixture_bytes(a);
+    let p = clients::mime::parse(&raw).unwrap();
+    let to = p.to[0].clone();
+    match family {
+        Family::Swarmail => json!({
+            "id": shown, "subject": p.subject, "from": {"address": p.from},
+            "to": [{"address": to}], "text": p.text, "html": p.html,
+            "codes": [a.code], "links": [a.link],
+        }),
+        Family::Mailpit => json!({
+            "ID": shown, "Subject": p.subject, "From": {"Address": p.from},
+            "To": [{"Address": to}], "Text": p.text, "HTML": p.html,
+        }),
+        Family::Mailhog => json!({
+            "ID": shown, "Content": {"Headers": {}},
+            "Raw": {"Data": String::from_utf8(raw).unwrap()},
+        }),
+        Family::Mailslurper => json!({
+            "id": shown, "subject": p.subject, "fromAddress": p.from,
+            "toAddresses": [to], "body": p.text, "contentType": "text/plain",
+        }),
+        other => panic!("{other:?} states no id in its read"),
+    }
+    .to_string()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_read_that_states_an_id_must_state_the_requested_one() {
+    let scope = api::read_scope();
+    let a = api::author(163, api::Role::Read, 0, &scope);
+    let wrong = Outcome::WrongResult {
+        detail: "a different id".into(),
+    };
+    for (target, family, path) in [
+        ("swarmail", Family::Swarmail, "/api/v1/messages/m-1"),
+        ("mailpit", Family::Mailpit, "/api/v1/message/m-1"),
+        ("mailhog", Family::Mailhog, "/api/v1/messages/m-1"),
+        // The MailSlurper family's one rule, for each product identity; the
+        // official release does not start, so no cell ever reads it.
+        ("mailslurper", Family::Mailslurper, "/mail/m-1"),
+        ("mailslurper-source-build", Family::Mailslurper, "/mail/m-1"),
+        ("alkemio-mailslurper", Family::Mailslurper, "/mail/m-1"),
+    ] {
+        let reply = move |p: &str, shown: &str| -> (u16, String) {
+            assert_eq!(p, path);
+            (
+                200,
+                stated_read(
+                    family,
+                    &api::author(163, api::Role::Read, 0, &api::read_scope()),
+                    shown,
+                ),
+            )
+        };
+        // The requested id: the read succeeds, named by the reply's own id.
+        let (got, seen) = read_stating(target, &scope, "m-1", "m-1", reply).await;
+        assert_eq!(seen, [path], "{target}: one read");
+        let f = got.clone().unwrap_or_else(|e| panic!("{target}: {e:?}"));
+        assert_eq!(f.id, "m-1", "{target}");
+        assert_eq!(f.subject.as_deref(), Some(a.subject.as_str()), "{target}");
+        assert_ne!(api::check_get(family, got, &a), wrong, "{target}");
+        // Another id, everything else identical: wrong_id, for the read and
+        // both extractions, with no success to time.
+        let (got, seen) = read_stating(target, &scope, "m-1", "m-2", reply).await;
+        assert_eq!(seen, [path], "{target}: one read, never retried");
+        assert_eq!(
+            got.clone().unwrap_err(),
+            clients::OpError::WrongId,
+            "{target}"
+        );
+        assert_eq!(api::check_get(family, got.clone(), &a), wrong, "{target}");
+        for (op, want) in [
+            (Operation::ExtractCode, &a.code),
+            (Operation::ExtractLink, &a.link),
+        ] {
+            assert_eq!(
+                api::check_extract(family, got.clone(), op, want),
+                wrong,
+                "{target} {op:?}"
+            );
+        }
+        assert_eq!(clients::OpError::WrongId.reason(), "wrong_id");
+        // A reply with no id at all is still malformed, never wrong_id.
+        let (got, _) = read_stating(target, &scope, "m-1", "", reply).await;
+        assert_eq!(got.unwrap_err(), clients::OpError::Malformed, "{target}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn greenmails_read_takes_the_one_entry_stating_the_requested_uid() {
+    let scope = api::read_scope();
+    let a = api::author(163, api::Role::Read, 0, &scope);
+    let raw = String::from_utf8(api::fixture_bytes(&a)).unwrap();
+    let folder = format!(
+        "/api/user/{}/messages/INBOX",
+        clients::escape(&scope.address)
+    );
+    let answer = |uids: Vec<u64>| {
+        let raw = raw.clone();
+        let folder = folder.clone();
+        move |p: &str, _: &str| -> (u16, String) {
+            assert_eq!(p, folder);
+            let entries: Vec<Value> = uids
+                .iter()
+                .map(|u| json!({"uid": u, "contentType": "multipart/alternative", "mimeMessage": raw}))
+                .collect();
+            (200, Value::Array(entries).to_string())
+        }
+    };
+    // Among neighbours carrying identical content, the requested uid alone.
+    let (got, seen) = read_stating("greenmail", &scope, "5", "", answer(vec![7, 5, 9])).await;
+    assert_eq!(seen, std::slice::from_ref(&folder));
+    assert_eq!(got.unwrap().id, "5");
+    // A folder of other uids answered this read with other messages.
+    let (got, _) = read_stating("greenmail", &scope, "5", "", answer(vec![7, 9])).await;
+    assert_eq!(got.clone().unwrap_err(), clients::OpError::WrongId);
+    assert_eq!(
+        api::check_get(Family::Greenmail, got, &a),
+        Outcome::WrongResult {
+            detail: "a different id".into()
+        }
+    );
+    // An empty folder holds none; two of that uid are incomplete.
+    let (got, _) = read_stating("greenmail", &scope, "5", "", answer(vec![])).await;
+    assert_eq!(got.unwrap_err(), clients::OpError::Status(404));
+    let (got, _) = read_stating("greenmail", &scope, "5", "", answer(vec![5, 5])).await;
+    assert_eq!(got.unwrap_err(), clients::OpError::Incomplete);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_raw_source_read_states_no_id_and_is_named_by_the_key_it_addressed() {
+    // smtp4dev's GetMessageSourceRaw and Inbucket's source route answer the
+    // message source alone: the sender's Message-ID is not the storage key,
+    // and identical sources under two keys are each named by their own.
+    let scope = api::read_scope();
+    let a = api::author(163, api::Role::Read, 0, &scope);
+    let raw = String::from_utf8(api::fixture_bytes(&a)).unwrap();
+    assert!(raw.contains(&format!(
+        "Message-ID: <{}@api.mail-compare.invalid>",
+        a.token
+    )));
+    for (target, key, path) in [
+        (
+            "smtp4dev",
+            "0b6a2a9e-1c1d-4c2e-9f3a-5d6e7f809102",
+            "/api/messages/0b6a2a9e-1c1d-4c2e-9f3a-5d6e7f809102/raw".to_owned(),
+        ),
+        (
+            "smtp4dev",
+            "1f0e2d3c-4b5a-6978-8796-a5b4c3d2e1f0",
+            "/api/messages/1f0e2d3c-4b5a-6978-8796-a5b4c3d2e1f0/raw".to_owned(),
+        ),
+        (
+            "inbucket",
+            "key-1",
+            format!("/api/v1/mailbox/{}/key-1/source", scope.local()),
+        ),
+        (
+            "inbucket",
+            "key-2",
+            format!("/api/v1/mailbox/{}/key-2/source", scope.local()),
+        ),
+    ] {
+        let (raw, want) = (raw.clone(), path.clone());
+        let (got, seen) = read_stating(target, &scope, key, "", move |p, _| {
+            assert_eq!(p, want);
+            (200, raw.clone())
+        })
+        .await;
+        assert_eq!(seen, [path], "{target}: one read");
+        let f = got.unwrap_or_else(|e| panic!("{target}: {e:?}"));
+        assert_eq!(f.id, key, "{target}");
+        assert_eq!(f.subject.as_deref(), Some(a.subject.as_str()));
+    }
 }
