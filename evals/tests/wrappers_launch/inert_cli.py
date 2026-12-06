@@ -1,4 +1,4 @@
-# An inert agent CLI behind the real brokkr v0.15.2 driver (test equipment;
+# An inert agent CLI behind the real brokkr v0.17.0 driver (test equipment;
 # the header sets FAMILY and RECORD). It writes the seat's result where the
 # prompt's contract says, prints the harness's own usage events, and records
 # what the driver gave it with secret values reduced to their presence.

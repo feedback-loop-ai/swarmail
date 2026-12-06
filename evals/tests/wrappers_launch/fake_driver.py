@@ -1,4 +1,4 @@
-# A forge-driver/v1 stand-in for brokkr v0.15.2's `brokkr driver <family>`
+# A forge-driver/v1 stand-in for brokkr v0.17.0's `brokkr driver <family>`
 # (test equipment; the header sets FAMILY, MODE_FILE and RECORD). It speaks
 # the guide's envelopes, plays the seat's agent by writing the result file,
 # and records what the wrapper gave it, with secret values reduced to their
@@ -6,7 +6,7 @@
 import os, sys, json, stat, pathlib, itertools
 args = sys.argv[1:]
 if args == ['--version']:
-    print('brokkr 0.15.2')
+    print('brokkr 0.17.0')
     sys.exit(0)
 # A header with FAMILY=None serves every family (one driver path for a whole
 # baseline), taking it from the subcommand.
@@ -67,7 +67,7 @@ if mode['mode'] == 'silent':
     save()
     sys.exit(0)
 rec['hello'] = recv()
-send({'type': 'capabilities', 'driver': {'claude': 'claude-code', 'codex': 'codex', 'dsh': 'deepseek-harness'}[FAMILY], 'version': '0.15.2', 'supports': ['resume'], 'probe': True})
+send({'type': 'capabilities', 'driver': {'claude': 'claude-code', 'codex': 'codex', 'dsh': 'deepseek-harness'}[FAMILY], 'version': '0.17.0', 'supports': ['resume'], 'probe': True})
 start = recv()
 rec['start'] = start
 inp = start['input']
@@ -87,7 +87,20 @@ else:
         rec['stdin_closed'] = True
         save()
         sys.exit(0)
-    send(dict(pair, type='checkpoint', data={'step': 'transcript', 'model': 'not reported', 'effort': 'not reported'}))
+    # Driver 0.17.0's transcript descriptor (the file proofs of 2026-12-04/05),
+    # when the mode asks for it: the family's locator kind, a locator of the
+    # observed shape and the family's home beneath the HOME this driver was
+    # given, on the transcript checkpoint and repeated on the finish.
+    desc = None
+    if mode.get('descriptor'):
+        import uuid
+        desc = {'kind': {'claude': 'claude-session', 'codex': 'codex-thread', 'dsh': 'dsh-session'}[FAMILY],
+                'locator': 'sessions/brokkr/seat-a1B2' if FAMILY == 'dsh' else str(uuid.uuid4()),
+                'home': os.path.join(env['HOME'], *{'claude': ['.claude', 'projects'], 'codex': ['.codex'], 'dsh': ['.dsh']}[FAMILY])}
+    first = {'step': 'transcript', 'model': 'not reported', 'effort': 'not reported'}
+    if desc:
+        first['transcript'] = desc
+    send(dict(pair, type='checkpoint', data=first))
     send(dict(pair, type='checkpoint', data={'step': 'harness-started', 'harness': FAMILY, 'launch': 'cold'}))
     # Checkpoints carrying the family's native session records (the
     # candidate transcript shape of accepted 0143): `{MINE}` is the
@@ -107,6 +120,8 @@ else:
             import re
             n = int(re.search(r'agent-(\d+)', os.getcwd()).group(1))
             final = dict(final, input_tokens=final['input_tokens'] + 1000 * n)
+        if desc:
+            final = dict(final, transcript=desc)
         send(dict(pair, type='checkpoint', data=final))
     # The seat's agent writes its result where the contract says.
     pathlib.Path(inp['result_path']).write_text(json.dumps({'result': mode.get('result', 'done'), 'inputs': {'input_tokens': 7}, 'notes': 'n'}))

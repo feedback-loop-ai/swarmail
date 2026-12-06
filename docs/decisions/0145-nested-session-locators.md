@@ -34,3 +34,37 @@ move to 0.17.0 is now permitted as its own reviewed change. Each pair is
 admitted only after its proof is recorded in `evals/wrappers.md`: Claude on
 the pinned 2.1.329, dsh with an observed exit, and every family's private
 HOME placement under the eval wrapper.
+
+## Addendum, 2026-12-05: the driver pin moved to 0.17.0
+
+Recorded at implementation (#426, part of #391; [specification](../../specs/nested-driver-pin/spec.md)).
+The accepted text above is unchanged.
+
+- **Launch identity.** The nested driver pin is brokkr 0.17.0, with the
+  release identity the [December 5 proof](../../specs/trial-transcripts/driver-proof-2026-12-05/README.md)
+  records: archive (`brokkr-linux-x86_64.tar.gz`) sha256
+  `77dc57a5f436b3001be82dc6f9401e824fd866f0677735e3df663b20c971ce0e`,
+  extracted executable sha256
+  `e54ca62ade259152eeed91e0776ed1e65427fe6a21a977733b0724f62e18a8d6`, banner
+  `brokkr 0.17.0`. The eval recipe's read-only bind of the release moved to
+  `~/.local/share/brokkr-0.17.0` with it. A selection naming 0.15.2 refuses
+  `driver_version_unsupported` before any credential, projection or driver.
+  The CLI pins (Claude 2.1.329, Codex 0.172.0, dsh 0.2.2-rc.1) and the
+  delivery engine's pin are unchanged.
+- **Retained evidence.** Following 0142, paid rows and usage companions
+  written under 0.15.2 keep their original product identity, profile,
+  assignment and contract binding, read back and report as before, and keep
+  their historical transcript presence or absence. Resume and launch require
+  the original identity, so they refuse under the new pin
+  (`contract_drift`, `wrapper_contract_drift`). History grants no new launch
+  eligibility and no retroactive transcript.
+- **Exchange.** The forge-driver/v1 shapes recorded on December 4 and 5
+  (capabilities, accepted, the transcript checkpoint's descriptor repeated on
+  the family's session-finished checkpoint, one result) match what the
+  wrapper reads, so its grammar did not change.
+- **Admission.** `NESTED_LIVE_PROVED` still ships empty and the nested routes
+  record `source_unsupported`. Claude's pinned on-disk proof and dsh's
+  observed exit were recorded on December 5. Each family's one outstanding
+  proof is a live session through the eval wrapper placing its file inside
+  the trial's private HOME, which needs a paid baseline product the operator
+  has not approved.

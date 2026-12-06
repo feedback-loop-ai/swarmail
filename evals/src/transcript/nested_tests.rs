@@ -1,6 +1,6 @@
 //! Decision 0145 (#426), proved offline: the committed shape-only
-//! session files of the 2026-12-04 driver proof
-//! (`specs/trial-transcripts/driver-proof-2026-12-04/`) replayed through the
+//! session files of the 2026-12-04 and 2026-12-05 driver proofs
+//! (`specs/trial-transcripts/driver-proof-2026-12-0{4,5}/`) replayed through the
 //! nested projections, each family's completion rule, the descriptor a
 //! validated exchange names, the handoff line, the confined file selection
 //! under a private `HOME`, and the admission that keeps all of it dormant.
@@ -17,6 +17,17 @@ const CODEX: &[u8] = include_bytes!(
 );
 const DSH: &[u8] = include_bytes!(
     "../../../specs/trial-transcripts/driver-proof-2026-12-04/dsh-0.2.2-rc.1.driver-session.v4.ndjson"
+);
+/// Claude on the pinned 2.1.329 under driver 0.17.0, finished with exit
+/// code 0 (2026-12-05).
+const CLAUDE_PINNED: &[u8] = include_bytes!(
+    "../../../specs/trial-transcripts/driver-proof-2026-12-05/claude-2.1.329.session.ndjson"
+);
+/// dsh 0.2.2-rc.1 under driver 0.17.0 with its result path inside its work
+/// directory: `deepseek-harness-session-finished`, exit code 0, a
+/// `succeeded` result (2026-12-05).
+const DSH_EXITED: &[u8] = include_bytes!(
+    "../../../specs/trial-transcripts/driver-proof-2026-12-05/dsh-0.2.2-rc.1.driver-session.v4.ndjson"
 );
 const UUID: &str = "0f8e7d6c-5b4a-4321-8fed-cba987654321";
 const OTHER_UUID: &str = "11111111-2222-4333-8444-555555555555";
@@ -177,6 +188,63 @@ fn the_dsh_driver_session_file_projects_the_proof_exchange() {
         }
     }
     assert_eq!(session(&s, 0, 1), Ok(()));
+}
+
+/// Claude on the pinned 2.1.329 (2026-12-05): the same blocks as 2.1.336,
+/// with slightly different record types around them and the same trailing
+/// `cost-state` with no terminal record. The three Swarmail calls in order,
+/// two successes and the attachment tool error, linked by `tool_use_id`;
+/// the two built-in calls (one before, one after, names redacted to `s`)
+/// add no event and leave the calls partial. Its observed finish completes
+/// it on the settled end; without the finish the prefix is interrupted.
+#[test]
+fn the_pinned_claude_session_file_completes_with_its_observed_finish() {
+    let r = roster();
+    let s = nested::session(&r, 0, "claude", CLAUDE_PINNED, true);
+    assert_eq!(sig(&s), proof_sequence([1, 0, 0], 1), "{s:?}");
+    assert_eq!(s.coverage.messages, Component::Observed);
+    assert_eq!(s.coverage.arguments, Component::Observed);
+    assert_eq!(s.coverage.results, Component::Observed);
+    assert_eq!(s.coverage.calls, Component::Partial(Reason::Builtin));
+    assert_eq!(s.truncation, Truncation::None);
+    assert_projected(&s, structured(Omission::UntrustedKey), Key::Untrusted);
+    let s = nested::session(&r, 0, "claude", CLAUDE_PINNED, false);
+    assert_eq!(sig(&s), proof_sequence([1, 0, 0], 1));
+    assert_eq!(s.coverage.messages, Component::Partial(Reason::Interrupted));
+    assert_eq!(s.coverage.calls, Component::Partial(Reason::Interrupted));
+}
+
+/// dsh with an observed exit (2026-12-05): the three Swarmail calls and
+/// their linked outcomes, then the built-in `write` (name redacted to `s`)
+/// and its reply, which add no event; the file ends with `turn/end`. With
+/// the driver's finish every component is observed (the built-in is not a
+/// Swarmail call, as on the direct route); without it the closed turn alone
+/// stays an interrupted prefix.
+#[test]
+fn the_exited_dsh_driver_session_file_completes_with_its_observed_finish() {
+    let r = roster();
+    let s = nested::session(&r, 0, "dsh", DSH_EXITED, true);
+    assert_eq!(sig(&s), proof_sequence([1, 1, 1], 2), "{s:?}");
+    assert_eq!(s.coverage.messages, Component::Observed);
+    assert_eq!(s.coverage.arguments, Component::Observed);
+    assert_eq!(s.coverage.results, Component::Observed);
+    assert_eq!(s.coverage.calls, Component::Partial(Reason::Builtin));
+    assert_eq!(s.truncation, Truncation::None);
+    for e in &s.events {
+        if let Event::Call { arguments, .. } = e {
+            assert_eq!(
+                arguments,
+                &vec![Argument {
+                    key: Key::Untrusted,
+                    value: structured(Omission::Structured)
+                }]
+            );
+        }
+    }
+    assert_eq!(session(&s, 0, 1), Ok(()));
+    let s = nested::session(&r, 0, "dsh", DSH_EXITED, false);
+    assert_eq!(sig(&s), proof_sequence([1, 1, 1], 2));
+    assert_eq!(s.coverage.messages, Component::Partial(Reason::Interrupted));
 }
 
 // ------------------------------------------------------------ completion
@@ -869,8 +937,20 @@ fn no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself() {
         W::Dsh0_2_2Rc1ViaBrokkr,
         W::Codex0_166_0ViaBrokkr,
     ];
+    // Under the pinned launch version itself (0.17.0 since 2026-12-05):
+    // the move admitted nothing.
+    assert_eq!(crate::wrappers::DRIVER_VERSION, "0.17.0");
     for p in all {
         assert!(!nested::proved(p), "{p:?}");
+        assert!(
+            !nested::proved_in(
+                nested::NESTED_LIVE_PROVED,
+                p,
+                crate::wrappers::DRIVER_VERSION
+            ),
+            "{p:?}"
+        );
+        assert!(!nested::launch_admitted(p.direct()), "{p:?}");
     }
     for f in FAMILIES {
         assert!(!nested::family_proved(f), "{f}");
