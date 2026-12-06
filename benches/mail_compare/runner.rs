@@ -378,6 +378,20 @@ pub fn limits(p: &Protocol) -> Limits {
 /// Run the whole schedule. The returned run directory is sealed only on
 /// `Clean` or `WorkloadFailures`, after every cleanup is proved.
 pub async fn run(cfg: Config, clock: Clock) -> (Verdict, Lifecycle, Option<PathBuf>) {
+    run_within(cfg, clock, crate::records::MAX_ARTIFACT_BYTES).await
+}
+
+/// [`run`], with `limit` as the bound a collection's `samples.jsonl` is
+/// held to between launches (issue #437): after each job's cleanup is
+/// proved, outside every measured window, a collection whose samples are
+/// already over `limit` could never be sealed, so it stops there through
+/// the infrastructure path, its rows left as written. Only the metadata is
+/// read; the row writer is not touched. A smoke run is not checked here.
+pub async fn run_within(
+    cfg: Config,
+    clock: Clock,
+    limit: u64,
+) -> (Verdict, Lifecycle, Option<PathBuf>) {
     let mut life = Lifecycle {
         launches: Vec::new(),
         cleanups: Vec::new(),
@@ -506,6 +520,11 @@ pub async fn run(cfg: Config, clock: Clock) -> (Verdict, Lifecycle, Option<PathB
                 match result {
                     Ok(mut f) => failures.append(&mut f),
                     Err(e) => return (Verdict::Infrastructure(e), life, None),
+                }
+                if cfg.manifest.mode == "collect"
+                    && let Err(e) = crate::records::samples_within(&cfg.output, limit)
+                {
+                    return (Verdict::Infrastructure(e), life, None);
                 }
             }
         }

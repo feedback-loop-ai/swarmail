@@ -29,8 +29,8 @@ fn why(v: Value) -> String {
     refusals(p4(v).validate())
 }
 
-/// The draft as a frozen protocol that carries what a freeze needs, to be
-/// validated with nothing owed.
+/// The frozen v4 with nothing owed: every open item closed and every
+/// capability inspected, to be validated as a freeze needs.
 fn frozen_ready() -> Value {
     let mut v = active();
     v["status"] = json!("frozen");
@@ -56,7 +56,7 @@ fn frozen_ready() -> Value {
 #[test]
 fn v4_protocol_validates_with_its_id_predecessor_and_reason() {
     let p = p4(active());
-    p.validate().expect("the draft validates");
+    p.validate().expect("the frozen v4 validates");
     assert_eq!(p.protocol_version, protocol::PROTOCOL_VERSION_4);
     assert_eq!(p.id, "fair-mail-comparison-v4");
     assert_eq!(p.supersedes.as_deref(), Some("fair-mail-comparison-v3"));
@@ -205,7 +205,7 @@ fn with_deadline(ms: u64, startup: u64, cleanup: u64) -> Value {
 
 #[test]
 fn v4_chunk_deadline_at_its_ceiling_passes_and_one_above_refuses() {
-    // The draft's budgets: 560000 - 30000 - 30000 - 2 x 10000 = 480000.
+    // The frozen v4's budgets: 560000 - 30000 - 30000 - 2 x 10000 = 480000.
     let ceiling = protocol::CHUNK_KILL_MS - protocol::CHUNK_MARGIN_MS - 30_000 - 2 * 10_000;
     assert_eq!(ceiling, 480_000);
     p4(with_deadline(ceiling, 30_000, 10_000))
@@ -219,7 +219,7 @@ fn v4_chunk_deadline_at_its_ceiling_passes_and_one_above_refuses() {
 
 #[test]
 fn v4_chunk_deadline_ceiling_moves_with_the_startup_and_cleanup_budgets() {
-    // The draft's 480000 passes under the draft's budgets and refuses once a
+    // The frozen v4's 480000 passes under its budgets and refuses once a
     // larger startup or cleanup budget lowers the ceiling beneath it.
     p4(with_deadline(480_000, 30_000, 10_000))
         .validate()
@@ -263,7 +263,7 @@ fn v4_chunk_deadline_refusal_names_the_ceiling() {
 }
 
 #[test]
-fn v4_chunk_deadline_ceiling_is_480000_for_the_draft_budgets() {
+fn v4_chunk_deadline_ceiling_is_480000_for_the_frozen_budgets() {
     // The wrapper's SIGTERM instant is the constant, not a round number.
     assert_eq!(protocol::CHUNK_KILL_MS, 560_000);
     let d = p4(active());
@@ -277,9 +277,9 @@ fn v4_chunk_deadline_ceiling_is_480000_for_the_draft_budgets() {
 }
 
 #[test]
-fn the_v4_draft_and_the_smoke_fixture_sit_at_their_ceiling_and_validate() {
+fn the_frozen_v4_and_the_smoke_fixture_sit_at_their_ceiling_and_validate() {
     let smoke: Value = json(include_bytes!("v4-smoke.json"));
-    for (name, v) in [("the draft", active()), ("the smoke fixture", smoke)] {
+    for (name, v) in [("the frozen v4", active()), ("the smoke fixture", smoke)] {
         assert_eq!(
             v["resources"]["chunk_deadline_ms"],
             json!(480_000),
@@ -300,7 +300,7 @@ fn the_v4_draft_and_the_smoke_fixture_sit_at_their_ceiling_and_validate() {
 }
 
 #[test]
-fn the_v4_draft_states_a_chunk_deadline_of_480000() {
+fn the_frozen_v4_states_a_chunk_deadline_of_480000() {
     assert_eq!(active()["resources"]["chunk_deadline_ms"], json!(480_000));
     assert_eq!(p4(active()).resources.chunk_deadline_ms, Some(480_000));
 }
@@ -597,7 +597,7 @@ fn this_driver_owes_no_section_and_the_closed_fixture_is_ready() {
         w.contains("this driver cannot freeze protocol 4: the testexec section(s) are owed"),
         "{w}"
     );
-    // A draft is not refused for any of it.
+    // The committed v4 owes none of it.
     p4(active()).validate().unwrap();
 }
 
@@ -693,7 +693,7 @@ fn a_frozen_v4_reads_its_api_cells_from_the_client_tables() {
             .open_api_cells(table_with_alkemio_clear_open)
             .is_empty()
     );
-    // A draft is not refused for its api cells: they block only freezing.
+    // The committed v4 is not refused for its api cells: none is open.
     p4(active()).validate_owing(&[]).unwrap();
 }
 
@@ -733,7 +733,7 @@ fn lock_v5_requires_the_placeholder_at_each_cap_flag() {
     lock_from(lock5())
         .unwrap()
         .validate()
-        .expect("the draft lock validates");
+        .expect("lock v5 validates");
     let mut l = lock5();
     assert!(
         pin_of(&mut l, "mailpit")["launch"]
@@ -1599,7 +1599,7 @@ fn lock_v5_differs_from_lock_v4_only_in_version_caps_launches_and_wait_evidence(
         }
         // What lock 5 adds is exactly the table's, by kind and path, in
         // order; each added file's bytes are bound by its sha256 through
-        // `verify_files` (lock_v5_verifies_its_documents_and_pairs_with_the_draft).
+        // `verify_files` (lock_v5_verifies_its_documents_and_pairs_with_the_frozen_v4).
         let (_, added, moved) = LOCK5_MOVES
             .iter()
             .find(|(name, ..)| *name == t)
@@ -1669,11 +1669,11 @@ fn lock_v5_differs_from_lock_v4_only_in_version_caps_launches_and_wait_evidence(
 }
 
 #[test]
-fn lock_v5_verifies_its_documents_and_pairs_with_the_draft() {
+fn lock_v5_verifies_its_documents_and_pairs_with_the_frozen_v4() {
     let l = lock_from(lock5()).unwrap();
     l.validate().unwrap();
     l.verify_files(Path::new("docs/evals"))
-        .expect("the draft lock verifies against docs/evals");
+        .expect("lock v5 verifies against docs/evals");
     let p = p4(active());
     protocol::pairing(&p, &l).unwrap();
     protocol::retention_matches(&p, &l).expect("the protocol's caps are the lock's stated caps");
@@ -2312,7 +2312,7 @@ fn active_specs() -> std::collections::BTreeMap<TargetKind, targets::LaunchSpec>
         "greenmail=/never/launched/jre".to_owned(),
         "alkemio-mailslurper=/never/launched/musl".to_owned(),
     ];
-    runner::launch_specs(&p, &l, &bins, &runtimes).expect("the draft builds its specs")
+    runner::launch_specs(&p, &l, &bins, &runtimes).expect("the frozen v4 builds its specs")
 }
 
 // ---- T3.1 ------------------------------------------------------------------
@@ -2595,7 +2595,7 @@ async fn a_v4_launch_receipt_shows_the_cap_and_keeps_ports_and_paths_as_slots() 
     assert!(t.contains(&"{smtp_addr}".to_owned()) && t.contains(&"{http_addr}".to_owned()));
     let text = t.join(" ");
     assert!(!text.contains(root.path().to_str().unwrap()), "{text}");
-    // And a competitor's, from the draft lock.
+    // And a competitor's, from lock v5.
     let specs = active_specs();
     let m = specs[&TargetKind::Mailpit].template.join(" ");
     assert!(
@@ -2973,7 +2973,7 @@ async fn the_sampler_writes_a_row_per_tick_and_one_at_each_bound() {
 // ---- T4.3 ------------------------------------------------------------------
 
 #[test]
-fn the_draft_plans_24_cost_and_24_waits_chunks_in_rotation_order() {
+fn the_frozen_v4_plans_24_cost_and_24_waits_chunks_in_rotation_order() {
     let p = p4(active());
     let all = runner::plan_v4(&p);
     // Story B's API chunks follow the cost and waits chunks, and story D's
@@ -5317,7 +5317,7 @@ fn adm_protocol_n(reps: u32) -> (Protocol, Vec<u8>) {
     (p4(v), bytes)
 }
 
-/// The suite admission fixture's protocol (#431): the draft's 72-chunk
+/// The suite admission fixture's protocol (#431): the frozen v4's 72-chunk
 /// test-execution section beside one cost profile over one repetition and a
 /// `wait-best` profile with no instances, whose chunks carry windows and no
 /// rows, so every planned coordinate is cheap to author.
@@ -6110,6 +6110,59 @@ fn admit_v4_refuses_each_missing_extra_swapped_unsealed_or_tampered_suite_coordi
     );
 }
 
+/// The heading of 0132's #437 record: protocol v3's failed first collection
+/// and the artifact bound.
+const BOUND_RECORD_HEADING: &str = "\n## Addendum 2026-12-06 (record): protocol v3's first full collection and the artifact bound (#437)\n";
+
+/// sha256 of decision 0132 through #436's addendum, before #437's record
+/// was appended: every one of its 74,705 earlier bytes.
+const DECISION_0132_WITH_436_ADDENDUM: &str =
+    "de8422a39130eafd96f2f6cdbbd53f271d73d70592923b3bacace330b610e727";
+
+#[test]
+fn the_0132_record_of_437_is_last_rules_nothing_and_states_the_bound_the_driver_has() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text.find(BOUND_RECORD_HEADING).expect("the #437 record");
+    assert_eq!(at, 74_705);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_WITH_436_ADDENDUM
+    );
+    let record = &text[at..];
+    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "This record adds dated facts. It rules nothing, every byte above it is unchanged, and it changes no protocol, lock or measured path.",
+        "run `collect-20261206T001512Z-3911849`",
+        "candidate `dd8092fe4b5a691fc485401a8e1ca3bbc5bd554a`",
+        "ended with exit 2 at the seal",
+        "`samples.jsonl`, 673,805,342 bytes in 1,766,969 rows, was larger than the driver's 512 MiB artifact bound",
+        "The run is incomplete and unpublished (0091 §6), and no figure from it is a comparison result.",
+        "is now 1,536 MiB, sized for conforming runs only",
+        "they share the bound's value and the wording of the size refusal, nothing else",
+        "is issue #438, for the operator",
+        "Protocol v3's collection is still owed to #349; it has not been rerun.",
+    ] {
+        assert!(flat.contains(needle), "the record states {needle:?}");
+    }
+    // The pair it names is the history pair, and the bound the driver's.
+    assert!(flat.contains(&protocol::sha256_hex(
+        &std::fs::read(root.join("docs/evals/history/2026-11-07-protocol.v3.json")).unwrap()
+    )));
+    assert!(flat.contains(&protocol::sha256_hex(
+        &std::fs::read(root.join("docs/evals/history/2026-11-07-sources.lock.v4.json")).unwrap()
+    )));
+    assert_eq!(records::MAX_ARTIFACT_BYTES, 1_536 << 20);
+    // The receipt it points to is committed.
+    assert!(
+        root.join("specs/artifact-bound/failed-run-2026-12-06/RECEIPT.md")
+            .is_file()
+    );
+}
+
 /// The heading of 0132's #436 addendum: the operator's ruling on the
 /// inherited raw_source, and the record of the freeze.
 const FREEZE_RECORD_HEADING: &str = "\n## Addendum 2026-12-06 (operator ruling, and record of the freeze): MailSlurper's inherited `raw_source` (#436)\n";
@@ -6153,8 +6206,16 @@ fn the_0132_addendum_of_436_records_the_operators_ruling_and_the_freeze_after_ev
             "{heading}"
         );
     }
-    let record = &text[at..];
-    assert_eq!(record.matches("\n## ").count(), 1, "the addendum is last");
+    // #437's record follows it: the addendum ends where that begins, and
+    // every byte through it is the record's exact prefix.
+    let next = text.find(BOUND_RECORD_HEADING).expect("the #437 record");
+    assert!(next > at);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..next]),
+        DECISION_0132_WITH_436_ADDENDUM
+    );
+    let record = &text[at..next];
+    assert_eq!(record.matches("\n## ").count(), 1, "one addendum");
     let ruling_at = record
         .find("\n### The operator's ruling (2026-12-06)\n")
         .expect("the ruling");
@@ -7495,7 +7556,7 @@ impl V4Rig {
             .collect()
     }
 
-    /// The competitors the draft declares, as the driver would list them.
+    /// The competitors the frozen v4 declares, as the driver would list them.
     fn competitors() -> Vec<String> {
         let p = p4(active());
         protocol::declared_competitors(&p)
@@ -8304,7 +8365,7 @@ fn collect_v4_dry_run_prints_48_commands_in_plan_order_and_starts_nothing() {
 
 #[test]
 fn collect_v4_dry_run_prints_all_264_coordinates_with_their_owners() {
-    // The draft's whole collected plan, as the real driver plans it (story
+    // The frozen v4's whole collected plan, as the real driver plans it (story
     // E, #431): 192 cost, waits and API coordinates, then the 72 suites.
     let plan: Vec<String> = runner::plan_v4(&p4(active()))
         .iter()
@@ -9259,7 +9320,7 @@ impl V4Rig {
     }
 }
 
-/// Start `collect-v4` with the draft route and wait until `marker` appears,
+/// Start `collect-v4` with the active route and wait until `marker` appears,
 /// which is the fake process saying that it is running; then signal the
 /// wrapper with SIGTERM, run `after`, and return how the wrapper ended and
 /// how long it took from the signal. No sleep places the signal.
@@ -12775,7 +12836,7 @@ fn doc432(pin: &str, file: &str) -> String {
     std::fs::read_to_string(evals_dir().join("sources").join(pin).join(file)).unwrap()
 }
 
-/// A pin of the draft lock, as JSON.
+/// A pin of lock v5, as JSON.
 fn pin5(target: &str) -> Value {
     lock5()["entries"]
         .as_array()
@@ -12873,14 +12934,14 @@ fn the_432_documents_live_under_their_pins_and_say_what_they_are() {
             .join("draft/captures-2026-12-06-alkemio")
             .exists()
     );
-    // Each one is cited: by a client capability, a draft cell or open item,
+    // Each one is cited: by a client capability, a frozen v4 cell or open item,
     // the README or 0132's #432 record.
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let readme = std::fs::read_to_string(evals_dir().join("README.md")).unwrap();
     let decision =
         std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
             .unwrap();
-    let draft = String::from_utf8(PROTOCOL_V4.to_vec()).unwrap();
+    let frozen = String::from_utf8(PROTOCOL_V4.to_vec()).unwrap();
     for (pin, _, file, _) in ALKEMIO_432_DOCS {
         let by_client = [clients::Surface::Native, clients::Surface::Mcp]
             .into_iter()
@@ -12888,7 +12949,7 @@ fn the_432_documents_live_under_their_pins_and_say_what_they_are() {
             .any(|c| c.cites().iter().any(|x| x.doc == file));
         assert!(
             by_client
-                || draft.contains(file)
+                || frozen.contains(file)
                 || readme.contains(&format!("`{file}`"))
                 || decision.contains(&format!("`{file}`")),
             "{pin}/{file} is cited nowhere"
@@ -13502,7 +13563,7 @@ fn the_433_documents_live_under_the_alkemio_pin_and_say_what_they_are() {
     assert_eq!(added.len(), ALKEMIO_433_DOCS.len(), "{added:?}");
     let readme = std::fs::read_to_string(evals_dir().join("README.md")).unwrap();
     let record = record433();
-    let draft = String::from_utf8(PROTOCOL_V4.to_vec()).unwrap();
+    let frozen = String::from_utf8(PROTOCOL_V4.to_vec()).unwrap();
     for (kind, file, made) in ALKEMIO_433_DOCS {
         let path = format!("sources/alkemio-mailslurper/{file}");
         let d = pin["documents"]
@@ -13558,10 +13619,10 @@ fn the_433_documents_live_under_the_alkemio_pin_and_say_what_they_are() {
         if made != Made::Inspection {
             assert!(!record_text.contains("reproduce it"), "{path}");
         }
-        // Each is cited: by the draft, the README or 0132's #433 record.
+        // Each is cited: by the frozen v4, the README or 0132's #433 record.
         let quoted = format!("`{file}`");
         assert!(
-            draft.contains(file) || readme.contains(&quoted) || record.contains(&quoted),
+            frozen.contains(file) || readme.contains(&quoted) || record.contains(&quoted),
             "{file} is cited nowhere"
         );
     }
@@ -13977,7 +14038,7 @@ fn alkemios_sqlite_store_is_removed_at_startup_which_is_not_a_cap() {
         between,
         file("alkemio-restart-10-store-file-after-second-run.txt")
     );
-    // The draft's storage record and the README say so, as a removal at
+    // The frozen v4's storage record and the README say so, as a removal at
     // startup and not a cap, for this executable and backend alone.
     let d = active();
     let row = |t: &str| {

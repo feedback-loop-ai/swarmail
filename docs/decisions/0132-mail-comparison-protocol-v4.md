@@ -1187,3 +1187,36 @@ still collected from those bytes by the `--documents docs/evals` route.
 
 **What is left.** Only the collection: `collect-v4`'s 264 chunks on
 committed, clean `main` (§11), then admission and publication (§12, §13).
+
+## Addendum 2026-12-06 (record): protocol v3's first full collection and the artifact bound (#437)
+
+This record adds dated facts. It rules nothing, every byte above it is
+unchanged, and it changes no protocol, lock or measured path.
+
+**What happened.** §1.4 and the freeze record above say protocol v3 is
+collected from its history bytes by the `--documents docs/evals` route. The
+route stands, but the driver as it was on 2026-12-06 could not seal that
+collection. Its one attempt (run `collect-20261206T001512Z-3911849`,
+candidate `dd8092fe4b5a691fc485401a8e1ca3bbc5bd554a`, protocol sha256
+`229babaac849ae832ecb1a9f8ec742c970d0f36edc9d26d4ff9bb9c3c0d7224e`, lock
+sha256 `ed201599dd57441cbcf0c7e66e7c82a56dd217ef683b7bf4e72ae7ce9d3a04b1`)
+ended with exit 2 at the seal, after about 11 h 17 min, 720 launches and
+720 proved cleanups: `samples.jsonl`, 673,805,342 bytes in 1,766,969 rows,
+was larger than the driver's 512 MiB artifact bound. The run is incomplete
+and unpublished (0091 §6), and no figure from it is a comparison result.
+Its receipt is `specs/artifact-bound/failed-run-2026-12-06/RECEIPT.md`.
+
+**What changed.** The driver's one fixed artifact bound is now 1,536 MiB,
+sized for conforming runs only: runs in which every visible row is a mail
+the run sent. A whole-run collection refuses a plan whose conforming size
+cannot fit before anything launches, and stops between launches once
+`samples.jsonl` is over the bound. Protocol v4's chunks are prepared,
+measured and sealed as before; they share the bound's value and the wording
+of the size refusal, nothing else. `docs/evals/README.md`, *Protocol v3's
+full collection and the artifact bound*, gives the arithmetic and the
+proofs.
+
+**What is open.** How a target that lists mail the run did not send is to
+be measured is issue #438, for the operator. Until it is ruled, such a run
+is refused at the seal or between launches, and nothing it wrote is cut.
+Protocol v3's collection is still owed to #349; it has not been rerun.
