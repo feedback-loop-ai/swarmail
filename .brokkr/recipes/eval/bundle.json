@@ -40,7 +40,7 @@
             "mode": "ro"
           },
           {
-            "path": "~/.local/share/brokkr-0.15.2",
+            "path": "~/.local/share/brokkr-0.17.0",
             "mode": "ro"
           },
           {

@@ -817,7 +817,7 @@ tracked in brokkr#766.
 - `trial` runs `swarmail-evals trial` from a request the matrix wrote: it
   starts Swarmail and the fixture as its own children, runs the agent, saves
   the app's state and stops both servers. A wrapper agent may launch its CLI
-  through the pinned brokkr v0.15.2 driver (`--via-brokkr`, route (b) of
+  through the pinned brokkr v0.17.0 driver (`--via-brokkr`, route (b) of
   0119's 2026-11-23 addendum; `wrappers.md`), with `swarmail-evals` as that
   driver's engine. A paid agent under `matrix --brokkr` (decided from the selection its
   argv names, not its profile) is refused (`brokkr_paid_unbound`) unless the
@@ -1145,7 +1145,9 @@ through a real `brokkr driver`, and the engine itself was not run.
 **Tokens per success through the nested driver (route (b), #404).** The
 outer `exec` adapter drops a nested driver's stdout (brokkr#1289), so no
 journal ever holds a nested trial's tokens. Instead the wrapper speaks
-forge-driver/v1 to the pinned brokkr v0.15.2 driver itself and reports the
+forge-driver/v1 to the pinned brokkr v0.17.0 driver itself (v0.15.2 until
+2026-12-05; rows retained under it keep their original identity and read and
+report as before, `wrappers.md`) and reports the
 session-final usage on its launch pipe. The schema-2 row does not change
 (accepted 0119 §3): the runner publishes the sessions as the retained leaf's
 usage companion, `usage.json` (`version` 1, `source: via_brokkr_driver`, the
@@ -1190,12 +1192,15 @@ records landed with #316, and value-bearing records and transcripts with #391.
 0137, acceptance criterion 4) and needs authenticated paid hands, which no seat
 holds. For each family (claude, codex, dsh):
 
-1. Extract brokkr v0.15.2's `brokkr-linux-x86_64.tar.gz`, check it against
-   the release's `SHA256SUMS`, and add the family's `nested` member to the
-   private version-2 selection (`wrappers.md`). Use `driver_sha256` =
-   `61cba4ee438eb0bd0dbc223f7d394219238aeecc061250e36281a4989e455062`, the
-   extracted executable's digest; any other digest refuses
-   `driver_release_unrecognized` before anything runs. For codex, set
+1. Extract brokkr v0.17.0's `brokkr-linux-x86_64.tar.gz` (its `SHA256SUMS`
+   line is `77dc57a5f436b3001be82dc6f9401e824fd866f0677735e3df663b20c971ce0e`)
+   to `~/.local/share/brokkr-0.17.0`, and add the family's `nested` member to
+   the private version-2 selection (`wrappers.md`): `driver_version`
+   `0.17.0`, that `archive_sha256`, and `driver_sha256` =
+   `e54ca62ade259152eeed91e0776ed1e65427fe6a21a977733b0724f62e18a8d6`, the
+   extracted executable's digest (its banner is `brokkr 0.17.0`); any other
+   digest refuses `driver_release_unrecognized`, and a 0.15.2 selection
+   `driver_version_unsupported`, before anything runs. For codex, set
    `codex_sandbox` to `workspace-write` (proposed for this session;
    `read-only` is the other admitted class, and `danger-full-access` refuses
    `driver_sandbox_unconfined`).
@@ -1455,8 +1460,9 @@ against an inert fixture and is recorded in wrappers.md, with shape-only
 fixtures under `specs/trial-transcripts/live-proof-2026-12-03/`. It proved the
 Claude 2.1.329, Codex 0.172.0 and dsh 0.2.2-rc.1 direct formats, so the
 shipped availability decision (`transcript::live_proved`) admits those three
-routes, and their sessions carry the verified projection. brokkr driver
-0.15.2 exposed no content on its checkpoints, so the three nested routes
+routes, and their sessions carry the verified projection. The brokkr
+driver's checkpoints expose no content (0.15.2 live; the pinned 0.17.0 by
+file proof), so the three nested routes
 record `source_unsupported` on all four components and nothing of a
 checkpoint is read. Reading the session file a driver's locator names is
 allowed by decision 0145 (accepted 2026-12-05, #426), for an admitted pair: the readers are built and proved offline
@@ -1526,7 +1532,7 @@ Today's shipped records:
 | Agent | Session record |
 |---|---|
 | Live-proved direct profile (`claude_2_1_329`, `codex_0_172_0`, `dsh_0_2_2_rc_1`), ran to an exit | its projection; `unavailable: coverage_unknown` when nothing was captured |
-| Wrapper profile, via brokkr, ran to an exit | `unavailable: source_unsupported` (driver 0.15.2 exposes no content; no nested pair is admitted yet under 0145) |
+| Wrapper profile, via brokkr, ran to an exit | `unavailable: source_unsupported` (the driver's checkpoints expose no content; no nested pair is admitted yet under 0145) |
 | Oracle and null | `unavailable: builtin` |
 | Generic external commands | `unavailable: source_unsupported` |
 | Launched, no exit observed (an exit entry with neither code nor signal) | `unavailable: interrupted` |
@@ -1693,22 +1699,28 @@ and recorded in the table before its exact pin is added to
 such a route records `live_contract_unproved`, or `source_unsupported` where
 the source is shown to lack the field.
 
-The nested routes have a second, separate record: the dispatcher's file proof
-of 2026-12-04 (`specs/trial-transcripts/driver-proof-2026-12-04/`), one
-signed-in session per family through brokkr driver 0.17.0, outside the eval
-wrapper. Its checkpoints still carry no content, but each family's
+The nested routes have a second, separate record: the dispatcher's file
+proofs of 2026-12-04 and 2026-12-05
+(`specs/trial-transcripts/driver-proof-2026-12-04/`, `driver-proof-2026-12-05/`),
+signed-in sessions through brokkr driver 0.17.0, run by hand outside the eval
+wrapper. Their checkpoints still carry no content, but each family's
 `transcript` locator names a session file that holds the messages, calls,
-arguments and results. Its shape-only copies replay through the nested
-readers offline. Decision 0145 (accepted 2026-12-05) lets the runner read that file
-under the trial's private HOME, and permits moving the nested driver pin to
-0.17.0. Until the pin moves and the exact proved pair is added to
-`transcript::nested::NESTED_LIVE_PROVED`, the nested routes keep recording
-`source_unsupported`. Codex 0.172.0 matched its pin and finished. Claude ran
-as 2.1.336, not the pinned 2.1.329, and still needs a pinned on-disk proof.
-dsh's session was ended by the timeout and still needs one that runs to an
-observed exit. None of the three showed where the file lands under the eval
-wrapper's private HOME. `evals/wrappers.md` records each row, what is
-outstanding, and the exact activation change.
+arguments and results. Their shape-only copies replay through the nested
+readers offline. Decision 0145 (accepted 2026-12-05) lets the runner read that
+file under the trial's private HOME. The nested driver pin is brokkr 0.17.0
+since 2026-12-05 (0145's addendum); paid rows written under 0.15.2 keep their
+original identity and read and report as before, and grant no launch. Codex
+0.172.0 matched its pin and finished (2026-12-04); Claude on the pinned
+2.1.329 finished with exit code 0 and dsh ran to an observed exit with a
+`succeeded` result (2026-12-05). What remains is one proof per family, the
+same for all three: a live session launched through the eval wrapper showing
+that the file its driver names lies inside that trial's private HOME. That
+needs a paid baseline product (at least 30 paid trials), which the operator
+has not approved. Until a family's proof is recorded and its exact pair is
+added to `transcript::nested::NESTED_LIVE_PROVED`, which ships empty, the
+nested routes keep recording `source_unsupported`. `evals/wrappers.md`
+records each row, what is outstanding per family, the ignored offline home
+proof against the staged release, and the activation change.
 
 Scores, result schema 2, #404 usage companions, wrapper pins and 0137
 product/slot identity are unchanged. The argument-only `tool-values` capture

@@ -30,9 +30,10 @@
 //! The operator's live proof of 2026-12-03 (`evals/wrappers.md`, issue
 //! #427) proved the three direct routes' source formats against the real
 //! signed-in CLIs, so the shipped availability decision ([`live_proved`])
-//! admits them. Driver 0.15.2's checkpoints carry no content, so the three
-//! nested routes record `source_unsupported` and no checkpoint is read as a
-//! transcript source. A child flag, environment or self-reported version
+//! admits them. The driver's checkpoints carry no content (0.15.2 live,
+//! 0.17.0 in the 2026-12-04/05 file proofs: they name a file, never its
+//! events), so the three nested routes record `source_unsupported` and no
+//! checkpoint is read as a transcript source. A child flag, environment or self-reported version
 //! cannot promote a route.
 use crate::runner::TrialResult;
 use serde::{Deserialize, Serialize};
@@ -500,8 +501,8 @@ pub fn lifecycle(row: &TrialResult, index: usize) -> Lifecycle {
 /// The record of a trial whose sources were not observed: one session per
 /// assigned agent, in assignment order, each typed `unavailable` with its
 /// reason. A wrapper session that ran to an observed exit records
-/// `source_unsupported` on a nested route (driver 0.15.2 exposes no
-/// content), `coverage_unknown` on a live-proved direct route (no capture
+/// `source_unsupported` on a nested route (the driver's checkpoints
+/// expose no content and 0145 admits no nested pair), `coverage_unknown` on a live-proved direct route (no capture
 /// established anything), and `live_contract_unproved` on a route whose
 /// live proof is outstanding ([`live_proved`]).
 pub fn unobserved(row: &TrialResult) -> Transcript {
@@ -1377,7 +1378,7 @@ pub fn parser(family: &str) -> fn(&serde_json::Value) -> Vec<SourceEvent> {
 /// three direct routes' pinned producers: each committed shape-only fixture
 /// (`specs/trial-transcripts/live-proof-2026-12-03/`) projects messages,
 /// calls, arguments and results through the shipped parser. The nested
-/// routes are not here: driver 0.15.2's checkpoints carry no content, so
+/// routes are not here: the driver's checkpoints carry no content, so
 /// they record `source_unsupported` (the operator's ruling of 2026-12-03).
 /// The decision reads the row's harness-resolved profile alone, by exact
 /// pin: no child flag, environment or self-reported version reaches it.

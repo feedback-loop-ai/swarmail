@@ -5,7 +5,9 @@
 //! `start{effect_id, attempt_id, seat, input}` once `capabilities` arrives, then
 //! `shutdown`; the driver answers `capabilities`, `accepted`, any number of
 //! `checkpoint`, then one `result`. The shape is brokkr v0.15.2's
-//! `docs/guides/driver-authoring.md`: every frame carries `proto`, a unique
+//! `docs/guides/driver-authoring.md`, unchanged in the pinned v0.17.0 as far
+//! as the 2026-12-04/05 driver proofs recorded it (the same checkpoint
+//! fields, a `transcript` descriptor repeated on the family's finish): every frame carries `proto`, a unique
 //! `msg_id` and `type`; `accepted`, `checkpoint` and `result` carry the start's
 //! `effect_id` and `attempt_id`; a checkpoint's facts are its `data` object; a
 //! failed result before `accepted` is a refusal to start. The reader is
@@ -670,7 +672,7 @@ mod tests {
     fn caps() -> String {
         frame(
             "capabilities",
-            json!({"driver": "claude-code", "version": "0.15.2", "supports": ["resume"], "probe": true}),
+            json!({"driver": "claude-code", "version": "0.17.0", "supports": ["resume"], "probe": true}),
         )
     }
     fn checkpoint(data: Value) -> String {
@@ -727,7 +729,7 @@ mod tests {
             ex.capabilities(),
             Some(&Capabilities {
                 driver: "claude-code".into(),
-                version: "0.15.2".into()
+                version: "0.17.0".into()
             })
         );
         // Checkpoints keep their data object only.
@@ -773,6 +775,97 @@ mod tests {
             .map(|m| m["msg_id"].as_str().unwrap().to_string())
             .collect();
         assert_eq!(msg_ids.len(), 3);
+    }
+
+    /// The pinned v0.17.0's exchange as the 2026-12-04/05 driver proofs
+    /// recorded it, per family: `capabilities` naming the family's driver,
+    /// `accepted`, a `transcript` checkpoint naming a file locator, the
+    /// family's session-finished checkpoint repeating the same descriptor
+    /// with the session's usage, and one `succeeded` result. The grammar
+    /// needs no change: the exchange completes, the checkpoints keep their
+    /// data, the descriptor is the one named file, finished, and usage
+    /// comes from the family's finish alone.
+    #[test]
+    fn the_pinned_drivers_recorded_exchange_completes_for_each_family() {
+        use crate::transcript::nested::{self, Descriptor, Ending};
+        for (family, driver, kind, locator, home, finish) in [
+            (
+                "claude",
+                "claude-code",
+                "claude-session",
+                "0f8e7d6c-5b4a-4321-8fed-cba987654321",
+                "/h/.claude/projects",
+                "claude-code-session-finished",
+            ),
+            (
+                "codex",
+                "codex",
+                "codex-thread",
+                "0f8e7d6c-5b4a-4321-8fed-cba987654321",
+                "/h/.codex",
+                "codex-session-finished",
+            ),
+            (
+                "dsh",
+                "deepseek-harness",
+                "dsh-session",
+                "sessions/brokkr/seat-a1B2",
+                "/h/.dsh",
+                "deepseek-harness-session-finished",
+            ),
+        ] {
+            let descriptor = json!({"kind": kind, "locator": locator, "home": home});
+            let stream = [
+                frame(
+                    "capabilities",
+                    json!({"driver": driver, "version": "0.17.0", "supports": ["resume"], "probe": true}),
+                ),
+                frame("accepted", with_ids(json!({"session_ref": null}))),
+                checkpoint(
+                    json!({"step": "transcript", "model": "m", "effort": "e", "transcript": descriptor}),
+                ),
+                checkpoint(json!({"step": "harness-started", "harness": "h", "launch": "cold"})),
+                checkpoint(json!({"step": "seat-turn", "input_tokens": 999, "output_tokens": 999})),
+                checkpoint(
+                    json!({"step": finish, "input_tokens": 11, "output_tokens": 3, "num_turns": 1, "exit_code": 0, "transcript": descriptor}),
+                ),
+                result(
+                    "succeeded",
+                    json!({"result": "complete", "inputs": {}, "notes": "n"}),
+                ),
+            ]
+            .concat();
+            let (ex, out, sent, accepted) = exchange(&stream);
+            assert_eq!(out, Ok(Disposition::Completed), "{family}");
+            assert_eq!(accepted, 1);
+            assert_eq!(
+                ex.capabilities()
+                    .map(|c| (c.driver.as_str(), c.version.as_str())),
+                Some((driver, "0.17.0"))
+            );
+            let kinds: Vec<_> = sent.iter().map(|m| m["type"].as_str().unwrap()).collect();
+            assert_eq!(kinds, ["hello", "start", "shutdown"]);
+            assert_eq!(ex.checkpoints().len(), 4);
+            assert_eq!(
+                nested::descriptor(family, ex.checkpoints(), Ending::Completed),
+                Descriptor::Named {
+                    kind: kind.into(),
+                    locator: locator.into(),
+                    home: home.into(),
+                    finished: true,
+                },
+                "{family}"
+            );
+            let facts = crate::usage::project(family, ex.checkpoints());
+            assert_eq!(
+                (facts.input_tokens, facts.output_tokens),
+                (
+                    crate::usage::Fact::Present { value: 11 },
+                    crate::usage::Fact::Present { value: 3 }
+                ),
+                "{family}"
+            );
+        }
     }
 
     #[test]
