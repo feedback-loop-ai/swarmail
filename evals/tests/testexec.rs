@@ -2,7 +2,8 @@
 //! reference suite against the real candidate (`SWARMAIL_BIN`), and against
 //! scripted loopback stores that speak real SMTP and the documented HTTP
 //! shapes of Mailpit (one shared store, a noisy subject search, delete by
-//! id), Inbucket (mailbox-local ids) and GreenMail (only a global purge).
+//! id), Inbucket (mailbox-local ids), GreenMail (only a global purge) and
+//! MailSlurper (only its `DELETE /mail` clear of all mail, #432).
 //! Every flow is the existing fixture flow solved by the existing oracle and
 //! judged by the existing scorer; nothing here is mocked between them. The
 //! held, enforced chunks are the `api_section::testexec_real_*` host proofs
@@ -40,6 +41,10 @@ enum Kind {
     Greenmail,
     /// MailHog's v2 listing and search with v1's delete (#431).
     Mailhog,
+    /// MailSlurper's service API: the paged listing filtered by `to`, the
+    /// read by id and the one clear, `DELETE /mail` with
+    /// `{"pruneCode":"all"}` (#432).
+    Mailslurper,
 }
 
 #[derive(Clone, Debug)]
@@ -100,6 +105,8 @@ struct Store {
     /// Answer MailHog's read by id naming another message with the same
     /// content (the stored id with `x` appended).
     hog_wrong_id: bool,
+    /// MailSlurper's clears as they arrived: content type and body.
+    slurper_clears: Vec<(Option<String>, Vec<u8>)>,
 }
 
 type Shared = Arc<Mutex<Store>>;
@@ -123,7 +130,7 @@ impl Store {
             .and_then(|p| p.subject)
             .unwrap_or_default();
         let mailbox = match kind {
-            Kind::Mailpit | Kind::Mailhog => String::new(),
+            Kind::Mailpit | Kind::Mailhog | Kind::Mailslurper => String::new(),
             Kind::Inbucket => local(to),
             Kind::Greenmail => to.to_ascii_lowercase(),
         };
@@ -133,6 +140,7 @@ impl Store {
             Kind::Mailpit => format!("mp-{n}"),
             // MailHog's ids carry `@` and `.`: one encoded path segment.
             Kind::Mailhog => format!("{n}@mailhog.example"),
+            Kind::Mailslurper => format!("ms-{n}"),
             _ => n.to_string(),
         };
         self.msgs.push(Msg {
@@ -548,6 +556,91 @@ fn greenmail_routes(store: Shared) -> Router {
         .with_state(store)
 }
 
+fn mailslurper_routes(store: Shared) -> Router {
+    #[derive(serde::Deserialize)]
+    struct MailQ {
+        #[serde(rename = "pageNumber")]
+        page_number: Option<usize>,
+        to: Option<String>,
+    }
+    fn item(m: &Msg) -> Value {
+        let parsed = clients::mime::parse(&m.raw);
+        let text = parsed.as_ref().and_then(|p| p.text.clone());
+        let html = parsed.as_ref().and_then(|p| p.html.clone());
+        json!({
+            "id": m.id,
+            "fromAddress": "app@fixture.eval",
+            "toAddresses": [m.to],
+            "subject": m.subject,
+            "contentType": "text/plain; charset=utf-8",
+            "body": html.clone().or(text.clone()).unwrap_or_default(),
+            "TextBody": text.unwrap_or_default(),
+            "HTMLBody": html.unwrap_or_default(),
+        })
+    }
+    Router::new()
+        .route(
+            "/mail",
+            get(
+                |State(s): State<Shared>, Query(q): Query<MailQ>| async move {
+                    let mut s = s.lock().unwrap();
+                    s.scanned();
+                    let hits: Vec<&Msg> = s
+                        .msgs
+                        .iter()
+                        .filter(|m| q.to.as_ref().is_none_or(|t| m.to.eq_ignore_ascii_case(t)))
+                        .collect();
+                    let page = q.page_number.unwrap_or(1).max(1);
+                    let items: Vec<Value> = hits
+                        .iter()
+                        .skip((page - 1) * 50)
+                        .take(50)
+                        .map(|m| item(m))
+                        .collect();
+                    axum::Json(json!({
+                        "mailItems": items,
+                        "totalPages": hits.len().div_ceil(50),
+                        "totalRecords": hits.len(),
+                    }))
+                },
+            )
+            .delete(
+                |State(s): State<Shared>,
+                 headers: axum::http::HeaderMap,
+                 body: axum::body::Bytes| async move {
+                    let mut s = s.lock().unwrap();
+                    let ctype = headers
+                        .get("content-type")
+                        .map(|v| v.to_str().unwrap().to_owned());
+                    s.slurper_clears.push((ctype.clone(), body.to_vec()));
+                    if ctype.as_deref() != Some("application/json")
+                        || &body[..] != br#"{"pruneCode":"all"}"#
+                    {
+                        return (axum::http::StatusCode::BAD_REQUEST, String::new());
+                    }
+                    s.mutations.push("all".into());
+                    let n = s.msgs.len();
+                    s.msgs.clear();
+                    (axum::http::StatusCode::OK, n.to_string())
+                },
+            ),
+        )
+        .route(
+            "/mail/{id}",
+            get(
+                |State(s): State<Shared>, Path(id): Path<String>| async move {
+                    let mut s = s.lock().unwrap();
+                    s.fetches += 1;
+                    match s.msgs.iter().find(|m| m.id == id) {
+                        Some(m) => (axum::http::StatusCode::OK, axum::Json(item(m))),
+                        None => (axum::http::StatusCode::NOT_FOUND, axum::Json(Value::Null)),
+                    }
+                },
+            ),
+        )
+        .with_state(store)
+}
+
 async fn scripted(kind: Kind) -> Scripted {
     let store: Shared = Arc::default();
     let gate = Arc::new(tokio::sync::Semaphore::new(0));
@@ -565,6 +658,7 @@ async fn scripted(kind: Kind) -> Scripted {
         Kind::Inbucket => inbucket_routes(store.clone()),
         Kind::Greenmail => greenmail_routes(store.clone()),
         Kind::Mailhog => mailhog_routes(store.clone()),
+        Kind::Mailslurper => mailslurper_routes(store.clone()),
     };
     let http = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let http_addr = http.local_addr().unwrap();
@@ -883,6 +977,74 @@ async fn a_global_clear_only_store_clears_per_test_alone_and_once_after_a_parall
     assert!(st.msgs.is_empty());
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn alkemios_suite_clears_after_each_test_alone_and_once_after_parallel_workers() {
+    // #432: the Alkemio image's clear is supported with scope `all`, so its
+    // suite takes the source build's cleanup from the capability table.
+    // Each clear is the shared client's one documented request.
+    let exact = (
+        Some("application/json".to_owned()),
+        br#"{"pruneCode":"all"}"#.to_vec(),
+    );
+    for target in ["alkemio-mailslurper", "mailslurper-source-build"] {
+        // One worker: a global clear after each test, inside its budget.
+        let s = scripted(Kind::Mailslurper).await;
+        let rec = run(
+            target,
+            (s.smtp, s.http),
+            1,
+            suite::plan_ids(163, [100, 101]),
+            (WaitMethod::Poll { interval_ms: 100 }, generous()),
+        )
+        .await;
+        assert_eq!(rec.policy, Policy::GlobalClearPerTest, "{target}");
+        passed(&rec);
+        assert!(rec.final_cleanup.is_none(), "{target}");
+        {
+            let st = s.store.lock().unwrap();
+            assert_eq!(st.mutations, ["all", "all"], "{target}");
+            assert_eq!(
+                st.slurper_clears,
+                [exact.clone(), exact.clone()],
+                "{target}"
+            );
+            assert!(st.msgs.is_empty(), "{target}");
+        }
+        // Eight and thirty-two workers: no per-test cleanup, and one clear
+        // after every worker settled and the window closed.
+        for par in [8, 32] {
+            let s = scripted(Kind::Mailslurper).await;
+            let rec = run(
+                target,
+                (s.smtp, s.http),
+                par,
+                ten(),
+                (WaitMethod::Poll { interval_ms: 100 }, generous()),
+            )
+            .await;
+            assert_eq!(rec.policy, Policy::GlobalClearAfterSuite, "{target} p{par}");
+            passed(&rec);
+            assert!(rec.rows.iter().all(|r| r.cleanup == Cleanup::Deferred));
+            let f = rec.final_cleanup.as_ref().expect("the suite's one clear");
+            assert!(
+                matches!(f.cleanup, Cleanup::Done { removed } if removed > 0),
+                "{target} p{par}: {f:?}"
+            );
+            let last = rec.rows.iter().map(|r| r.end_ns).max().unwrap();
+            assert!(f.start_ns >= last, "{target} p{par}");
+            assert!(f.start_ns >= rec.window_end.as_ref().unwrap().received_ns);
+            let st = s.store.lock().unwrap();
+            assert_eq!(st.mutations, ["all"], "{target} p{par}");
+            assert_eq!(
+                st.slurper_clears,
+                std::slice::from_ref(&exact),
+                "{target} p{par}"
+            );
+            assert!(st.msgs.is_empty(), "{target} p{par}");
+        }
+    }
+}
+
 // ---- the source on its own: filters, pages, identities, cleanup -----------
 
 fn crowd() -> suite::PlannedTrial {
@@ -895,7 +1057,7 @@ fn msg(kind: Kind, id: &str, to: &str, subject: &str) -> Msg {
     Msg {
         id: id.into(),
         mailbox: match kind {
-            Kind::Mailpit | Kind::Mailhog => String::new(),
+            Kind::Mailpit | Kind::Mailhog | Kind::Mailslurper => String::new(),
             Kind::Inbucket => local(to),
             Kind::Greenmail => to.to_ascii_lowercase(),
         },
@@ -1939,6 +2101,12 @@ async fn a_poll_wait_that_times_out_is_a_timeout_row_that_still_removes_its_left
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_fixture_that_cannot_drain_cuts_the_suite_and_no_global_clear_runs_beside_it() {
+    // GreenMail's purge, and the Alkemio image's clear of all mail (#432).
+    undrained_suite_runs_no_global_clear(Kind::Greenmail, "greenmail").await;
+    undrained_suite_runs_no_global_clear(Kind::Mailslurper, "alkemio-mailslurper").await;
+}
+
+async fn undrained_suite_runs_no_global_clear(kind: Kind, target: &str) {
     // Eight workers on a global-only store. Each first trial's prepare is
     // held at its first final DATA reply; while it is, a connection is
     // opened into every installed generation and left mid-request. The
@@ -1946,12 +2114,12 @@ async fn a_fixture_that_cannot_drain_cuts_the_suite_and_no_global_clear_runs_bes
     // drain bound: the suite is cut, the rest stay unstarted, and the
     // store-wide clear (which would reach the live handlers' work) never
     // runs.
-    let s = scripted(Kind::Greenmail).await;
+    let s = scripted(kind).await;
     s.gated.store(true, std::sync::atomic::Ordering::SeqCst);
     let clock = Clock(std::time::Instant::now());
     let cfg = SuiteConfig {
         coord: Coord {
-            target: "greenmail".into(),
+            target: target.into(),
             parallelism: 8,
             repetition: 0,
         },
@@ -1959,7 +2127,7 @@ async fn a_fixture_that_cannot_drain_cuts_the_suite_and_no_global_clear_runs_bes
         method: WaitMethod::Poll { interval_ms: 100 },
         smtp: s.smtp,
         http: s.http,
-        smtp_auth: testexec::smtp_auth("greenmail"),
+        smtp_auth: testexec::smtp_auth(target),
         plan: ten(),
         clock,
         test_deadline: Duration::from_secs(30),

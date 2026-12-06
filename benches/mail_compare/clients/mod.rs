@@ -1004,8 +1004,9 @@ impl Client {
             Family::Inbucket => inbucket::delete(c, scope, None, deadline, spend).await,
             Family::Greenmail => greenmail::clear(c, deadline, spend).await,
             Family::Mailhog => mailhog::clear(c, deadline, spend).await,
-            // Only where the product's own documents state the route: the
-            // Alkemio image's clear is not inspected, so it is never sent.
+            // Only where the product's native cell is supported: the source
+            // build and the Alkemio image, each cited from its own pin. The
+            // official release does not start, so it is never sent.
             Family::Mailslurper
                 if native_capability(&self.target, Operation::Clear).supported() =>
             {

@@ -14,17 +14,20 @@
 //! (#431); no measured operation reads it.
 //!
 //! Its only delete route prunes (`DeleteMailsAfterDate`): there is no delete
-//! by id. The clear differs by product. For the official release and the
-//! source build, release-1.15.0's archive members state the route whole
-//! (#431): `DELETE /mail` binds `{"pruneCode": "all"}`, `all` is "All
-//! emails", its cutoff is empty and the SQLite storage binds no date for an
-//! empty cutoff; the reply is 200 with the decimal count deleted. The SQL
-//! predicate itself is not captured, so every clear is judged by its
-//! whole-store postcheck, never by the reply. Only the source build is
-//! scheduled (the release does not start). Alkemio's image registers the
-//! same route, but its prune codes, request and storage semantics live in
-//! a `pkg/mailslurper` the image carries no source of, so its clear is
-//! `not_inspected` and never sent.
+//! by id. Every product's clear is the same request, `DELETE /mail` with
+//! `{"pruneCode": "all"}`, answered 200 with the decimal count deleted, and
+//! each is cited from its own pin. For the official release and the source
+//! build, release-1.15.0's archive members state the route whole (#431):
+//! the request binds `pruneCode`, `all` is "All emails", its cutoff is empty
+//! and the SQLite storage binds no date for an empty cutoff. Only the source
+//! build is scheduled (the release does not start). Alkemio's image carries
+//! no source of its `pkg/mailslurper`, so its clear is cited from its own
+//! listener and controller and from the pinned executable's observation of
+//! 2026-12-06 on a fresh store (#432): `GET /pruneoptions` lists `all`, "All
+//! emails"; with three messages held for two recipients, the clear answered
+//! 200 with `3`, and the complete listing after it was empty. No SQL
+//! predicate is captured for any product, so every clear is judged by its
+//! whole-store postcheck, never by the reply.
 
 use super::{
     Capability, Cite, ClearScope, Conn, Fetched, Method, OpError, Operation, Page, Paging, Scope,
@@ -93,7 +96,7 @@ pub fn capability(target: &str, op: Operation) -> Capability {
         Operation::Clear => match listener {
             Some(listener) => Capability::Supported {
                 method: Method::ById,
-                routes: vec!["DELETE /mail {\"pruneCode\":\"all\"}"],
+                routes: vec![CLEAR_ROUTE],
                 cites: vec![
                     Cite {
                         doc: listener,
@@ -126,14 +129,84 @@ pub fn capability(target: &str, op: Operation) -> Capability {
                 ],
                 scope: Some(ClearScope::All),
             },
-            None => Capability::NotInspected {
-                why: "the image registers DELETE /mail, but its prune codes, request and all-mail semantics live in a pkg/mailslurper the image carries no source of",
+            None => Capability::Supported {
+                method: Method::ById,
+                routes: vec![CLEAR_ROUTE],
+                cites: alkemio_clear().to_vec(),
+                scope: Some(ClearScope::All),
             },
         },
         _ => Capability::NotInspected {
             why: "derived elsewhere",
         },
     }
+}
+
+/// The one clear every MailSlurper product is sent.
+pub const CLEAR_ROUTE: &str = "DELETE /mail {\"pruneCode\":\"all\"}";
+
+/// Alkemio's clear, cited from its own pin (#432): the image's listener and
+/// controller, and the pinned executable's observation of 2026-12-06 on a
+/// fresh store holding three messages for two recipients: the executable
+/// and loader it started, its SQLite store, the complete prune options, the
+/// empty listing before delivery, the complete listing of the three, the
+/// request and its reply, and the complete empty listing after.
+pub fn alkemio_clear() -> [Cite; 13] {
+    let cite = |doc, needle| Cite { doc, needle };
+    [
+        cite(
+            "alkemio-setup-services-listener.go",
+            "service.DELETE(\"/mail\", serviceController.DeleteMail",
+        ),
+        cite(
+            "alkemio-service-controller.go",
+            "if err = ctx.Bind(&deleteMailRequest); err != nil {",
+        ),
+        cite(
+            "alkemio-service-controller.go",
+            "return context.String(http.StatusOK, strconv.Itoa(int(rowsDeleted)))",
+        ),
+        cite(
+            "alkemio-observe-binaries.sha256",
+            "1c7556f3fd8da6fb6d2f5a66a1cff258c805407028aeb9eda0a2656f46db6379  ",
+        ),
+        cite(
+            "alkemio-observe-binaries.sha256",
+            "0273b5344fc0b9f687b95ec987ecea9c2be7ef01bf8c111fb99117bc0e2e91a3  ",
+        ),
+        cite(
+            "alkemio-observe-config.json",
+            "\"dbEngine\": \"SQLite\", \"dbDatabase\": \"{out}/run/data/mailslurper.db\"",
+        ),
+        cite(
+            "alkemio-observe-02-pruneoptions.txt",
+            "[{\"pruneCode\":\"60plus\",\"description\":\"Older than 60 days\"},{\"pruneCode\":\"30plus\",\"description\":\"Older than 30 days\"},{\"pruneCode\":\"2wksplus\",\"description\":\"Older than 2 weeks\"},{\"pruneCode\":\"all\",\"description\":\"All emails\"}]",
+        ),
+        cite(
+            "alkemio-observe-03-list-fresh.txt",
+            "{\"mailItems\":[],\"totalPages\":0,\"totalRecords\":0}",
+        ),
+        cite(
+            "alkemio-observe-06-list-before.txt",
+            "\"toAddresses\":[\"bob@observe.test\"]",
+        ),
+        cite(
+            "alkemio-observe-06-list-before.txt",
+            "\"totalPages\":1,\"totalRecords\":3}",
+        ),
+        cite(
+            "alkemio-observe-10-delete-all.txt",
+            "-X DELETE -H Content-Type: application/json --data {\"pruneCode\":\"all\"} http://127.0.0.1:{http_port}/mail\nHTTP/1.1 200 OK\r\n",
+        ),
+        cite(
+            "alkemio-observe-10-delete-all.txt",
+            "Content-Length: 1\r\n\r\n3\n",
+        ),
+        cite(
+            "alkemio-observe-12-list-after.txt",
+            "{\"mailItems\":[],\"totalPages\":0,\"totalRecords\":0}",
+        ),
+    ]
 }
 
 pub fn decode_page(v: &Value, start: u64) -> Option<Page> {
