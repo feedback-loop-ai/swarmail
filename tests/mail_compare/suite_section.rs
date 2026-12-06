@@ -243,11 +243,12 @@ fn every_target_has_its_narrowest_documented_cleanup_and_its_wait_best() {
             Policy::GlobalClearPerTest,
             Policy::GlobalClearAfterSuite,
         ),
-        // The image's prune package is not captured: nothing is removed.
+        // The pinned Alkemio executable's observed clear of all mail
+        // (#432): the source build's policy, from the same capability.
         (
             "alkemio-mailslurper",
-            Policy::Unavailable,
-            Policy::Unavailable,
+            Policy::GlobalClearPerTest,
+            Policy::GlobalClearAfterSuite,
         ),
     ] {
         assert_eq!(Policy::of(t, 1), p1, "{t}");
@@ -505,34 +506,83 @@ fn a_record_is_checked_whole_and_refused_one_corrupted_field_at_a_time() {
 }
 
 #[test]
-fn an_unavailable_cleanup_policy_seals_rows_that_record_no_cleanup() {
-    // Alkemio's image documents no narrow delete, and its clear is not
-    // inspected (the image carries no source of its prune package): every
-    // row records the capability as unavailable, which is its policy's
-    // proof, and no suite clear is owed.
+fn alkemios_cleanup_follows_its_clear_and_no_launchable_target_is_unavailable() {
+    // Since #432 the Alkemio image's clear is supported with scope `all`,
+    // so its suite cleans as the source build's does: a global clear after
+    // each test at 1 worker, and the suite's one clear at 8 and 32. Every
+    // launchable target now documents a cleanup; only the official release,
+    // which never launches, is `unavailable`.
+    for t in suite::TARGETS {
+        for par in [1, 8, 32] {
+            assert_ne!(Policy::of(t, par), Policy::Unavailable, "{t} p{par}");
+        }
+    }
+    for par in [1, 8, 32] {
+        assert_eq!(Policy::of("mailslurper", par), Policy::Unavailable);
+    }
     for par in [1, 8, 32] {
         let c = coord("alkemio-mailslurper", par);
         let rec = clean(&c);
-        assert_eq!(rec.policy, Policy::Unavailable);
-        assert!(rec.rows.iter().all(|r| r.cleanup == Cleanup::NotAvailable));
+        let want = if par == 1 {
+            Policy::GlobalClearPerTest
+        } else {
+            Policy::GlobalClearAfterSuite
+        };
+        assert_eq!(rec.policy, want, "p{par}");
+        assert_eq!(
+            rec.policy,
+            Policy::of("mailslurper-source-build", par),
+            "p{par}"
+        );
         suite::check_record(&rec, &c).unwrap();
         suite::cleanup_proved(&rec).unwrap();
         assert!(suite::failures(&rec).is_empty());
         let chunk = runner::Chunk::parse(&c.name(), &draft()).unwrap();
         suite_chunk::check_against(&rec, &chunk, &draft()).unwrap();
-        // Any other disposition is refused under it.
-        for other in [
-            Cleanup::Deferred,
-            Cleanup::Done { removed: 1 },
-            Cleanup::Failed { reason: "x".into() },
-        ] {
-            let mut r = rec.clone();
-            r.rows[0].outcome = Outcome::Timeout;
-            r.rows[0].cause = Some("timeout: waited".into());
-            r.rows[0].cleanup = other.clone();
-            let e = suite::check_record(&r, &c).unwrap_err();
-            assert!(e.contains("under unavailable"), "{other:?}: {e}");
+        // The record that claimed nothing could be removed is refused: the
+        // policy is the capability table's.
+        let mut r = rec.clone();
+        r.policy = Policy::Unavailable;
+        for row in &mut r.rows {
+            row.cleanup = Cleanup::NotAvailable;
         }
+        r.final_cleanup = None;
+        let e = suite::check_record(&r, &c).unwrap_err();
+        assert!(
+            e.contains("policy unavailable is not alkemio-mailslurper's"),
+            "{e}"
+        );
+        // Rows that say no cleanup was available are refused under it.
+        let mut r = rec.clone();
+        r.rows[0].outcome = Outcome::Timeout;
+        r.rows[0].cause = Some("timeout: waited".into());
+        r.rows[0].cleanup = Cleanup::NotAvailable;
+        let e = suite::check_record(&r, &c).unwrap_err();
+        assert!(e.contains("under global_clear"), "{e}");
+        // At 8 and 32 the suite's one clear is owed and must be proved.
+        if par > 1 {
+            let mut r = rec.clone();
+            r.final_cleanup = None;
+            let e = suite::check_record(&r, &c).unwrap_err();
+            assert!(e.contains("the suite's global clear is missing"), "{e}");
+        }
+    }
+    // An unavailable cleanup is proved only by rows that say so.
+    assert!(Cleanup::NotAvailable.proved(Policy::Unavailable));
+    for p in [
+        Policy::InboxClear,
+        Policy::DeleteById,
+        Policy::GlobalClearPerTest,
+        Policy::GlobalClearAfterSuite,
+    ] {
+        assert!(!Cleanup::NotAvailable.proved(p), "{p:?}");
+    }
+    for c in [
+        Cleanup::Deferred,
+        Cleanup::Done { removed: 1 },
+        Cleanup::Failed { reason: "x".into() },
+    ] {
+        assert!(!c.proved(Policy::Unavailable), "{c:?}");
     }
 }
 
