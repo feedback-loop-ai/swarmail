@@ -1,0 +1,8081 @@
+{
+  "manifest_version": 1,
+  "run_id": "collect-20261206T233031Z-1907890",
+  "mode": "collect",
+  "protocol_id": "fair-mail-comparison-v3",
+  "protocol_sha256": "229babaac849ae832ecb1a9f8ec742c970d0f36edc9d26d4ff9bb9c3c0d7224e",
+  "sources_sha256": "ed201599dd57441cbcf0c7e66e7c82a56dd217ef683b7bf4e72ae7ce9d3a04b1",
+  "candidate_commit": "7cb9fdd9210e373b64815e1b3511688e27142d23",
+  "candidate_dirty": false,
+  "os": "linux",
+  "arch": "x86_64",
+  "kernel": "Linux 7.0.0-38-generic",
+  "cpus": 32,
+  "prelaunch_utc": "2026-12-06T23:30:31.191397303+00:00",
+  "planned": [
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 0,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 0,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 1,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 1,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 2,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 2,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 3,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 3,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 4,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 4,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "smtp4dev",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "inbucket",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "inbucket",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "greenmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "greenmail",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "alkemio-mailslurper",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "swarmail",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "swarmail",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailpit",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailpit",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailhog",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailhog",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "empty",
+      "rows": 20
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c1-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c10-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "throughput-c100-reused",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "send",
+      "rows": 3000
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "visible",
+      "rows": null
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "stress-c1000-fresh",
+      "repetition": 5,
+      "phase": "verified",
+      "rows": 1
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "present",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "future",
+      "rows": 100
+    },
+    {
+      "target": "mailslurper-source-build",
+      "profile": "wait-common",
+      "repetition": 5,
+      "phase": "empty",
+      "rows": 20
+    }
+  ]
+}
