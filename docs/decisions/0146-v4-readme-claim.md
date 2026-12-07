@@ -1,6 +1,6 @@
 # 0146 — Quote the December 6 mail-server comparison with its limits
 
-- **Status:** proposed
+- **Status:** accepted (operator, 2026-12-08 — "accept 0146", given in chat in answer to the dispatcher's summary of the open decisions)
 - **Date:** 2026-12-07
 - **Scope:** Issue #490, part of #349. [Specification](../../specs/v4-readme-claim/spec.md)
 
@@ -60,3 +60,23 @@ The dated status in the eval index and the benchmark guide would permit quoting 
 Acceptance would let the README lead and the landing page quote the figures above from run `collect-v4-20261206T173114Z-2242409`, under these rules. The dated lines in `docs/evals/README.md` and `docs/guide/benchmarks.md` that replace the old "no comparison figure" lines would then become true when the branch merges. The branch must not merge before acceptance, even with every check green.
 
 Acceptance would not rule on #438 or #439. It would make no claim of durability, of accept == stored for any other server, of equivalence between servers, or of anything beyond the scope above. It would not quote protocol v2 or v3 throughput, and it would not rank servers by agent-session time. On the shared host, accepting this record takes the first of the two choices above: quote this run, with the host's limit beside the table. Returning it, to collect again on a quiet host first, takes the second and leaves the README and the landing page as they are on main, with no figure quoted. This record proposes the text for the first choice and does not make that choice.
+
+## Acceptance, 2026-12-08
+
+The operator accepted this decision on 2026-12-08 (status line above). The
+text above is as proposed and reads in the proposal's voice.
+
+The summary the operator answered put the choice on the shared host this
+way: accepting quotes the run of 2026-12-06 in the README with its
+shared-host limit stated; returning it means collecting again on a quiet
+host first. Acceptance therefore takes the first choice named under *What
+acceptance would and would not do*: the README lead and the landing page
+quote run `collect-v4-20261206T173114Z-2242409`, with the host's limit beside
+the table.
+
+Acceptance rules nothing on #438 or #439, which stay the operator's open
+rulings. It changes no figure, no rank and no sentence of the lead except
+the status the lead prints, which is read from this record's Status header.
+The three claims in the landing page's older capability grid that this run
+does not measure stay as they were, named above and not reworded. The pull
+request that carries this record (#495) merges on this acceptance.

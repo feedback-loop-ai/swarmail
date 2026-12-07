@@ -1,4 +1,4 @@
-//! The README lead and the landing page's comparison block (proposed
+//! The README lead and the landing page's comparison block (accepted
 //! decision 0146): the cells of 0132 §13.2's table, selected by the same
 //! `pick` as the write-up's operator table, from the same rows, ranks and
 //! rounding, rendered as Markdown for `README.md` and as HTML for

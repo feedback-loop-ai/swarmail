@@ -4,7 +4,7 @@
 //! `docs/evals/v4-2026-12-06-cells.md` are one deterministic derivation from
 //! the committed evidence under `docs/evals/v4-2026-12-06/`, and the
 //! evidence is the staged bytes. The README lead and the landing page's
-//! comparison block (proposed decision 0146, #490) are the same derivation's
+//! comparison block (accepted decision 0146, #490) are the same derivation's
 //! cells, compared whole. File-only: no server, no child process, no
 //! network, no raw samples.
 

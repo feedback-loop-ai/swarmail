@@ -8,7 +8,7 @@
 //! so a citation cannot slip past the check in a form it does not read.
 //!
 //! The one other place the README may point into `docs/evals` is the
-//! comparison lead under the tagline (proposed decision 0146, #490), between
+//! comparison lead under the tagline (accepted decision 0146, #490), between
 //! its markers: there, every link must go to one of the lead's own pages,
 //! and an anchor must resolve on its page. Its figures are proved against
 //! the evidence by `tests/v4_publication.rs`, not here.

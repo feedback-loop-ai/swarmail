@@ -1,5 +1,5 @@
 //! The README lead and the landing page's comparison block against the
-//! derivation (proposed decision 0146, #490): each committed block is the
+//! derivation (accepted decision 0146, #490): each committed block is the
 //! derived one, whole, at its place, and a damaged copy is refused.
 
 use crate::derive::*;
