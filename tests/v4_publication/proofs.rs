@@ -48,37 +48,8 @@ pub fn derive_pages() -> &'static Pages {
     })
 }
 
-/// The committed page against the derivation, byte for byte. On a
-/// difference the derived page is written under Cargo's per-test scratch
-/// directory (never into the repository) and the first differing line is
-/// named.
-pub fn same(path: &str, derived: &str) -> Result<(), String> {
-    let committed = std::fs::read_to_string(root().join(path)).unwrap_or_default();
-    compare(path, &committed, derived).inspect_err(|_| {
-        let out = std::path::Path::new(env!("CARGO_TARGET_TMPDIR"))
-            .join(path.rsplit('/').next().unwrap());
-        std::fs::write(&out, derived).unwrap();
-        eprintln!("the derived page is {}", out.display());
-    })
-}
-
-/// Byte equality, naming the first differing line.
-pub fn compare(path: &str, committed: &str, derived: &str) -> Result<(), String> {
-    if committed == derived {
-        return Ok(());
-    }
-    let line = committed
-        .lines()
-        .zip(derived.lines())
-        .position(|(a, b)| a != b)
-        .unwrap_or_else(|| committed.lines().count().min(derived.lines().count()));
-    Err(format!(
-        "{path} differs from the derivation at line {}: committed {:?}, derived {:?}",
-        line + 1,
-        committed.lines().nth(line),
-        derived.lines().nth(line),
-    ))
-}
+/// The byte-for-byte comparison is the publication suites' shared code.
+pub use crate::markdown::{compare, same};
 
 #[test]
 fn the_write_up_is_the_derivation_byte_for_byte() {

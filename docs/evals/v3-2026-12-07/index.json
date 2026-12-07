@@ -1,0 +1,18 @@
+{
+  "index_version": 1,
+  "run_id": "collect-20261206T233031Z-1907890",
+  "artifacts": {
+    "manifest.json": [
+      "ab3d3ad80604867daf23e81919426ea6f49769b3df9ef020463831bec75be6b8",
+      173954
+    ],
+    "report.json": [
+      "402046be0b4ee7a2c3a23648cf8c33a7aab2ac158699964f4e1757f76c81308d",
+      1110619
+    ],
+    "samples.jsonl": [
+      "7b94f9e5323384c7fb8c23a4a6a4c2b8a30439d98b74e4469d950e2380eca761",
+      675791667
+    ]
+  }
+}

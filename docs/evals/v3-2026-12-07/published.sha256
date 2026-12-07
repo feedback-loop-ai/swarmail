@@ -1,0 +1,5 @@
+eada6ee1ff873736f6f26cbbb6c075c0f7b2c5f8b0dc8dca3fef3906bbf3a57a       446  index.json  # not a sealed artifact
+ab3d3ad80604867daf23e81919426ea6f49769b3df9ef020463831bec75be6b8    173954  manifest.json  # sealed bytes
+4797e28d104630d4942681688c63cd1ac7307265bc1663e1d7d4f4edc7c01b87   1098199  report.json  # sealed 402046be0b4ee7a2c3a23648cf8c33a7aab2ac158699964f4e1757f76c81308d with 270 occurrences of the host's landing directory written as {landing}
+be6ac966cca0d76f08cf63dcb270154ec0bd9d622594ed2f2ec5fc277c894ed9      1019  reproduce.txt  # not a sealed artifact
+6d5ed34dc1d08fdf41179cfbbcc79578ae70fae55775d0a6aaee02585f6580ee        94  samples.sha256  # not a sealed artifact

@@ -279,6 +279,61 @@ pub fn row(
     }
 }
 
+/// One list, two views (issue #441): each name is a constant holding its own
+/// string, and `ALL` holds every one of them in the order written. A new
+/// entry cannot be named without being listed, and an entry added in the
+/// middle cannot move another name onto a different string.
+macro_rules! vocabulary {
+    ($($name:ident = $text:literal),+ $(,)?) => {
+        $(pub const $name: &str = $text;)+
+        #[allow(dead_code)] // the driver reads the names; the row-width proof reads the list
+        pub const ALL: [&str; [$($text),+].len()] = [$($name),+];
+    };
+}
+
+/// Every outcome a sample row is written with (issue #441). Each writer in
+/// this module takes its outcome from one of the named entries, so the list
+/// is what a row can carry and is what the artifact bound's row allowance
+/// is sized over.
+pub mod outcomes {
+    vocabulary! {
+        ACCEPTED = "accepted",
+        REJECTED = "rejected",
+        FAILED_BEFORE_TERMINATOR = "failed_before_terminator",
+        AMBIGUOUS = "ambiguous",
+        UNSTARTED = "unstarted",
+        SEND_FAILED = "send_failed",
+        OBSERVED = "observed",
+        LATE = "late",
+        UNRELATED = "unrelated",
+        TIMEOUT = "timeout",
+        ERROR = "error",
+        VISIBLE = "visible",
+        FOREIGN = "foreign",
+        UNEXPECTED = "unexpected",
+        VERIFIED = "verified",
+        INCOMPLETE = "incomplete",
+    }
+}
+
+/// Every fixed reason the runner writes in its own words (issue #441), each
+/// writer taking it from a named entry. The rest of a row's reasons are
+/// selected from their producers' lists ([`Cause::REASONS`],
+/// [`WireError::REASONS`], [`Disposition::PHASES`],
+/// [`Disposition::OWN_REASONS`], [`ToolError::FIXED`] and
+/// [`ToolError::BUDGETS`]) or composed from them by [`connect_reason`],
+/// [`fill`] and [`send_failed`].
+pub mod reasons {
+    vocabulary! {
+        SEND_DEADLINE = "send deadline",
+        VERIFY_DEADLINE = "verify deadline",
+        CONNECT_REFUSED = "connect: refused",
+        CONNECT_CHUNK_DEADLINE = "connect: chunk deadline",
+        OBSERVE_CHUNK_DEADLINE = "observe: chunk deadline",
+        SEND_CHUNK_DEADLINE = "send: chunk deadline",
+    }
+}
+
 pub type Sink = Arc<Mutex<RunDir>>;
 
 fn emit(sink: &Sink, r: &Row) -> Result<(), String> {
@@ -336,12 +391,17 @@ impl Cause {
         }
     }
 
+    /// Every reason a cause is written as: [`Cause::reason`] selects from
+    /// this list and from nothing else (issue #441).
+    pub const REASONS: [&'static str; 3] = ["chunk deadline", "oom killed", "target exited"];
+
     /// The reason a send row and the verification row carry.
     pub fn reason(self) -> &'static str {
+        let [chunk_deadline, oom_killed, target_exited] = Self::REASONS;
         match self {
-            Cause::ChunkDeadline => "chunk deadline",
-            Cause::OomKilled => "oom killed",
-            Cause::TargetExited => "target exited",
+            Cause::ChunkDeadline => chunk_deadline,
+            Cause::OomKilled => oom_killed,
+            Cause::TargetExited => target_exited,
         }
     }
 }
@@ -751,8 +811,8 @@ pub async fn throughput(
     // The earlier of the profile's own deadline and the chunk's; the reason
     // a row carries says which one ended the sending.
     let (stop_at, stop_reason) = match chunk_end {
-        Some(end) if end < send_deadline => (end, "chunk deadline"),
-        _ => (send_deadline, "send deadline"),
+        Some(end) if end < send_deadline => (end, Cause::ChunkDeadline.reason()),
+        _ => (send_deadline, reasons::SEND_DEADLINE),
     };
     let step = Duration::from_millis(p.resources.request_deadline_ms);
     let window_start = clock.now_ns();
@@ -784,7 +844,15 @@ pub async fn throughput(
                 }
                 let invoked = clock.now_ns();
                 let msg = authored(seed, &tag, i, &kinds);
-                let mut r = row(&run, target, &profile, rep, Phase::Send, i, "unstarted");
+                let mut r = row(
+                    &run,
+                    target,
+                    &profile,
+                    rep,
+                    Phase::Send,
+                    i,
+                    outcomes::UNSTARTED,
+                );
                 r.token = Some(msg.token.clone());
                 r.invoked_ns = Some(invoked);
                 if Instant::now() >= stop_at {
@@ -801,8 +869,8 @@ pub async fn throughput(
                             continue;
                         }
                         None => {
-                            r.outcome = "failed_before_terminator".into();
-                            r.reason = Some("connect: chunk deadline".into());
+                            r.outcome = outcomes::FAILED_BEFORE_TERMINATOR.into();
+                            r.reason = Some(reasons::CONNECT_CHUNK_DEADLINE.into());
                             emit(&sink, &r)?;
                             continue;
                         }
@@ -815,8 +883,8 @@ pub async fn throughput(
                     // known, and the session is dropped, never reused.
                     session = None;
                     r.start_ns = Some(began);
-                    r.outcome = "ambiguous".into();
-                    r.reason = Some("chunk deadline".into());
+                    r.outcome = outcomes::AMBIGUOUS.into();
+                    r.reason = Some(Cause::ChunkDeadline.reason().into());
                     emit(&sink, &r)?;
                     continue;
                 };
@@ -852,8 +920,8 @@ pub async fn throughput(
     // deadline passes. Competitor acceptance is not presumed to be storage.
     let verify_deadline = Instant::now() + Duration::from_millis(t.verify_deadline_ms);
     let (verify_end, verify_reason) = match chunk_end {
-        Some(end) if end < verify_deadline => (end, "chunk deadline"),
-        _ => (verify_deadline, "verify deadline"),
+        Some(end) if end < verify_deadline => (end, Cause::ChunkDeadline.reason()),
+        _ => (verify_deadline, reasons::VERIFY_DEADLINE),
     };
     let max_pages = t.messages / 250 + 4;
     let mut cut = false;
@@ -862,11 +930,11 @@ pub async fn throughput(
             // Not looked for is not lost: nothing is listed once the
             // instant has come.
             cut = true;
-            break (Vec::new(), Some("chunk deadline"));
+            break (Vec::new(), Some(Cause::ChunkDeadline.reason()));
         }
         let Some(attempt) = until(chunk_end, owned.list_all(max_pages)).await else {
             cut = true;
-            break (Vec::new(), Some("chunk deadline"));
+            break (Vec::new(), Some(Cause::ChunkDeadline.reason()));
         };
         let done = match &attempt {
             Ok(l) => {
@@ -883,14 +951,18 @@ pub async fn throughput(
             break match attempt {
                 Ok(l) => (
                     l,
-                    (!done).then_some(if gone { "target exited" } else { verify_reason }),
+                    (!done).then_some(if gone {
+                        Cause::TargetExited.reason()
+                    } else {
+                        verify_reason
+                    }),
                 ),
                 Err(e) => (Vec::new(), Some(e.reason())),
             };
         }
         tokio::time::sleep(Duration::from_millis(25)).await;
     };
-    cut |= reason == Some("chunk deadline");
+    cut |= reason == Some(Cause::ChunkDeadline.reason());
     let verified_ns = clock.now_ns();
     if let Some(probe) = probe {
         probe.mark(Mark::End);
@@ -909,15 +981,15 @@ pub async fn throughput(
             rep,
             Phase::Visible,
             k as u32,
-            "visible",
+            outcomes::VISIBLE,
         );
         r.occurrences = Some(ids.len() as u64);
         if tok.is_empty() {
-            r.outcome = "foreign".into();
+            r.outcome = outcomes::FOREIGN.into();
         } else {
             r.token = Some(tok.clone());
             if !accepted.contains(tok) {
-                r.outcome = "unexpected".into();
+                r.outcome = outcomes::UNEXPECTED.into();
             }
             // Untimed fidelity: outside both windows. At the chunk's instant
             // the read is cancelled and the row carries no verdict: unread
@@ -947,7 +1019,7 @@ pub async fn throughput(
     let reason = match (reason, unread > 0) {
         (None, true) => {
             cut = true;
-            Some("chunk deadline")
+            Some(Cause::ChunkDeadline.reason())
         }
         (r, _) => r,
     };
@@ -962,9 +1034,9 @@ pub async fn throughput(
         Phase::Verified,
         0,
         if reason.is_none() {
-            "verified"
+            outcomes::VERIFIED
         } else {
-            "incomplete"
+            outcomes::INCOMPLETE
         },
     );
     v.reason = reason.map(str::to_owned);
@@ -991,26 +1063,26 @@ pub async fn throughput(
 }
 
 /// Map a disposition onto a row; `true` when accepted.
-fn fill(r: &mut Row, d: &Disposition) -> bool {
+pub fn fill(r: &mut Row, d: &Disposition) -> bool {
     match d {
         Disposition::Accepted { code } => {
-            r.outcome = "accepted".into();
+            r.outcome = outcomes::ACCEPTED.into();
             r.code = Some(*code);
             true
         }
         Disposition::Rejected { phase, code } => {
-            r.outcome = "rejected".into();
+            r.outcome = outcomes::REJECTED.into();
             r.code = Some(*code);
             r.reason = Some((*phase).into());
             false
         }
         Disposition::FailedBeforeTerminator { phase, reason } => {
-            r.outcome = "failed_before_terminator".into();
+            r.outcome = outcomes::FAILED_BEFORE_TERMINATOR.into();
             r.reason = Some(format!("{phase}: {reason}"));
             false
         }
         Disposition::Ambiguous { reason } => {
-            r.outcome = "ambiguous".into();
+            r.outcome = outcomes::AMBIGUOUS.into();
             r.reason = Some((*reason).into());
             false
         }
@@ -1064,7 +1136,7 @@ pub async fn waits(
         }
     };
     let cut = |r: &mut Row| {
-        r.outcome = "unstarted".into();
+        r.outcome = outcomes::UNSTARTED.into();
         r.reason = Some(Cause::ChunkDeadline.reason().into());
     };
     // Nothing begins at or after the instant, the window included.
@@ -1085,7 +1157,7 @@ pub async fn waits(
             rep,
             Phase::Present,
             i,
-            "send_failed",
+            outcomes::SEND_FAILED,
         );
         r.token = Some(msg.token.clone());
         if past(chunk_end) {
@@ -1112,20 +1184,20 @@ pub async fn waits(
                 )
                 .await;
                 if seen.is_none() {
-                    r.outcome = "error".into();
-                    r.reason = Some("observe: chunk deadline".into());
+                    r.outcome = outcomes::ERROR.into();
+                    r.reason = Some(reasons::OBSERVE_CHUNK_DEADLINE.into());
                 }
             }
             Some(false) => {}
             // Cut in its QUIT after the server accepted the message: the
             // mail was sent and the wait never began.
-            None if r.outcome == "accepted" => {
-                r.outcome = "error".into();
-                r.reason = Some("observe: chunk deadline".into());
+            None if r.outcome == outcomes::ACCEPTED => {
+                r.outcome = outcomes::ERROR.into();
+                r.reason = Some(reasons::OBSERVE_CHUNK_DEADLINE.into());
             }
-            None => r.reason = Some("send: chunk deadline".into()),
+            None => r.reason = Some(reasons::SEND_CHUNK_DEADLINE.into()),
         }
-        fail(&r, "observed");
+        fail(&r, outcomes::OBSERVED);
         emit(sink, &r)?;
     }
     for i in 0..w.future {
@@ -1137,7 +1209,7 @@ pub async fn waits(
             rep,
             Phase::Future,
             i,
-            "send_failed",
+            outcomes::SEND_FAILED,
         );
         r.token = Some(msg.token.clone());
         if past(chunk_end) {
@@ -1174,7 +1246,7 @@ pub async fn waits(
         r.requests = obs_row.requests;
         // The observer sets an outcome only when it has finished.
         let finished = obs_row.outcome != r.outcome;
-        let accepted = send_row.outcome == "accepted";
+        let accepted = send_row.outcome == outcomes::ACCEPTED;
         match joined {
             Some(false) => r.reason = send_row.reason,
             // Sent, and either both finished or the send was cut in its QUIT
@@ -1184,18 +1256,26 @@ pub async fn waits(
             // Cut in flight: whether the send was accepted is what the send
             // row says; the wait has no answer.
             None if accepted => {
-                r.outcome = "error".into();
-                r.reason = Some("observe: chunk deadline".into());
+                r.outcome = outcomes::ERROR.into();
+                r.reason = Some(reasons::OBSERVE_CHUNK_DEADLINE.into());
             }
-            None => r.reason = Some("send: chunk deadline".into()),
+            None => r.reason = Some(reasons::SEND_CHUNK_DEADLINE.into()),
         }
-        fail(&r, "observed");
+        fail(&r, outcomes::OBSERVED);
         emit(sink, &r)?;
     }
     let empty_deadline = Duration::from_millis(w.empty_deadline_ms);
     for i in 0..w.empty {
         let token = authored(p.corpus.seed, tag, 400_000 + i, &p.corpus.kinds).token;
-        let mut r = row(run, owned.kind, &w.name, rep, Phase::Empty, i, "timeout");
+        let mut r = row(
+            run,
+            owned.kind,
+            &w.name,
+            rep,
+            Phase::Empty,
+            i,
+            outcomes::TIMEOUT,
+        );
         r.token = Some(token.clone());
         if past(chunk_end) {
             cut(&mut r);
@@ -1219,10 +1299,10 @@ pub async fn waits(
         )
         .await;
         if seen.is_none() {
-            r.outcome = "error".into();
-            r.reason = Some("observe: chunk deadline".into());
+            r.outcome = outcomes::ERROR.into();
+            r.reason = Some(reasons::OBSERVE_CHUNK_DEADLINE.into());
         }
-        fail(&r, "timeout");
+        fail(&r, outcomes::TIMEOUT);
         emit(sink, &r)?;
     }
     if let Some(probe) = probe
@@ -1269,22 +1349,33 @@ async fn send_one(
             r.ack_ns = rec.ack_ns;
             let ok = fill(r, &rec.disposition);
             if !ok {
-                r.reason = Some(format!(
-                    "{}: {}",
-                    r.outcome,
-                    r.reason.take().unwrap_or_default()
-                ));
-                r.outcome = "send_failed".into();
+                send_failed(r);
             }
             s.quit().await;
             ok
         }
         Err((_, e)) => {
-            r.outcome = "send_failed".into();
-            r.reason = Some(format!("connect: {}", e.reason()));
+            r.outcome = outcomes::SEND_FAILED.into();
+            r.reason = Some(connect_reason(e));
             false
         }
     }
+}
+
+/// A wait's send that [`fill`] did not record as accepted: `send_failed`,
+/// its reason prefixed with the disposition's outcome.
+pub fn send_failed(r: &mut Row) {
+    r.reason = Some(format!(
+        "{}: {}",
+        r.outcome,
+        r.reason.take().unwrap_or_default()
+    ));
+    r.outcome = outcomes::SEND_FAILED.into();
+}
+
+/// The reason of a session that could not be opened for `e`.
+pub fn connect_reason(e: WireError) -> String {
+    format!("connect: {}", e.reason())
 }
 
 /// Record a session that could not be opened: a failure before the
@@ -1292,11 +1383,11 @@ async fn send_one(
 /// itself, and the code is kept as measured; anything else names the wire
 /// failure.
 pub fn connect_failure(r: &mut Row, code: u16, e: WireError) {
-    r.outcome = "failed_before_terminator".into();
+    r.outcome = outcomes::FAILED_BEFORE_TERMINATOR.into();
     r.code = (code > 0).then_some(code);
     r.reason = Some(match r.code {
-        Some(_) => "connect: refused".to_owned(),
-        None => format!("connect: {}", e.reason()),
+        Some(_) => reasons::CONNECT_REFUSED.to_owned(),
+        None => connect_reason(e),
     });
 }
 
@@ -1389,11 +1480,11 @@ async fn observe(
             // timely, whatever else it carries (0132 §7.3); the counts keep
             // the unrelated fact beside it.
             r.outcome = if a.late {
-                "late"
+                outcomes::LATE
             } else if unrelated > 0 {
-                "unrelated"
+                outcomes::UNRELATED
             } else {
-                "observed"
+                outcomes::OBSERVED
             }
             .into();
             r.observed_ns = Some(at);
@@ -1404,14 +1495,14 @@ async fn observe(
             }
         }
         Ok(None) => {
-            r.outcome = "timeout".into();
+            r.outcome = outcomes::TIMEOUT.into();
             if facts {
                 r.expected = Some(0);
                 r.unrelated = Some(0);
             }
         }
         Err(e) => {
-            r.outcome = "error".into();
+            r.outcome = outcomes::ERROR.into();
             r.reason = Some(e);
         }
     }
@@ -2255,7 +2346,7 @@ pub fn write_unstarted<'a>(
                 (Phase::Empty, w.empty),
             ] {
                 for i in 0..n {
-                    let mut r = row(run, target, &w.name, rep, phase, i, "unstarted");
+                    let mut r = row(run, target, &w.name, rep, phase, i, outcomes::UNSTARTED);
                     r.reason = Some(cause.reason().into());
                     emit(sink, &r)?;
                 }
@@ -2264,12 +2355,28 @@ pub fn write_unstarted<'a>(
         }
     };
     for i in 0..t.messages {
-        let mut r = row(run, target, &t.name, rep, Phase::Send, i, "unstarted");
+        let mut r = row(
+            run,
+            target,
+            &t.name,
+            rep,
+            Phase::Send,
+            i,
+            outcomes::UNSTARTED,
+        );
         r.reason = Some(cause.reason().into());
         emit(sink, &r)?;
     }
     let now = clock.now_ns();
-    let mut v = row(run, target, &t.name, rep, Phase::Verified, 0, "incomplete");
+    let mut v = row(
+        run,
+        target,
+        &t.name,
+        rep,
+        Phase::Verified,
+        0,
+        outcomes::INCOMPLETE,
+    );
     v.reason = Some(cause.reason().into());
     v.start_ns = Some(now);
     v.ack_ns = Some(now);

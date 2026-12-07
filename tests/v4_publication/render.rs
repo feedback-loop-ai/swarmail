@@ -1,34 +1,12 @@
 //! Markdown for the two pages: shared helpers.
 
 use crate::derive::*;
-use std::fmt::Write;
 
 pub const PAGE: &str = "docs/evals/v4-2026-12-06.md";
 pub const CELLS: &str = "docs/evals/v4-2026-12-06-cells.md";
 
-pub fn esc(s: &str) -> String {
-    s.replace('|', "\\|")
-}
-
-pub fn table(out: &mut String, heads: &[String], rows: &[Vec<String>]) {
-    writeln!(
-        out,
-        "| {} |",
-        heads.iter().map(|h| esc(h)).collect::<Vec<_>>().join(" | ")
-    )
-    .unwrap();
-    writeln!(out, "|{}", "---|".repeat(heads.len())).unwrap();
-    for r in rows {
-        assert_eq!(r.len(), heads.len(), "{heads:?} {r:?}");
-        writeln!(
-            out,
-            "| {} |",
-            r.iter().map(|c| esc(c)).collect::<Vec<_>>().join(" | ")
-        )
-        .unwrap();
-    }
-    out.push('\n');
-}
+/// Tables are the publication suites' shared Markdown.
+pub use crate::markdown::table;
 
 pub fn head(metric: &str) -> String {
     let (name, dir) = match metric {
@@ -154,16 +132,4 @@ pub fn find_row<'a>(rows: &'a [Row], section: &str, group: &str, target: &str) -
 /// The figures and their headings a section table shows.
 pub fn all(n: usize) -> Vec<usize> {
     (0..n).collect()
-}
-
-pub fn thousands(n: u64) -> String {
-    let s = n.to_string();
-    let mut out = String::new();
-    for (i, c) in s.chars().enumerate() {
-        if i > 0 && (s.len() - i).is_multiple_of(3) {
-            out.push(',');
-        }
-        out.push(c);
-    }
-    out
 }

@@ -16,7 +16,9 @@ on 2026-11-08)
 
 **Status, 2026-12-07 (#490, part of #349): the README's lead quotes protocol v4's run of 2026-12-06, under decision [0146](../decisions/0146-v4-readme-claim.md).** Directly under its tagline, the top-level README carries one table from run `collect-v4-20261206T173114Z-2242409`, published in [`v4-2026-12-06.md`](v4-2026-12-06.md), and the landing page ([`docs/index.html`](../index.html)) carries the same table: cost to operate at `cost-c8-reused`, idle memory, memory per 1,000 retained with its N, installed size, startup, native `get` and `search` p50 and p95 at fill 10,000 and concurrency 8, the `wait-best` wait with each tool's method, and the suite at parallelism 8, for all nine targets in the page's order. Swarmail's losses, the rows not at equal results with their shortfalls, and the official MailSlurper that does not start stand in the same table as the wins. The scope is 0146's: official artifacts as pinned by lock v5, the unmatched storage profile and the enforced 2 CPU / 2 GiB budget, on one shared host on one day, whose load stands beside the table. `tests/v4_publication.rs` derives both copies from the committed evidence and fails when either differs. The lead also links the [agent trial of 2026-11-09](agent-comparison-2026-11-09.md) for its headline, that the suite did not separate the servers, and quotes no figure from it. No v2 or v3 throughput is quoted. 0146 rules nothing on #438 or #439. This status, the lead and the lines that replaced the "no comparison figure" lines here and in [`docs/guide/benchmarks.md`](../guide/benchmarks.md) land together, only once the operator has accepted 0146. The statuses below are kept as they were.
 
-**Status, 2026-12-07 (#487): protocol v4's collection of 2026-12-06 is published as raw measurement.** [`v4-2026-12-06.md`](v4-2026-12-06.md) publishes run `collect-v4-20261206T173114Z-2242409` (story E of accepted [0132](../decisions/0132-mail-comparison-protocol-v4.md), part of #351 and #349): protocol v4 and lock v5 as frozen, candidate main `321f0445` with a clean tree, 264 chunks, all sealed, admitted twice. It covers cost to operate, the API level on both surfaces, waits and test execution, lists every place Swarmail is not first and every Swarmail cell not at equal results before any other result, and states the run's limits beside its figures: a shared host, the CPU layout, the bridge and adapters on the MCP surface, and the suite's `harness` class, whose ruling is open (#439). It is raw measurement (`"evidence": false`, the unmatched storage profile, the enforced 2 CPU / 2 GiB budget). Its appendix, [`v4-2026-12-06-cells.md`](v4-2026-12-06-cells.md), lists every chunk, repetition and cell, and `tests/v4_publication.rs` derives both pages from the committed evidence under [`v4-2026-12-06/`](v4-2026-12-06/). *Dated note, 2026-12-07 (#490):* what the top-level README may say from it is proposed in [0146](../decisions/0146-v4-readme-claim.md), and the README's lead quotes it under that decision (the status above); the statuses below are kept as they were.
+**Status, 2026-12-07 (#491): protocol v3's collection of 2026-12-07 is published as raw measurement.** [`v3-2026-12-07.md`](v3-2026-12-07.md) publishes run `collect-20261206T233031Z-1907890` (part of #349): protocol v3 and lock v4 from [`history/`](history/), candidate main `7cb9fdd9` with a clean tree, 720 launches and 720 proved cleanups, sealed and admitted twice with 1,772,571 rows, wrapper exit 1 (sealed and admitted, with targets' own failures). It covers the seven throughput and stress profiles and the common wait for the eight launched targets and the blocked official MailSlurper, lists every place Swarmail is not first and every Swarmail cell that is not exact before any other result, and states the run's limits beside its figures: no enforced resource budget, a shared host whose load was recorded only when the wrapper started and ended, the common poll, and the listings ruling that is open (#438). It is raw measurement (`"evidence": false`, the unmatched storage profile, the unenforced local resource profile), and none of its figures is merged with, averaged with or ranked against a protocol v2 or v4 figure. Its appendix, [`v3-2026-12-07-cells.md`](v3-2026-12-07-cells.md), lists every send cell, wait coordinate, launch and blocked cell, and `tests/v3_publication.rs` derives both pages from the committed evidence under [`v3-2026-12-07/`](v3-2026-12-07/). The README and [`docs/guide/benchmarks.md`](../guide/benchmarks.md) quote no figure from it; what the README may quote is a separate proposal (#490). The statuses below are kept as they were.
+
+**Status, 2026-12-07 (#487): protocol v4's collection of 2026-12-06 is published as raw measurement.** [`v4-2026-12-06.md`](v4-2026-12-06.md) publishes run `collect-v4-20261206T173114Z-2242409` (story E of accepted [0132](../decisions/0132-mail-comparison-protocol-v4.md), part of #351 and #349): protocol v4 and lock v5 as frozen, candidate main `321f0445` with a clean tree, 264 chunks, all sealed, admitted twice. It covers cost to operate, the API level on both surfaces, waits and test execution, lists every place Swarmail is not first and every Swarmail cell not at equal results before any other result, and states the run's limits beside its figures: a shared host, the CPU layout, the bridge and adapters on the MCP surface, and the suite's `harness` class, whose ruling is open (#439). It is raw measurement (`"evidence": false`, the unmatched storage profile, the enforced 2 CPU / 2 GiB budget). Its appendix, [`v4-2026-12-06-cells.md`](v4-2026-12-06-cells.md), lists every chunk, repetition and cell, and `tests/v4_publication.rs` derives both pages from the committed evidence under [`v4-2026-12-06/`](v4-2026-12-06/). *Dated note, 2026-12-07 (#490):* what the top-level README may say from it is proposed in [0146](../decisions/0146-v4-readme-claim.md), and the README's lead quotes it under that decision (the #490 status above); the statuses below are kept as they were.
 
 **Status, 2026-11-22 (part of #393): a full paid suite is one operator command, proven only with stand-ins.** `swarmail-evals baseline` now does what the operator-side driver of the paid runs did. It runs the controls first, and they gate every paid slot. Then come task-major chunks of one task × model × five trials. A chunk starts only while its family's login has at least 70 minutes left (`--freshness-minutes`), and other families run meanwhile. `--resume` continues at slot granularity and never reruns or loses a committed score. Everything lands in one private output directory with a manifest (proposed [0137](../decisions/0137-paid-baseline.md); [`evals/README.md`](../../evals/README.md), "Paid baseline: one operator command"). Spending needs `--authorized-product` naming the plan's product id. It also needs a version-2 private selection that pins each family's CLI path, version, sha256 and auth shape ([`evals/wrappers.md`](../../evals/wrappers.md)). Each paid row records the verified CLI version and sha256, so later pages can say which binary ran. The pages below that say "the binary that ran was not recorded" describe runs made before this. The proof ran the deliverability tier end to end with fake direct CLIs and the real controls: a kill mid-chunk, a stop between chunks, a login inside the margin and its renewal, and the exact slot counts. No paid session ran, and the authenticated per-family smoke is still the operator's. Tokens per success stay unmeasured (#391, proposed 0136). The statuses below are kept as they were. Update 2026-11-23: the report counts every unscored attempt (refused, interrupted, killed) under `attempts` and `harness_errors`, and only the profiles' exact CLI versions qualify (Claude 2.1.310, codex-cli 0.164.0, dsh 0.1.5-rc.1), so the newer Claude and dsh binaries the pages below record refuse until a reviewed profile for them lands. A pin must be the CLI's own native binary; the harness cannot detect a native launcher that execs another one.
 
@@ -231,7 +233,7 @@ byte of it.
 | Deliverable (spec) | State |
 |---|---|
 | Source pins: [`sources.lock.json`](sources.lock.json) is lock v5 since protocol v4's freeze on 2026-12-06 (story E, #436, below); lock v4, active from 2026-11-07 (see *Eight targets* below), is [`history/2026-11-07-sources.lock.v4.json`](history/2026-11-07-sources.lock.v4.json), byte-identical; the lock v3 the 2026-10-30 collection ran under is [`history/2026-10-30-sources.lock.v3.json`](history/2026-10-30-sources.lock.v3.json), byte-identical, and its Mailpit and MailHog rows below are unchanged | **Artifacts pinned and tagged sources bound; build provenance unknown.** Mailpit v1.32.0 and MailHog v1.0.1 are pinned by asset and executable digest. Each tag's captured ref → annotated tag → commit chain and the commit's untruncated tree listing are committed under [`sources/`](sources/). Every repository document (licence, API, setup README, reviewed source) is bound by size, SHA-256 and git blob id to its path in that tree, and rechecked whenever the lock is used. Nothing ties either executable to its tagged commit, so `binary_build_provenance` stays unresolved and the lock makes no built-from claim. |
-| Method: [`protocol.json`](protocol.json) is protocol v4, **frozen** on 2026-12-06 and not yet collected (story E, #436, below; *dated note, 2026-12-07 (#487):* collected on 2026-12-06 and published as raw measurement in [`v4-2026-12-06.md`](v4-2026-12-06.md)); protocol v3, **frozen** on 2026-11-07 and not yet collected (*Eight targets* below; its one attempt, on 2026-12-06, could not be sealed and is unpublished, #437 below), is [`history/2026-11-07-protocol.v3.json`](history/2026-11-07-protocol.v3.json), byte-identical; protocol v2 is [`history/2026-10-30-protocol.v2.json`](history/2026-10-30-protocol.v2.json), byte-identical | **Frozen as protocol v2** (`fair-mail-comparison-v2`, superseding draft-3; the draft-2 and draft-3 bytes are kept under [`history/`](history/) and still read as version 1). It declares the limited official-artifact claim (no built-from claim), per-target backend, cap, prune and compression facts under the explicitly **unmatched** storage profile, the **unenforced local** resource profile, the common 100 ms poll, the driver's 40 s wait operation bound and the adapter's derived bounds and schema digest. `wait-best` is not a declared profile: it stays blocked. Two frozen collections are admitted as raw measurement, and neither is evidence: the 2026-10-30 run on an uncommitted tree (*Collection (2026-10-30)* below), and the 2026-11-07 run on committed `c95386e`, published in [`throughput-2026-11-07.md`](throughput-2026-11-07.md). The #151 baseline now exists ([`baseline-2026-11-01.md`](baseline-2026-11-01.md)); no comparison control or final contract does. |
+| Method: [`protocol.json`](protocol.json) is protocol v4, **frozen** on 2026-12-06 and not yet collected (story E, #436, below; *dated note, 2026-12-07 (#487):* collected on 2026-12-06 and published as raw measurement in [`v4-2026-12-06.md`](v4-2026-12-06.md)); protocol v3, **frozen** on 2026-11-07 and not yet collected (*Eight targets* below; its one attempt, on 2026-12-06, could not be sealed and is unpublished, #437 below; *dated note, 2026-12-07 (#491):* collected again on 2026-12-07 from main `7cb9fdd9`, admitted and published as raw measurement in [`v3-2026-12-07.md`](v3-2026-12-07.md)), is [`history/2026-11-07-protocol.v3.json`](history/2026-11-07-protocol.v3.json), byte-identical; protocol v2 is [`history/2026-10-30-protocol.v2.json`](history/2026-10-30-protocol.v2.json), byte-identical | **Frozen as protocol v2** (`fair-mail-comparison-v2`, superseding draft-3; the draft-2 and draft-3 bytes are kept under [`history/`](history/) and still read as version 1). It declares the limited official-artifact claim (no built-from claim), per-target backend, cap, prune and compression facts under the explicitly **unmatched** storage profile, the **unenforced local** resource profile, the common 100 ms poll, the driver's 40 s wait operation bound and the adapter's derived bounds and schema digest. `wait-best` is not a declared profile: it stays blocked. Two frozen collections are admitted as raw measurement, and neither is evidence: the 2026-10-30 run on an uncommitted tree (*Collection (2026-10-30)* below), and the 2026-11-07 run on committed `c95386e`, published in [`throughput-2026-11-07.md`](throughput-2026-11-07.md). The #151 baseline now exists ([`baseline-2026-11-01.md`](baseline-2026-11-01.md)); no comparison control or final contract does. |
 | Wire driver: `benches/mail_compare.rs` | Built. Its polls now use the adapter's tested wait rule, and its scans refuse short nonfinal pages. A three-target smoke run against real Swarmail, Mailpit and MailHog seals and admits (`tests/mail_compare.rs`, ignored tests below). This is a smoke run, not evidence. Owned-bind corroboration and a cleanup worker that survives cancellation (T3), including the failed-drain-join arm, are **built and proved locally on Linux** (see *Method, as built*). Admission now recomputes the plan from the protocol, requires a proved cleanup receipt per launch and refuses a report that is not the arithmetic of its rows. The launch-level refusal of a foreign bind is proved through the kernel reading it rests on, not by forcing the reservation race, which needs no seam and has none. |
 | Mailpit MCP adapter: `mail_compare mailpit-mcp` | **Built and proved locally.** It speaks MCP 2025-03-26 over stdio. Its tools are list, search, read and a labelled client-side poll, each a translation of the captured Mailpit API. It was tested against real Mailpit over real SMTP. Each call's time frame starts at admission (see below). Final client negotiation (#151/#152/#153) is not proved by these tests. JSON-RPC batches are now answered under Swarmail's bound (#339). |
 | One command: `scripts/compare-mail.sh` | Built. `local` runs the driver as a labelled smoke run; `collect` runs the frozen protocol after the driver's own readiness check and admits it against that protocol. `controls` needs only the product record and the executables and runs the free oracle and null rows; `evidence` and `measure` stat the prerequisites in their fixed order (baseline, final contracts, controls, coordination receipts, cost basis, identity, full product), build the eval crate (`eval-build`) and run the verifier, which names the first prerequisite whose contents do not hold. A paid `measure` also needs `--authorized-product` equal to the product id. The `comparison-integration` refusal is gone. Only an authorized `measure` starts paid agents; it ran once, on 2026-11-09 ([`agent-comparison-2026-11-09.md`](agent-comparison-2026-11-09.md)). |
@@ -579,6 +581,9 @@ at the seal, because its `samples.jsonl` outgrew the 512 MiB artifact bound
 the driver then had: the driver as it was could not collect and seal v3. It
 is incomplete and unpublished (*Protocol v3's full collection and the
 artifact bound* below, which also gives the bound that replaced it).
+*Dated note, 2026-12-07 (#491):* a second full v3 collection ran from main `7cb9fdd9`
+with that bound for about 10 h 57 min, was sealed and admitted, and is
+published in [`v3-2026-12-07.md`](v3-2026-12-07.md).
 `controls`, `evidence` and `measure` exit 2 naming the first missing
 prerequisite. The `comparison-integration` refusal is gone (accepted 0129 §9).
 `measure --dry-run` verifies the prerequisites, prints the plan, opens no
@@ -717,6 +722,9 @@ collection". The two files are identified by content hash (a test holds both):
 `ed201599dd57441cbcf0c7e66e7c82a56dd217ef683b7bf4e72ae7ce9d3a04b1`. After the
 freeze neither changes: a wrong frozen fact is a new protocol version or the
 operator's ruling. Collection itself was not run; that is a separate story.
+*Dated note, 2026-12-07 (#491):* that story ran on 2026-12-07: run
+`collect-20261206T233031Z-1907890`, admitted and published as raw
+measurement in [`v3-2026-12-07.md`](v3-2026-12-07.md).
 
 | Row | Source strength | Read path | Search | Storage | Runtime | Result |
 |---|---|---|---|---|---|---|
@@ -803,6 +811,8 @@ pinned OpenAPI shows can read messages although the issue says it cannot (the
 driver reads over POP3 as ordered); and the operator's ruling on decision 0130,
 which includes the three conditions that readiness rests on beyond the four
 rulings (named below). Nothing here is a comparison claim.
+*Dated note, 2026-12-07 (#491):* the collection has since run and is published in
+[`v3-2026-12-07.md`](v3-2026-12-07.md); the other items stand as listed.
 
 **Alkemio's cap basis, observed.** Unbatched, Alkemio's fork listed all 600 of
 600 mails in a burst, seven bounded runs out of seven (2026-11-07, one at a
@@ -861,7 +871,8 @@ by default. Protocol v3 and lock v4, active when this story landed, are under
 from those bytes with `--documents docs/evals` (story E, below). *Dated note,
 2026-12-06 (#437):* the driver as it then was could not seal that collection;
 its one attempt is incomplete and unpublished (*Protocol v3's full collection
-and the artifact bound*, below). Until the
+and the artifact bound*, below). *Dated note, 2026-12-07 (#491):* a second v3 collection,
+on 2026-12-07, was sealed, admitted and published ([`v3-2026-12-07.md`](v3-2026-12-07.md)). Until the
 freeze, protocol v4 and lock v5 were a draft under `draft/`, which is gone.
 What refuses a *frozen* protocol 4 is the freeze rule itself: anything left
 in `unresolved`, any `not_inspected` capability cell and any `not_inspected`
@@ -2614,6 +2625,9 @@ that command could not collect and seal v3. The one run of it ended with
 exit 2 at the seal, its `samples.jsonl` over the 512 MiB artifact bound, and
 is incomplete and unpublished. The bound is now sized for conforming runs
 (*Protocol v3's full collection and the artifact bound*, below).
+*Dated note, 2026-12-07 (#491):* the same command, run from main `7cb9fdd9` with
+that bound, collected and sealed v3 as run `collect-20261206T233031Z-1907890`;
+it was admitted twice and is published in [`v3-2026-12-07.md`](v3-2026-12-07.md).
 
 ### Story E's ledger: the collection is the one step left
 
@@ -2671,6 +2685,10 @@ records it:
 Its files stay on the dispatcher host as evidence of the failure only. The
 rows and bytes in the table are facts about the failure. No comparison
 figure is taken or quoted from the run.
+*Dated note, 2026-12-07 (#491):* protocol v3 was collected again on 2026-12-07,
+from main `7cb9fdd9` with the bound below, as a new run that reuses nothing
+from this one; it was sealed, admitted twice and is published in
+[`v3-2026-12-07.md`](v3-2026-12-07.md).
 
 **What changed.** The driver's `MAX_ARTIFACT_BYTES`
 (`benches/mail_compare/records.rs`) was 512 MiB. It is now one fixed
@@ -2691,6 +2709,14 @@ and a 64-byte reason from the driver's own vocabulary (a composed SMTP stage
 and wire error included), with the JSON punctuation and the newline, come
 to under 700 bytes
 (`artifact_bound::rows_at_the_producers_widest_fields_fit_the_row_allowance`).
+That test copies no producer's string (#441): each writer of a whole-run
+row's reason or outcome selects it from its own constant list (the runner's
+outcomes and reasons, `Cause`, `WireError`, a disposition's phases and
+`unreached`, and `ToolError`'s fixed reasons and budgets), and the test takes
+the widest reason and the widest outcome from those lists and from the
+production functions that compose them (a connect failure, a send's
+disposition, a wait's failed send), so a longer string added to a producer
+turns it red against the 768-byte allowance.
 The bound is the size of a conforming run, not a proof for every run. No
 flag or environment variable changes it.
 
@@ -2704,8 +2730,17 @@ Two refusals come earlier for a whole-run collection (no `--chunk`):
 - **Before anything launches.** `mail_compare run --mode collect` refuses a
   plan whose conforming size cannot fit the bound, after the existing-output
   refusal and before scratch is created, naming `samples.jsonl`, the
-  estimate and the bound. Protocol v3's history bytes pass it. The ignored
-  proof `artifact_bound::the_driver_refuses_v3_collection_only_where_it_must_before_any_launch`
+  estimate and the bound. Protocol v3's history bytes pass it. The order
+  lives in one function, `prepare::output_and_scratch`
+  (`benches/mail_compare/prepare.rs`), which the driver calls and the test
+  crate includes by path; ordinary tests drive it with real paths in the
+  test gate (#441): an enlarged v3 plan is refused by size with neither
+  directory made, an existing output still refuses first and keeps its
+  bytes, v3 itself reaches the scratch refusal, and a protocol 4 chunk
+  whose plan is past the bound reaches its host preparation instead
+  (`artifact_bound::the_shared_preparation_*`,
+  `artifact_bound::a_chunk_is_never_held_to_the_whole_run_refusal_and_reaches_its_host_first`).
+  The ignored proof `artifact_bound::the_driver_refuses_v3_collection_only_where_it_must_before_any_launch`
   drives the built driver with the v3 history pair and `--documents
   docs/evals` up to the existing-output refusal, then to the scratch
   refusal, and refuses an enlarged v3 plan by size, with scratch untouched
@@ -2744,7 +2779,8 @@ MAIL_COMPARE_BIN=/path/to/target/release/deps/mail_compare-… \
   -- --ignored --exact --nocapture
 ```
 
-No gate or CI job runs that proof. The dispatcher ran it on 2026-12-06 at
+No gate or CI job runs that proof; the gate-run tests above prove the
+order, and this one the built executable. The dispatcher ran it on 2026-12-06 at
 this change's head, against the driver built from it; the test passed and
 the driver answered, in order (the output of one run, not reproducible
 bytes):

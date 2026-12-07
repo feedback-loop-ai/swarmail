@@ -40,3 +40,9 @@ and the rows not at equal results in one table, derived from the committed
 evidence by `tests/v4_publication.rs`. The lead and this note land together,
 only once the operator has accepted 0146. This guide adds no comparison
 figure of its own.
+
+*Dated note, 2026-12-07 (#491):* protocol v3's collection of 2026-12-07 is
+published as raw measurement, losses first, in
+[`docs/evals/v3-2026-12-07.md`](../evals/v3-2026-12-07.md). This guide quotes
+nothing from it: no resource budget was enforced in that run, and what the
+README may quote is a separate proposal (#490).
