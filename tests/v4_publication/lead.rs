@@ -409,10 +409,10 @@ pub fn intro(status: &str) -> Vec<Vec<Seg>> {
             t(format!(" (status: {status}).")),
         ],
         vec![t(
-            "What the columns measure: the cost of taking mail from 8 clients sending at once, as mail seen (accepted, then read back with its subject, text and HTML checked) per second of the server's own CPU time, and the server's peak memory meanwhile; its memory at rest after startup; the memory each 1,000 stored messages added, measured at N stored messages and ranked only against servers measured at the same N; the size of one installation; the time from launch to ready, and the CPU time that took; reading one message by its id (get) and searching, with 10,000 other messages stored and 8 clients at once; the time from the server's acknowledgement of a new message to the return of a caller already waiting for it, by the way each server offers to wait (its own wait, a poll every 100 ms, or a stream with a 1000 ms backstop); and a suite of 100 tests run three times by 8 workers at once, with its wall time and how many of its 300 tests passed.",
+            "What the columns measure: the cost of taking mail from 8 clients sending at once, as mail seen (accepted, then read back with its subject, text and HTML checked) per second of the server's own CPU time, and the server's peak memory meanwhile (peak is all the memory charged to it, cached files included; anon is the part that is the program's own data); its memory at rest after startup; the memory each 1,000 stored messages added, measured at N stored messages and ranked only against servers measured at the same N; the size of one installation; the time from launch to ready, and the CPU time that took; reading one message by its id (get) and searching, through each server's own interface, with 10,000 other messages stored and 8 clients at once; the time from the server's acknowledgement of a new message to the return of a caller already waiting for it, by the way each server offers to wait (native, the server's own wait call; a poll every 100 ms; or a stream with a 1000 ms backstop); and a suite of 100 tests run three times by 8 workers at once, with its wall time and how many of its 300 tests passed. A test that did not pass is counted by what went wrong: wrong mail (it read mail that was not its own, or the wrong content), timeout, interference (another test's mail or cleanup reached it) or harness (the test's fixture, its connection or its own reading of the server failed, so a pass could not be confirmed).",
         )],
         vec![t(
-            "How to read it: a figure is the median of three repetitions, except the wait times, which are percentiles over the three repetitions' waits taken together. A whole number prints as it is; any other figure is rounded once, to three decimals. `(#k)` is the server's rank among the servers that got every result of that measure right, and equal values share a rank. A server that did not is marked unranked, with its shortfall beside it; — means there is no figure, and the reason follows it. p50 is the median and p95 the value 95 in 100 stayed within. MiB is 1,048,576 bytes, µs a microsecond, ms a millisecond.",
+            "How to read it: a figure is the median of three repetitions, with three exceptions: the installed size is one measurement of the pinned files; the wait times are percentiles over the three repetitions' waits taken together; and the suite's pass and failure counts are sums over its three runs. A whole number prints as it is; any other figure is rounded once, to three decimals. `(#k)` is the server's rank among the servers that got every result of that measure right, and equal values share a rank. A server that did not is marked unranked, with its shortfall beside it; — means there is no figure, and the reason follows it. p50 is the median and p95 the value 95 in 100 stayed within. MiB is 1,048,576 bytes, µs a microsecond, ms a millisecond.",
         )],
     ]
 }
@@ -439,10 +439,10 @@ pub fn outro(c: &Ctx) -> Vec<Vec<Seg>> {
             "Open, and able to change the suite column: how the suite classes a test whose own reading failed (`harness`, #439), which leaves MailHog's suite time unranked, and how it checks parallel tests for interference and for mail nobody in the run sent (#438).",
         )],
         vec![
-            t("Agents: in the "),
+            t("Agents: the "),
             link("agent trial of 2026-11-09", AGENT_PAGE, ""),
             t(
-                ", the suite did not separate the four mail servers it ran. An agent session's time measures the model, so nothing here ranks servers by it.",
+                " did not separate the four mail servers it ran. An agent session's time measures the model, so nothing here ranks servers by it.",
             ),
         ],
         vec![
