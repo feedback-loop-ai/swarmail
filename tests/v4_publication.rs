@@ -12,6 +12,12 @@ mod cells;
 mod derive;
 #[path = "v4_publication/evidence.rs"]
 mod evidence;
+#[path = "publication_support/inventory.rs"]
+mod inventory;
+#[path = "publication_support/markdown.rs"]
+mod markdown;
+#[path = "publication_support/numbers.rs"]
+mod numbers;
 #[path = "v4_publication/page.rs"]
 mod page;
 #[path = "v4_publication/page_sections.rs"]
