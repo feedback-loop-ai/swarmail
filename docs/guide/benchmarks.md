@@ -35,3 +35,9 @@ published as raw measurement, losses first, in
 [`docs/evals/v4-2026-12-06.md`](../evals/v4-2026-12-06.md). This guide quotes
 nothing from it: what this guide and the README may state from that run is
 the operator's ruling (decision 0132 §13).
+
+*Dated note, 2026-12-07 (#491):* protocol v3's collection of 2026-12-07 is
+published as raw measurement, losses first, in
+[`docs/evals/v3-2026-12-07.md`](../evals/v3-2026-12-07.md). This guide quotes
+nothing from it: no resource budget was enforced in that run, and what the
+README may quote is a separate proposal (#490).

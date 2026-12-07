@@ -6184,7 +6184,7 @@ const DECISION_0132_WITH_437_RECORD: &str =
     "928c62d32252016227ecc1e862acd6c6cb6671b42266a938af7537e044bbfc51";
 
 #[test]
-fn the_0132_record_of_487_is_last_rules_nothing_and_records_the_published_collection() {
+fn the_0132_record_of_487_rules_nothing_and_records_the_published_collection() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let text =
         std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
@@ -6203,8 +6203,18 @@ fn the_0132_record_of_487_is_last_rules_nothing_and_records_the_published_collec
         protocol::sha256_hex(&text.as_bytes()[..text.find(BOUND_RECORD_HEADING).unwrap()]),
         DECISION_0132_WITH_436_ADDENDUM
     );
-    let record = &text[at..];
-    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    // #491's record follows it: the record ends where that begins, and
+    // every byte through it is the v3 publication record's exact prefix.
+    let next = text
+        .find(V3_PUBLICATION_RECORD_HEADING)
+        .expect("the #491 record");
+    assert!(next > at);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..next]),
+        DECISION_0132_WITH_487_RECORD
+    );
+    let record = &text[at..next];
+    assert_eq!(record.matches("\n## ").count(), 1, "one record");
     assert!(!record.contains("\n### "), "no subsection");
     let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
     for needle in [
@@ -6239,6 +6249,100 @@ fn the_0132_record_of_487_is_last_rules_nothing_and_records_the_published_collec
         "docs/evals/v4-2026-12-06.md",
         "docs/evals/v4-2026-12-06-cells.md",
         "specs/v4-publication/collection-2026-12-06/RECEIPT.md",
+    ] {
+        assert!(root.join(path).is_file(), "{path}");
+    }
+}
+
+/// The heading of 0132's #491 record: protocol v3's collection, rerun,
+/// admitted and published.
+const V3_PUBLICATION_RECORD_HEADING: &str = "\n## Addendum 2026-12-07 (record): protocol v3's collection, rerun, admitted and published (#491)\n";
+
+/// sha256 of decision 0132 through #487's record, before #491's record was
+/// appended: every one of its 78,725 earlier bytes.
+const DECISION_0132_WITH_487_RECORD: &str =
+    "47ada076b19795d2a807e54969192c75a1cdea9e9be22bb82a4be490344947e8";
+
+#[test]
+fn the_0132_record_of_491_is_last_rules_nothing_and_records_the_published_v3_collection() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text
+        .find(V3_PUBLICATION_RECORD_HEADING)
+        .expect("the #491 record");
+    // Every earlier byte, the accepted text and every addendum through
+    // #487's record, each of which keeps its own prefix digest too.
+    assert_eq!(at, 78_725);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_WITH_487_RECORD
+    );
+    for (heading, digest) in [
+        (BOUND_RECORD_HEADING, DECISION_0132_WITH_436_ADDENDUM),
+        (PUBLICATION_RECORD_HEADING, DECISION_0132_WITH_437_RECORD),
+    ] {
+        let end = text.find(heading).expect(heading);
+        assert!(end < at, "{heading}");
+        assert_eq!(
+            protocol::sha256_hex(&text.as_bytes()[..end]),
+            digest,
+            "{heading}"
+        );
+    }
+    let record = &text[at..];
+    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    assert!(!record.contains("\n### "), "no subsection");
+    let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "This record adds dated facts. It rules nothing, every byte above it is unchanged, and it changes no protocol, lock or measured path.",
+        "under the operator's authorization of 2026-12-06 for #351 and #349",
+        "#437's record above says protocol v3's collection \"is still owed to #349; it has not been rerun\". It has since been rerun",
+        "candidate main `7cb9fdd9210e373b64815e1b3511688e27142d23` with a clean tree",
+        "The run, `collect-20261206T233031Z-1907890`",
+        "720 launches with 720 proved cleanups",
+        "The wrapper exited 1",
+        "exit 0, \"admitted with 1772571 rows\"",
+        "`specs/v3-publication/collection-2026-12-07/RECEIPT.md`",
+        "[`docs/evals/v3-2026-12-07.md`](../evals/v3-2026-12-07.md)",
+        "[`docs/evals/v3-2026-12-07-cells.md`](../evals/v3-2026-12-07-cells.md)",
+        "`\"evidence\": false`",
+        "ranked against a protocol v4 figure (§13.3)",
+        "#438, how a target that lists mail the run did not send is measured, is still the operator's to rule",
+    ] {
+        assert!(flat.contains(needle), "the record states {needle:?}");
+    }
+    // The run it names is the committed evidence's, on the v3 history
+    // pair, and the pages and receipt it points to are committed.
+    let manifest: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(root.join("docs/evals/v3-2026-12-07/manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(manifest["run_id"], "collect-20261206T233031Z-1907890");
+    assert_eq!(
+        manifest["candidate_commit"],
+        "7cb9fdd9210e373b64815e1b3511688e27142d23"
+    );
+    assert_eq!(manifest["candidate_dirty"], false);
+    for (path, field) in [
+        (
+            "docs/evals/history/2026-11-07-protocol.v3.json",
+            "protocol_sha256",
+        ),
+        (
+            "docs/evals/history/2026-11-07-sources.lock.v4.json",
+            "sources_sha256",
+        ),
+    ] {
+        let digest = protocol::sha256_hex(&std::fs::read(root.join(path)).unwrap());
+        assert_eq!(manifest[field], digest.as_str(), "{path}");
+        assert!(flat.contains(&digest), "{path}");
+    }
+    for path in [
+        "docs/evals/v3-2026-12-07.md",
+        "docs/evals/v3-2026-12-07-cells.md",
+        "specs/v3-publication/collection-2026-12-07/RECEIPT.md",
     ] {
         assert!(root.join(path).is_file(), "{path}");
     }

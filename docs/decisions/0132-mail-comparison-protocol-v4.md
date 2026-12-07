@@ -1256,3 +1256,45 @@ derives every figure from the committed files, proved by
 comparison figure may be quoted, are still the operator's to rule (§13.1).
 So are #438, how a target that lists mail the run did not send is measured,
 and #439, the test-execution suite and its `harness` class.
+
+## Addendum 2026-12-07 (record): protocol v3's collection, rerun, admitted and published (#491)
+
+This record adds dated facts. It rules nothing, every byte above it is
+unchanged, and it changes no protocol, lock or measured path. It is made
+under the operator's authorization of 2026-12-06 for #351 and #349, which
+handed the dispatcher the collection and the publication.
+
+**The rerun.** #437's record above says protocol v3's collection "is still
+owed to #349; it has not been rerun". It has since been rerun, by the route
+§1.4 and the freeze record give: protocol v3 and lock v4 from their history
+bytes (protocol sha256
+`229babaac849ae832ecb1a9f8ec742c970d0f36edc9d26d4ff9bb9c3c0d7224e`, lock
+sha256 `ed201599dd57441cbcf0c7e66e7c82a56dd217ef683b7bf4e72ae7ce9d3a04b1`)
+with `--documents docs/evals`, from candidate main
+`7cb9fdd9210e373b64815e1b3511688e27142d23` with a clean tree and #437's
+artifact bound. The run, `collect-20261206T233031Z-1907890`, started on
+2026-12-07 and made 720 launches with 720 proved cleanups, and it was
+sealed. The wrapper exited 1, its code for a sealed and admitted run with
+targets' own failures. It is a new run; the failed attempt in #437's record
+stays as recorded.
+
+**The admission.** The wrapper's `admit` printed "admitted with 1772571
+rows". On 2026-12-07 the dispatcher ran `mail_compare admit` again on the
+sealed directory against the protocol v3 history bytes, outside the
+wrapper: exit 0, "admitted with 1772571 rows". The staging receipt is
+`specs/v3-publication/collection-2026-12-07/RECEIPT.md`.
+
+**The publication.** The run is published as raw measurement at
+[`docs/evals/v3-2026-12-07.md`](../evals/v3-2026-12-07.md), with every send
+cell, wait coordinate, launch and blocked cell in
+[`docs/evals/v3-2026-12-07-cells.md`](../evals/v3-2026-12-07-cells.md) and
+its evidence under `docs/evals/v3-2026-12-07/`. Its report says
+`"evidence": false`, the unmatched storage profile and the unenforced local
+resource profile. None of its figures is merged with, averaged with or
+ranked against a protocol v4 figure (§13.3). The page lists Swarmail's
+losses before any other result and derives every figure from the committed
+files, proved by `tests/v3_publication.rs`.
+
+**What stays open.** #438, how a target that lists mail the run did not
+send is measured, is still the operator's to rule, and so is what the
+README may quote (#490).
