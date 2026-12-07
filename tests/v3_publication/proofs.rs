@@ -786,3 +786,82 @@ fn the_navigation_points_at_the_write_up_with_dated_notes_and_quotes_nothing() {
     assert!(evals.contains("Until then the README and [`docs/guide/benchmarks.md`](../guide/benchmarks.md) quote no figure from it, and the statuses below are kept as they were."));
     assert!(!read("README.md").contains("v3-2026-12-07"));
 }
+
+/// Send latency is never ranked, but *Losses first* lists where Swarmail's
+/// is not the lowest. The list is recounted here from the report itself:
+/// per profile and quantile, the targets whose six cells are all exact and
+/// all carry the quantile, their medians, and whether Swarmail's is above
+/// the lowest.
+#[test]
+fn the_unranked_send_latency_list_is_the_independent_enumeration() {
+    let p = derive_pages();
+    let d = &p.d;
+    let mut by: BTreeMap<(String, String), Vec<&Value>> = BTreeMap::new();
+    for c in arr(&d.ev.report["throughput"]) {
+        by.entry((s(&c["profile"]).into(), s(&c["target"]).into()))
+            .or_default()
+            .push(c);
+    }
+    let (mut want, mut compared) = (Vec::new(), 0);
+    for profile in d.ev.profile_names() {
+        for q in [50u64, 95, 99] {
+            let med = |cs: &Vec<&Value>| {
+                let mut v: Vec<f64> = cs
+                    .iter()
+                    .filter_map(|c| {
+                        arr(&c["send_latency"]["values"])
+                            .iter()
+                            .find(|pair| u(&pair[0]) == q)
+                            .and_then(|pair| pair[1].as_f64())
+                    })
+                    .collect();
+                v.sort_by(|a, b| a.partial_cmp(b).unwrap());
+                (v.len() == 6).then(|| (v[2] + v[3]) / 2.0)
+            };
+            let ok: Vec<(String, f64)> = by
+                .iter()
+                .filter(|((p, _), cs)| *p == profile && cs.len() == 6)
+                .filter(|(_, cs)| cs.iter().all(|c| c["exact"] == true))
+                .filter_map(|((_, t), cs)| med(cs).map(|m| (t.clone(), m)))
+                .collect();
+            let Some(&(_, mine)) = ok.iter().find(|(t, _)| t == SWARMAIL) else {
+                continue;
+            };
+            compared += 1;
+            let low = ok.iter().map(|x| x.1).fold(f64::MAX, f64::min);
+            if mine > low {
+                let mut lowest: Vec<String> = ok
+                    .iter()
+                    .filter(|x| x.1 == low)
+                    .map(|x| x.0.clone())
+                    .collect();
+                lowest.sort();
+                want.push((profile.clone(), q, lowest, ok.len()));
+            }
+        }
+    }
+    let (got, got_compared) = crate::sections::latency_behind(d);
+    assert_eq!(got_compared, compared);
+    let got: Vec<_> = got
+        .iter()
+        .map(|b| {
+            let mut lowest = b.lowest_targets.clone();
+            lowest.sort();
+            (b.profile.clone(), b.quantile, lowest, b.compared)
+        })
+        .collect();
+    assert_eq!(got, want);
+    // This run: 7 of the 21 figures, none of them at one or ten sessions.
+    assert_eq!((want.len(), compared), (7, 21));
+    assert!(
+        want.iter()
+            .all(|w| w.0.contains("c100") || w.0.contains("c1000"))
+    );
+    // The page says so inside *Losses first*, before the limits.
+    let at = p
+        .page
+        .find("### Unranked send latency: Swarmail's is not the lowest on 7 of 21 figures")
+        .unwrap();
+    assert!(p.page.find("## Losses first").unwrap() < at);
+    assert!(at < p.page.find("## Limits of this run").unwrap());
+}

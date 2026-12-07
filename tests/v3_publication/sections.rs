@@ -252,6 +252,106 @@ pub fn q_spread(cells: &[Cell], pick: fn(&Cell) -> &Dist, i: usize) -> Option<Sp
     )
 }
 
+/// One send-latency quantile of one profile on which Swarmail's median is
+/// not the lowest among the targets whose repetitions are all exact.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LatencyBehind {
+    pub profile: String,
+    pub quantile: u64,
+    pub swarmail: Spread,
+    pub lowest: Spread,
+    pub lowest_targets: Vec<String>,
+    pub compared: usize,
+}
+
+/// Send latency is never ranked, but a reader of the losses is told where
+/// Swarmail's is not the lowest. Per profile and quantile, among the
+/// targets whose repetitions are all exact and all carry the quantile: the
+/// figures on which Swarmail's median is strictly above the lowest median,
+/// and how many figures were compared at all.
+pub fn latency_behind(d: &Derived) -> (Vec<LatencyBehind>, usize) {
+    let reps = d.reps();
+    let pick: fn(&Cell) -> &Dist = |c| &c.send;
+    let (mut behind, mut compared) = (Vec::new(), 0);
+    for p in d.ev.profile_names() {
+        for (i, quantile) in QUANTILES.iter().enumerate() {
+            let exact: Vec<(String, Spread)> =
+                d.ev.measured()
+                    .into_iter()
+                    .filter_map(|t| {
+                        let g = d.group(&p, &t);
+                        let s = q_spread(&g.cells, pick, i)?;
+                        (g.cells.len() == reps && g.exact == reps && s.n == reps).then_some((t, s))
+                    })
+                    .collect();
+            let Some((_, mine)) = exact.iter().find(|(t, _)| t == SWARMAIL) else {
+                continue;
+            };
+            compared += 1;
+            let low = exact.iter().map(|(_, s)| s.med).fold(f64::MAX, f64::min);
+            if mine.med > low {
+                let lowest: Vec<&(String, Spread)> =
+                    exact.iter().filter(|(_, s)| s.med == low).collect();
+                behind.push(LatencyBehind {
+                    profile: p.clone(),
+                    quantile: *quantile,
+                    swarmail: *mine,
+                    lowest: lowest[0].1,
+                    lowest_targets: lowest.iter().map(|(t, _)| t.clone()).collect(),
+                    compared: exact.len(),
+                });
+            }
+        }
+    }
+    (behind, compared)
+}
+
+/// The part of *Losses first* on send latency.
+pub fn latency_behind_part(d: &Derived, o: &mut String) {
+    let reps = d.reps();
+    let (behind, compared) = latency_behind(d);
+    writeln!(
+        o,
+        "### Unranked send latency: Swarmail's is not the lowest on {} of {compared} figures\n",
+        behind.len()
+    )
+    .unwrap();
+    writeln!(o, "Send latency takes no part in the ranks above (*Send latency*, below, gives every target's). It is listed here so that a reader of the losses sees it: per profile, the send latency p50, p95 and p99 on which Swarmail's median is above the lowest median among the targets whose {reps} repetitions of that profile are all exact. Run `{RUN}`; milliseconds, `median [min, max]` over {reps} repetitions, lower is better; unenforced local measurements on a shared host (*Limits* 1 to 3).\n").unwrap();
+    if behind.is_empty() {
+        writeln!(o, "None.\n").unwrap();
+        return;
+    }
+    let rows: Vec<Vec<String>> = behind
+        .iter()
+        .map(|b| {
+            vec![
+                code(&b.profile),
+                format!("p{}", b.quantile),
+                show(Some(b.swarmail), reps),
+                show(Some(b.lowest), reps),
+                b.lowest_targets
+                    .iter()
+                    .map(|t| code(t))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                b.compared.to_string(),
+            ]
+        })
+        .collect();
+    table(
+        o,
+        &[
+            "Profile".into(),
+            "Send latency".into(),
+            "Swarmail ms".into(),
+            "Lowest ms".into(),
+            "Lowest is".into(),
+            "Exact targets compared".into(),
+        ],
+        &rows,
+    );
+}
+
 pub fn latency_part(d: &Derived, o: &mut String) {
     let reps = d.reps();
     writeln!(o, "## Send latency\n").unwrap();

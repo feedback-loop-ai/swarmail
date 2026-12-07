@@ -237,7 +237,7 @@ fn losses_part(d: &Derived, o: &mut String) {
     let reps = d.reps();
     let n_prof = d.ev.profiles().len();
     writeln!(o, "## Losses first\n").unwrap();
-    writeln!(o, "This section comes before every other result, by a rule and not by judgment. It is computed by the same derivation as every table below, from the same cells of run `{RUN}`. In each of the {n_prof} send profiles two figures are ranked, separately and higher first: accepted per second and verified per second. A target's figure in a profile is ranked only when all {reps} of its repetitions are exact and all {reps} carry the figure; a target that is not is never ranked against one that is, and its figures stay published beside its shortfalls. The ranked value is the median of the {reps} repetitions' figures, unrounded; a rank is one more than the number of ranked targets with a strictly greater median, so equal medians share a rank. Every ranked figure on which Swarmail's rank is not 1 is listed, and every Swarmail cell that is not exact.\n").unwrap();
+    writeln!(o, "This section comes before every other result, by a rule and not by judgment. It is computed by the same derivation as every table below, from the same cells of run `{RUN}`. In each of the {n_prof} send profiles two figures are ranked, separately and higher first: accepted per second and verified per second. A target's figure in a profile is ranked only when all {reps} of its repetitions are exact and all {reps} carry the figure; a target that is not is never ranked against one that is, and its figures stay published beside its shortfalls. The ranked value is the median of the {reps} repetitions' figures, unrounded; a rank is one more than the number of ranked targets with a strictly greater median, so equal medians share a rank. Every ranked figure on which Swarmail's rank is not 1 is listed, and every Swarmail cell that is not exact. Send latency is not ranked; the figures on which Swarmail's is not the lowest are listed here as well.\n").unwrap();
     writeln!(o, "*Limits beside these figures:* every figure in this section is a median [min, max] over {reps} repetitions, an unenforced local measurement on a shared host (*Limits* 1 to 3); the spread between a target's {reps} repetitions is the only evidence on this page of how much the host moved it.\n").unwrap();
     let ranked_sw = |m: &str| {
         d.ranks
@@ -308,6 +308,7 @@ fn losses_part(d: &Derived, o: &mut String) {
             &body,
         );
     }
+    crate::sections::latency_behind_part(d, o);
     let mine = d.cells.iter().filter(|c| c.target == SWARMAIL).count();
     let short = d.swarmail_inexact();
     writeln!(
