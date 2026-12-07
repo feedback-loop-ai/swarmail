@@ -141,3 +141,53 @@ untouched.
 - `brokkr compile` over `.brokkr/recipes/*/`: **not run**. The pinned
   brokkr binary is not available in this seat's box. This change does not
   touch `.brokkr/`.
+
+## After review (2026-12-07, the dispatcher)
+
+The review returned no finding above low. Three were acted on. Each
+mutation below was a temporary edit, run with
+`cargo test --locked --test mail_compare artifact_bound`, then restored
+and compared byte for byte; none is in a commit.
+
+**The line numbers in section 1** (587, 596, 604) are those of commit
+`c6a41ccb`. Later commits added lines above them in
+`tests/mail_compare/artifact_bound.rs`; the assertions are the same ones.
+
+**The chunk's scope adoption had no gate-run test.** The one moved
+statement no test executed was the loop that hands a chunk's prepared host
+scope to every launch spec: the chunk test passed an empty spec map and a
+host preparation that always refused.
+`a_prepared_chunk_hands_its_host_scope_to_every_spec_before_the_scratch_is_made`
+now drives the same function with two specs and a host preparation that
+answers a scope. It proves that both specs hold that one scope, that the
+host was asked for the scratch's parent before the scratch existed, and
+that the scratch is then a new mode-0700 directory with no output made.
+
+| Mutation of `prepare.rs` | Red test | Observed |
+|---|---|---|
+| the adoption removed | the new test | `Swarmail did not adopt the chunk's scope` |
+| scratch created before the host is prepared | the new test, and `a_chunk_is_never_held_to_the_whole_run_refusal_and_reaches_its_host_first` | the host preparation saw the scratch already on disk; the refused chunk left its scratch behind |
+
+**The runner's two lists named their entries by position** (`ALL[0]`,
+`ALL[1]`, …), so an entry added in the middle would have moved every later
+name onto another string, with the build still green. `runner::outcomes`
+and `runner::reasons` are now written once, as `NAME = "text"` pairs: each
+name holds its own string and `ALL` holds every name. The strings and
+their order are unchanged, so the bytes the driver writes are unchanged.
+Section 2's mutation was repeated on this form: a reason of 414 bytes
+added in the middle of `runner::reasons` turned
+`rows_at_the_producers_widest_fields_fit_the_row_allowance` red (`the
+widest generated row is 1007 bytes, over the 768-byte row allowance`).
+
+After the restores: 12 passed, 1 ignored.
+
+Gates on this tree: `cargo fmt --all -- --check` and
+`cargo clippy --locked --all-targets -- -D warnings` pass. `ALL` carries a
+dead-code allowance in the driver, which reads the names; the row-width
+proof in the test crate reads the list. `cargo test --locked` ran all 39
+binaries: 2,286 passed and one failed,
+`v4::collect_v4_on_sigterm_during_the_ledger_write_rewrites_the_entry_with_2`
+("the fake never started"). That test is not touched by this change and
+failed the same way in a full run of another branch the same hour; the
+`mail_compare` binary then passed three times in a row by itself (675
+passed each time). It is being looked into separately.

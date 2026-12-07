@@ -747,6 +747,66 @@ fn a_chunk_is_never_held_to_the_whole_run_refusal_and_reaches_its_host_first() {
     }
 }
 
+#[test]
+fn a_prepared_chunk_hands_its_host_scope_to_every_spec_before_the_scratch_is_made() {
+    let tmp = tempfile::tempdir().unwrap();
+    let p = Protocol::parse(ACTIVE_PROTOCOL).unwrap();
+    p.validate().unwrap();
+    let chunk = runner::Chunk::parse("cost.swarmail.r0", &p).unwrap();
+    let (out, scratch) = (tmp.path().join("out"), tmp.path().join("scratch"));
+    let args: Vec<String> = ["--output", "--scratch"]
+        .into_iter()
+        .zip([&out, &scratch])
+        .flat_map(|(k, v)| [k.to_owned(), v.display().to_string()])
+        .collect();
+    let f = runner::flags(&args).unwrap();
+    // Two specs, neither with a scope yet. Their binaries are inert: the
+    // preparation launches nothing.
+    let mut specs = std::collections::BTreeMap::new();
+    for kind in [TargetKind::Swarmail, TargetKind::Mailpit] {
+        let spec = targets::LaunchSpec::new(kind, "/never/launched".into(), None, Vec::new());
+        assert!(spec.extra.scope.is_none());
+        specs.insert(kind, spec);
+    }
+    // The host preparation answers a scope here. It records where it was
+    // asked to prepare and whether the scratch already existed: the scratch
+    // is made only after the host is prepared.
+    let mut asked = None;
+    let made = prepare::output_and_scratch(&f, &p, "collect", Some(&chunk), &mut specs, |d| {
+        asked = Some((d.to_path_buf(), scratch.exists()));
+        Ok(resources::Scope::new(
+            resources::host(),
+            d.join("scope-never-made"),
+            resources::Layout {
+                target_cpus: vec![0, 1],
+                idle_siblings: Vec::new(),
+                client_cpus: vec![2],
+                siblings_outside_set: Vec::new(),
+            },
+        ))
+    })
+    .unwrap();
+    assert_eq!(asked, Some((tmp.path().to_path_buf(), false)));
+    // Every spec holds the one scope the preparation returned, not a copy
+    // and not none: dropping the adoption, or adopting before the host is
+    // prepared, fails here.
+    let scope = made.scope.expect("a chunk's scope");
+    assert_eq!(specs.len(), 2);
+    for (kind, spec) in &specs {
+        let held = spec.extra.scope.as_ref();
+        assert!(
+            held.is_some_and(|s| std::sync::Arc::ptr_eq(s, &scope)),
+            "{kind:?} did not adopt the chunk's scope"
+        );
+    }
+    // A chunk has no whole-run plan; its scratch is new and private, and
+    // nothing else was made: no output, and no scope directory.
+    assert!(made.whole.is_none());
+    let mode = std::fs::metadata(&scratch).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
+    assert!(!out.exists() && !tmp.path().join("scope-never-made").exists());
+}
+
 // ---- the driver's own collect preparation, through its CLI ---------------
 //
 // `v4::protocol_v3_collects_from_its_history_bytes_by_the_documents_route_up_to_launch`

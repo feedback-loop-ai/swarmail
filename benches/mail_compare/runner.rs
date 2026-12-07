@@ -279,45 +279,41 @@ pub fn row(
     }
 }
 
+/// One list, two views (issue #441): each name is a constant holding its own
+/// string, and `ALL` holds every one of them in the order written. A new
+/// entry cannot be named without being listed, and an entry added in the
+/// middle cannot move another name onto a different string.
+macro_rules! vocabulary {
+    ($($name:ident = $text:literal),+ $(,)?) => {
+        $(pub const $name: &str = $text;)+
+        #[allow(dead_code)] // the driver reads the names; the row-width proof reads the list
+        pub const ALL: [&str; [$($text),+].len()] = [$($name),+];
+    };
+}
+
 /// Every outcome a sample row is written with (issue #441). Each writer in
 /// this module takes its outcome from one of the named entries, so the list
 /// is what a row can carry and is what the artifact bound's row allowance
 /// is sized over.
 pub mod outcomes {
-    pub const ALL: [&str; 16] = [
-        "accepted",
-        "rejected",
-        "failed_before_terminator",
-        "ambiguous",
-        "unstarted",
-        "send_failed",
-        "observed",
-        "late",
-        "unrelated",
-        "timeout",
-        "error",
-        "visible",
-        "foreign",
-        "unexpected",
-        "verified",
-        "incomplete",
-    ];
-    pub const ACCEPTED: &str = ALL[0];
-    pub const REJECTED: &str = ALL[1];
-    pub const FAILED_BEFORE_TERMINATOR: &str = ALL[2];
-    pub const AMBIGUOUS: &str = ALL[3];
-    pub const UNSTARTED: &str = ALL[4];
-    pub const SEND_FAILED: &str = ALL[5];
-    pub const OBSERVED: &str = ALL[6];
-    pub const LATE: &str = ALL[7];
-    pub const UNRELATED: &str = ALL[8];
-    pub const TIMEOUT: &str = ALL[9];
-    pub const ERROR: &str = ALL[10];
-    pub const VISIBLE: &str = ALL[11];
-    pub const FOREIGN: &str = ALL[12];
-    pub const UNEXPECTED: &str = ALL[13];
-    pub const VERIFIED: &str = ALL[14];
-    pub const INCOMPLETE: &str = ALL[15];
+    vocabulary! {
+        ACCEPTED = "accepted",
+        REJECTED = "rejected",
+        FAILED_BEFORE_TERMINATOR = "failed_before_terminator",
+        AMBIGUOUS = "ambiguous",
+        UNSTARTED = "unstarted",
+        SEND_FAILED = "send_failed",
+        OBSERVED = "observed",
+        LATE = "late",
+        UNRELATED = "unrelated",
+        TIMEOUT = "timeout",
+        ERROR = "error",
+        VISIBLE = "visible",
+        FOREIGN = "foreign",
+        UNEXPECTED = "unexpected",
+        VERIFIED = "verified",
+        INCOMPLETE = "incomplete",
+    }
 }
 
 /// Every fixed reason the runner writes in its own words (issue #441), each
@@ -328,20 +324,14 @@ pub mod outcomes {
 /// [`ToolError::BUDGETS`]) or composed from them by [`connect_reason`],
 /// [`fill`] and [`send_failed`].
 pub mod reasons {
-    pub const ALL: [&str; 6] = [
-        "send deadline",
-        "verify deadline",
-        "connect: refused",
-        "connect: chunk deadline",
-        "observe: chunk deadline",
-        "send: chunk deadline",
-    ];
-    pub const SEND_DEADLINE: &str = ALL[0];
-    pub const VERIFY_DEADLINE: &str = ALL[1];
-    pub const CONNECT_REFUSED: &str = ALL[2];
-    pub const CONNECT_CHUNK_DEADLINE: &str = ALL[3];
-    pub const OBSERVE_CHUNK_DEADLINE: &str = ALL[4];
-    pub const SEND_CHUNK_DEADLINE: &str = ALL[5];
+    vocabulary! {
+        SEND_DEADLINE = "send deadline",
+        VERIFY_DEADLINE = "verify deadline",
+        CONNECT_REFUSED = "connect: refused",
+        CONNECT_CHUNK_DEADLINE = "connect: chunk deadline",
+        OBSERVE_CHUNK_DEADLINE = "observe: chunk deadline",
+        SEND_CHUNK_DEADLINE = "send: chunk deadline",
+    }
 }
 
 pub type Sink = Arc<Mutex<RunDir>>;
