@@ -3,7 +3,9 @@
 //! `docs/evals/v4-2026-12-06.md` and its cell appendix
 //! `docs/evals/v4-2026-12-06-cells.md` are one deterministic derivation from
 //! the committed evidence under `docs/evals/v4-2026-12-06/`, and the
-//! evidence is the staged bytes. File-only: no server, no child process, no
+//! evidence is the staged bytes. The README lead and the landing page's
+//! comparison block (proposed decision 0146, #490) are the same derivation's
+//! cells, compared whole. File-only: no server, no child process, no
 //! network, no raw samples.
 
 #[path = "v4_publication/cells.rs"]
@@ -12,6 +14,10 @@ mod cells;
 mod derive;
 #[path = "v4_publication/evidence.rs"]
 mod evidence;
+#[path = "v4_publication/lead.rs"]
+mod lead;
+#[path = "v4_publication/lead_proofs.rs"]
+mod lead_proofs;
 #[path = "v4_publication/page.rs"]
 mod page;
 #[path = "v4_publication/page_sections.rs"]

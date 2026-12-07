@@ -1,0 +1,317 @@
+//! The README lead and the landing page's comparison block against the
+//! derivation (proposed decision 0146, #490): each committed block is the
+//! derived one, whole, at its place, and a damaged copy is refused.
+
+use crate::derive::*;
+use crate::evidence::root;
+use crate::lead::*;
+use crate::page::Ctx;
+use crate::proofs::{compare, derive_pages};
+use crate::render::PAGE;
+use crate::sections::*;
+
+fn read(path: &str) -> String {
+    std::fs::read_to_string(root().join(path)).unwrap_or_else(|e| panic!("{path}: {e}"))
+}
+
+/// The derived blocks, with the decision's own status.
+pub fn derived() -> (String, String) {
+    let d = derive_pages();
+    let c = Ctx {
+        ev: &d.ev,
+        chunks: &d.chunks,
+        rows: &d.rows,
+        ranks: &d.ranks,
+    };
+    let status = status_word(&read(DECISION));
+    (readme_block(&c, &status), landing_block(&c, &status))
+}
+
+/// The one block between the markers, the markers included.
+pub fn block<'a>(path: &str, text: &'a str) -> Result<&'a str, String> {
+    let (b, e) = (text.matches(BEGIN).count(), text.matches(END).count());
+    if b != 1 || e != 1 {
+        return Err(format!(
+            "{path}: {b} begin and {e} end markers, not one each"
+        ));
+    }
+    let start = text.find(BEGIN).unwrap();
+    let end = text.find(END).unwrap();
+    if end < start {
+        return Err(format!("{path}: the end marker precedes the begin marker"));
+    }
+    Ok(&text[start..end + END.len()])
+}
+
+/// The README: the block is the derivation's and stands directly under the
+/// tagline, with the badges directly after it.
+pub fn check_readme(readme: &str, want: &str) -> Result<(), String> {
+    let got = block(README, readme)?;
+    compare(README, got, want)?;
+    let at = readme.find(BEGIN).unwrap();
+    let before = readme[..at].trim_end().lines().last().unwrap_or("");
+    if !before.starts_with("**Most mail mocks are built for a human") {
+        return Err(format!(
+            "{README}: the lead does not follow the tagline: {before:?}"
+        ));
+    }
+    let after = readme[at + got.len()..]
+        .trim_start()
+        .lines()
+        .next()
+        .unwrap_or("");
+    if !after.starts_with("[![CI]") {
+        return Err(format!(
+            "{README}: the badges do not follow the lead: {after:?}"
+        ));
+    }
+    Ok(())
+}
+
+/// The landing page: the block is the derivation's, inside the comparison
+/// section, and loads nothing.
+pub fn check_landing(html: &str, want: &str) -> Result<(), String> {
+    let got = block(LANDING, html)?;
+    compare(LANDING, got, want)?;
+    let at = html.find(BEGIN).unwrap();
+    let section = html[..at]
+        .rfind("<section")
+        .map(|s| &html[s..at])
+        .unwrap_or("");
+    if !section.starts_with("<section id=\"compare\">") || section.contains("</section>") {
+        return Err(format!(
+            "{LANDING}: the block is not inside <section id=\"compare\">"
+        ));
+    }
+    for refused in [
+        "<script", "<link", "<img", "<iframe", "src=", "url(", "@import",
+    ] {
+        if got.contains(refused) {
+            return Err(format!("{LANDING}: the block loads something: {refused}"));
+        }
+    }
+    Ok(())
+}
+
+/// On a difference the derived block is written under Cargo's per-test
+/// scratch directory, never into the repository.
+fn keep(name: &str, derived: &str) {
+    let out = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+    std::fs::write(&out, derived).unwrap();
+    eprintln!("the derived block is {}", out.display());
+}
+
+#[test]
+fn the_readme_lead_is_the_derivation_under_the_tagline() {
+    let (want, _) = derived();
+    check_readme(&read(README), &want)
+        .inspect_err(|_| keep("readme-lead.md", &want))
+        .unwrap();
+}
+
+#[test]
+fn the_landing_block_is_the_derivation_in_the_comparison_section() {
+    let (_, want) = derived();
+    check_landing(&read(LANDING), &want)
+        .inspect_err(|_| keep("landing-lead.html", &want))
+        .unwrap();
+}
+
+/// `edit` applied to an in-memory copy must change it, and the changed
+/// copy must be refused.
+fn refused(
+    name: &str,
+    text: &str,
+    check: impl Fn(&str) -> Result<(), String>,
+    edit: impl Fn(&str) -> String,
+) {
+    let damaged = edit(text);
+    assert_ne!(damaged, text, "{name}: the damage changed nothing");
+    assert!(check(&damaged).is_err(), "{name}: the damaged copy passed");
+}
+
+/// The same five kinds of damage on each surface: a changed figure, two
+/// unequal columns transposed under their labels, a dropped row, a rank on
+/// a row that is not at equal results, and a changed wait method.
+fn damage(text: &str, check: impl Fn(&str) -> Result<(), String>, row_start: &str, sep: &str) {
+    assert_eq!(check(text), Ok(()), "the undamaged copy passes");
+    refused("figure", text, &check, |s| {
+        s.replacen("8903.451", "8903.452", 1)
+    });
+    refused("columns", text, &check, |s| {
+        let line = s
+            .lines()
+            .find(|l| l.contains(row_start) && l.contains("Swarmail"))
+            .unwrap();
+        let mut cols: Vec<&str> = line.split(sep).collect();
+        let (a, b) = (cols.len() - 2, cols.len() - 3);
+        assert_ne!(cols[a], cols[b]);
+        cols.swap(a, b);
+        s.replacen(line, &cols.join(sep), 1)
+    });
+    refused("row", text, &check, |s| {
+        let line = s
+            .lines()
+            .find(|l| l.contains(row_start) && l.contains("MailHog"))
+            .unwrap();
+        s.replacen(&format!("{line}\n"), "", 1)
+    });
+    refused("rank", text, &check, |s| {
+        s.replacen("suite 331.989 ms (unranked)", "suite 331.989 ms (#2)", 1)
+    });
+    refused("method", text, &check, |s| {
+        s.replacen("wait by stream, 1000 ms backstop", "wait by poll 100 ms", 1)
+    });
+}
+
+#[test]
+fn a_damaged_readme_lead_is_refused() {
+    let (want, _) = derived();
+    let readme = read(README);
+    damage(&readme, |s| check_readme(s, &want), "| ", " | ");
+    // Out of place: under the badges instead of above them.
+    let moved = readme.replacen(&format!("{want}\n\n"), "", 1).replacen(
+        "\n## Contents",
+        &format!("\n{want}\n\n## Contents"),
+        1,
+    );
+    assert!(check_readme(&moved, &want).is_err());
+    // A second copy, or a missing marker.
+    assert!(check_readme(&format!("{readme}\n{want}\n"), &want).is_err());
+    assert!(check_readme(&readme.replacen(END, "", 1), &want).is_err());
+}
+
+#[test]
+fn a_damaged_landing_block_is_refused() {
+    let (_, want) = derived();
+    let html = read(LANDING);
+    damage(&html, |s| check_landing(s, &want), "<tr><td", "</td><td");
+    // A script or an external resource inside the block, even when the
+    // derivation is changed to match it.
+    let with_script = want.replacen("<table>", "<table><script src=\"x.js\"></script>", 1);
+    let html2 = html.replacen(&want, &with_script, 1);
+    assert!(check_landing(&html2, &with_script).is_err());
+    // Outside the comparison section.
+    let moved = html.replacen(&want, "", 1).replacen(
+        "<section id=\"loop\">",
+        &format!("{want}\n<section id=\"loop\">"),
+        1,
+    );
+    assert!(check_landing(&moved, &want).is_err());
+}
+
+#[test]
+fn the_lead_has_every_target_in_the_pages_order_and_its_losses() {
+    let d = derive_pages();
+    let c = Ctx {
+        ev: &d.ev,
+        chunks: &d.chunks,
+        rows: &d.rows,
+        ranks: &d.ranks,
+    };
+    let order = targets(&d.ev);
+    assert_eq!(order.len(), 9, "the intro says nine rows");
+    assert_eq!(
+        order.iter().filter(|t| t.contains("mailslurper")).count(),
+        3
+    );
+    let (readme, html) = derived();
+    let mut at = (0, 0);
+    for t in &order {
+        let name = display(t);
+        let md = readme[at.0..]
+            .find(&format!("| {name} |"))
+            .or_else(|| readme[at.0..].find(&format!("| **{name}** |")));
+        at.0 += md.unwrap_or_else(|| panic!("{name} out of order in the README lead"));
+        at.1 += html[at.1..]
+            .find(&format!(">{}</td>", esc_html(name)))
+            .unwrap_or_else(|| panic!("{name} out of order on the landing page"));
+    }
+    // Every figure on which Swarmail is not first is named under the table,
+    // and every figure the lead ranks is the section's own rank.
+    let p = crate::page_sections::pick(&c, SWARMAIL);
+    let mut behind = 0;
+    for (label, row, metric) in measures(&p) {
+        let r = row.unwrap();
+        assert!(r.eligible, "Swarmail's {label} is at equal results");
+        let k = rank_of(&c, r, metric).unwrap();
+        if k > 1 {
+            behind += 1;
+            assert!(readme.contains(&format!("{label} #{k},")), "{label}");
+        }
+    }
+    assert_eq!(behind, swarmail_losses(&c).len());
+    assert!(behind > 0, "the run has losses and the lead names them");
+    // An unranked row never shows a rank in any lead figure.
+    for t in &order {
+        let p = crate::page_sections::pick(&c, t);
+        for (label, row, metric) in measures(&p) {
+            if let Some(r) = row.filter(|r| !r.eligible)
+                && let Some((_, tail)) = figure(&c, Some(r), metric, |x| x)
+            {
+                assert_eq!(tail, " (unranked)", "{t} {label}");
+            }
+        }
+    }
+}
+
+#[test]
+fn every_lead_link_resolves_to_one_heading_or_file() {
+    let page = read(PAGE);
+    let slugs: Vec<String> = page
+        .lines()
+        .filter(|l| l.starts_with('#'))
+        .map(|l| slug(l.trim_start_matches('#')))
+        .collect();
+    for a in ANCHORS {
+        assert_eq!(
+            slugs.iter().filter(|s| *s == a).count(),
+            1,
+            "#{a} on {PAGE}"
+        );
+    }
+    for f in [PAGE, DECISION, AGENT_PAGE, CELLS_PAGE] {
+        assert!(root().join(f).is_file(), "{f}");
+    }
+    assert!(
+        read(AGENT_PAGE)
+            .contains("**Headline: the suite does not separate the four mail servers.**"),
+        "the agent line restates the trial's own headline"
+    );
+    assert_eq!(
+        slug(" MiB per 1,000 retained (§5.4)"),
+        "mib-per-1000-retained-54"
+    );
+    assert_eq!(
+        slug(" The operator's table (0132 §13.2)"),
+        "the-operators-table-0132-132"
+    );
+}
+
+/// GitHub's heading anchor: lower case, letters, digits, `-` and `_` kept,
+/// spaces as `-`, everything else dropped.
+fn slug(heading: &str) -> String {
+    heading
+        .trim()
+        .to_lowercase()
+        .chars()
+        .filter_map(|ch| match ch {
+            ' ' => Some('-'),
+            ch if ch.is_alphanumeric() || ch == '-' || ch == '_' => Some(ch),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn the_lead_states_the_decisions_own_status() {
+    let status = status_word(&read(DECISION));
+    let (readme, html) = derived();
+    assert!(readme.contains(&format!("(status: {status})")));
+    assert!(html.contains(&format!("(status: {status})")));
+    assert_eq!(
+        status_word("- **Status:** **accepted** (operator)"),
+        "accepted"
+    );
+    assert_eq!(status_word("- **Status:** proposed"), "proposed");
+}
