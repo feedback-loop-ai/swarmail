@@ -259,15 +259,49 @@ pub enum ToolError {
 }
 
 impl ToolError {
+    /// The fixed reason of every kind that carries none of its own:
+    /// [`ToolError::reason`] selects from this list (issue #441: the
+    /// artifact bound's row allowance is sized over it). A `Transport`
+    /// carries a [`WireError::reason`], a `Budget` one of
+    /// [`ToolError::BUDGETS`].
+    pub const FIXED: [&'static str; 5] = [
+        "not_found",
+        "upstream_status",
+        "malformed",
+        "incomplete",
+        "reply_too_large",
+    ];
+    /// Every budget an operation can exhaust. Each `Budget` is built
+    /// through one of the named constants below, which select from here.
+    pub const BUDGETS: [&'static str; 5] = [
+        "request count",
+        "operation deadline",
+        "response bytes",
+        "operation bytes",
+        "pages per scan",
+    ];
+    pub const REQUEST_COUNT: ToolError = ToolError::Budget(Self::BUDGETS[0]);
+    pub const OPERATION_DEADLINE: ToolError = ToolError::Budget(Self::BUDGETS[1]);
+    pub const RESPONSE_BYTES: ToolError = ToolError::Budget(Self::BUDGETS[2]);
+    pub const OPERATION_BYTES: ToolError = ToolError::Budget(Self::BUDGETS[3]);
+    pub const PAGES_PER_SCAN: ToolError = ToolError::Budget(Self::BUDGETS[4]);
+
     /// A short fixed reason, for records that keep no prose.
     pub fn reason(self) -> &'static str {
+        let [
+            not_found,
+            upstream_status,
+            malformed,
+            incomplete,
+            reply_too_large,
+        ] = Self::FIXED;
         match self {
-            ToolError::NotFound => "not_found",
-            ToolError::Upstream(_) => "upstream_status",
+            ToolError::NotFound => not_found,
+            ToolError::Upstream(_) => upstream_status,
             ToolError::Transport(r) | ToolError::Budget(r) => r,
-            ToolError::Malformed => "malformed",
-            ToolError::Incomplete => "incomplete",
-            ToolError::ReplyTooLarge => "reply_too_large",
+            ToolError::Malformed => malformed,
+            ToolError::Incomplete => incomplete,
+            ToolError::ReplyTooLarge => reply_too_large,
         }
     }
 
@@ -362,19 +396,19 @@ impl<'a> Budget<'a> {
 
     pub async fn get(&mut self, path: &str) -> Result<(u16, Value), ToolError> {
         if self.requests >= self.bounds.max_requests {
-            return Err(ToolError::Budget("request count"));
+            return Err(ToolError::REQUEST_COUNT);
         }
         self.requests += 1;
         let (status, body) = tokio::time::timeout_at(self.deadline, self.http.get(path))
             .await
-            .map_err(|_| ToolError::Budget("operation deadline"))?
+            .map_err(|_| ToolError::OPERATION_DEADLINE)?
             .map_err(|e| match e {
-                WireError::Oversized => ToolError::Budget("response bytes"),
+                WireError::Oversized => ToolError::RESPONSE_BYTES,
                 e => ToolError::Transport(e.reason()),
             })?;
         self.bytes += body.len() as u64;
         if self.bytes > self.bounds.max_operation_bytes {
-            return Err(ToolError::Budget("operation bytes"));
+            return Err(ToolError::OPERATION_BYTES);
         }
         match status {
             200 => serde_json::from_slice(&body)
@@ -432,7 +466,7 @@ where
             std::cmp::Ordering::Less => {}
         }
     }
-    Err(ToolError::Budget("pages per scan"))
+    Err(ToolError::PAGES_PER_SCAN)
 }
 
 /// One tool call's time frame, fixed at its admission (queue time
@@ -496,7 +530,7 @@ pub async fn poll_wait<S: Scan>(
     loop {
         let (matching, messages) = tokio::time::timeout_at(frame.response, s.scan())
             .await
-            .map_err(|_| ToolError::Budget("operation deadline"))??;
+            .map_err(|_| ToolError::OPERATION_DEADLINE)??;
         scans += 1;
         let done = Instant::now();
         let status = match (matching > 0, done <= frame.cutoff) {
@@ -525,7 +559,7 @@ pub async fn poll_wait<S: Scan>(
 pub fn begin(bounds: &Bounds, admitted: Instant, wait: Duration) -> Result<Frame, ToolError> {
     let frame = Frame::new(admitted, bounds, wait);
     if Instant::now() >= frame.ceiling {
-        return Err(ToolError::Budget("operation deadline"));
+        return Err(ToolError::OPERATION_DEADLINE);
     }
     Ok(frame)
 }

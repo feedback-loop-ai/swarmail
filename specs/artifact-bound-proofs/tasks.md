@@ -1,0 +1,10 @@
+# Ordered work and proving tests
+
+- [ ] Extract the preparation sequence and include the shared module by path. Use the ordinary integration test with real paths, an oversized validated v3 plan and a fitting v3 history control. Check winning diagnostics, both path states and sentinel contents. Exercise the v4 oversized chunk with the distinctive host-entry error. Update only the ignored executable proof's comment.
+- [ ] Delete the bound call temporarily. Verify the fresh-path oversized test fails for missing size refusal, restore and rerun green. Record the edit and observed assertion.
+- [ ] Move the bound call after directory creation. Verify the oversized test detects scratch on disk despite the size diagnostic, restore and rerun green. Record the evidence.
+- [ ] Apply the check to a chunk. Verify the chunk test fails on the size refusal before its host witness, restore and rerun green. Record the evidence.
+- [ ] Move the check ahead of the existing-output refusal. Verify the oversized sentinel case detects the wrong diagnostic, restore and rerun green. Record the evidence.
+- [ ] Trace all reason/outcome sources backward from sample append, including forwarded rows, composed reasons and v4-only stream errors. Record the reachability and free-text bounds or findings. Bind the whole-run producers to their iterable lists. Exercise existing wire, wait, poll, record and report assertions with their original expected values.
+- [ ] Replace the width test's copied strings with the complete producer inputs and formatter outputs. Verify the widest compact JSON line plus LF passes the real allowance and both under-700 checks. Add an oversized reason entry to one list only, capture the failing byte count, restore and rerun green.
+- [ ] Update the two guide passages and complete the implementation receipt with the five red/restored proofs and producer inventory. Verify the ordinary locked tests include both proofs and the unchanged frozen-source publication test. Inspect the final diff for temporary mutations, byte or timing changes and out-of-scope files. Record house gate results and any run-limit exclusions.

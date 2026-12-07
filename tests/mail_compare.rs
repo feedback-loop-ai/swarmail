@@ -37,6 +37,9 @@ mod mcp;
 #[path = "../benches/mail_compare/clients/observe.rs"]
 mod observe;
 #[allow(dead_code)]
+#[path = "../benches/mail_compare/prepare.rs"]
+mod prepare;
+#[allow(dead_code)]
 #[path = "../benches/mail_compare/protocol.rs"]
 mod protocol;
 #[allow(dead_code)]
