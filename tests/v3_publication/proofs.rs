@@ -778,10 +778,13 @@ fn the_navigation_points_at_the_write_up_with_dated_notes_and_quotes_nothing() {
     assert!(guide.contains("[`docs/evals/v3-2026-12-07.md`](../evals/v3-2026-12-07.md)"));
     assert!(guide.contains("*Dated note, 2026-12-07 (#491):*"));
     assert!(testing.contains("| `tests/v3_publication.rs` |"));
-    // The lines that say no comparison figure may be quoted stand as they
-    // were, and the top-level README is not pointed at the run.
+    // Nothing is quoted from this run. Its status and its note in the guide
+    // say so in their own words, protocol v2 keeps its line, and the
+    // top-level README is not pointed at the run. What the README quotes is
+    // protocol v4, under decision 0146 (#490); the v4 suite proves that.
+    assert!(evals.contains("The README and [`docs/guide/benchmarks.md`](../guide/benchmarks.md) quote no figure from it; what the README may quote is a separate proposal (#490)."));
     assert!(guide.contains(
-        "This README and this guide state no\ncomparative numbers until admitted evidence exists to cite."
+        "(../evals/v3-2026-12-07.md). This guide quotes\nnothing from it: no resource budget was enforced in that run"
     ));
     assert!(evals.contains("Until then the README and [`docs/guide/benchmarks.md`](../guide/benchmarks.md) quote no figure from it, and the statuses below are kept as they were."));
     assert!(!read("README.md").contains("v3-2026-12-07"));

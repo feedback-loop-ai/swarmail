@@ -814,7 +814,7 @@ fn the_navigation_points_at_the_write_up_and_the_lead_with_dated_notes() {
     for gone in [
         "comparative numbers until admitted evidence exists to cite.",
         "and so far no results",
-        "This guide quotes\nnothing from it",
+        "nothing from it: what this guide and the README may state from that run is",
     ] {
         assert!(!guide.contains(gone), "{gone}");
     }

@@ -6,9 +6,10 @@
 //! between its markers.
 
 use crate::derive::*;
+use crate::numbers::thousands;
 use crate::page::Ctx;
 use crate::page_sections::{Pick, pick};
-use crate::render::{PAGE, thousands};
+use crate::render::PAGE;
 use crate::sections::*;
 
 pub const README: &str = "README.md";
