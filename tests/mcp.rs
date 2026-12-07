@@ -2671,6 +2671,36 @@ async fn post_mcp_bytes(
     (status, content_type, json)
 }
 
+/// A body nested through serde_json's private raw-value key is a parse
+/// error, and the server keeps answering (issue #496, RUSTSEC-2026-0650).
+/// The parser's depth limit did not apply to that key in serde_json 1.0.151:
+/// this body, under the endpoint's body limit, overflowed a worker's stack
+/// and aborted the process. Red before: this test binary aborted.
+#[tokio::test]
+async fn a_body_nested_through_the_parsers_private_key_is_a_parse_error_and_the_server_stays() {
+    let srv = start().await;
+    let addr = srv.http_addr;
+    // The advisory's own shape: each layer hides 120 nested arrays inside
+    // the string value of the private key.
+    let mut nested = "1".to_string();
+    for _ in 0..400 {
+        let text = format!("{}{nested}{}", "[".repeat(120), "]".repeat(120))
+            .replace('\\', "\\u005c")
+            .replace('"', "\\u0022");
+        nested = format!(r#"{{"$serde_json::private::RawValue":"{text}"}}"#);
+    }
+    assert!(nested.len() < 2_097_152, "under the endpoint's body limit");
+    let (st, reply) = http_json(addr, "POST", "/mcp", Some(&nested)).await;
+    assert_eq!(st, 400, "{reply}");
+    assert_eq!(reply["error"]["code"], -32700, "{reply}");
+    assert_eq!(reply["id"], serde_json::Value::Null, "{reply}");
+
+    // The server is still there, and still answers a request.
+    let (st, pong) = rpc(addr, "ping", "{}").await;
+    assert_eq!(st, 200, "{pong}");
+    assert!(pong["result"].is_object(), "{pong}");
+}
+
 /// Every malformed `/mcp` body is a JSON-RPC error object (decision 0044
 /// §1, issue #91): bad JSON and invalid UTF-8 are HTTP 400 `-32700`; a
 /// scalar, `null` or string is HTTP 200 `-32600`; each non-object batch
