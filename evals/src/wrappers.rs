@@ -1584,8 +1584,8 @@ fn launch(
     // A nested session has no transcript source (the driver's checkpoints
     // carry no content: 0.15.2 live on 2026-12-03, 0.17.0 by file proof): the
     // runner never issues the switch there, and a caller's is refused
-    // before anything is read. 0145 lets an admitted nested
-    // pair hand over its driver's session locator; that table ships empty.
+    // before anything is read. 0145 lets an admitted nested pair hand over
+    // its driver's session locator (`nested::NESTED_LIVE_PROVED`).
     if transcript && via_brokkr.is_some() && !crate::transcript::nested::family_proved(harness) {
         return Err("wrapper_transcript_unsupported".into());
     }
@@ -3112,8 +3112,9 @@ mod paid_tests {
 
     /// The wrapper's nested guard reads the paid selection's profile, which
     /// is always the direct one; an admitted via-brokkr pair must let that
-    /// launch keep its switch (review of c4cf3f3e, finding 1), and the
-    /// shipped empty table refuses every family.
+    /// launch keep its switch (review of c4cf3f3e, finding 1). Under the
+    /// shipped table (2026-12-07) the three listed pairs' direct selections
+    /// keep it, and every superseded or retired selection refuses.
     #[test]
     fn an_admitted_nested_pair_keeps_the_switch_of_its_direct_selection() {
         use crate::provenance::WrapperProfile as W;
@@ -3133,7 +3134,23 @@ mod paid_tests {
         assert!(!nested_switch_refused(true, false, None, synthetic));
         // The runner admits the same pair from provenance's via profile.
         assert!(nested::proved_in(&table, W::Codex0_172_0.via(), "0.17.0"));
+        // The shipped lookup: each listed pair's direct selection keeps its
+        // switch, and its via twin is what the runner admits.
         for p in [W::Claude2_1_329, W::Codex0_172_0, W::Dsh0_2_2Rc1] {
+            assert!(!nested_switch_refused(
+                true,
+                true,
+                Some(p),
+                nested::launch_admitted
+            ));
+            assert!(nested::proved(p.via()), "{p:?}");
+        }
+        for p in [
+            W::Claude2_1_310,
+            W::Codex0_164_0,
+            W::Dsh0_1_5Rc1,
+            W::Codex0_166_0,
+        ] {
             assert!(nested_switch_refused(
                 true,
                 true,
@@ -3141,6 +3158,12 @@ mod paid_tests {
                 nested::launch_admitted
             ));
         }
+        assert!(nested_switch_refused(
+            true,
+            true,
+            None,
+            nested::launch_admitted
+        ));
         // A via-brokkr profile is never a paid selection.
         let manifest = serde_json::json!({"version": 2, "families": {"codex": {
             "executable": "/x", "credential_file": "/y",

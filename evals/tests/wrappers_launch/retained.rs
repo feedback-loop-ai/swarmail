@@ -428,11 +428,12 @@ const PLACEMENT_RUN: [(&str, W, &str); 3] = [
 /// A row of the 2026-12-06 kind, written while `NESTED_LIVE_PROVED` was
 /// empty: a scored via-brokkr row under driver 0.17.0, a completed
 /// `via_brokkr_driver` usage companion and a version-2 transcript leaf
-/// whose every component is `source_unsupported`. It reads back and
-/// reports under its original binding with its recorded usage, whatever
-/// the table lists today: neither the read nor the report consults
-/// admission, so listing a pair later grants it no transcript, and the
-/// committed bytes survive both. Shape-only usage figures.
+/// whose every component is `source_unsupported`. Under the shipped
+/// listing (its profile is admitted today) it reads back and reports under
+/// its original binding with its recorded usage and its unsupported leaf:
+/// neither the read nor the report consults admission, so the listing
+/// grants it no transcript, and the committed bytes survive both.
+/// Shape-only usage figures.
 #[test]
 fn an_unadmitted_0_17_0_row_keeps_its_unsupported_transcript_and_reports() {
     let _scope = common::trial_scope();
@@ -450,14 +451,10 @@ fn an_unadmitted_0_17_0_row_keeps_its_unsupported_transcript_and_reports() {
     for (i, (family, profile, identity)) in PLACEMENT_RUN.into_iter().enumerate() {
         let r = RETIRED.iter().find(|r| r.family == family).unwrap();
         assert_eq!(r.profile, profile);
-        // The shape of a listed pair changes nothing here: the row is the
-        // same whether or not its profile would be admitted today.
-        let synthetic = [(profile, wrappers::DRIVER_VERSION)];
-        assert!(t::nested::proved_in(
-            &synthetic,
-            profile,
-            wrappers::DRIVER_VERSION
-        ));
+        // The profile is a listed pair today (2026-12-07): the shipped
+        // admission names it, and the row written before still reads as
+        // it was written.
+        assert!(t::nested::proved(profile), "{family}");
         let mut row = retained_row(r, 0x1206 + i as u32);
         row.provenance.agent.cli.as_mut().unwrap().sha256 = identity.into();
         // The session ran to an observed exit, as every one of the 30 did.
@@ -467,6 +464,7 @@ fn an_unadmitted_0_17_0_row_keeps_its_unsupported_transcript_and_reports() {
             signal: None,
         }];
         row.validate().unwrap();
+        assert!(t::admitted(&row), "{family}: a listed pair's row");
         let bytes = companion_bytes(r, &row, &format!("b{i:x}"));
         let usage: Companion = serde_json::from_str(&bytes).unwrap();
         let mut snap = state.clone();
@@ -558,11 +556,11 @@ fn an_unadmitted_0_17_0_row_keeps_its_unsupported_transcript_and_reports() {
 /// Listing a pair changes no identity a paid via-brokkr product binds. A
 /// family's contract identity is `swarmail-nested-pin/1` over the CLI pin,
 /// the driver's bytes, version and platform and the family's driver flags,
-/// and nothing else: recomputed here from the selection's own fields, it
-/// equals what the coordinator derives, while the switch decision for the
-/// very same selection differs between the shipped (empty) table and a
-/// synthetic one listing the pair. The recipe itself is frozen by a fixed
-/// literal under the 0.17.0 release.
+/// and nothing else. With the three pairs listed (the shipped table), the
+/// coordinator's identity for each family's fixed selection equals the
+/// recipe derived here from the selection's own fields, the recipe written
+/// before any pair was listed and frozen by a literal under the 0.17.0
+/// release.
 #[test]
 fn listing_a_pair_changes_no_contract_identity() {
     let recipe = |cli: &str, release: &str, effort: &str, sandbox: &str| {
@@ -593,6 +591,10 @@ fn listing_a_pair_changes_no_contract_identity() {
         let selection: Value =
             serde_json::from_slice(&std::fs::read(&n.c.manifest).unwrap()).unwrap();
         let selected = &selection["families"][family];
+        let direct: W = serde_json::from_value(selected["profile"].clone()).unwrap();
+        // The pair is listed in the build under test.
+        assert!(t::nested::launch_admitted(direct), "{family}");
+        assert!(t::nested::proved(direct.via()), "{family}");
         let pin = &selected["nested"];
         let expected = recipe(
             selected["cli_sha256"].as_str().unwrap(),
@@ -600,18 +602,9 @@ fn listing_a_pair_changes_no_contract_identity() {
             pin["effort"].as_str().unwrap_or("-"),
             pin["codex_sandbox"].as_str().unwrap_or("-"),
         );
-        let live = wrappers::contract_identity(&n.c.manifest, family, true).unwrap();
-        assert_eq!(live, expected, "{family}");
-        let direct: W = serde_json::from_value(selected["profile"].clone()).unwrap();
-        let listed = [(direct.via(), wrappers::DRIVER_VERSION)];
-        assert!(!t::nested::launch_admitted(direct), "{family}");
-        assert!(
-            t::nested::launch_admitted_in(&listed, direct, wrappers::DRIVER_VERSION),
-            "{family}"
-        );
         assert_eq!(
             wrappers::contract_identity(&n.c.manifest, family, true).unwrap(),
-            live,
+            expected,
             "{family}"
         );
     }

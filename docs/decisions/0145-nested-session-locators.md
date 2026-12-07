@@ -69,34 +69,41 @@ The accepted text above is unchanged.
   the trial's private HOME, which needs a paid baseline product the operator
   has not approved.
 
-## Addendum, 2026-12-07: placement observed, no pair listed
+## Addendum, 2026-12-07: three pairs listed
 
 Recorded at implementation (#426, part of #391; [specification](../../specs/nested-placement/spec.md)).
 It rules nothing; the accepted text above is unchanged, and acceptance of
-anything remains the operator's.
+anything, including whether and when this listing merges, remains the
+operator's.
 
-- **The third proof's observation.** One approved paid baseline product of
-  30 trials ran on 2026-12-06 through the eval wrapper and the pinned 0.17.0
-  driver ([receipt](../../specs/trial-transcripts/placement-proof-2026-12-06/README.md)).
-  In each of the 30 trials, ten per family, one session file lay inside the
-  trial's private HOME at the reader's layout, with that family's pinned
-  driver live in the trial's work directory; every dsh session directory also
-  held `session.lock`. Offline, the same release named each family's home at
-  the trial's private HOME plus its root under the wrapper's environment.
-- **What it does not show.** The observation was taken from outside the run
-  and did not capture the paid driver's `transcript` checkpoint. For each
-  family, the match between the driver's descriptor (Claude's home and session
-  UUID, Codex's home and thread UUID, dsh's home and seat locator) and the
-  observed file is not recorded, and `evals/wrappers.md` asks for the file the
-  driver names.
-- **Pairs listed: none.** `NESTED_LIVE_PROVED` ships empty. Each candidate
-  pair (Claude Code 2.1.329, codex-cli 0.172.0 and dsh 0.2.2-rc.1, each under
-  driver 0.17.0) has its on-disk file proof (2026-12-05, 2026-12-04,
-  2026-12-04/05), its observed finish (2026-12-05, 2026-12-04, 2026-12-05)
-  and its observed placement (2026-12-06); the descriptor match above is the
-  one gap. A listing waits for that match, or for the operator's ruling that
-  the placement observation suffices.
-- **Proved offline with it.** A dsh lock beside the session file neither
-  refuses the read nor is read; rows written while unlisted keep
-  `source_unsupported` and grant no retroactive transcript; listing a pair
-  changes no paid product id and no contract identity.
+- **Pairs listed.** `NESTED_LIVE_PROVED` lists
+  `(Claude2_1_329ViaBrokkr, "0.17.0")`, `(Codex0_172_0ViaBrokkr, "0.17.0")`
+  and `(Dsh0_2_2Rc1ViaBrokkr, "0.17.0")`. Every other via-brokkr profile and
+  every other driver version still refuses. No reader, parser, bound,
+  budget, traversal rule, wrapper grammar or result schema changed.
+- **The three proofs, per pair.** Claude Code 2.1.329: on-disk file proof
+  and observed finish (exit 0), 2026-12-05. codex-cli 0.172.0: on-disk file
+  proof and completed rollout, 2026-12-04. dsh 0.2.2-rc.1: on-disk file proof
+  2026-12-04 and 2026-12-05, observed exit with a `succeeded` result
+  2026-12-05. Placement inside the trial's private HOME under the eval
+  wrapper, all three, 2026-12-06
+  ([receipt](../../specs/trial-transcripts/placement-proof-2026-12-06/README.md)):
+  in one approved paid baseline product of 30 trials, ten per family, each
+  trial's one session file lay inside its private HOME at the reader's
+  layout with that family's pinned 0.17.0 driver live in the trial's work
+  directory (every dsh session directory also held `session.lock`), and
+  offline the same release named each family's home at the trial's private
+  HOME plus its root under the wrapper's environment.
+- **The receipt's limit.** It was observed from outside the run and did not
+  capture the paid driver's `transcript` checkpoint; which file a trial reads
+  is decided by that attempt's own validated locator. An earlier draft of
+  this change held all three pairs for a same-trial match between that
+  checkpoint and the observed file; review returned it as a condition this
+  decision does not state, and that draft is superseded here.
+- **Retained evidence.** Rows and transcript leaves written while a pair was
+  unlisted, the 30 of 2026-12-06 among them, keep `source_unsupported`; the
+  listing grants no retroactive transcript and changes no paid product id
+  and no contract identity.
+- **Not yet shown.** No paid session has run with a pair listed. The first
+  retained nested transcript will come from the next approved paid run with
+  a listed pair, and that run is the live acceptance of this listing.

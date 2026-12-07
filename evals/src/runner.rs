@@ -3247,7 +3247,7 @@ async fn run_body(
         _ => None,
     };
     // 0145: only an exact admitted nested pair is issued a switch,
-    // to hand over its driver's session locator. The table ships empty.
+    // to hand over its driver's session locator.
     let nested_admitted = matches!(
         &provenance.agent.tool_surface,
         crate::provenance::ToolSurface::Wrapper { profile, .. }

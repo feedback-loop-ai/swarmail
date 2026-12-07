@@ -919,42 +919,72 @@ fn two_homes_stay_apart_and_the_input_cap_is_exact() {
 
 // ------------------------------------------------------------ admission
 
-/// The shipped nested table is empty: no via-brokkr profile is admitted
-/// under this build's driver, so no nested switch is issued, the wrapper
-/// refuses one for every family, and the runner keeps every nested row's
-/// unobserved record. A synthetic pair admits exactly itself, never a
-/// direct profile, another driver or another CLI.
+/// The shipped table lists exactly the three pairs whose three 0145 proofs
+/// are recorded (2026-12-07, `evals/wrappers.md`): Claude Code 2.1.329,
+/// codex-cli 0.172.0 and dsh 0.2.2-rc.1, each via brokkr under driver
+/// 0.17.0. Checked against an enumeration written here, not read back from
+/// the table: the runner's lookup ([`nested::proved`], by the via-brokkr
+/// profile provenance names) and the wrapper's ([`nested::launch_admitted`],
+/// by the direct paid selection) admit those three and nothing else; every
+/// superseded or retired via-brokkr profile, every direct profile and every
+/// other driver version (the earlier pin 0.15.2, a future one) refuse. A
+/// synthetic pair still admits exactly itself.
 #[test]
-fn no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself() {
+fn the_three_proved_nested_pairs_ship_and_nothing_else_admits() {
     use crate::provenance::WrapperProfile as W;
-    assert!(nested::NESTED_LIVE_PROVED.is_empty());
-    let all = [
-        W::Claude2_1_329,
-        W::Codex0_172_0,
-        W::Dsh0_2_2Rc1,
+    let listed = [
         W::Claude2_1_329ViaBrokkr,
         W::Codex0_172_0ViaBrokkr,
         W::Dsh0_2_2Rc1ViaBrokkr,
-        W::Codex0_166_0ViaBrokkr,
     ];
-    // Under the pinned launch version itself (0.17.0 since 2026-12-05):
-    // the move admitted nothing.
+    assert_eq!(
+        nested::NESTED_LIVE_PROVED,
+        &[
+            (W::Claude2_1_329ViaBrokkr, "0.17.0"),
+            (W::Codex0_172_0ViaBrokkr, "0.17.0"),
+            (W::Dsh0_2_2Rc1ViaBrokkr, "0.17.0"),
+        ]
+    );
+    // The pinned launch version the rows name.
     assert_eq!(crate::wrappers::DRIVER_VERSION, "0.17.0");
-    for p in all {
-        assert!(!nested::proved(p), "{p:?}");
-        assert!(
-            !nested::proved_in(
+    let every = <W as clap::ValueEnum>::value_variants();
+    assert_eq!(every.len(), 14, "a new profile joins this audit");
+    for &p in every {
+        let admits = listed.contains(&p);
+        assert_eq!(nested::proved(p), admits, "{p:?}");
+        assert_eq!(
+            nested::proved_in(
                 nested::NESTED_LIVE_PROVED,
                 p,
                 crate::wrappers::DRIVER_VERSION
             ),
+            admits,
             "{p:?}"
         );
-        assert!(!nested::launch_admitted(p.direct()), "{p:?}");
+        // The wrapper reads the paid selection, always the direct profile.
+        if !p.via_brokkr() {
+            assert_eq!(
+                nested::launch_admitted(p),
+                listed.contains(&p.via()),
+                "{p:?}"
+            );
+        }
+        for other in ["0.15.2", "0.17.1", "0.18.0", "0.16.1", "", "0.17"] {
+            assert!(
+                !nested::proved_in(nested::NESTED_LIVE_PROVED, p, other),
+                "{p:?} {other}"
+            );
+            assert!(!nested::launch_admitted_in(
+                nested::NESTED_LIVE_PROVED,
+                p.direct(),
+                other
+            ));
+        }
     }
     for f in FAMILIES {
-        assert!(!nested::family_proved(f), "{f}");
+        assert!(nested::family_proved(f), "{f}");
     }
+    assert!(!nested::family_proved("antigravity"));
     let table = [(W::Codex0_172_0ViaBrokkr, "0.17.0")];
     assert!(nested::proved_in(
         &table,
@@ -978,26 +1008,23 @@ fn no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself() {
     ));
     let direct = [(W::Codex0_172_0, "0.17.0")];
     assert!(!nested::proved_in(&direct, W::Codex0_172_0, "0.17.0"));
-    // The three candidates of 2026-12-06's placement receipt, each listed
-    // alone in a synthetic table: it admits exactly itself under exactly
-    // the pinned driver, on both the runner's side (its via-brokkr profile)
-    // and the wrapper's (its direct selection). Every other profile, every
+    // Each listed pair alone in a synthetic table admits exactly itself
+    // under exactly the pinned driver, on both the runner's side (its
+    // via-brokkr profile) and the wrapper's (its direct selection), so no
+    // row of the shipped table leans on another. Every other profile, every
     // superseded via-brokkr profile among them, another driver version and
-    // a direct profile stay refused, and so does each family of the others.
-    let candidates = [
-        W::Claude2_1_329ViaBrokkr,
-        W::Codex0_172_0ViaBrokkr,
-        W::Dsh0_2_2Rc1ViaBrokkr,
-    ];
+    // a direct profile stay refused.
     let superseded = [
         W::Claude2_1_310ViaBrokkr,
         W::Codex0_164_0ViaBrokkr,
         W::Dsh0_1_5Rc1ViaBrokkr,
         W::Codex0_166_0ViaBrokkr,
     ];
-    let every = <W as clap::ValueEnum>::value_variants();
-    assert_eq!(every.len(), 14, "a new profile joins this audit");
-    for listed in candidates {
+    for s in superseded {
+        assert!(!nested::proved(s), "{s:?}");
+        assert!(!nested::launch_admitted(s.direct()), "{s:?}");
+    }
+    for listed in listed {
         let table = [(listed, "0.17.0")];
         for &p in every {
             let admits = p == listed;
@@ -1019,11 +1046,6 @@ fn no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself() {
             assert!(!nested::proved_in(&table, s, "0.17.0"), "{s:?}");
             assert!(!nested::launch_admitted_in(&table, s.direct(), "0.17.0"));
         }
-    }
-    // All three listed together still admit no superseded profile.
-    let table: Vec<_> = candidates.iter().map(|&p| (p, "0.17.0")).collect();
-    for s in superseded {
-        assert!(!nested::proved_in(&table, s, "0.17.0"), "{s:?}");
     }
 }
 

@@ -1,10 +1,10 @@
 //! A nested trial's session file, named by its brokkr driver's transcript
-//! locator (decision 0145, accepted 2026-12-05, #426). Dormant until a pair is admitted:
-//! [`NESTED_LIVE_PROVED`] ships empty, so no nested launch is issued a
-//! transcript switch, nothing here runs in production, and the via-brokkr
-//! routes record `source_unsupported` as the operator ruled on 2026-12-03.
+//! locator (decision 0145, accepted 2026-12-05, #426). Only the exact pairs
+//! in [`NESTED_LIVE_PROVED`] are issued a transcript switch; every other
+//! via-brokkr profile or driver version records `source_unsupported` as the
+//! operator ruled on 2026-12-03.
 //!
-//! The pieces are the ones an admitted pair would use, proved offline
+//! The pieces an admitted pair uses, proved offline
 //! against the shape-only files of the 2026-12-04 and 2026-12-05 driver
 //! proofs (`specs/trial-transcripts/driver-proof-2026-12-0{4,5}/`):
 //!
@@ -23,16 +23,29 @@ use std::path::Path;
 
 // ---------------------------------------------------------------- admission
 
-/// The exact nested pairs whose on-disk session proof is recorded and
-/// accepted: a via-brokkr wrapper profile (the pinned CLI) and the launch
-/// driver's version. Empty until a pair's proof is recorded. The driver pin
-/// moved to 0.17.0 on 2026-12-05 (0145's addendum) and admitted nothing:
-/// activation is one reviewed change per pair, listing it here once its
-/// placement inside the trial's private HOME under the eval wrapper is
-/// proved live. Placement was observed for all three families on
-/// 2026-12-06 without the paid driver's descriptor, so none is listed
-/// (`evals/wrappers.md`, "What remains, per family").
-pub const NESTED_LIVE_PROVED: &[(crate::provenance::WrapperProfile, &str)] = &[];
+/// The exact nested pairs whose three proofs decision 0145 asks for are
+/// recorded (`evals/wrappers.md`, "What remains, per family"): a via-brokkr
+/// wrapper profile (the pinned CLI) and the launch driver's version, each
+/// row's version a literal so a later pin bump transfers no eligibility.
+/// Listed 2026-12-07 on the on-disk file proofs (2026-12-04/05), the
+/// observed finishes (2026-12-04/05) and the placement inside the trial's
+/// private HOME under the eval wrapper (2026-12-06). A listed pair is
+/// issued its switch; its file is still read only through that attempt's
+/// validated driver locator, under the bounds below.
+pub const NESTED_LIVE_PROVED: &[(crate::provenance::WrapperProfile, &str)] = &[
+    (
+        crate::provenance::WrapperProfile::Claude2_1_329ViaBrokkr,
+        "0.17.0",
+    ),
+    (
+        crate::provenance::WrapperProfile::Codex0_172_0ViaBrokkr,
+        "0.17.0",
+    ),
+    (
+        crate::provenance::WrapperProfile::Dsh0_2_2Rc1ViaBrokkr,
+        "0.17.0",
+    ),
+];
 
 /// Whether `profile`, launched through this build's pinned driver, is an
 /// admitted nested pair. Read from the harness-resolved profile and the

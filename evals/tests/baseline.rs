@@ -545,10 +545,9 @@ fn a_nested_product_is_its_own_authorization() {
 /// hashes the product record (tier, catalogue, tasks, each declaration
 /// with its via-brokkr profile and argv including the driver path,
 /// repetitions, deadline, concurrency) and nothing of the transcript
-/// admission table: the deliverability product at a fixed portable driver
-/// path is frozen here at its value before any pair was listed, while the
-/// switch decision for those same declarations differs between the
-/// shipped table and a synthetic one listing them.
+/// admission table: with the three pairs listed (the shipped table), the
+/// deliverability product at a fixed portable driver path equals the value
+/// frozen here before any pair was listed.
 #[test]
 fn listing_a_nested_pair_changes_no_product_id() {
     use swarmail_evals::transcript::nested;
@@ -558,6 +557,12 @@ fn listing_a_nested_pair_changes_no_product_id() {
         baseline::FRESHNESS_MINUTES,
         Some(Path::new("/opt/brokkr-0.17.0/brokkr")),
     );
+    // Every declaration of the product is a listed pair in this build.
+    for a in &plan.agents {
+        let p = a.wrapper_profile.unwrap();
+        assert!(p.via_brokkr(), "{p:?}");
+        assert!(nested::proved(p), "{p:?}");
+    }
     assert_eq!(
         plan.product_id,
         "baseline-v1-9c05a079dde89d26b3d56e6f667415014e55386f1f4bb5bcd5837585ec7ed1b4"
@@ -570,15 +575,4 @@ fn listing_a_nested_pair_changes_no_product_id() {
         Some(Path::new("/opt/brokkr-0.17.0/brokkr")),
     );
     assert_eq!(elsewhere.product_id, plan.product_id);
-    let profiles: Vec<WrapperProfile> = plan
-        .agents
-        .iter()
-        .map(|a| a.wrapper_profile.unwrap())
-        .collect();
-    let listed: Vec<_> = profiles.iter().map(|&p| (p, "0.17.0")).collect();
-    for p in profiles {
-        assert!(p.via_brokkr(), "{p:?}");
-        assert!(!nested::proved(p), "{p:?}");
-        assert!(nested::proved_in(&listed, p, "0.17.0"), "{p:?}");
-    }
 }

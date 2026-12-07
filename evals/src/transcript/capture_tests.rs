@@ -654,12 +654,15 @@ fn the_dsh_locator_reads_only_the_one_v4_session_file() {
     assert_eq!(capture::dsh_file(&second), Ok(Some(b"second\n".to_vec())));
 }
 
-/// The shipped decision admits the three direct routes and no nested one;
-/// only lifecycle evidence decides which sessions a captured projection may
-/// stand for, and an exited session with no capture keeps a finite typed
-/// absence.
+/// The shipped decision admits the three direct routes and the three listed
+/// nested pairs (0145, listed 2026-12-07); only lifecycle evidence decides
+/// which sessions a captured projection may stand for, and an exited
+/// session with no capture keeps a finite typed absence: `coverage_unknown`
+/// on a direct route, `source_unsupported` on a nested one (the runner's
+/// own handoff projection names an admitted nested absence, see
+/// `the_runner_projects_a_handoff_through_the_confined_read`).
 #[test]
-fn the_direct_routes_are_live_proved_and_the_nested_ones_source_unsupported() {
+fn the_direct_routes_and_the_listed_nested_pairs_are_admitted() {
     use crate::provenance::WrapperProfile as W;
     // The harness admission is unset here: this is the shipped decision.
     assert_eq!(std::env::var(HARNESS_ADMISSION_ENV).ok(), None);
@@ -676,23 +679,22 @@ fn the_direct_routes_are_live_proved_and_the_nested_ones_source_unsupported() {
         let (source, route) = source_of(&row);
         routes.insert(format!("{source:?}/{route:?}"));
         assert_eq!(live_proved(p), direct, "{p:?}");
-        assert_eq!(admitted(&row), direct, "{p:?}");
+        assert!(admitted(&row), "{p:?}");
         row.agent_exits = vec![exit(Some(0))];
         let captured = vec![Some(capture::absent(0, Reason::FormatUnknown))];
         assert_eq!(observed(&row, &captured, false), unobserved(&row));
-        // Admitted, the captured session stands with its own reason; a
-        // nested route is never admitted and records its typed absence.
+        // Admitted, the captured session stands with its own reason.
         let t = observed(&row, &captured, admitted(&row));
-        let (captured_reason, absent_reason) = match direct {
-            true => (Reason::FormatUnknown, Reason::CoverageUnknown),
-            false => (Reason::SourceUnsupported, Reason::SourceUnsupported),
-        };
         assert_eq!(
             t.sessions[0].coverage,
-            Coverage::unavailable(captured_reason),
+            Coverage::unavailable(Reason::FormatUnknown),
             "{p:?}"
         );
         // No capture after an observed exit: a finite per-attempt absence.
+        let absent_reason = match direct {
+            true => Reason::CoverageUnknown,
+            false => Reason::SourceUnsupported,
+        };
         let none = observed(&row, &[None], admitted(&row));
         assert_eq!(
             none.sessions[0].coverage,
@@ -702,6 +704,25 @@ fn the_direct_routes_are_live_proved_and_the_nested_ones_source_unsupported() {
         assert!(verify(&encode(&none).unwrap(), &row, &[]).is_ok());
     }
     assert_eq!(routes.len(), 6, "{routes:?}");
+    // A superseded or retired via-brokkr profile is no listed pair: never
+    // admitted, its captured session never stands.
+    for p in [
+        W::Claude2_1_310ViaBrokkr,
+        W::Codex0_164_0ViaBrokkr,
+        W::Dsh0_1_5Rc1ViaBrokkr,
+        W::Codex0_166_0ViaBrokkr,
+    ] {
+        let mut row = wrapper_row(p, "signup");
+        assert_eq!(source_of(&row).1, Route::ViaBrokkr);
+        assert!(!admitted(&row), "{p:?}");
+        row.agent_exits = vec![exit(Some(0))];
+        let captured = vec![Some(capture::absent(0, Reason::FormatUnknown))];
+        assert_eq!(
+            observed(&row, &captured, admitted(&row)).sessions[0].coverage,
+            Coverage::unavailable(Reason::SourceUnsupported),
+            "{p:?}"
+        );
+    }
     // The proof is by exact pin: another producer of a proved family and
     // route (the retired codex-cli 0.166.0, a superseded Claude) is not
     // admitted and records its outstanding proof.
