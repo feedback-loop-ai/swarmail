@@ -119,6 +119,19 @@ pub enum Disposition {
     },
 }
 
+impl Disposition {
+    /// Every phase a `Rejected` or `FailedBeforeTerminator` disposition
+    /// names: the three commands before the message and the final reply to
+    /// it. [`Smtp::send`] takes each from here, so this list is what a row
+    /// can carry (issue #441: the artifact bound's row allowance is sized
+    /// over it).
+    pub const PHASES: [&'static str; 4] = ["mail", "rcpt", "data", "final-data"];
+    /// The `Ambiguous` reason that is not a [`WireError`]'s: no reply was
+    /// read at all. Every other `Ambiguous` reason is one of
+    /// [`WireError::REASONS`].
+    pub const OWN_REASONS: [&'static str; 1] = ["unreached"];
+}
+
 /// Monotonic nanoseconds since the run's origin, sampled by the one
 /// controller process; never a cross-process wall-clock difference.
 #[derive(Debug, Clone, Copy)]
@@ -144,16 +157,50 @@ pub enum WireError {
     Refused,
 }
 
+// A wire error added to one list and not the other fails the build.
+const _: () = assert!(WireError::ALL.len() == WireError::REASONS.len());
+
 impl WireError {
+    /// Every wire error, in [`WireError::REASONS`]' order.
+    pub const ALL: [WireError; 7] = [
+        WireError::Timeout,
+        WireError::Closed,
+        WireError::Io,
+        WireError::Oversized,
+        WireError::Malformed,
+        WireError::Incomplete,
+        WireError::Refused,
+    ];
+    /// Every reason a wire error is written as: [`WireError::reason`]
+    /// selects from this list and from nothing else (issue #441).
+    pub const REASONS: [&'static str; 7] = [
+        "deadline",
+        "closed",
+        "io",
+        "oversized",
+        "malformed",
+        "incomplete",
+        "refused",
+    ];
+
     pub fn reason(self) -> &'static str {
+        let [
+            deadline,
+            closed,
+            io,
+            oversized,
+            malformed,
+            incomplete,
+            refused,
+        ] = Self::REASONS;
         match self {
-            WireError::Timeout => "deadline",
-            WireError::Closed => "closed",
-            WireError::Io => "io",
-            WireError::Oversized => "oversized",
-            WireError::Malformed => "malformed",
-            WireError::Incomplete => "incomplete",
-            WireError::Refused => "refused",
+            WireError::Timeout => deadline,
+            WireError::Closed => closed,
+            WireError::Io => io,
+            WireError::Oversized => oversized,
+            WireError::Malformed => malformed,
+            WireError::Incomplete => incomplete,
+            WireError::Refused => refused,
         }
     }
 }
@@ -230,19 +277,19 @@ impl Smtp {
     /// One transaction. `sent_terminator` returns the instant the final
     /// dot was written; `acked` the instant the DATA reply arrived.
     pub async fn send(&mut self, msg: &Message, clock: &Clock) -> SendRecord {
+        let [mail, rcpt, data, final_data] = Disposition::PHASES;
+        let [unreached] = Disposition::OWN_REASONS;
         let start_ns = clock.now_ns();
         let mut rec = SendRecord {
             start_ns,
             terminator_ns: None,
             ack_ns: None,
-            disposition: Disposition::Ambiguous {
-                reason: "unreached",
-            },
+            disposition: Disposition::Ambiguous { reason: unreached },
         };
         let steps: [(&'static str, String, u16); 3] = [
-            ("mail", format!("MAIL FROM:<{FROM}>\r\n"), 250),
-            ("rcpt", format!("RCPT TO:<{TO}>\r\n"), 250),
-            ("data", "DATA\r\n".into(), 354),
+            (mail, format!("MAIL FROM:<{FROM}>\r\n"), 250),
+            (rcpt, format!("RCPT TO:<{TO}>\r\n"), 250),
+            (data, "DATA\r\n".into(), 354),
         ];
         for (phase, line, want) in steps {
             match self.command(line.as_bytes()).await {
@@ -276,7 +323,7 @@ impl Smtp {
                     Disposition::Accepted { code }
                 } else {
                     Disposition::Rejected {
-                        phase: "final-data",
+                        phase: final_data,
                         code,
                     }
                 };
