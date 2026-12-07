@@ -32,8 +32,11 @@
 //! signed-in CLIs, so the shipped availability decision ([`live_proved`])
 //! admits them. The driver's checkpoints carry no content (0.15.2 live,
 //! 0.17.0 in the 2026-12-04/05 file proofs: they name a file, never its
-//! events), so the three nested routes record `source_unsupported` and no
-//! checkpoint is read as a transcript source. A child flag, environment or self-reported version
+//! events), so no checkpoint is read as a transcript source. A nested route
+//! records `source_unsupported` unless its exact pair is listed under
+//! decision 0145 ([`nested::NESTED_LIVE_PROVED`], three pairs since
+//! 2026-12-07), and a listed pair reads the one session file its validated
+//! driver locator names. A child flag, environment or self-reported version
 //! cannot promote a route.
 use crate::runner::TrialResult;
 use serde::{Deserialize, Serialize};

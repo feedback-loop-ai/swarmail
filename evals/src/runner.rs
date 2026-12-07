@@ -2313,7 +2313,7 @@ enum Tap {
     Stdout(&'static str, TranscriptTap, String),
     /// A direct dsh session's private `HOME`, read after reap.
     DshFile(PathBuf),
-    /// An admitted nested pair (0145; none ships): the wrapper's
+    /// An admitted nested pair (0145; three ship since 2026-12-07): the wrapper's
     /// one locator line opened by this launch's nonce, and the agent's
     /// private `HOME` the named session file is read under, after reap.
     Nested(&'static str, TranscriptTap, String, PathBuf),
@@ -3304,12 +3304,13 @@ async fn run_body(
         // wrapper's stdout, this process's end of a stream pair the kernel
         // stamps with the runner's credentials, which the wrapper checks
         // before it forwards anything. The direct tap reads the CLI's
-        // stdout opened by that nonce. A nested launch is issued no switch:
-        // the driver's checkpoints carry no content (0.15.2's live proof of
-        // 2026-12-03; 0.17.0's file proofs of 2026-12-04/05), so the session records `source_unsupported` and no
-        // checkpoint, claimed native event or driver locator is read. Only
-        // an exact admitted pair of 0145 would be issued one, for
-        // its wrapper's single locator line; none ships.
+        // stdout opened by that nonce. A nested launch outside the listed
+        // pairs is issued no switch: the driver's checkpoints carry no
+        // content (0.15.2's live proof of 2026-12-03; 0.17.0's file proofs
+        // of 2026-12-04/05), so the session records `source_unsupported`
+        // and no checkpoint, claimed native event or driver locator is
+        // read. Only an exact admitted pair of 0145 is issued one, for its
+        // wrapper's single locator line (three pairs since 2026-12-07).
         let issued = match (wrapper_family, nested) {
             (Some(_), Some(_)) if nested_admitted && !crate::grant::TAP_SUPPORTED => Some(None),
             (Some(_), Some(_)) if nested_admitted => Some(
@@ -3855,8 +3856,9 @@ pub fn finalize(
     // (accepted 0143). Retention proves it before anything is written.
     let candidate = transcript.map(|captured| {
         // A seam build admits offline equipment's sessions alone, on every
-        // direct route (no build admits a nested one): direct dsh's file is
-        // read here, past the wrapper's filter.
+        // direct route (the harness admission never adds a nested one; those
+        // are 0145's listed pairs alone, in every build): direct dsh's file
+        // is read here, past the wrapper's filter.
         // Every build, after a route's live proof too: only the wrapper this
         // executable is, run as the declared profile's subcommand, has its
         // session retained; another program under a declared profile never.

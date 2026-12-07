@@ -3,7 +3,8 @@
 //! (`specs/trial-transcripts/driver-proof-2026-12-0{4,5}/`) replayed through the
 //! nested projections, each family's completion rule, the descriptor a
 //! validated exchange names, the handoff line, the confined file selection
-//! under a private `HOME`, and the admission that keeps all of it dormant.
+//! under a private `HOME`, and the admission that opens it for exactly the
+//! three pairs listed on 2026-12-07 and keeps it dormant for every other.
 use super::nested::{self, Descriptor, Ending};
 use super::*;
 use serde_json::json;

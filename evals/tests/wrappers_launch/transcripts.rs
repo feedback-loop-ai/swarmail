@@ -429,7 +429,8 @@ fn nested_events() -> Value {
         locator,
     ]);
     // Driver 0.17.0's locator shape (the file proof of 2026-12-04), valid
-    // for each family: still no read while 0145 admits no pair.
+    // for each family. Beside the unusable one above it is a second,
+    // conflicting locator: the handoff refuses and nothing is read.
     let shaped = |kind: &str, locator: &str, home: &str| json!({"step": "transcript", "transcript": {"kind": kind, "locator": locator, "home": home}});
     let uuid = "0f8e7d6c-5b4a-4321-8fed-cba987654321";
     let mut all = json!({"claude": claude, "codex": codex, "dsh": dsh});
@@ -682,9 +683,10 @@ fn each_listed_nested_pair_reads_its_named_session_file_and_keeps_its_usage() {
 /// ambiguously, retains nothing of a file: with no descriptor (or a
 /// descriptor whose file was never written) the observed exit leaves
 /// `coverage_unknown`; checkpoint `data.event` records and a second,
-/// conflicting locator (driver 0.15.2's shape) make the handoff refuse,
-/// `format_unknown` with no event, though the named file exists. Usage is
-/// untouched either way.
+/// conflicting locator (an unusable `kind: "file"` one beside the family's
+/// valid driver 0.17.0 shape) make the handoff refuse, `format_unknown`
+/// with no event, though the named file exists. Usage is untouched either
+/// way.
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "bind ownership is read from /proc (Linux)"

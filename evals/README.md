@@ -1616,8 +1616,9 @@ does it write those exact bytes to stdout. Otherwise it prints
 `transcript refused: <name>` on stderr, exits 2 and leaves stdout empty. It
 also refuses `legacy_not_recorded`, and `transcript_unavailable` for a
 transcript with no diagnostic evidence. Today that covers every free control
-and every nested wrapper session (`source_unsupported`). Nothing is published
-automatically, and nothing is sent anywhere.
+and every nested wrapper session whose pair is not listed under decision 0145
+(`source_unsupported`); a listed pair's session is published like a direct
+one. Nothing is published automatically, and nothing is sent anywhere.
 
 **Selecting three per failure class.** `select-transcripts` reads a cohort and
 validates every leaf. A cohort is either a matrix root, whose candidates come
@@ -1689,8 +1690,10 @@ or a paid assignment, supplies that witness within its cohort.
 
 **Operator live proof, per route.** The 2026-12-03 proof is recorded in the
 wrappers.md table: Claude, Codex and dsh direct are admitted, and the three
-via-brokkr routes record `source_unsupported` (operator's ruling of
-2026-12-03). The sample was one session per route (two Claude versions), so
+via-brokkr routes recorded `source_unsupported` under the operator's ruling
+of 2026-12-03, until decision 0145's three pairs were listed on 2026-12-07
+(see "Nested session files" in wrappers.md). The sample was one session per
+route (two Claude versions), so
 what it did not show stays a shortfall: Codex's `item.updated` argument
 revision was not observed and is proved offline only, and dsh's string
 arguments prove presence and owner, never inner fields. A new pin or a new

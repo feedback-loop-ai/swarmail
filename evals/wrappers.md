@@ -340,9 +340,13 @@ session locator the wrapper's validated driver exchange names (see "Nested
 session files" below). Three pairs are listed since 2026-12-07: Claude Code
 2.1.329, codex-cli 0.172.0 and dsh 0.2.2-rc.1, each via brokkr under driver
 0.17.0. For any other nested launch the runner issues no switch and reads
-nothing, and a wrapper given the switch beside `--via-brokkr` for a family
-with no listed pair refuses as `wrapper_transcript_unsupported` before
-anything private is read.
+nothing. A wrapper given a valid switch beside `--via-brokkr` for a selection
+whose profile is not a listed pair refuses as `wrapper_transcript_unsupported`.
+No real launch reaches that refusal: the runner issues no switch for an
+unlisted pair, and a caller's own switch is refused earlier as
+`wrapper_transcript_unissued` or `wrapper_transcript_sink_invalid`. It is
+therefore proved on the wrapper's own predicate (`nested_switch_refused`),
+not through a launched wrapper.
 
 A seam (debug) build forwards a transcript only from offline equipment. When
 the selected credential is not synthetic, the wrapper keeps the runner's

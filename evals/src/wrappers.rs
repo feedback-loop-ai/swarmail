@@ -1581,11 +1581,14 @@ fn launch(
     transcript: bool,
 ) -> Result<Launched, String> {
     validate_model(harness, model)?;
-    // A nested session has no transcript source (the driver's checkpoints
-    // carry no content: 0.15.2 live on 2026-12-03, 0.17.0 by file proof): the
-    // runner never issues the switch there, and a caller's is refused
-    // before anything is read. 0145 lets an admitted nested pair hand over
-    // its driver's session locator (`nested::NESTED_LIVE_PROVED`).
+    // A driver's checkpoints are no transcript source (they carry no
+    // content: 0.15.2 live on 2026-12-03, 0.17.0 by file proof). 0145 lets
+    // an admitted nested pair hand over its driver's session locator
+    // (`nested::NESTED_LIVE_PROVED`, three pairs since 2026-12-07). For a
+    // family with no listed pair the runner never issues the switch, and
+    // one that arrives is refused here before anything is read. Every
+    // family the wrapper launches has a listed pair today, so this guard
+    // is defence in depth; the profile guard below decides a real launch.
     if transcript && via_brokkr.is_some() && !crate::transcript::nested::family_proved(harness) {
         return Err("wrapper_transcript_unsupported".into());
     }
