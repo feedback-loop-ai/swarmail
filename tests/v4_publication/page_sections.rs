@@ -266,7 +266,7 @@ pub fn coverage_rows(c: &Ctx) -> Vec<Vec<String>> {
                 .filter(|op| capability(ev, surface, &t, op).is_some())
                 .collect();
             let wf_text = if wf > 0 && bridged(surface, &t) {
-                format!("{wf} (a limit of our bridge and adapters)")
+                format!("{wf} (cause not recorded; bridged)")
             } else {
                 wf.to_string()
             };
@@ -334,7 +334,7 @@ pub fn capability_rows(ev: &Ev) -> Vec<Vec<String>> {
 pub fn api_part(c: &Ctx, o: &mut String) {
     let ev = c.ev;
     writeln!(o, "## API level, native and MCP (0132 §6)\n").unwrap();
-    writeln!(o, "*Limits beside these figures:* the shared host's load (last column; *Limits* 1), the CPU layout and governor (2), the ceiling budget (3), the per-tool read paths and stores (4), and, for the MCP rows of Mailpit, MailHog and the MailSlurper source build, our bridge and adapters (5): their blocked warmups are a limit of our bridge and adapters, not the target's failure, and the bridge hop is in their times. Swarmail answers `extract_code` and `extract_link` from fields extracted at ingest (0005, method `ingest`); for every other tool the client reads the message and runs the frozen extractor (`client_extract`), and that time is counted. GreenMail is read over its REST API here.\n").unwrap();
+    writeln!(o, "*Limits beside these figures:* the shared host's load (last column; *Limits* 1), the CPU layout and governor (2), the ceiling budget (3), the per-tool read paths and stores (4), and, for the MCP rows of Mailpit, MailHog and the MailSlurper source build, our bridge and adapters (5): the cause of their blocked warmups is not recorded, so none is attributed to the target, and the bridge hop is in their times. Swarmail answers `extract_code` and `extract_link` from fields extracted at ingest (0005, method `ingest`); for every other tool the client reads the message and runs the frozen extractor (`client_extract`), and that time is counted. GreenMail is read over its REST API here.\n").unwrap();
     writeln!(o, "### Fills and stores\n").unwrap();
     caption(
         o,
@@ -399,12 +399,12 @@ pub fn api_part(c: &Ctx, o: &mut String) {
         caption(
             o,
             format!(
-                "Run `{RUN}`, surface `{surface}`, fill 10,000, 8 closed-loop clients: per repetition {} measured operations after {} warmup, or fewer when the {} ms bound cut them. p50, p95 and p99 are nearest-rank over each repetition's successful operations; exact operations per second are over the cell's client window; CPU is the target's per started operation. Figures are median [min, max] over repetitions; counts are summed. Every other fill and concurrency, and each repetition, is in the appendix.{}",
+                "Run `{RUN}`, surface `{surface}`, fill 10,000, 8 closed-loop clients: per repetition {} measured operations after {} warmup, or fewer when the {} ms bound cut them. p50, p95 and p99 are nearest-rank over each repetition's successful operations; exact operations per second are over the cell's client window; CPU is the target's per started operation. Figures are median [min, max] over repetitions; counts are summed. A cell answered with inexact fidelity has no quantile here, because these are over successful operations only (0132 §6.6); its latency is kept (§6.1), and the appendix's by-cell rows give the inexact operations' count, median and maximum. Every other fill and concurrency, and each repetition, is in the appendix.{}",
                 u(&ev.protocol["api"]["measured"]),
                 u(&ev.protocol["api"]["warmup"]),
                 u(&ev.protocol["api"]["cell_deadline_ms"]),
                 if surface == "mcp" {
-                    " The bridged rows carry the bridge hop, and their blocked warmups are a limit of our bridge and adapters."
+                    " The bridged rows carry the bridge hop, and the cause of their blocked warmups is not recorded, so none is attributed to the target."
                 } else {
                     ""
                 }
@@ -472,7 +472,7 @@ pub fn testexec_part(c: &Ctx, o: &mut String) {
     writeln!(o, "## Test execution (0132 §8)\n").unwrap();
     writeln!(o, "*Limits beside these figures, the first one first:*\n").unwrap();
     writeln!(o, "1. {}", harness_reading(c.ev)).unwrap();
-    writeln!(o, "2. The shared host's load is in the last column (*Limits* 1); the CPU layout and governor (2) and the ceiling budget (3) hold here too. `foreign_seen` is an observation, not a failure: other tests' messages the tool's own filter returned and the exact match dropped.\n").unwrap();
+    writeln!(o, "2. The shared host's load is in the last column (*Limits* 1); the CPU layout and governor (2) and the ceiling budget (3) hold here too. `foreign_seen` is an observation, not a failure: other tests' messages the tool's own filter returned and the exact match dropped. 0132 §8.5 reports it per test; the committed report keeps each suite's total and the number of its trials with any (`trials_with_foreign_seen`), and the per-test values are in the sealed chunks, which are not in the repository.\n").unwrap();
     let te = &ev.protocol["testexec"];
     for p in parallelisms(ev) {
         let g = format!("parallelism {p}");
@@ -630,7 +630,7 @@ pub fn operator_part(c: &Ctx, o: &mut String) {
     let ev = c.ev;
     writeln!(o, "## The operator's table (0132 §13.2)\n").unwrap();
     writeln!(o, "*Limits beside these figures:* the shared host's load and CPU layout (*Limits* 1, 2), the ceiling budget and reclaimable cache (3), unmatched storage and per-tool read paths (4), and for the suite column the `harness` class (6), whose ruling is open (#439). Agent success is not a server measure here, and nothing ranks servers by agent-session time (0132 §9.7).\n").unwrap();
-    writeln!(o, "The row 0132 §13.2 describes, as an ordinary table of this page so the operator can rule from it; it is not README text and claims nothing. Every figure is the same row, eligibility, rank and spread as in the section tables above, from run `{RUN}`: cost to operate at `{}` (visible mail per target CPU-second, peak `memory.current` and `anon` MiB), its `idle_ready` MiB, MiB per 1,000 retained (`memory.current`, at the N shown, derived on this page while the report's own field is owed), installed bytes, startup (ready ms · target CPU-ms to ready, at `{}`); native `get` and `search` p50 · p95 µs at fill 10,000 and concurrency 8; `wait-best` future `ack_to_return` p50 · p95 µs with each tool's method; and the suite wall ms at parallelism 8 with the class counts summed over its three runs (pass · wrong_message · timeout · interference · harness, of 300). Cost, idle and startup are the report's median [min, max]; the others are as their sections say. `(#k)` is the rank among the rows at equal results at that coordinate; in the MiB per 1,000 retained column the coordinate includes the N shown, so a rank there compares only rows of the same N. The 1-minute load each repetition ran under stands beside the same figures in the section tables.\n",
+    writeln!(o, "The row 0132 §13.2 describes, as an ordinary table of this page so the operator can rule from it; it is not README text and claims nothing. Every figure is the same row, eligibility, rank and spread as in the section tables above, from run `{RUN}`: cost to operate at `{}` (visible mail per target CPU-second, peak `memory.current` and `anon` MiB), its `idle_ready` MiB, MiB per 1,000 retained (`memory.current`, at the N shown, derived on this page while the report's own field is owed), installed bytes, startup (ready ms · target CPU-ms to ready, at `{}`); native `get` and `search` p50 · p95 µs at fill 10,000 and concurrency 8 (a `get` answered with inexact fidelity shows `— · —` and its shortfall: its latency is kept, in the appendix's by-cell rows); `wait-best` future `ack_to_return` p50 · p95 µs with each tool's method; and the suite wall ms at parallelism 8 with the class counts summed over its three runs (pass · wrong_message · timeout · interference · harness, of 300). Cost, idle and startup are the report's median [min, max]; the others are as their sections say. `(#k)` is the rank among the rows at equal results at that coordinate; in the MiB per 1,000 retained column the coordinate includes the N shown, so a rank there compares only rows of the same N. The 1-minute load each repetition ran under stands beside the same figures in the section tables.\n",
         s(&ev.protocol["headline"]["profile"]), s(&ev.protocol["headline"]["profile"])).unwrap();
     table(
         o,

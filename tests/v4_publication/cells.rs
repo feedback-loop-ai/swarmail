@@ -252,7 +252,7 @@ fn retention_part(c: &Ctx, o: &mut String) {
                         .collect::<Vec<_>>()
                         .join(" · "),
                     (0..3)
-                        .map(|i| f3(e.delta(i)))
+                        .map(|i| num(e.delta(i)))
                         .collect::<Vec<_>>()
                         .join(" · "),
                     format!(
@@ -376,7 +376,7 @@ fn not_launched_part(ev: &Ev, o: &mut String) {
 fn api_aggregate_part(c: &Ctx, o: &mut String) {
     let ev = c.ev;
     writeln!(o, "## API cells by coordinate\n").unwrap();
-    writeln!(o, "Run `{RUN}`: every API coordinate and target, combined over repetitions as in the write-up (median [min, max] of the per-repetition values; counts summed; `(#k)` the rank among rows at equal results). A clear of everything runs once per fill and repetition: its individual samples are in the *Clear samples* column, and it is not ranked. A target with no launch on a surface is in *API coordinates not launched*, and an operation a target does not support is in the write-up's *Capabilities not supported*; neither has a row here. The write-up's limits apply: the bridged MCP rows carry the bridge hop, and their blocked warmups are a limit of our bridge and adapters.\n").unwrap();
+    writeln!(o, "Run `{RUN}`: every API coordinate and target, combined over repetitions as in the write-up (median [min, max] of the per-repetition values; counts summed; `(#k)` the rank among rows at equal results). A clear of everything runs once per fill and repetition: its individual samples are in the *Clear samples* column, and it is not ranked. A target with no launch on a surface is in *API coordinates not launched*, and an operation a target does not support is in the write-up's *Capabilities not supported*; neither has a row here. The write-up's limits apply: the bridged MCP rows carry the bridge hop, and the cause of their blocked warmups is not recorded, so none is attributed to the target.\n").unwrap();
     for surface in ["native", "mcp"] {
         for fill in fills(ev) {
             writeln!(o, "### {surface}, fill {}\n", thousands(fill)).unwrap();

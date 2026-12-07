@@ -580,7 +580,7 @@ pub fn bridged(surface: &str, target: &str) -> bool {
 
 pub fn blocked_text(surface: &str, target: &str, reason: &str) -> String {
     if bridged(surface, target) && reason == "warmup_failed" {
-        "blocked (warmup_failed: a limit of our bridge and adapters, not the target's failure)"
+        "blocked (warmup_failed: cause not recorded; our bridge and adapters are in the path, so not attributed to the target)"
             .into()
     } else {
         format!("blocked ({reason})")
@@ -957,7 +957,7 @@ pub fn wait_rows(ev: &Ev, chunks: &BTreeMap<String, Chunk>) -> Vec<Row> {
                 }
             }
             if censored > 0 {
-                why.push(format!("censored {censored}"));
+                why.push(format!("censored {censored} (present and ack)"));
             }
             let q = |v: &Value, k: u64| quantile(v, k).map(us);
             let one = |m: &'static str, v: Option<f64>| single(m, v, Some(false));

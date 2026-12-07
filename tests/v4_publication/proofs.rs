@@ -405,6 +405,11 @@ fn the_host_load_and_layout_are_the_committed_ones_and_stand_near_the_top() {
     );
 }
 
+/// The source needles pin the three files as they stood at the run's
+/// candidate (`321f0445`), which is how main still has them. The page
+/// describes the run's source, not main's: when a later change moves one of
+/// these lines (a ruling on #439 would), retire that needle here and leave
+/// the page as published.
 #[test]
 fn the_harness_reading_is_the_frozen_sources_and_leads_the_suite_limits() {
     let read = |p: &str| std::fs::read_to_string(root().join(p)).unwrap();
@@ -480,11 +485,13 @@ fn the_harness_reading_is_the_frozen_sources_and_leads_the_suite_limits() {
         }
     }
     for needle in [
-        "#439's comment of 2026-12-07",
+        "#439's comments of 2026-12-07",
         "The ruling on the suite is open (#439)",
         "at every parallelism, 1, 8 and 32, and grows with it",
         "every MailSlurper `harness` row but one is `operation: scan: incomplete`",
-        "MailHog's `harness` rows at parallelism 32 are transport failures",
+        "of MailHog's 37 at parallelism 32, 34 are in one repetition (`testexec.mailhog.p32.r0`) and are transport failures",
+        "the other three are by-id reads answered with another id (`operation: fetch: wrong_id`)",
+        "MailHog's one `harness` row at parallelism 8 is `operation: scan: incomplete` too",
         "this page can check the totals and not the cause split",
         "0 · 1 · 37 for `mailhog`",
         "2 · 12 · 29 for `mailslurper-source-build`",
@@ -506,7 +513,7 @@ fn the_harness_reading_is_the_frozen_sources_and_leads_the_suite_limits() {
 }
 
 #[test]
-fn a_bridged_warmup_block_is_our_bridge_and_adapters_limit_never_the_targets() {
+fn a_bridged_warmup_block_has_no_recorded_cause_and_is_never_the_targets() {
     let d = derive_pages();
     assert!(crate::page::busy_absent());
     let mut ours = 0;
@@ -519,16 +526,15 @@ fn a_bridged_warmup_block_is_our_bridge_and_adapters_limit_never_the_targets() {
         {
             let text = cell_shortfall(surface, target, a, cell).join(", ");
             let labelled =
-                text.contains("a limit of our bridge and adapters, not the target's failure");
+                text.contains("cause not recorded; our bridge and adapters are in the path, so not attributed to the target");
             assert_eq!(labelled, bridged(surface, target), "{text}");
             ours += usize::from(labelled);
         }
     }
     assert_eq!(ours, 193);
-    assert!(
-        d.page
-            .contains("is a limit of our bridge and adapters, not the target's failure")
-    );
+    assert!(d.page.contains(
+        "what ended it, our bridge or adapter or the target's own answer, is not recorded"
+    ));
     // No bridged row's block appears without the label.
     for text in [&d.page, &d.cells] {
         for l in text
