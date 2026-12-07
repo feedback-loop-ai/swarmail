@@ -2689,6 +2689,14 @@ and a 64-byte reason from the driver's own vocabulary (a composed SMTP stage
 and wire error included), with the JSON punctuation and the newline, come
 to under 700 bytes
 (`artifact_bound::rows_at_the_producers_widest_fields_fit_the_row_allowance`).
+That test copies no producer's string (#441): each writer of a whole-run
+row's reason or outcome selects it from its own constant list (the runner's
+outcomes and reasons, `Cause`, `WireError`, a disposition's phases and
+`unreached`, and `ToolError`'s fixed reasons and budgets), and the test takes
+the widest reason and the widest outcome from those lists and from the
+production functions that compose them (a connect failure, a send's
+disposition, a wait's failed send), so a longer string added to a producer
+turns it red against the 768-byte allowance.
 The bound is the size of a conforming run, not a proof for every run. No
 flag or environment variable changes it.
 
@@ -2702,8 +2710,17 @@ Two refusals come earlier for a whole-run collection (no `--chunk`):
 - **Before anything launches.** `mail_compare run --mode collect` refuses a
   plan whose conforming size cannot fit the bound, after the existing-output
   refusal and before scratch is created, naming `samples.jsonl`, the
-  estimate and the bound. Protocol v3's history bytes pass it. The ignored
-  proof `artifact_bound::the_driver_refuses_v3_collection_only_where_it_must_before_any_launch`
+  estimate and the bound. Protocol v3's history bytes pass it. The order
+  lives in one function, `prepare::output_and_scratch`
+  (`benches/mail_compare/prepare.rs`), which the driver calls and the test
+  crate includes by path; ordinary tests drive it with real paths in the
+  test gate (#441): an enlarged v3 plan is refused by size with neither
+  directory made, an existing output still refuses first and keeps its
+  bytes, v3 itself reaches the scratch refusal, and a protocol 4 chunk
+  whose plan is past the bound reaches its host preparation instead
+  (`artifact_bound::the_shared_preparation_*`,
+  `artifact_bound::a_chunk_is_never_held_to_the_whole_run_refusal_and_reaches_its_host_first`).
+  The ignored proof `artifact_bound::the_driver_refuses_v3_collection_only_where_it_must_before_any_launch`
   drives the built driver with the v3 history pair and `--documents
   docs/evals` up to the existing-output refusal, then to the scratch
   refusal, and refuses an enlarged v3 plan by size, with scratch untouched
@@ -2742,7 +2759,8 @@ MAIL_COMPARE_BIN=/path/to/target/release/deps/mail_compare-… \
   -- --ignored --exact --nocapture
 ```
 
-No gate or CI job runs that proof. The dispatcher ran it on 2026-12-06 at
+No gate or CI job runs that proof; the gate-run tests above prove the
+order, and this one the built executable. The dispatcher ran it on 2026-12-06 at
 this change's head, against the driver built from it; the test passed and
 the driver answered, in order (the output of one run, not reproducible
 bytes):

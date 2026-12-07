@@ -179,6 +179,118 @@ fn serialized_len(r: &Row) -> u64 {
     serde_json::to_vec(r).unwrap().len() as u64 + 1
 }
 
+/// The JSON bytes `s` takes as a row's string value, quotes and escapes
+/// included.
+fn json_len(s: &str) -> usize {
+    serde_json::to_string(s).unwrap().len()
+}
+
+/// The widest of `candidates` as a row writes it: escaped JSON length.
+fn widest_of(candidates: &[String]) -> &str {
+    candidates
+        .iter()
+        .max_by_key(|s| json_len(s))
+        .expect("a non-empty vocabulary")
+}
+
+/// Every reason and every outcome a whole-run row (protocols 1 to 3) can be
+/// written with, taken from the producers' own lists and composed by the
+/// production writers themselves, never copied here (issue #441):
+///
+/// - the runner's own words (`runner::reasons::ALL`) and a cause's
+///   (`runner::Cause::REASONS`, written by protocol 4 only; kept as a
+///   conservative input);
+/// - a wire error's (`wire::WireError::REASONS`): a verification listing's
+///   and a native wait's failure, and a poll's transport failure, which
+///   forwards the wire label;
+/// - a poll's tool error (`mcp::ToolError::FIXED` and `BUDGETS`): the
+///   driver's poll writes only `operation deadline` and transport labels;
+///   the adapter-only labels are kept as a conservative input;
+/// - every send disposition (`wire::Disposition::PHASES`, `OWN_REASONS` and
+///   the wire errors) through `runner::fill`, and a wait's failed send
+///   through `runner::fill` then `runner::send_failed`;
+/// - every connect failure through `runner::connect_failure`, with and
+///   without a reply code, and `runner::connect_reason`.
+///
+/// Every outcome a writer here produced must be one of
+/// `runner::outcomes::ALL`, which is the outcome vocabulary returned.
+fn whole_run_vocabulary() -> (Vec<String>, Vec<String>) {
+    use runner::outcomes;
+    use wire::{Disposition, WireError};
+    assert_eq!(
+        WireError::ALL.map(WireError::reason),
+        WireError::REASONS,
+        "every wire error, in its list's order"
+    );
+    let lists: [&[&str]; 7] = [
+        &runner::reasons::ALL,
+        &runner::Cause::REASONS,
+        &WireError::REASONS,
+        &Disposition::OWN_REASONS,
+        &Disposition::PHASES,
+        &mcp::ToolError::FIXED,
+        &mcp::ToolError::BUDGETS,
+    ];
+    let mut reasons: Vec<String> = lists
+        .iter()
+        .flat_map(|l| l.iter().map(|s| (*s).to_owned()))
+        .collect();
+    let mut written: Vec<String> = Vec::new();
+    let blank = || {
+        runner::row(
+            "r",
+            TargetKind::Swarmail,
+            "p",
+            0,
+            Phase::Send,
+            0,
+            outcomes::UNSTARTED,
+        )
+    };
+    let mut keep = |r: &Row, reasons: &mut Vec<String>| {
+        written.push(r.outcome.clone());
+        reasons.extend(r.reason.clone());
+    };
+    for e in WireError::ALL {
+        reasons.push(runner::connect_reason(e));
+        for code in [0, u16::MAX] {
+            let mut r = blank();
+            runner::connect_failure(&mut r, code, e);
+            keep(&r, &mut reasons);
+        }
+    }
+    let mut dispositions = vec![Disposition::Accepted { code: u16::MAX }];
+    for phase in Disposition::PHASES {
+        dispositions.push(Disposition::Rejected {
+            phase,
+            code: u16::MAX,
+        });
+        for reason in WireError::REASONS {
+            dispositions.push(Disposition::FailedBeforeTerminator { phase, reason });
+        }
+    }
+    for reason in Disposition::OWN_REASONS
+        .into_iter()
+        .chain(WireError::REASONS)
+    {
+        dispositions.push(Disposition::Ambiguous { reason });
+    }
+    for d in &dispositions {
+        let mut r = blank();
+        let accepted = runner::fill(&mut r, d);
+        keep(&r, &mut reasons);
+        if !accepted {
+            runner::send_failed(&mut r);
+            keep(&r, &mut reasons);
+        }
+    }
+    for o in &written {
+        assert!(outcomes::ALL.contains(&o.as_str()), "{o} is not listed");
+    }
+    let outcomes = outcomes::ALL.iter().map(|s| (*s).to_owned()).collect();
+    (reasons, outcomes)
+}
+
 #[test]
 fn rows_at_the_producers_widest_fields_fit_the_row_allowance() {
     // The authored token at its widest: the run tag's digest, target,
@@ -186,68 +298,12 @@ fn rows_at_the_producers_widest_fields_fit_the_row_allowance() {
     let tag = format!("{}t9p999r999", "f".repeat(8));
     let token = wire::authored(1, &tag, u32::MAX, &[protocol::MessageKind::Plain]).token;
     assert!(token.starts_with("mc-") && token.len() <= 64, "{token}");
-    // Every reason the whole-run driver composes, from its finite
-    // vocabulary: send dispositions, connect failures, the native and poll
-    // observations' wire and tool errors. A stream observation (protocol 4's
-    // best wait only, by validation) never runs in a whole run.
-    let wire_errors = [
-        "deadline",
-        "closed",
-        "io",
-        "oversized",
-        "malformed",
-        "incomplete",
-        "refused",
-    ];
-    let mut reasons: Vec<String> = Vec::new();
-    for e in wire_errors {
-        reasons.push(format!("connect: {e}"));
-        for stage in ["mail", "rcpt", "data"] {
-            // A send, and a wait's send, that failed before the terminator.
-            reasons.push(format!("{stage}: {e}"));
-            reasons.push(format!("failed_before_terminator: {stage}: {e}"));
-        }
-        reasons.push(format!("ambiguous: {e}"));
-        reasons.push(format!("transport: {e}"));
-    }
-    for r in [
-        "rejected: final-data",
-        "ambiguous: unreached",
-        "connect: refused",
-        "connect: chunk deadline",
-        "observe: chunk deadline",
-        "send: chunk deadline",
-        "chunk deadline",
-        "oom killed",
-        "target exited",
-        "not_found",
-        "upstream_status",
-        "reply_too_large",
-        "request count",
-        "operation deadline",
-        "response bytes",
-        "operation bytes",
-        "pages per scan",
-    ] {
-        reasons.push(r.to_owned());
-    }
-    let outcomes = [
-        "accepted",
-        "rejected",
-        "failed_before_terminator",
-        "ambiguous",
-        "unstarted",
-        "send_failed",
-        "observed",
-        "late",
-        "timeout",
-        "error",
-        "unrelated",
-        "unexpected",
-        "visible",
-        "verified",
-        "incomplete",
-    ];
+    // The widest reason and the widest outcome, each chosen on its own (a
+    // row's fields are independent), with every other field at its widest
+    // and every target and phase. A stream observation (protocol 4's best
+    // wait only, by validation) never runs in a whole run.
+    let (reasons, outcomes) = whole_run_vocabulary();
+    let (reason, outcome) = (widest_of(&reasons), widest_of(&outcomes));
     let phases = [
         Phase::Send,
         Phase::Visible,
@@ -259,24 +315,29 @@ fn rows_at_the_producers_widest_fields_fit_the_row_allowance() {
     let mut longest = 0;
     for target in TargetKind::ALL {
         for phase in phases {
-            for outcome in outcomes {
-                for reason in &reasons {
-                    let n = serialized_len(&widest(target, phase, outcome, &token, reason));
-                    longest = longest.max(n);
-                }
-            }
+            let n = serialized_len(&widest(target, phase, outcome, &token, reason));
+            longest = longest.max(n);
         }
     }
-    // Under 700 bytes, the derivation's figure, and so within the 768-byte
-    // allowance.
+    // Within the 768-byte allowance first, so a longer producer string is
+    // diagnosed against the allowance itself; then under 700 bytes, the
+    // derivation's figure.
+    assert!(
+        longest <= records::CONFORMING_ROW_BYTES,
+        "the widest generated row is {longest} bytes, over the {}-byte row allowance \
+         (reason {reason:?}, outcome {outcome:?})",
+        records::CONFORMING_ROW_BYTES
+    );
     assert!(longest < 700, "the widest generated row is {longest} bytes");
     const { assert!(700 <= records::CONFORMING_ROW_BYTES) };
     // The padded specimen of the derivation: a 64-byte token and a 64-byte
-    // reason with everything else at its widest stays under 700 bytes.
+    // reason, the widest outcome and everything else at its widest stays
+    // under 700 bytes; every listed reason is within the 64-byte budget.
+    assert!(json_len(reason) <= 64 + 2, "{reason:?}");
     let specimen = widest(
         TargetKind::MailslurperSourceBuild,
         Phase::Verified,
-        "failed_before_terminator",
+        outcome,
         &"t".repeat(64),
         &"x".repeat(64),
     );
