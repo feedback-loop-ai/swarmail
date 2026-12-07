@@ -519,12 +519,182 @@ async fn a_collection_over_the_bound_stops_after_the_crossing_launch_with_cleanu
     assert!(sealed.is_some());
 }
 
+// ---- the driver's preparation order, gate-run (issue #441) ----------------
+//
+// `prepare::output_and_scratch` is the one function the driver's
+// `prepare_for` calls to order the existing-output refusal, the whole-run
+// size refusal, a chunk's host preparation and the scratch's creation. This
+// proof drives that same function with real paths on disk, offline, with no
+// launch and no built driver: it turns red if the size refusal is deleted,
+// moved after scratch is created, applied to a chunk or moved before the
+// existing-output refusal.
+
+/// What the chunk's host preparation answers here: proof that the chunk got
+/// as far as its host, past every refusal before it, and no further.
+const HOST_ENTERED: &str = "host preparation entered (test witness)";
+
+/// The shared preparation of `p` in `mode` for `chunk`, with `--output` and
+/// `--scratch` as given; the host preparation answers [`HOST_ENTERED`].
+fn prepare_paths(
+    p: &Protocol,
+    mode: &str,
+    chunk: Option<&runner::Chunk>,
+    output: &Path,
+    scratch: &Path,
+) -> Result<prepare::Prepared, String> {
+    let args: Vec<String> = ["--output", "--scratch"]
+        .into_iter()
+        .zip([output, scratch])
+        .flat_map(|(k, v)| [k.to_owned(), v.display().to_string()])
+        .collect();
+    let f = runner::flags(&args).unwrap();
+    let mut specs = std::collections::BTreeMap::new();
+    prepare::output_and_scratch(&f, p, mode, chunk, &mut specs, |_| {
+        Err(HOST_ENTERED.to_owned())
+    })
+}
+
+/// A directory holding one file, `sentinel`, and what it holds.
+fn sentinel_dir(d: &Path) {
+    std::fs::create_dir(d).unwrap();
+    std::fs::write(d.join("sentinel"), b"untouched").unwrap();
+}
+
+/// `d` holds exactly its sentinel, byte for byte.
+fn sentinel_untouched(d: &Path) {
+    let names: Vec<_> = std::fs::read_dir(d)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(names, ["sentinel"], "{}", d.display());
+    assert_eq!(std::fs::read(d.join("sentinel")).unwrap(), b"untouched");
+}
+
+#[test]
+fn the_shared_preparation_refuses_an_oversized_whole_run_after_output_and_before_scratch() {
+    let tmp = tempfile::tempdir().unwrap();
+    // The v3 history plan enlarged by one profile: validated, and past the
+    // bound for a conforming run.
+    let big = Protocol::parse(&std::fs::read(enlarged_v3(tmp.path(), 1)).unwrap()).unwrap();
+    big.validate().unwrap();
+    let estimate = records::conforming_samples_bytes(&runner::plan(&big));
+    assert!(estimate > u128::from(records::MAX_ARTIFACT_BYTES));
+
+    // 1. Fresh paths: the size refusal, and neither path made. Read before
+    // the temporary directory is torn down.
+    let (out, scratch) = (tmp.path().join("out1"), tmp.path().join("scratch1"));
+    let Err(why) = prepare_paths(&big, "collect", None, &out, &scratch) else {
+        panic!("an oversized whole-run collection was prepared");
+    };
+    for want in [
+        "blocked prerequisite: samples.jsonl".to_owned(),
+        format!("estimated at {estimate} bytes for a conforming run only"),
+        format!("artifact bound of {} bytes", records::MAX_ARTIFACT_BYTES),
+    ] {
+        assert!(why.contains(&want), "{want:?} in {why}");
+    }
+    assert!(
+        !scratch.exists(),
+        "scratch was made before the size refusal"
+    );
+    assert!(!out.exists(), "output was made");
+
+    // 2. An existing output refuses first: the size check is not reached,
+    // the output keeps exactly its entries and bytes, no scratch is made.
+    let (out, scratch) = (tmp.path().join("out2"), tmp.path().join("scratch2"));
+    sentinel_dir(&out);
+    let why = prepare_paths(&big, "collect", None, &out, &scratch)
+        .err()
+        .unwrap();
+    assert!(
+        why.starts_with("--output already exists") && !why.contains("samples.jsonl"),
+        "{why}"
+    );
+    sentinel_untouched(&out);
+    assert!(!scratch.exists());
+
+    // 3. A smoke run of the same plan is not held to the bound: it reaches
+    // the scratch's creation.
+    let (out, scratch) = (tmp.path().join("out3"), tmp.path().join("scratch3"));
+    let made = prepare_paths(&big, "smoke", None, &out, &scratch).unwrap();
+    assert!(made.whole.is_none() && made.scope.is_none());
+    assert!(scratch.is_dir() && !out.exists());
+}
+
+#[test]
+fn the_shared_preparation_passes_a_fitting_whole_run_to_the_scratch_refusal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let v3 = Protocol::parse(PROTOCOL_V3).unwrap();
+    v3.validate().unwrap();
+    // An existing scratch: v3's conforming size fits, so the run passes the
+    // size check and the scratch refusal wins; the sentinel stays and no
+    // output appears.
+    let (out, scratch) = (tmp.path().join("out1"), tmp.path().join("scratch1"));
+    sentinel_dir(&scratch);
+    let why = prepare_paths(&v3, "collect", None, &out, &scratch)
+        .err()
+        .unwrap();
+    assert!(
+        why.starts_with("--scratch must be a new directory") && !why.contains("samples.jsonl"),
+        "{why}"
+    );
+    sentinel_untouched(&scratch);
+    assert!(!out.exists());
+
+    // Fresh paths: the checked plan is the manifest's, the scratch is a new
+    // mode-0700 directory, the output is left for the run, and the host is
+    // never prepared for a whole run.
+    let (out, scratch) = (tmp.path().join("out2"), tmp.path().join("scratch2"));
+    let made = prepare_paths(&v3, "collect", None, &out, &scratch).unwrap();
+    assert_eq!(made.whole, Some(runner::plan(&v3)));
+    assert!(made.scope.is_none());
+    assert_eq!(
+        (made.output, made.scratch.clone()),
+        (out.clone(), scratch.clone())
+    );
+    let mode = std::fs::metadata(&scratch).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
+    assert!(!out.exists());
+}
+
+#[test]
+fn a_chunk_is_never_held_to_the_whole_run_refusal_and_reaches_its_host_first() {
+    let tmp = tempfile::tempdir().unwrap();
+    // A real protocol 4 cost coordinate, validated, then enlarged in memory
+    // past validation (an internal input, not an admissible protocol): both
+    // the whole plan's and the chunk's own conforming estimates exceed the
+    // bound, so checking either would refuse.
+    let mut p = Protocol::parse(ACTIVE_PROTOCOL).unwrap();
+    p.validate().unwrap();
+    let chunk = runner::Chunk::parse("cost.swarmail.r0", &p).unwrap();
+    for t in &mut p.throughput {
+        t.messages = 2_000_000;
+    }
+    let ceiling = u128::from(records::MAX_ARTIFACT_BYTES);
+    assert!(records::conforming_samples_bytes(&runner::plan(&p)) > ceiling);
+    assert!(records::conforming_samples_bytes(&runner::plan_chunk(&p, &chunk).0) > ceiling);
+    for mode in ["collect", "smoke"] {
+        let (out, scratch) = (
+            tmp.path().join(format!("out-{mode}")),
+            tmp.path().join(format!("scratch-{mode}")),
+        );
+        let why = prepare_paths(&p, mode, Some(&chunk), &out, &scratch)
+            .err()
+            .unwrap();
+        assert_eq!(why, HOST_ENTERED, "{mode}");
+        assert!(!out.exists() && !scratch.exists(), "{mode}");
+    }
+}
+
 // ---- the driver's own collect preparation, through its CLI ---------------
 //
 // `v4::protocol_v3_collects_from_its_history_bytes_by_the_documents_route_up_to_launch`
 // re-enacts the preparation as library calls; this proof drives the built
 // driver itself (`run --mode collect`) with the v3 history pair and
-// `--documents docs/evals`, up to and never past a launch. Every binary path
+// `--documents docs/evals`, up to and never past a launch. It proves the
+// built executable; the order of the refusals is proved in the ordinary
+// test gate by the `prepare::output_and_scratch` tests above, which drive
+// the one function the driver calls (issue #441). Every binary path
 // is inert (`/never/...`): a launch would fail, and none is reached. Run it
 // by exact name with the driver from Cargo's artifact record:
 //

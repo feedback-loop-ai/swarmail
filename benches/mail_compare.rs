@@ -61,6 +61,8 @@ mod mcp;
 #[allow(dead_code)]
 #[path = "mail_compare/clients/observe.rs"]
 mod observe;
+#[path = "mail_compare/prepare.rs"]
+mod prepare;
 #[path = "mail_compare/protocol.rs"]
 mod protocol;
 #[path = "mail_compare/records.rs"]
@@ -88,6 +90,7 @@ mod targets;
 #[path = "mail_compare/wire.rs"]
 mod wire;
 
+use prepare::one;
 use protocol::{Protocol, SourceLock};
 use runner::flags;
 use std::collections::BTreeMap;
@@ -128,13 +131,6 @@ fn main() -> ExitCode {
         }
     };
     ExitCode::from(code as u8)
-}
-
-fn one<'a>(f: &'a BTreeMap<String, Vec<String>>, name: &str) -> Result<&'a str, String> {
-    f.get(name)
-        .and_then(|v| v.first())
-        .map(String::as_str)
-        .ok_or_else(|| format!("--{name} is required"))
 }
 
 fn load(
@@ -914,45 +910,19 @@ fn prepare_for(
         api_chunk::check_citations(c.target(), &s, &dir, Path::new("."))
             .map_err(|w| format!("api citations: {}", w.join("; ")))?;
     }
-    let output = PathBuf::from(one(&f, "output")?);
-    if output.exists() {
-        return Err("--output already exists; runs are never overwritten or resumed".into());
-    }
-    let scratch = PathBuf::from(one(&f, "scratch")?);
-    // A whole-run collection (no chunk) whose conforming size cannot fit the
-    // artifact bound could never be sealed: refused here, before scratch is
-    // created and before any launch (issue #437). A chunk never reaches it.
-    let whole = match (&chunk, mode) {
-        (None, "collect") => {
-            let planned = runner::plan(&p);
-            records::conforming_plan_fits(&planned, records::MAX_ARTIFACT_BYTES)?;
-            Some(planned)
-        }
-        _ => None,
-    };
-    // Protocol 4: delegation, the scratch's backing and the CPU layout are
-    // checked, the driver pinned to the client CPUs and the scope adopted,
-    // all before the runtime exists and before anything is created. There is
-    // no unenforced fallback, in collect or in smoke.
-    let scope = match &chunk {
-        Some(_) => {
-            let parent = scratch
-                .parent()
-                .filter(|d| !d.as_os_str().is_empty())
-                .unwrap_or(Path::new("."));
-            Some(std::sync::Arc::new(resources::prepare_host(parent)?))
-        }
-        None => None,
-    };
-    if let Some(scope) = &scope {
-        for spec in specs.values_mut() {
-            spec.extra.scope = Some(scope.clone());
-        }
-    }
-    std::fs::DirBuilder::new()
-        .mode(0o700)
-        .create(&scratch)
-        .map_err(|e| format!("--scratch must be a new directory: {e}"))?;
+    let prepare::Prepared {
+        output,
+        scratch,
+        whole,
+        scope,
+    } = prepare::output_and_scratch(
+        &f,
+        &p,
+        mode,
+        chunk.as_ref(),
+        &mut specs,
+        resources::prepare_host,
+    )?;
     let (planned, planned_windows) = match &chunk {
         Some(c) => {
             let (planned, windows) = runner::plan_chunk(&p, c);
