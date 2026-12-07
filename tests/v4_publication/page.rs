@@ -255,6 +255,7 @@ fn losses_part(c: &Ctx, o: &mut String) {
     let short = short_rows(c.rows);
     writeln!(o, "## Losses first\n").unwrap();
     writeln!(o, "This section comes before every other result, by a rule and not by judgment (0132 §9.6). It is computed by the same derivation as every table below, from the same rows of run `{RUN}`. A figure is ranked only when its row is at equal results by its section's rule (*Reading the tables*, below); a row that is not is never ranked against one that is, and its figures stay published beside its shortfall. Within one coordinate, a ranked figure's rank is one more than the number of ranked rows with a strictly better unrounded value, so a shared optimum is first. Every figure on which Swarmail's rank is not 1 is listed, and every Swarmail row that is not at equal results.\n").unwrap();
+    writeln!(o, "*Limits beside these figures:* every figure below, from run `{RUN}`, is a median [min, max] over repetitions run on a shared host (*Limits* 1, 2); the 1-minute load each repetition ran under stands beside the same figure in its section's table, so a gap smaller than the spread between repetitions can be read against it. The test-execution rows carry the `harness` limit (6).\n").unwrap();
     writeln!(
         o,
         "### Where Swarmail is not first: {} ranked figures\n",
@@ -423,9 +424,47 @@ pub fn limits(ev: &Ev) -> serde_json::Value {
     all[0].clone()
 }
 
-pub fn harness_reading() -> &'static str {
-    "**Test execution: the suite's `harness` class.** The dispatcher's reading of this class is recorded in #439's comment of 2026-12-07, and the ruling on the suite is open (#439). What the frozen source shows, checked for this page: `evals/src/testexec.rs` classes a test `harness` when the client's own read ended in `Failure::Operation`, and `evals/src/native_source.rs` maps every client error other than the operation's own deadline to `Failure::Operation` (its `op`): a transport error, an undocumented status, a malformed or oversized answer, a by-id read answered with another id, and a listing the shared pager refused as incomplete. That pager, `scan_pages` and `complete` in `benches/mail_compare/clients/mod.rs`, refuses any listing whose stated count moves between pages, that repeats an id, or whose page is short before the count. The native source reads such a listing again only on the paths that allow it (a cleanup's own listing, and a search beside neighbours whose listing spans other tests' mail); elsewhere the refusal ends the test as `harness`. On a shared-mailbox tool at parallelism 8 and 32, where other workers deliver and delete beside the test, a `harness` count can therefore be the strict client refusing a moving listing rather than a fault the tool showed. The same class also holds a fixture delivery that failed, a fixture, admin-plane, snapshot or scorer failure, a worker that was lost, and a scored pass whose cleanup was not proved. The report keeps only the class totals, with no cause per test, so it cannot tell these apart: no `harness` figure on this page is attributed to a target, and none is read as the client's either."
+/// `harness` totals per target and parallelism, summed over repetitions,
+/// in the report's target order; only targets with any.
+pub fn harness_totals(ev: &Ev) -> Vec<(String, [u64; 3])> {
+    let mut out: Vec<(String, [u64; 3])> = Vec::new();
+    for ch in arr(&ev.testexec["chunks"]) {
+        let x = &ch["testexec"];
+        let coord: Vec<&str> = s(&x["coordinate"]).split('.').collect();
+        let slot = match coord[2] {
+            "p1" => 0,
+            "p8" => 1,
+            "p32" => 2,
+            p => panic!("parallelism {p}"),
+        };
+        let i = match out.iter().position(|(t, _)| t == coord[1]) {
+            Some(i) => i,
+            None => {
+                out.push((coord[1].to_string(), [0; 3]));
+                out.len() - 1
+            }
+        };
+        out[i].1[slot] += u(&x["by_class"]["harness"]);
+    }
+    out.retain(|(_, h)| h.iter().any(|n| *n > 0));
+    out
 }
+
+pub fn harness_reading(ev: &Ev) -> String {
+    let totals: Vec<String> = harness_totals(ev)
+        .iter()
+        .map(|(t, h)| format!("{} · {} · {} for `{t}`", h[0], h[1], h[2]))
+        .collect();
+    let mut r = String::from(HARNESS_HEAD);
+    r.push_str(&totals.join(", "));
+    r.push_str(HARNESS_MID);
+    r.push_str(HARNESS_REST);
+    r
+}
+
+const HARNESS_HEAD: &str = "**Test execution: the suite's `harness` class.** The ruling on the suite is open (#439). The dispatcher's reading, in #439's comment of 2026-12-07: the strict client's refusal of a moving listing shows at every parallelism, 1, 8 and 32, and grows with it; every MailSlurper `harness` row but one is `operation: scan: incomplete`; and MailHog's `harness` rows at parallelism 32 are transport failures. That reading rests on the per-test rows of the sealed chunks, which are not in the repository: the committed report keeps only class totals, so this page can check the totals and not the cause split. The totals agree: summed over the three repetitions, `harness` at parallelism 1 · 8 · 32 is ";
+const HARNESS_MID: &str = ", and every other target has none.";
+const HARNESS_REST: &str = " What the frozen source shows, checked for this page: `evals/src/testexec.rs` classes a test `harness` when the client's own read ended in `Failure::Operation`, and `evals/src/native_source.rs` maps every client error other than the operation's own deadline to `Failure::Operation` (its `op`): a transport error, an undocumented status, a malformed or oversized answer, a by-id read answered with another id, and a listing the shared pager refused as incomplete. That pager, `scan_pages` and `complete` in `benches/mail_compare/clients/mod.rs`, refuses any listing whose stated count moves between pages, that repeats an id, or whose page is short before the count. The native source reads such a listing again only on the paths that allow it (a cleanup's own listing, and a search beside neighbours whose listing spans other tests' mail); elsewhere the refusal ends the test as `harness`. On a shared-mailbox tool, where at parallelism 8 and 32 other workers deliver and delete beside the test, a `harness` count can therefore be the strict client refusing a moving listing rather than a fault the tool showed; by the dispatcher's reading that holds at parallelism 1 as well. The same class also holds a transport error (by that reading, MailHog's at parallelism 32), a fixture delivery that failed, a fixture, admin-plane, snapshot or scorer failure, a worker that was lost, and a scored pass whose cleanup was not proved. The report keeps only the class totals, with no cause per test, so it cannot tell these apart: no `harness` figure on this page is attributed to a target, and none is read as the client's either.";
 
 pub fn cpu_list(v: &serde_json::Value) -> String {
     let ids: Vec<u64> = arr(v).iter().map(u).collect();
@@ -462,7 +501,7 @@ fn limits_part(c: &Ctx, o: &mut String) {
     let owed = &ev.report["mib_per_1k_retained"];
     writeln!(o, "## Limits of this run\n").unwrap();
     writeln!(o, "Each limit is repeated beside the figures it touches.\n").unwrap();
-    writeln!(o, "1. **The host was shared.** Other sessions ran builds and test suites on it for the whole run, on the measurement CPUs as well, and the dispatcher could not stop them (staging receipt). `chunks.json` records `/proc/loadavg` before and after every chunk. {} Every table below gives, in its last column, the 1-minute load before each repetition's chunk (`r0`, `r1`, `r2`), so the spread between repetitions can be set against it; the appendix lists every chunk's three load averages before and after.", load_sentence(c)).unwrap();
+    writeln!(o, "1. **The host was shared.** Other sessions ran builds and test suites on it for the whole run, on the measurement CPUs as well, and the dispatcher could not stop them (staging receipt). `chunks.json` records `/proc/loadavg` before and after every chunk. {} Every per-target table of the four sections gives, in its last column, the 1-minute load before each repetition's chunk (`r0`, `r1`, `r2`), so the spread between repetitions can be set against it; the loss tables and the operator's table repeat figures of those tables, and their loads stand there; the appendix lists every chunk's three load averages before and after.", load_sentence(c)).unwrap();
     writeln!(o, "2. **CPU layout and governor.** `host.json`: {}, {} logical CPUs, {}, {}, frequency governor `{}`. Targets ran on CPUs {} and the client on CPUs {}. The SMT siblings of the target CPUs ({}) were outside the set the run owned (`siblings_outside_set`): other work on the host could share a target CPU's core, and the clock was not fixed.",
         s(&h["cpu_model"]), u(&h["nproc"]), s(&h["kernel"]), s(&h["systemd"]), s(&h["governor"]),
         cpu_list(&lay["target_cpus"]), cpu_list(&lay["client_cpus"]), cpu_list(&lay["siblings_outside_set"])).unwrap();
@@ -473,7 +512,7 @@ fn limits_part(c: &Ctx, o: &mut String) {
     writeln!(o, "5. **The MCP surface goes through our bridge and adapters.** Mailpit, MailHog and the MailSlurper source build are reached over MCP through the eval runner's bridge and their 0129 adapters, so the bridge hop is in every MCP figure of those rows; Swarmail serves `POST /mcp` itself. A cell blocked by the bridge's or an adapter's own admission (`busy_bridge`, `busy_adapter`, `warmup_failed`) is a limit of our bridge and adapters, not the target's failure. The report records such a block only as `warmup_failed`, without the refusal that ended the warmup ({}): {} MCP cells of the bridged rows are `warmup_failed` ({}), and each is labelled “a limit of our bridge and adapters” where it appears. The {} `warmup_failed` cells off the MCP surface ({}) have no bridge or adapter in their path and are shown as plain blocked cells. A failed operation on a bridged row is counted as `failed` without the refuser's name, so it is not attributed to the target either.",
         if busy_absent() { "`busy_bridge` and `busy_adapter` occur in none of the committed reports" } else { "the reports name some refusals" },
         mcp.values().sum::<usize>(), counts_text(&mcp), native.values().sum::<usize>(), counts_text(&native)).unwrap();
-    writeln!(o, "6. {}", harness_reading()).unwrap();
+    writeln!(o, "6. {}", harness_reading(ev)).unwrap();
     writeln!(o, "7. **MiB per 1,000 retained.** `report.json`'s own `mib_per_1k_retained` field reads `{}` (`owed_by`: \"{}\"). §5.4's figure is derivable from the committed files by its definition: `report-api.json` carries each native chunk's idle point at its fill. This page derives it by the committed procedure (*MiB per 1,000 retained*, below), and the report's own field is still owed.",
         s(&owed["status"]), s(&owed["owed_by"])).unwrap();
     writeln!(o, "8. **The official MailSlurper executable does not start.** Its row is published as blocked with no number in every section, citing `sources/mailslurper/mailslurper-official-failure.txt`. The `mailslurper-source-build` row is a different executable, built from source with cgo on a host glibc (unpinned), and `alkemio-mailslurper` is a third-party image's extracted binary, never counted as an official competitor row (`claim.statement`).\n").unwrap();

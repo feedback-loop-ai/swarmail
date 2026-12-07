@@ -459,10 +459,37 @@ fn the_harness_reading_is_the_frozen_sources_and_leads_the_suite_limits() {
         assert!(src.contains(needle), "{needle}");
     }
     let d = derive_pages();
-    let reading = crate::page::harness_reading();
+    let ev = crate::derive::Ev::load();
+    let reading = crate::page::harness_reading(&ev);
+    // The dispatcher's reading, repeated at every parallelism, and the
+    // totals the committed report can check: summed over repetitions,
+    // rising with parallelism for both MailSlurper rows, every other
+    // target at zero.
+    let totals = crate::page::harness_totals(&ev);
+    assert_eq!(
+        totals,
+        vec![
+            ("mailhog".to_string(), [0, 1, 37]),
+            ("mailslurper-source-build".to_string(), [2, 12, 29]),
+            ("alkemio-mailslurper".to_string(), [69, 97, 132]),
+        ]
+    );
+    for (t, h) in &totals {
+        if t.contains("mailslurper") {
+            assert!(h[0] > 0 && h[0] < h[1] && h[1] < h[2], "{t} grows: {h:?}");
+        }
+    }
     for needle in [
         "#439's comment of 2026-12-07",
-        "the ruling on the suite is open (#439)",
+        "The ruling on the suite is open (#439)",
+        "at every parallelism, 1, 8 and 32, and grows with it",
+        "every MailSlurper `harness` row but one is `operation: scan: incomplete`",
+        "MailHog's `harness` rows at parallelism 32 are transport failures",
+        "this page can check the totals and not the cause split",
+        "0 · 1 · 37 for `mailhog`",
+        "2 · 12 · 29 for `mailslurper-source-build`",
+        "69 · 97 · 132 for `alkemio-mailslurper`",
+        "holds at parallelism 1 as well",
         "a transport error",
         "a fixture delivery that failed",
         "`scan_pages` and `complete`",

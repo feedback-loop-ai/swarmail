@@ -628,7 +628,7 @@ fn trio(v: &Value) -> String {
 fn suites_part(c: &Ctx, o: &mut String) {
     let ev = c.ev;
     writeln!(o, "## Test-execution repetitions\n").unwrap();
-    writeln!(o, "Run `{RUN}`, `report-testexec.json`'s {} suites, one row each. The write-up's first limit applies to every `harness` count here: the class holds a client read the strict pager refused, a transport error, a failed fixture delivery and the other causes it names, and the report keeps no cause per test; the ruling on the suite is open (#439). Timings are each suite's own p50 · p95 · max in ms with the sample count; CPU and memory are over the suite window.\n", arr(&ev.testexec["chunks"]).len()).unwrap();
+    writeln!(o, "Run `{RUN}`, `report-testexec.json`'s {} suites, one row each. The write-up's test-execution limit (its first in that section) is the reading of every `harness` count here, at each parallelism: the class holds a client read the strict pager refused, a transport error, a failed fixture delivery and the other causes it names; the report keeps no cause per test, so the dispatcher's cause split in #439's comment of 2026-12-07 is repeated there, not derived; the ruling on the suite is open (#439). Timings are each suite's own p50 · p95 · max in ms with the sample count; CPU and memory are over the suite window.\n", arr(&ev.testexec["chunks"]).len()).unwrap();
     let mut body = Vec::new();
     for ch in arr(&ev.testexec["chunks"]) {
         let x = &ch["testexec"];
