@@ -29,7 +29,9 @@ use std::path::Path;
 /// moved to 0.17.0 on 2026-12-05 (0145's addendum) and admitted nothing:
 /// activation is one reviewed change per pair, listing it here once its
 /// placement inside the trial's private HOME under the eval wrapper is
-/// proved live (`evals/wrappers.md`, "Trial transcripts").
+/// proved live. Placement was observed for all three families on
+/// 2026-12-06 without the paid driver's descriptor, so none is listed
+/// (`evals/wrappers.md`, "What remains, per family").
 pub const NESTED_LIVE_PROVED: &[(crate::provenance::WrapperProfile, &str)] = &[];
 
 /// Whether `profile`, launched through this build's pinned driver, is an

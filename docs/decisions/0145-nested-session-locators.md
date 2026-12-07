@@ -68,3 +68,35 @@ The accepted text above is unchanged.
   proof is a live session through the eval wrapper placing its file inside
   the trial's private HOME, which needs a paid baseline product the operator
   has not approved.
+
+## Addendum, 2026-12-07: placement observed, no pair listed
+
+Recorded at implementation (#426, part of #391; [specification](../../specs/nested-placement/spec.md)).
+It rules nothing; the accepted text above is unchanged, and acceptance of
+anything remains the operator's.
+
+- **The third proof's observation.** One approved paid baseline product of
+  30 trials ran on 2026-12-06 through the eval wrapper and the pinned 0.17.0
+  driver ([receipt](../../specs/trial-transcripts/placement-proof-2026-12-06/README.md)).
+  In each of the 30 trials, ten per family, one session file lay inside the
+  trial's private HOME at the reader's layout, with that family's pinned
+  driver live in the trial's work directory; every dsh session directory also
+  held `session.lock`. Offline, the same release named each family's home at
+  the trial's private HOME plus its root under the wrapper's environment.
+- **What it does not show.** The observation was taken from outside the run
+  and did not capture the paid driver's `transcript` checkpoint. For each
+  family, the match between the driver's descriptor (Claude's home and session
+  UUID, Codex's home and thread UUID, dsh's home and seat locator) and the
+  observed file is not recorded, and `evals/wrappers.md` asks for the file the
+  driver names.
+- **Pairs listed: none.** `NESTED_LIVE_PROVED` ships empty. Each candidate
+  pair (Claude Code 2.1.329, codex-cli 0.172.0 and dsh 0.2.2-rc.1, each under
+  driver 0.17.0) has its on-disk file proof (2026-12-05, 2026-12-04,
+  2026-12-04/05), its observed finish (2026-12-05, 2026-12-04, 2026-12-05)
+  and its observed placement (2026-12-06); the descriptor match above is the
+  one gap. A listing waits for that match, or for the operator's ruling that
+  the placement observation suffices.
+- **Proved offline with it.** A dsh lock beside the session file neither
+  refuses the read nor is read; rows written while unlisted keep
+  `source_unsupported` and grant no retroactive transcript; listing a pair
+  changes no paid product id and no contract identity.

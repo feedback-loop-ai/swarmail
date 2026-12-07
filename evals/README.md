@@ -1712,15 +1712,24 @@ since 2026-12-05 (0145's addendum); paid rows written under 0.15.2 keep their
 original identity and read and report as before, and grant no launch. Codex
 0.172.0 matched its pin and finished (2026-12-04); Claude on the pinned
 2.1.329 finished with exit code 0 and dsh ran to an observed exit with a
-`succeeded` result (2026-12-05). What remains is one proof per family, the
-same for all three: a live session launched through the eval wrapper showing
-that the file its driver names lies inside that trial's private HOME. That
-needs a paid baseline product (at least 30 paid trials), which the operator
-has not approved. Until a family's proof is recorded and its exact pair is
-added to `transcript::nested::NESTED_LIVE_PROVED`, which ships empty, the
-nested routes keep recording `source_unsupported`. `evals/wrappers.md`
-records each row, what is outstanding per family, the ignored offline home
-proof against the staged release, and the activation change.
+`succeeded` result (2026-12-05). Placement under the eval wrapper was observed
+live on 2026-12-06 for all three families, in one approved paid baseline
+product of 30 trials
+(`specs/trial-transcripts/placement-proof-2026-12-06/`): each trial's one
+session file lay inside its private HOME at the reader's layout, with that
+family's pinned driver live in the trial's work directory, and the offline
+home proof against the 0.17.0 release named each family's home there. That
+observation, taken from outside the run, did not capture the paid driver's
+`transcript` checkpoint, so for each family it does not yet show that the
+observed file is the one the driver named; no pair is listed, and
+`transcript::nested::NESTED_LIVE_PROVED` still ships empty, so the nested
+routes keep recording `source_unsupported`. Listing a pair would change no
+product id or contract identity, and rows written while unlisted keep their
+`source_unsupported` leaves. No paid session has run with a pair admitted:
+the first retained nested transcript will come from the next approved paid
+run with a listed pair, which is that listing's live acceptance.
+`evals/wrappers.md` records each row, what is outstanding per family, the
+offline home proof, and the activation change.
 
 Scores, result schema 2, #404 usage companions, wrapper pins and 0137
 product/slot identity are unchanged. The argument-only `tool-values` capture

@@ -978,6 +978,96 @@ fn no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself() {
     ));
     let direct = [(W::Codex0_172_0, "0.17.0")];
     assert!(!nested::proved_in(&direct, W::Codex0_172_0, "0.17.0"));
+    // The three candidates of 2026-12-06's placement receipt, each listed
+    // alone in a synthetic table: it admits exactly itself under exactly
+    // the pinned driver, on both the runner's side (its via-brokkr profile)
+    // and the wrapper's (its direct selection). Every other profile, every
+    // superseded via-brokkr profile among them, another driver version and
+    // a direct profile stay refused, and so does each family of the others.
+    let candidates = [
+        W::Claude2_1_329ViaBrokkr,
+        W::Codex0_172_0ViaBrokkr,
+        W::Dsh0_2_2Rc1ViaBrokkr,
+    ];
+    let superseded = [
+        W::Claude2_1_310ViaBrokkr,
+        W::Codex0_164_0ViaBrokkr,
+        W::Dsh0_1_5Rc1ViaBrokkr,
+        W::Codex0_166_0ViaBrokkr,
+    ];
+    let every = <W as clap::ValueEnum>::value_variants();
+    assert_eq!(every.len(), 14, "a new profile joins this audit");
+    for listed in candidates {
+        let table = [(listed, "0.17.0")];
+        for &p in every {
+            let admits = p == listed;
+            assert_eq!(nested::proved_in(&table, p, "0.17.0"), admits, "{p:?}");
+            for other in ["0.15.2", "0.17.1", "0.16.1", "", "0.17"] {
+                assert!(!nested::proved_in(&table, p, other), "{p:?} {other}");
+                assert!(!nested::launch_admitted_in(&table, p.direct(), other));
+            }
+            if !p.via_brokkr() {
+                assert_eq!(
+                    nested::launch_admitted_in(&table, p, "0.17.0"),
+                    p.via() == listed,
+                    "{p:?}"
+                );
+            }
+        }
+        for s in superseded {
+            assert_eq!(s.family(), s.direct().family());
+            assert!(!nested::proved_in(&table, s, "0.17.0"), "{s:?}");
+            assert!(!nested::launch_admitted_in(&table, s.direct(), "0.17.0"));
+        }
+    }
+    // All three listed together still admit no superseded profile.
+    let table: Vec<_> = candidates.iter().map(|&p| (p, "0.17.0")).collect();
+    for s in superseded {
+        assert!(!nested::proved_in(&table, s, "0.17.0"), "{s:?}");
+    }
+}
+
+/// The live observation of 2026-12-06: every dsh session directory held
+/// `session.lock` beside `session.v4.jsonl`. The reader discovers the one
+/// `session-<id>` directory and opens its fixed leaf, so the lock neither
+/// refuses the read nor is read; a lock alone is no evidence; a second
+/// session directory still refuses. Shape-only bytes, nothing of a real
+/// session.
+#[test]
+fn a_dsh_session_lock_beside_its_session_file_is_neither_refused_nor_read() {
+    let (_d, home) = fresh();
+    let (dirs, leaf) = levels(&home, "dsh");
+    let lock = leaf.with_file_name("session.lock");
+    std::fs::create_dir_all(&dirs[1]).unwrap();
+    std::fs::write(&lock, b"lock-bytes-never-read\n").unwrap();
+    // The lock alone: the named leaf was never written.
+    assert_eq!(read(&home, "dsh"), Ok(None));
+    std::fs::write(&leaf, b"{\"v4\":\"session\"}\n").unwrap();
+    assert_eq!(
+        read(&home, "dsh"),
+        Ok(Some(b"{\"v4\":\"session\"}\n".to_vec()))
+    );
+    // The lock is untouched, and a lock that is not a regular file (as
+    // nothing opens it) still does not refuse.
+    assert_eq!(std::fs::read(&lock).unwrap(), b"lock-bytes-never-read\n");
+    std::fs::remove_file(&lock).unwrap();
+    std::fs::create_dir(&lock).unwrap();
+    assert_eq!(
+        read(&home, "dsh"),
+        Ok(Some(b"{\"v4\":\"session\"}\n".to_vec()))
+    );
+    std::fs::remove_dir(&lock).unwrap();
+    std::fs::write(&lock, b"lock-bytes-never-read\n").unwrap();
+    // The v4 file removed: absence again, not the lock.
+    std::fs::remove_file(&leaf).unwrap();
+    assert_eq!(read(&home, "dsh"), Ok(None));
+    // A second session directory, each with its lock: ambiguous.
+    std::fs::write(&leaf, b"{}\n").unwrap();
+    let twin = dirs[1].with_file_name("session-twin");
+    std::fs::create_dir(&twin).unwrap();
+    std::fs::write(twin.join("session.lock"), b"x").unwrap();
+    std::fs::write(twin.join(capture::DSH_LEAF), b"{}\n").unwrap();
+    assert_eq!(read(&home, "dsh"), Err(nested::AMBIGUOUS));
 }
 
 /// The runner's projection of a nested handoff: no handoff is no evidence
