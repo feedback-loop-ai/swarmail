@@ -6120,7 +6120,7 @@ const DECISION_0132_WITH_436_ADDENDUM: &str =
     "de8422a39130eafd96f2f6cdbbd53f271d73d70592923b3bacace330b610e727";
 
 #[test]
-fn the_0132_record_of_437_is_last_rules_nothing_and_states_the_bound_the_driver_has() {
+fn the_0132_record_of_437_rules_nothing_and_states_the_bound_the_driver_has() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let text =
         std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
@@ -6131,8 +6131,18 @@ fn the_0132_record_of_437_is_last_rules_nothing_and_states_the_bound_the_driver_
         protocol::sha256_hex(&text.as_bytes()[..at]),
         DECISION_0132_WITH_436_ADDENDUM
     );
-    let record = &text[at..];
-    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    // #487's record follows it: the record ends where that begins, and every
+    // byte through it is the publication record's exact prefix.
+    let next = text
+        .find(PUBLICATION_RECORD_HEADING)
+        .expect("the #487 record");
+    assert!(next > at);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..next]),
+        DECISION_0132_WITH_437_RECORD
+    );
+    let record = &text[at..next];
+    assert_eq!(record.matches("\n## ").count(), 1, "one record");
     let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
     for needle in [
         "This record adds dated facts. It rules nothing, every byte above it is unchanged, and it changes no protocol, lock or measured path.",
@@ -6161,6 +6171,77 @@ fn the_0132_record_of_437_is_last_rules_nothing_and_states_the_bound_the_driver_
         root.join("specs/artifact-bound/failed-run-2026-12-06/RECEIPT.md")
             .is_file()
     );
+}
+
+/// The heading of 0132's #487 record: protocol v4's collection, admitted
+/// and published.
+const PUBLICATION_RECORD_HEADING: &str =
+    "\n## Addendum 2026-12-07 (record): protocol v4's collection, admitted and published (#487)\n";
+
+/// sha256 of decision 0132 through #437's record, before #487's record was
+/// appended: every one of its 76,701 earlier bytes.
+const DECISION_0132_WITH_437_RECORD: &str =
+    "928c62d32252016227ecc1e862acd6c6cb6671b42266a938af7537e044bbfc51";
+
+#[test]
+fn the_0132_record_of_487_is_last_rules_nothing_and_records_the_published_collection() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text
+        .find(PUBLICATION_RECORD_HEADING)
+        .expect("the #487 record");
+    // Every earlier byte, the accepted text and every addendum through
+    // #437's record, each of which keeps its own prefix digest too.
+    assert_eq!(at, 76_701);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_WITH_437_RECORD
+    );
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..text.find(BOUND_RECORD_HEADING).unwrap()]),
+        DECISION_0132_WITH_436_ADDENDUM
+    );
+    let record = &text[at..];
+    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    assert!(!record.contains("\n### "), "no subsection");
+    let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "This record adds dated facts. It rules nothing, every byte above it is unchanged, and it changes no protocol, lock or measured path.",
+        "under the operator's story E authorization of 2026-12-06",
+        "candidate main `321f0445a2e3dcc3db62bedb3250be44da599396` with a clean tree",
+        "run `collect-v4-20261206T173114Z-2242409`, 264 chunks planned, run and sealed",
+        "\"sealed with 264 chunks\", \"admitted with 264 chunks\"",
+        "On 2026-12-07 the dispatcher ran `admit-v4` again on the sealed directory",
+        "[`docs/evals/v4-2026-12-06.md`](../evals/v4-2026-12-06.md)",
+        "`\"evidence\": false`",
+        "The README headline, and lifting the lines that say no comparison figure may be quoted, are still the operator's to rule (§13.1).",
+    ] {
+        assert!(flat.contains(needle), "the record states {needle:?}");
+    }
+    // The run it names is the committed evidence's, on the frozen pair,
+    // and the page and receipt it points to are committed.
+    let manifest: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(root.join("docs/evals/v4-2026-12-06/manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(manifest["run_id"], "collect-v4-20261206T173114Z-2242409");
+    assert_eq!(
+        manifest["candidate_commit"],
+        "321f0445a2e3dcc3db62bedb3250be44da599396"
+    );
+    assert_eq!(manifest["candidate_dirty"], false);
+    assert_eq!(manifest["protocol_sha256"], FROZEN_PROTOCOL_V4_SHA);
+    assert_eq!(manifest["sources_sha256"], FROZEN_LOCK_V5_SHA);
+    assert_eq!(manifest["chunks"].as_array().unwrap().len(), 264);
+    for path in [
+        "docs/evals/v4-2026-12-06.md",
+        "docs/evals/v4-2026-12-06-cells.md",
+        "specs/v4-publication/collection-2026-12-06/RECEIPT.md",
+    ] {
+        assert!(root.join(path).is_file(), "{path}");
+    }
 }
 
 /// The heading of 0132's #436 addendum: the operator's ruling on the

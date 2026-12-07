@@ -29,3 +29,9 @@ comparative numbers until admitted evidence exists to cite. The agent eval
 suite's first paid baseline is published with its raw rows in
 [`docs/evals/baseline-2026-11-01.md`](../evals/baseline-2026-11-01.md);
 the suite is saturated at that difficulty, so the baseline ranks nothing.
+
+*Dated note, 2026-12-07 (#487):* protocol v4's collection of 2026-12-06 is
+published as raw measurement, losses first, in
+[`docs/evals/v4-2026-12-06.md`](../evals/v4-2026-12-06.md). This guide quotes
+nothing from it: what this guide and the README may state from that run is
+the operator's ruling (decision 0132 §13).
