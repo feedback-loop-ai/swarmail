@@ -883,9 +883,16 @@ function openHistory(name) {
   history.items = [];
   history.total = null;
   history.failed = false;
+  // A read still out for the previous inbox is void: the token drops its
+  // answer, so it must not hold the loader or the queued refresh either.
+  history.loading = false;
+  history.again = false;
   history.token++;
   clearState = 'idle';
   clearTarget = null;
+  // The previous inbox's Clear goes at once; this inbox's comes with its
+  // history.
+  renderClear();
   $('reader-inbox').textContent = name;
   refreshHistory();
 }
@@ -952,7 +959,13 @@ async function olderHistory() {
   } finally {
     if (token === history.token) history.loading = false;
   }
-  if (token === history.token && topZone && mailById.has(selectedId)) paintTop();
+  if (token !== history.token) return;
+  if (topZone && mailById.has(selectedId)) paintTop();
+  // A refresh asked for while this page was read runs now.
+  if (history.again) {
+    history.again = false;
+    refreshHistory();
+  }
 }
 
 // A complete history that no longer holds the open mail means the mail was
@@ -1486,13 +1499,16 @@ function freeze() {
 
 // End a hold. When neither holds any more, every receipt observed meanwhile
 // joins the list once, marked new — including ones the store has removed
-// since.
+// since. A repair scan still running publishes its own membership at its
+// end, so each released receipt joins that scan too: one the store removed
+// since is not in the scan, and would vanish again just after it was shown.
 function release(kind) {
   if (kind === 'pause') manualPause = false;
   else searchHold = false;
   if (held() || frozen === null) return;
   for (const [id, s] of pending) {
     if (!members.has(id)) members.set(id, s);
+    if (staged !== null && !staged.has(id)) staged.set(id, s);
     newIds.add(id);
   }
   pending.clear();

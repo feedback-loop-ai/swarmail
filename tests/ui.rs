@@ -2565,6 +2565,9 @@ async fn pause_freezes_the_list_and_resume_paints_every_observed_receipt() {
         "if (held() || frozen === null) return;",
         "for (const [id, s] of pending) {",
         "if (!members.has(id)) members.set(id, s);",
+        // A repair scan still running publishes its membership at its end:
+        // a released receipt joins it, so one removed since stays shown.
+        "if (staged !== null && !staged.has(id)) staged.set(id, s);",
         "pending.clear();",
         "frozen = null;",
     ] {
@@ -2701,6 +2704,30 @@ async fn the_inspector_shows_history_gaps_and_copyable_links() {
     assert!(script.contains("readJson('/api/v1/messages/' + encodeURIComponent(id))"));
     assert!(script.contains("api('messages?limit=' + want + '&offset=0', history.inbox)"));
     assert!(script.contains("if (token !== history.token) return;"));
+    // Opening another inbox voids the read still out for the previous one,
+    // so its answer, dropped by the token, cannot leave the loader on.
+    let open = function_body(&script, "function openHistory(name) {");
+    for needle in [
+        "history.loading = false;",
+        "history.again = false;",
+        "history.token++;",
+        // The previous inbox's Clear goes at once.
+        "renderClear();",
+    ] {
+        assert!(open.contains(needle), "{needle}: {open}");
+    }
+    assert!(
+        open.find("history.loading = false;") < open.find("refreshHistory();"),
+        "{open}"
+    );
+    // A refresh asked for while an older page was read runs after it.
+    let older = function_body(&script, "async function olderHistory() {");
+    assert!(
+        older.contains(
+            "if (history.again) {\n    history.again = false;\n    refreshHistory();\n  }"
+        ),
+        "{older}"
+    );
     assert!(script.contains("'Loading the message…'"));
     assert!(script.contains("'History unavailable — retrying'"));
 }
