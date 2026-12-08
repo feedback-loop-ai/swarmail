@@ -15,6 +15,7 @@ pub mod pop3;
 pub mod smtp;
 pub mod stdio;
 pub mod store;
+pub mod summary;
 pub mod threads;
 pub mod tls;
 pub mod ui;

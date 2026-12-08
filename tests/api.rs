@@ -6165,3 +6165,437 @@ async fn openapi_documents_the_projection_and_the_two_fields() {
     assert!(healthz.contains("emails_inserted_total"), "{healthz}");
     assert!(healthz.contains("emails_dropped_total"), "{healthz}");
 }
+
+// ---------- the store-wide feed and the inbox summary (decision 0147) ----------
+
+/// A server whose SMTP routes `<anything>@<inbox>.swarmail.test` to
+/// `<inbox>` (decision 0112), so one session can fill many inboxes.
+async fn routed_server() -> swarmail::RunningServer {
+    start_with(|mut c| {
+        c.smtp.route_domain = Some("swarmail.test".into());
+        c
+    })
+    .await
+}
+
+/// One SMTP session after EHLO, ready for transactions.
+async fn smtp_session(addr: std::net::SocketAddr) -> SmtpConn {
+    let mut conn = SmtpConn::connect(addr).await;
+    conn.send("EHLO feed-test").await;
+    conn.reply_multi().await;
+    conn
+}
+
+/// One transaction on `conn` into the routed `inbox`; the DATA reply.
+async fn routed_mail(conn: &mut SmtpConn, inbox: &str, raw: &str) -> String {
+    conn.send("MAIL FROM:<s@x.io>").await;
+    assert!(conn.reply().await.starts_with("250"));
+    conn.send(&format!("RCPT TO:<t@{inbox}.swarmail.test>"))
+        .await;
+    assert!(conn.reply().await.starts_with("250"));
+    conn.data(raw).await
+}
+
+/// The stored id a `250` DATA reply names.
+fn accepted_id(reply: &str) -> String {
+    assert!(reply.starts_with("250"), "{reply}");
+    reply.split_whitespace().last().unwrap().to_string()
+}
+
+/// Reads one scan from an open store-wide feed: asserts `begin` with
+/// `reason`, `rows` chunks of at most 200 summaries and `end` with `{}`.
+/// Returns the summaries in arrival order and the chunk sizes.
+async fn read_store_scan(
+    feed: &mut common::SseReader,
+    reason: &str,
+) -> (Vec<serde_json::Value>, Vec<usize>) {
+    let (event, data) = feed.next_frame().await;
+    assert_eq!(event, "begin", "{data}");
+    assert_eq!(data, format!(r#"{{"reason":"{reason}"}}"#));
+    let mut rows = Vec::new();
+    let mut sizes = Vec::new();
+    loop {
+        let (event, data) = feed.next_frame().await;
+        if event == "end" {
+            assert_eq!(data, "{}");
+            return (rows, sizes);
+        }
+        assert_eq!(event, "rows", "{data}");
+        let chunk: Vec<serde_json::Value> = serde_json::from_str(&data).unwrap();
+        assert!(!chunk.is_empty() && chunk.len() <= 200, "{}", chunk.len());
+        sizes.push(chunk.len());
+        rows.extend(chunk);
+    }
+}
+
+fn ids_of(rows: &[serde_json::Value]) -> Vec<String> {
+    let mut ids: Vec<String> = rows
+        .iter()
+        .map(|row| row["id"].as_str().unwrap().to_string())
+        .collect();
+    ids.sort();
+    ids
+}
+
+/// Decision 0147 §1–§2 over real SMTP: the scan carries every retained mail
+/// across inboxes in chunks of at most 200 — including mail older than any
+/// inbox view's newest 200 — then each accepted mail arrives once, from an
+/// inbox nobody named before too; a DATA refused by chaos sends nothing; and
+/// the per-inbox feed keeps working beside it.
+#[tokio::test]
+async fn the_store_feed_scans_every_inbox_then_sends_each_arrival() {
+    let srv = routed_server().await;
+    let addr = srv.http_addr;
+    let mut conn = smtp_session(srv.smtp_addr).await;
+    let mut sent = Vec::new();
+    for i in 0..430 {
+        let inbox = if i < 260 { "scan-a" } else { "scan-b" };
+        let raw = format!("From: s@x.io\r\nSubject: scan {i}\r\n\r\nbody {i}\r\n");
+        sent.push(accepted_id(&routed_mail(&mut conn, inbox, &raw).await));
+    }
+    sent.sort();
+
+    let mut inbox_feed = common::SseReader::open(addr, "/api/v1/inboxes/fresh/feed").await;
+    assert_eq!(
+        inbox_feed.next_frame().await,
+        ("threads".into(), "[]".into())
+    );
+    let mut feed = common::SseReader::open(addr, "/api/v1/feed").await;
+    let (rows, sizes) = read_store_scan(&mut feed, "initial").await;
+    assert_eq!(ids_of(&rows), sent, "every retained mail, once");
+    assert_eq!(sizes.iter().sum::<usize>(), 430);
+    assert!(sizes.len() >= 3, "{sizes:?}");
+
+    // Refused at DATA by chaos: nothing stored, nothing sent.
+    let (st, body) = http_json(
+        addr,
+        "PUT",
+        "/api/v1/chaos",
+        Some(r#"{"data":{"probability":100,"error":"451 4.3.0 feed probe"}}"#),
+    )
+    .await;
+    assert_eq!(st, 200, "{body}");
+    let refused = routed_mail(&mut conn, "fresh", "Subject: refused\r\n\r\nx\r\n").await;
+    assert!(refused.starts_with("451"), "{refused}");
+    let (st, _) = http_json(addr, "DELETE", "/api/v1/chaos", None).await;
+    assert_eq!(st, 200);
+    let raw = "From: Agent <agent@x.io>\r\nSubject: Your code\r\n\r\nYour code is 123456, see https://a.example/v\r\n";
+    let id = accepted_id(&routed_mail(&mut conn, "fresh", raw).await);
+    let (event, data) = feed.next_frame().await;
+    assert_eq!(event, "arrival", "the refused DATA sent no frame: {data}");
+    let row: serde_json::Value = serde_json::from_str(&data).unwrap();
+    assert_eq!(row["id"], id.as_str());
+    assert_eq!(row["inbox"], "fresh");
+    assert_eq!(
+        row["sender"],
+        serde_json::json!({"text": "agent@x.io", "truncated": false})
+    );
+    assert_eq!(row["codes"]["items"][0]["text"], "123456");
+    assert_eq!(row["links"]["total"], 1);
+    let (event, data) = inbox_feed.next_frame().await;
+    assert_eq!(event, "threads");
+    assert!(
+        data.contains("Your code"),
+        "the inbox feed still pushes: {data}"
+    );
+    srv.stop().await;
+}
+
+/// Decision 0002 for the store-wide feed, over real SMTP: a mail accepted
+/// while the browser is connecting is delivered — in the scan or as an
+/// arrival right after it — every time.
+#[tokio::test]
+async fn a_mail_sent_while_the_store_feed_connects_is_delivered() {
+    let srv = routed_server().await;
+    let mut conn = smtp_session(srv.smtp_addr).await;
+    for round in 0..8 {
+        let opening = tokio::spawn(common::SseReader::open(srv.http_addr, "/api/v1/feed"));
+        let raw = format!("Subject: racing {round}\r\n\r\nx\r\n");
+        let id = accepted_id(&routed_mail(&mut conn, "race", &raw).await);
+        let mut feed = opening.await.unwrap();
+        let (rows, _) = read_store_scan(&mut feed, "initial").await;
+        if !ids_of(&rows).contains(&id) {
+            let (event, data) = feed.next_frame().await;
+            assert_eq!(event, "arrival", "{data}");
+            assert!(data.contains(&id), "round {round}: {data}");
+        }
+    }
+    srv.stop().await;
+}
+
+/// The response head of a GET whose body is a stream: read up to the blank
+/// line, then hang up.
+async fn stream_head(addr: std::net::SocketAddr, path: &str, headers: &[&str]) -> String {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut req = format!("GET {path} HTTP/1.1\r\n");
+    for header in headers {
+        req.push_str(header);
+        req.push_str("\r\n");
+    }
+    req.push_str("\r\n");
+    let mut stream = tokio::net::TcpStream::connect(addr).await.unwrap();
+    stream.write_all(req.as_bytes()).await.unwrap();
+    let mut head = Vec::new();
+    let mut byte = [0u8; 1];
+    while !head.ends_with(b"\r\n\r\n") {
+        let n = tokio::time::timeout(common::HELPER_DEADLINE, stream.read(&mut byte))
+            .await
+            .expect("the head arrives within the helper deadline")
+            .unwrap();
+        assert_eq!(n, 1, "the connection closed inside the head");
+        head.push(byte[0]);
+    }
+    String::from_utf8(head).unwrap()
+}
+
+/// Decision 0147 §1: the store-wide feed takes no query, answers GET only,
+/// sits behind the loopback Host and Origin guard like every route, and
+/// grants no CORS.
+#[tokio::test]
+async fn the_store_feed_refuses_queries_methods_and_foreign_callers() {
+    let srv = start().await;
+    let addr = srv.http_addr;
+    let port = addr.port();
+    let (st, body) = http_json(addr, "GET", "/api/v1/feed?since=1", None).await;
+    assert_eq!(st, 400, "{body}");
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("invalid feed query"),
+        "{body}"
+    );
+    for method in ["POST", "DELETE", "PUT"] {
+        let (st, _, _) = raw_exchange(
+            addr,
+            method,
+            "/api/v1/feed",
+            &[&format!("Host: {addr}")],
+            "",
+        )
+        .await;
+        assert_eq!(st, 405, "{method}");
+    }
+    for refused in [
+        vec![format!("Host: attacker.example:{port}")],
+        vec![
+            format!("Host: {addr}"),
+            "Origin: https://evil.example".to_string(),
+        ],
+        vec![format!("Host: {addr}"), "Origin: null".to_string()],
+    ] {
+        let headers: Vec<&str> = refused.iter().map(String::as_str).collect();
+        let (st, head, body) = raw_exchange(addr, "GET", "/api/v1/feed", &headers, "").await;
+        assert_eq!(st, 403, "{refused:?}: {body}");
+        assert!(
+            !head
+                .to_ascii_lowercase()
+                .contains("access-control-allow-origin"),
+            "{head}"
+        );
+    }
+    let host = format!("Host: {addr}");
+    let own = format!("Origin: http://127.0.0.1:{port}");
+    let head = stream_head(addr, "/api/v1/feed", &[&host, &own]).await;
+    assert!(head.starts_with("HTTP/1.1 200"), "{head}");
+    let lower = head.to_ascii_lowercase();
+    assert!(lower.contains("content-type: text/event-stream"), "{head}");
+    assert!(!lower.contains("access-control-allow-origin"), "{head}");
+}
+
+/// Decision 0147 §3, §5 over real SMTP: each inbox item gains `newest`, the
+/// summary of its latest-stamped mail — the stored id, size and stamp, the
+/// From address, the subject, the codes and links with their totals, the
+/// attachment count and first label — and nothing else from the mail.
+#[tokio::test]
+async fn the_inbox_list_carries_the_newest_mail_summary() {
+    let srv = routed_server().await;
+    let addr = srv.http_addr;
+    let (_, empty) = http_json(addr, "GET", "/api/v1/inboxes", None).await;
+    assert_eq!(empty, serde_json::json!([]));
+    let mut conn = smtp_session(srv.smtp_addr).await;
+    let older = accepted_id(
+        &routed_mail(
+            &mut conn,
+            "summary",
+            "From: old@x.io\r\nSubject: older\r\n\r\nplain\r\n",
+        )
+        .await,
+    );
+    let raw = "From: \"Name\" <sender@x.io>\r\nTo: t@summary.swarmail.test\r\nSubject: Sign in\r\n\
+               MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n\
+               --b\r\nContent-Type: text/plain\r\n\r\nYour code is 246810. Codes 111111 222222 333333. \
+               Open https://a.example/one and https://a.example/two\r\n\
+               --b\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"invoice.pdf\"\r\n\r\npdf\r\n\
+               --b--\r\n";
+    let id = accepted_id(&routed_mail(&mut conn, "summary", raw).await);
+    let (_, email) = http_json(addr, "GET", &format!("/api/v1/messages/{id}"), None).await;
+    let (st, list) = http_json(addr, "GET", "/api/v1/inboxes", None).await;
+    assert_eq!(st, 200);
+    let item = &list[0];
+    assert_eq!(item["name"], "summary");
+    assert_eq!(item["count"], 2);
+    let newest = &item["newest"];
+    let keys: std::collections::BTreeSet<&str> = newest
+        .as_object()
+        .unwrap()
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        keys,
+        [
+            "attachment_count",
+            "codes",
+            "first_attachment",
+            "id",
+            "inbox",
+            "links",
+            "received_ms",
+            "sender",
+            "size",
+            "subject",
+        ]
+        .into_iter()
+        .collect(),
+        "{newest}"
+    );
+    assert_ne!(newest["id"], older.as_str());
+    assert_eq!(newest["id"], id.as_str());
+    assert_eq!(newest["inbox"], "summary");
+    assert_eq!(newest["received_ms"], email["received_ms"]);
+    assert_eq!(newest["size"], email["size"]);
+    assert_eq!(item["last_received_ms"], email["received_ms"]);
+    assert_eq!(
+        newest["sender"],
+        serde_json::json!({"text": "sender@x.io", "truncated": false})
+    );
+    assert_eq!(
+        newest["subject"],
+        serde_json::json!({"text": "Sign in", "truncated": false})
+    );
+    let codes = email["codes"].as_array().unwrap();
+    assert_eq!(newest["codes"]["total"], codes.len());
+    assert_eq!(
+        newest["codes"]["items"].as_array().unwrap().len(),
+        codes.len().min(3)
+    );
+    assert_eq!(newest["codes"]["items"][0]["text"], codes[0]);
+    assert_eq!(newest["links"]["total"], 2);
+    assert_eq!(newest["links"]["items"][1]["text"], "https://a.example/two");
+    assert_eq!(newest["attachment_count"], 1);
+    assert_eq!(
+        newest["first_attachment"],
+        serde_json::json!({"text": "invoice.pdf", "truncated": false})
+    );
+    // No body, raw MIME, hash or analysis rides along.
+    for absent in ["Your code is", "sha256", "text/plain", "findings"] {
+        assert!(!newest.to_string().contains(absent), "{absent}: {newest}");
+    }
+    // The message read itself gains nothing.
+    assert!(email.get("newest").is_none() && email.get("first_attachment").is_none());
+
+    // Deleting the newest moves the summary back; deleting the last removes
+    // the inbox from the list (decision 0032).
+    http_json(addr, "DELETE", &format!("/api/v1/messages/{id}"), None).await;
+    let (_, list) = http_json(addr, "GET", "/api/v1/inboxes", None).await;
+    assert_eq!(list[0]["newest"]["id"], older.as_str());
+    assert_eq!(list[0]["newest"]["attachment_count"], 0);
+    assert_eq!(
+        list[0]["newest"]["first_attachment"],
+        serde_json::Value::Null
+    );
+    assert_eq!(
+        list[0]["newest"]["codes"],
+        serde_json::json!({"total": 0, "items": []})
+    );
+    http_json(addr, "DELETE", &format!("/api/v1/messages/{older}"), None).await;
+    let (_, list) = http_json(addr, "GET", "/api/v1/inboxes", None).await;
+    assert_eq!(list, serde_json::json!([]));
+}
+
+/// Decision 0147 §3: hostile text in every summary field is carried as JSON
+/// data equal to what was stored — never markup — and a long subject is cut
+/// at a character boundary and marked.
+#[tokio::test]
+async fn hostile_and_long_summary_text_is_data() {
+    const IMG: &str = "<img src=x onerror=alert(1)>";
+    let srv = routed_server().await;
+    let mut conn = smtp_session(srv.smtp_addr).await;
+    let long = "é".repeat(200);
+    let raw = format!(
+        "From: \"{IMG}\" <s@x.io>\r\nSubject: {IMG}{long}\r\nMIME-Version: 1.0\r\n\
+         Content-Type: multipart/mixed; boundary=b\r\n\r\n\
+         --b\r\nContent-Type: text/plain\r\n\r\nhi\r\n\
+         --b\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"{IMG}\"\r\n\r\npdf\r\n\
+         --b--\r\n"
+    );
+    let id = accepted_id(&routed_mail(&mut conn, "hostile", &raw).await);
+    let (_, email) = http_json(
+        srv.http_addr,
+        "GET",
+        &format!("/api/v1/messages/{id}"),
+        None,
+    )
+    .await;
+    let (_, list) = http_json(srv.http_addr, "GET", "/api/v1/inboxes", None).await;
+    let newest = &list[0]["newest"];
+    assert_eq!(newest["first_attachment"]["text"], IMG);
+    let subject = newest["subject"]["text"].as_str().unwrap();
+    assert_eq!(newest["subject"]["truncated"], true);
+    assert!(
+        subject.len() <= 256 && subject.starts_with(IMG),
+        "{subject}"
+    );
+    assert!(email["subject"].as_str().unwrap().starts_with(subject));
+    let mut feed = common::SseReader::open(srv.http_addr, "/api/v1/feed").await;
+    let (rows, _) = read_store_scan(&mut feed, "initial").await;
+    assert_eq!(&rows[0], newest, "the feed and the list carry one summary");
+}
+
+/// Decision 0147 in the published contract: the feed route with its
+/// answers, the closed ten-member summary, `newest` required on every inbox
+/// item, and the agent guide naming both.
+#[tokio::test]
+async fn openapi_and_llms_document_the_feed_and_the_summary() {
+    let srv = start().await;
+    let (st, doc) = http_json(srv.http_addr, "GET", "/openapi.json", None).await;
+    assert_eq!(st, 200);
+    let get = &doc["paths"]["/api/v1/feed"]["get"];
+    for status in ["200", "400", "403", "405"] {
+        assert!(get["responses"][status].is_object(), "{status}: {get}");
+    }
+    let summary = &doc["components"]["schemas"]["MailSummary"];
+    assert_eq!(summary["additionalProperties"], false);
+    let required: Vec<&str> = summary["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert_eq!(
+        required,
+        [
+            "id",
+            "inbox",
+            "received_ms",
+            "size",
+            "sender",
+            "subject",
+            "codes",
+            "links",
+            "attachment_count",
+            "first_attachment"
+        ]
+    );
+    let inbox = &doc["components"]["schemas"]["InboxSummary"];
+    assert!(
+        inbox["required"]
+            .as_array()
+            .unwrap()
+            .contains(&serde_json::json!("newest"))
+    );
+    let (_, guide) = http_get_text(srv.http_addr, "/llms.txt").await;
+    assert!(guide.contains("`GET /api/v1/feed`"), "{guide}");
+    assert!(guide.contains("carries `newest`"), "{guide}");
+}

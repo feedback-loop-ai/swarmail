@@ -43,6 +43,15 @@ use tokio::sync::broadcast::error::RecvError;
 /// the wait loop already performs (decision 0021).
 const WATCHER_CAP: usize = 16;
 
+/// One inbox of [`Store::inbox_newest_page`]: its name, count, the stamp
+/// at the back of its deque, and its newest mail by `(received_ms, id)`.
+pub type InboxNewest = (String, usize, Option<i64>, Option<Arc<Email>>);
+
+/// How many store-wide feed scans may enumerate the retained ids at once
+/// (decision 0147 §2). A waiting scan has already subscribed, so waiting
+/// here loses nothing.
+pub const SCAN_JOBS: usize = 2;
+
 /// Test-only count of `Closed`-arm hits in `wait_for` — the deterministic
 /// no-spin instrument: one hit per release, hundreds of thousands under a
 /// reintroduced spin. Compiled out of the shipping binary like the seam.
@@ -205,6 +214,10 @@ pub struct Store {
     /// and the persist mutex already order commits, 0014), so a slow fsync
     /// never starves the parse of the next mail.
     parse_gate: Arc<tokio::sync::Semaphore>,
+    /// Admission to the store-wide feed's id enumeration (decision 0147
+    /// §2): [`SCAN_JOBS`] at once, on the blocking pool, so many browsers
+    /// reconnecting together cannot all walk a large store at once.
+    scan_gate: Arc<tokio::sync::Semaphore>,
     /// Test instrument: how many `parse_permit` calls found the gate full
     /// and so had to wait. A test reads it to know a session has reached the
     /// wait, rather than sleeping and hoping.
@@ -300,6 +313,7 @@ impl Store {
             global_tx,
             mutation: std::sync::Mutex::new(()),
             parse_gate: Arc::new(tokio::sync::Semaphore::new(parse_width())),
+            scan_gate: Arc::new(tokio::sync::Semaphore::new(SCAN_JOBS)),
             #[cfg(test)]
             parse_waits: std::sync::atomic::AtomicUsize::new(0),
             max_per_inbox,
@@ -1005,6 +1019,59 @@ impl Store {
         out
     }
 
+    /// The ids of every retained mail, in no particular order (decision
+    /// 0147 §2): the store-wide feed's scan list. Only the ids are cloned —
+    /// no mail is pinned while the feed later resolves them in batches, so
+    /// a mail removed meanwhile is simply not found. The walk takes the
+    /// index's shard read guards one at a time and holds none on return.
+    pub fn retained_ids(&self) -> Vec<String> {
+        self.index.iter().map(|entry| entry.key().clone()).collect()
+    }
+
+    /// [`Store::retained_ids`] for the store-wide feed: admitted by the
+    /// scan gate and run on the blocking pool, so a large store's walk never
+    /// occupies an async worker.
+    pub async fn retained_ids_offloaded(self: Arc<Self>) -> Vec<String> {
+        let _permit = self
+            .scan_gate
+            .clone()
+            .acquire_owned()
+            .await
+            .expect("the scan gate is never closed");
+        Self::offload(move || self.retained_ids()).await
+    }
+
+    /// One page of the name-sorted inbox list with, per inbox, its count,
+    /// the stamp at the back of its deque (decision 0134 §7) and its newest
+    /// mail by `(received_ms, id)` (decision 0147 §5). The names are listed
+    /// and paged first; each paged inbox is then read under one shard
+    /// guard, so its count, tail stamp and winner are one observation and
+    /// only the winner's `Arc` is cloned. An inbox emptied between the two
+    /// reads is left out, as a later listing would leave it out (0032).
+    pub fn inbox_newest_page(&self, limit: usize, offset: usize) -> Vec<InboxNewest> {
+        let mut names: Vec<String> = self.inboxes.iter().map(|e| e.key().clone()).collect();
+        names.sort();
+        names
+            .into_iter()
+            .skip(offset)
+            .take(limit)
+            .filter_map(|name| {
+                self.inboxes.get(&name).map(|list| {
+                    let winner = list
+                        .iter()
+                        .max_by(|a, b| (a.received_ms, &a.id).cmp(&(b.received_ms, &b.id)))
+                        .cloned();
+                    (
+                        name.clone(),
+                        list.len(),
+                        list.back().map(|mail| mail.received_ms),
+                        winner,
+                    )
+                })
+            })
+            .collect()
+    }
+
     /// Whether `name` is a live inbox — one map lookup (issue #86). POP3's
     /// `USER` and `PASS` ask exactly this; enumerating and sorting every
     /// name through [`Store::inboxes`] to answer it scaled with the inbox
@@ -1354,6 +1421,66 @@ mod tests {
             store.inbox_summaries(),
             vec![("box".to_string(), 2, Some(200))]
         );
+    }
+
+    /// Decision 0147 §5: the winner is the greatest `(received_ms, id)`,
+    /// not the deque's tail — inserted out of stamp order and with a tie —
+    /// while the tail stamp stays 0134's; count, tail and winner come from
+    /// one read, the page is by name, and an empty store pages nothing.
+    #[test]
+    fn the_newest_page_picks_the_greatest_stamp_and_id() {
+        let store = Store::new(0);
+        assert!(store.inbox_newest_page(10, 0).is_empty());
+        for (id, inbox, ms) in [
+            ("b-2", "beta", 500),
+            ("b-1", "beta", 100),
+            ("a-1", "alpha", 300),
+            ("a-3", "alpha", 300),
+            ("a-2", "alpha", 200),
+        ] {
+            let mut mail = email(id, inbox, "a@x.io");
+            mail.received_ms = ms;
+            store.insert(mail).unwrap();
+        }
+        let page = store.inbox_newest_page(10, 0);
+        let shape: Vec<(&str, usize, Option<i64>, &str)> = page
+            .iter()
+            .map(|(name, count, tail, winner)| {
+                (
+                    name.as_str(),
+                    *count,
+                    *tail,
+                    winner.as_ref().unwrap().id.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            shape,
+            [
+                ("alpha", 3, Some(200), "a-3"),
+                ("beta", 2, Some(100), "b-2"),
+            ]
+        );
+        let second = store.inbox_newest_page(1, 1);
+        assert_eq!(second.len(), 1);
+        assert_eq!(second[0].0, "beta");
+        assert!(store.inbox_newest_page(0, 0).is_empty());
+        assert!(store.inbox_newest_page(5, 9).is_empty());
+    }
+
+    /// The scan list names every retained mail once and forgets removed
+    /// and evicted mail (decision 0147 §2).
+    #[test]
+    fn retained_ids_follow_inserts_deletes_and_pruning() {
+        let store = Store::new(2);
+        assert!(store.retained_ids().is_empty());
+        for (id, inbox) in [("1", "a"), ("2", "a"), ("3", "a"), ("4", "b")] {
+            store.insert(email(id, inbox, "x@x.io")).unwrap();
+        }
+        store.delete("4").unwrap();
+        let mut ids = store.retained_ids();
+        ids.sort();
+        assert_eq!(ids, ["2", "3"], "1 was evicted by the cap, 4 deleted");
     }
 
     /// Pruning follows acceptance order, never the timestamp (decision

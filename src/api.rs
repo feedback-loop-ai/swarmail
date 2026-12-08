@@ -857,6 +857,7 @@ pub fn router(state: AppState) -> Router {
         .route("/api/v1/inboxes/{inbox}/threads", get(list_threads))
         .route("/api/v1/inboxes/{inbox}/threads/{key}", get(get_thread))
         .route("/api/v1/inboxes/{inbox}/feed", get(inbox_feed))
+        .route("/api/v1/feed", get(store_feed))
         // GET on /api/v1/messages is the Mailpit/MailHog list shape; DELETE
         // stays swarmail-native with Mailpit's selective `{"ids":[..]}` body.
         .route(
@@ -1102,18 +1103,19 @@ impl InboxPageQuery {
     }
 }
 
-/// One page of the sorted inbox names with their counts and the stamp of
-/// the mail most recently stored in each (decision 0134 §7).
+/// One page of the sorted inbox names with their counts, the stamp of the
+/// mail most recently stored in each (decision 0134 §7) and the summary of
+/// each inbox's newest mail by `(received_ms, id)` (decision 0147 §5). The
+/// summary is projected after the store read, outside every guard.
 pub(crate) fn inbox_page(store: &Store, limit: usize, offset: usize) -> Vec<InboxSummary> {
     store
-        .inbox_summaries()
+        .inbox_newest_page(limit, offset)
         .into_iter()
-        .skip(offset)
-        .take(limit)
-        .map(|(name, count, last_received_ms)| InboxSummary {
+        .map(|(name, count, last_received_ms, newest)| InboxSummary {
             name,
             count,
             last_received_ms,
+            newest: newest.map(|mail| crate::summary::MailSummary::from(&*mail)),
         })
         .collect()
 }
@@ -1134,6 +1136,11 @@ pub struct InboxSummary {
     /// inbox (decision 0134 §7), `null` if it holds none at the read. Always
     /// serialized; read from the store on each request, never persisted.
     pub last_received_ms: Option<i64>,
+    /// The inbox's newest retained mail by `(received_ms, id)` as a receipt
+    /// summary (decision 0147 §3, §5), `null` if it holds none at the read.
+    /// It may differ from the mail `last_received_ms` stamps: that one is
+    /// the most recently stored, this one the latest stamped.
+    pub newest: Option<crate::summary::MailSummary>,
 }
 
 #[derive(Debug, Serialize)]
@@ -2539,6 +2546,23 @@ async fn inbox_feed(
     Ok(Sse::new(feed::feed_stream(
         state.store.clone(),
         inbox,
+        state.shutdown.clone(),
+    ))
+    .keep_alive(KeepAlive::default()))
+}
+
+/// `GET /api/v1/feed` (decision 0147 §1–§2): the store-wide receipt feed —
+/// a scan of every retained mail as bounded `rows` chunks between `begin`
+/// and `end`, then one `arrival` per accepted mail. It takes no query, and
+/// it subscribes before its first scan (decision 0002) — see
+/// `feed::store_feed_stream`.
+async fn store_feed(
+    State(state): State<AppState>,
+    raw: axum::extract::RawQuery,
+) -> ApiResult<Sse<impl Stream<Item = Result<Event, Infallible>>>> {
+    let ViewQuery {} = parse_query(raw.0.as_deref().unwrap_or(""), "feed")?;
+    Ok(Sse::new(feed::store_feed_stream(
+        state.store.clone(),
         state.shutdown.clone(),
     ))
     .keep_alive(KeepAlive::default()))

@@ -1086,12 +1086,38 @@ async fn every_console_route_serves_the_three_panes_under_one_status_bar() {
             assert!(page.contains(id), "{path} lacks {id}");
         }
         assert_eq!(script_elements(&page).len(), 1, "{path}");
-        let pane = if path == "/" { "inboxes" } else { "stream" };
-        assert!(
-            page.contains(&format!("<main id=\"panes\" data-pane=\"{pane}\">")),
-            "{path}: {pane}"
-        );
+        // Decision 0147: `/` opens on the stream across every inbox, the
+        // inbox routes on their inbox's messages.
+        let main = if path == "/" {
+            r#"<main id="panes" data-pane="stream" data-view="stream">"#
+        } else {
+            r#"<main id="panes" data-pane="stream">"#
+        };
+        assert!(page.contains(main), "{path}: {main}");
     }
+    // The wall opens on its tiles and shares the status bar and the reader.
+    let (st, wall) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert_eq!(st, 200);
+    for id in [
+        "id=\"status\"",
+        "id=\"panes\"",
+        "id=\"wall\"",
+        "id=\"reader\"",
+        "id=\"reader-body\"",
+        "id=\"view\"",
+        "id=\"listener-smtp\"",
+        "id=\"count-accepted\"",
+        "id=\"count-dropped\"",
+        "id=\"chaos\"",
+        "id=\"live\"",
+    ] {
+        assert!(wall.contains(id), "the wall lacks {id}");
+    }
+    assert!(
+        wall.contains(r#"<main id="panes" data-pane="wall" data-view="wall" data-open="false">"#),
+        "{wall}"
+    );
+    assert_eq!(script_elements(&wall).len(), 1);
     // `#view` keeps its two data attributes; on `/` the inbox is empty.
     let (_, root) = http_get_text(srv.http_addr, "/").await;
     assert!(root.contains(r#"data-inbox="""#), "{root}");
@@ -1157,13 +1183,18 @@ async fn the_no_inboxes_sentence_is_chosen_by_the_server() {
     );
 }
 
-/// AC7: the demo-only controls of the prototype are not here.
+/// AC7: the demo-only controls of the prototype are not here. Decision 0147
+/// admits toggle state for the stream's real filters and its Live/Paused
+/// control only; the chaos state stays a read-only span.
 #[tokio::test]
 async fn the_console_ships_no_demo_controls() {
     let srv = start().await;
     let key = seeded_thread_key(srv.http_addr, "demo").await;
-    for (path, page) in console_pages(srv.http_addr, "demo", &key).await {
-        for demo in ["Send sample mail", "Sample data", "aria-pressed"] {
+    let mut pages = console_pages(srv.http_addr, "demo", &key).await;
+    let (_, wall) = http_get_text(srv.http_addr, "/ui/wall").await;
+    pages.push(("/ui/wall".into(), wall));
+    for (path, page) in &pages {
+        for demo in ["Send sample mail", "Sample data"] {
             assert!(!page.contains(demo), "{path} ships {demo}");
         }
         assert!(
@@ -1171,6 +1202,41 @@ async fn the_console_ships_no_demo_controls() {
             "{path}: the chaos state is a read-only span"
         );
         assert!(!page.contains("<button class=\"chip"), "{path}");
+        // Every toggle in the served markup is a filter or the pause.
+        let markup = page
+            .replace(script_elements(page)[0], "")
+            .replace(style_element(page), "");
+        for (at, _) in markup.match_indices("aria-pressed") {
+            let open = markup[..at].rfind('<').unwrap();
+            let tag = &markup[open..at];
+            assert!(
+                tag.starts_with("<button class=\"fchip\"")
+                    || tag.starts_with("<button class=\"btn pause\" id=\"pause\""),
+                "{path}: a toggle that is not a filter or the pause: {tag}"
+            );
+        }
+    }
+    // In the script, toggle state is written in one place, and only the
+    // filter and pause code calls it.
+    let script = served_script(srv.http_addr).await;
+    assert_eq!(script.matches("aria-pressed").count(), 1, "only setPressed");
+    let allowed = [
+        "paintChips",
+        "paintPause",
+        "bindStreamControls",
+        "bindWallControls",
+    ];
+    for (at, _) in script.match_indices("setPressed(") {
+        let before = &script[..at];
+        if before.ends_with("function ") {
+            continue;
+        }
+        let owner = before
+            .rfind("\nfunction ")
+            .map(|f| &before[f + 10..])
+            .unwrap();
+        let name = &owner[..owner.find('(').unwrap()];
+        assert!(allowed.contains(&name), "{name} sets toggle state");
     }
 }
 
@@ -1235,9 +1301,16 @@ async fn enrichment_names_each_route_once_and_never_probes() {
 async fn the_stream_states_are_distinct_strings() {
     let srv = start().await;
     let script = served_script(srv.http_addr).await;
+    // Decision 0147: `/` watches every inbox at once, so the unscoped
+    // "pick an inbox" prompt gives way to the stream's own states —
+    // connecting, empty and live, and nothing matching the filters — and
+    // the inbox page keeps its scoped and failure states.
+    assert!(!script.contains("Pick an inbox to watch its mail."));
     for needle in [
-        "Pick an inbox to watch its mail.",
-        "Empty and live.",
+        "Connecting to the live feed…",
+        "Empty and live. Send mail to any inbox",
+        "No mail matches these filters.",
+        "Empty and live. Send mail with SMTP AUTH user \"",
         "Stream unavailable — retrying",
         "newest ",
         "no findings",
@@ -1257,7 +1330,12 @@ async fn the_only_write_is_the_confirmed_clear() {
     let srv = start().await;
     let script = served_script(srv.http_addr).await;
     assert_eq!(script.matches("method: 'DELETE'").count(), 1);
-    assert!(script.contains("fetch(api('messages'), { method: 'DELETE' })"));
+    // Decision 0147: the clear names the inbox its confirmation was armed
+    // for, and lapses if that is no longer the open inbox.
+    assert!(script.contains("fetch(api('messages', target), { method: 'DELETE' })"));
+    assert!(script.contains("const target = clearTarget;"));
+    assert!(script.contains("if (target === null || target !== clearScope()) {"));
+    assert!(script.contains("clearTarget = scope;"));
     assert_eq!(script.matches("/api/v1/chaos").count(), 1, "named to read");
     for needle in ["Clear inbox", "Keep", "Clear failed"] {
         assert!(script.contains(needle), "the script lacks {needle}");
@@ -1573,11 +1651,43 @@ async fn the_stylesheet_shows_one_pane_at_phone_width_and_has_both_themes() {
     assert_eq!(css.matches("@media (max-width: 680px)").count(), 1);
     let phone = squeezed(block_after(css, "@media (max-width: 680px)"));
     assert!(phone.contains("#panes>.pane{display:none}"), "{phone}");
+    // Decision 0147: the list of visible panes covers the directory, the
+    // stream, the reader and the wall; each value of `data-pane` shows
+    // exactly one of them.
     assert!(
         phone.contains(
-            r##"#panes[data-pane="inboxes"]>#inboxes,#panes[data-pane="stream"]>#stream,#panes[data-pane="reader"]>#reader{display:block}"##
+            r##"#panes[data-pane="inboxes"]>#inboxes,#panes[data-pane="stream"]>#stream,#panes[data-pane="reader"]>#reader,#panes[data-pane="wall"]>#wall{display:block}"##
         ),
         "{phone}"
+    );
+    assert_eq!(phone.matches("{display:block}").count(), 1, "{phone}");
+    // Opening a tile shows the reader alone; closing it shows the wall alone.
+    let script = served_script(srv.http_addr).await;
+    let open = script
+        .split_once("function openTile(item) {")
+        .and_then(|(_, rest)| rest.split_once("\n}\n"))
+        .unwrap()
+        .0;
+    assert!(open.contains("panes.dataset.pane = 'reader';"), "{open}");
+    let back = script
+        .split_once("$('back').addEventListener('click', () => {")
+        .and_then(|(_, rest)| rest.split_once("\n});\n"))
+        .unwrap()
+        .0;
+    assert!(back.contains("panes.dataset.pane = 'wall';"), "{back}");
+    assert!(back.contains("panes.dataset.open = 'false';"), "{back}");
+    // Wider than a phone, the wall's side panel shows only while open, and
+    // at tablet width an open panel replaces the wall.
+    assert!(
+        squeezed(css).contains(
+            r##"#panes[data-view="wall"]:not([data-open="true"])>#reader{display:none;}"##
+        ),
+        "the closed panel is hidden"
+    );
+    let tablet = squeezed(block_after(css, "@media (max-width: 1080px)"));
+    assert!(
+        tablet.contains(r##"#panes[data-pane="reader"]>#wall{display:none;}"##),
+        "{tablet}"
     );
     let dark = block_after(css, "@media (prefers-color-scheme: dark)");
     assert!(squeezed(dark).contains("color-scheme:dark"));
@@ -2195,4 +2305,445 @@ async fn the_console_offers_remote_content_per_selection_only() {
     .await;
     let (_, page) = http_get_text(srv.http_addr, &format!("/ui/message/{id}")).await;
     assert!(page.contains(note), "the legacy page carries the same note");
+}
+
+// ---------- the live stream and the inbox wall (issue #507, decision 0147) ----------
+
+/// The script's body of `function name(…) {`, to its closing brace at the
+/// start of a line.
+fn function_body<'s>(script: &'s str, head: &str) -> &'s str {
+    script
+        .split_once(head)
+        .and_then(|(_, rest)| rest.split_once("\n}\n"))
+        .unwrap_or_else(|| panic!("the script has no {head}"))
+        .0
+}
+
+/// Each view has its own URL, so a reload keeps it: `/` is the stream and
+/// `/ui/wall` the wall. The status bar switches between them with ordinary
+/// links and marks the current one; an inbox page marks neither. The wall
+/// takes no query.
+#[tokio::test]
+async fn the_stream_and_the_wall_have_their_own_urls() {
+    let srv = start().await;
+    let stream_link = r#"<a href="/" aria-current="page">Stream</a>"#;
+    let wall_link = r#"<a href="/ui/wall" aria-current="page">Wall</a>"#;
+    let (st, root) = http_get_text(srv.http_addr, "/").await;
+    assert_eq!(st, 200);
+    assert!(
+        root.contains(stream_link) && !root.contains(wall_link),
+        "{root}"
+    );
+    assert!(root.contains(r#"data-view="stream""#));
+    assert!(root.contains("<title>stream · Swarmail</title>"));
+    let (st, wall) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert_eq!(st, 200);
+    assert!(
+        wall.contains(wall_link) && !wall.contains(stream_link),
+        "{wall}"
+    );
+    assert!(wall.contains(
+        r#"<div id="view" class="tiles" data-inbox="" data-view="wall" data-route-domain="">"#
+    ));
+    assert!(wall.contains("<title>wall · Swarmail</title>"));
+    let (_, inbox) = http_get_text(srv.http_addr, "/ui/inbox/views").await;
+    assert!(inbox.contains(
+        r#"<nav class="views" aria-label="Views"><a href="/">Stream</a><a href="/ui/wall">Wall</a></nav>"#
+    ));
+    // One status bar per page, the same bar on every view.
+    for page in [&root, &wall, &inbox] {
+        assert_eq!(
+            page.matches(r#"<header id="status" class="bar">"#).count(),
+            1
+        );
+    }
+    let (st, body) = http_json(srv.http_addr, "GET", "/ui/wall?sort=name", None).await;
+    assert_eq!(st, 400, "{body}");
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("invalid wall query")
+    );
+    // The script picks its console from the view the server named.
+    let script = served_script(srv.http_addr).await;
+    assert!(script.contains("view.dataset.view === 'stream' || view.dataset.view === 'wall'"));
+}
+
+/// The root keeps the paged inbox directory of decision 0044 §3 behind a
+/// disclosure on the stream: closed by default, open when the request asks
+/// for a page of it.
+#[tokio::test]
+async fn the_stream_keeps_the_paged_directory_behind_a_disclosure() {
+    let srv = start().await;
+    seed(srv.http_addr, "dir-a", r#"{"to": "u@x.io"}"#).await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    assert!(
+        page.contains(r#"<details class="directory" id="directory"><summary>Inbox directory</summary><nav id="inboxes""#),
+        "{page}"
+    );
+    let (_, page) = http_get_text(srv.http_addr, "/?limit=1").await;
+    assert!(
+        page.contains(r#"<details class="directory" id="directory" open>"#),
+        "{page}"
+    );
+    // The directory is read only while it is open on the stream.
+    let script = served_script(srv.http_addr).await;
+    assert!(script.contains("(mode === 'inbox' || (directory !== null && directory.open))"));
+    assert!(script.contains("railWanted() ? readInboxes() : null"));
+}
+
+/// The stream opens the one store-wide feed; an inbox page opens its own;
+/// the wall opens none. One construction site, one connection per page.
+#[tokio::test]
+async fn each_view_opens_at_most_one_feed() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    assert_eq!(script.matches("new EventSource(").count(), 1);
+    assert!(script.contains("const feed = new EventSource(path);"));
+    let path = function_body(&script, "function feedPath() {");
+    assert!(
+        path.contains("if (mode === 'stream') return '/api/v1/feed';"),
+        "{path}"
+    );
+    assert!(
+        path.contains("if (mode === 'inbox' && inbox) return api('feed');"),
+        "{path}"
+    );
+    assert!(path.contains("return null;"), "{path}");
+    assert_eq!(script.matches("'/api/v1/feed'").count(), 1);
+    for event in ["'threads'", "'begin'", "'rows'", "'end'", "'arrival'"] {
+        assert!(
+            script.contains(&format!("feed.addEventListener({event}")),
+            "the feed listens for {event}"
+        );
+    }
+    // The served route speaks those events.
+    let mut feed = SseReader::open(srv.http_addr, "/api/v1/feed").await;
+    assert_eq!(
+        feed.next_frame().await,
+        ("begin".into(), r#"{"reason":"initial"}"#.into())
+    );
+    assert_eq!(feed.next_frame().await, ("end".into(), "{}".into()));
+}
+
+/// A scan is staged by id and published only at its end; rows are kept by
+/// id, so a repeated notification never adds a row or reorders one; a
+/// repair after lag or a reconnect marks the history as interrupted.
+#[tokio::test]
+async fn the_stream_stages_scans_and_keeps_one_row_per_id() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    let begin = function_body(&script, "function onBegin(data) {");
+    assert!(begin.contains("staged = new Map();"), "{begin}");
+    assert!(
+        begin.contains("if (begins > 1 || (data && data.reason === 'lag')) {"),
+        "{begin}"
+    );
+    assert!(begin.contains("interrupted = true;"), "{begin}");
+    let end = function_body(&script, "function onEnd() {");
+    assert!(end.contains("members = staged;"), "{end}");
+    let arrival = function_body(&script, "function onArrival(s) {");
+    assert!(
+        arrival.contains("if (members.has(s.id)) return;"),
+        "{arrival}"
+    );
+    for needle in [
+        "Catching up with the store…",
+        "may be missing",
+        "if (a.received_ms !== b.received_ms) return b.received_ms - a.received_ms;",
+        "return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;",
+        "el('span', 'newmark', 'new')",
+        "const STREAM_PAGE = 200;",
+        "shownRows += STREAM_PAGE;",
+    ] {
+        assert!(script.contains(needle), "the script lacks {needle}");
+    }
+}
+
+/// The filters: inbox chips are a union (none chosen shows every inbox),
+/// the code, link and attachment filters an intersection over the stored
+/// presence the summary carries, and "Show all" clears them back.
+#[tokio::test]
+async fn the_stream_filters_are_a_union_of_inboxes_and_an_intersection_of_contents() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    for (filter, label) in [
+        ("code", "Has a code"),
+        ("link", "Has a link"),
+        ("attachment", "Has an attachment"),
+    ] {
+        assert!(
+            page.contains(&format!(
+                r#"<button class="fchip" type="button" data-filter="{filter}" aria-pressed="false">{label}</button>"#
+            )),
+            "{filter}"
+        );
+    }
+    assert!(page.contains(
+        r#"<button class="btn ghost" id="clear-filters" type="button">Show all</button>"#
+    ));
+    let script = served_script(srv.http_addr).await;
+    let matches = function_body(&script, "function matches(s) {");
+    for needle in [
+        "if (chosenInboxes.size && !chosenInboxes.has(s.inbox)) return false;",
+        "if (predicates.has('code') && !(s.codes && s.codes.total > 0)) return false;",
+        "if (predicates.has('link') && !(s.links && s.links.total > 0)) return false;",
+        "if (predicates.has('attachment') && !(s.attachment_count > 0)) return false;",
+    ] {
+        assert!(matches.contains(needle), "{needle}: {matches}");
+    }
+    let clear = script.split_once("$('clear-filters')").unwrap().1;
+    assert!(clear.contains("chosenInboxes.clear();") && clear.contains("predicates.clear();"));
+    // A stable colour class per inbox name, always beside the name as text.
+    assert!(script.contains("return 'ib-' + (hash % PALETTE);"));
+    assert!(script.contains("el('span', 'ibox-name', name)"));
+}
+
+/// Pause holds the painted list: it is offered only after the first scan,
+/// it freezes a copy, counts distinct receipts the copy lacks across every
+/// inbox (a lower bound after an interruption), and resume adds each of
+/// them once, even if the store removed it since.
+#[tokio::test]
+async fn pause_freezes_the_list_and_resume_paints_every_observed_receipt() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    assert!(page.contains(
+        r#"<button class="btn pause" id="pause" type="button" aria-pressed="false" disabled><span class="pulse"></span><span>Live</span></button>"#
+    ));
+    let script = served_script(srv.http_addr).await;
+    let toggle = function_body(&script, "function togglePause() {");
+    for needle in [
+        "if (!baseline) return;",
+        "frozen = new Map(members);",
+        "for (const [id, s] of pending) {",
+        "if (!members.has(id)) members.set(id, s);",
+        "pending.clear();",
+    ] {
+        assert!(toggle.contains(needle), "{needle}: {toggle}");
+    }
+    let observe = function_body(&script, "function observe(s) {");
+    assert!(
+        observe.contains(
+            "if (paused && !frozen.has(s.id) && !pending.has(s.id)) pending.set(s.id, s);"
+        )
+    );
+    let pause = function_body(&script, "function paintPause() {");
+    assert!(pause.contains("node.disabled = !baseline;"));
+    assert!(
+        pause.contains(
+            "'Paused · ' + (pausedInterrupted ? 'at least ' : '') + pending.size + ' new'"
+        )
+    );
+    // The painted list while paused is the frozen copy; rows seen in a scan
+    // are observed even when the scan never finishes.
+    assert!(script.contains("return paused ? frozen : members;"));
+    assert!(
+        function_body(&script, "function onRows(list) {").contains("if (baseline) observe(s);")
+    );
+}
+
+/// The wall: one walk of every page of the inbox list (no request per
+/// tile), sorts by latest activity, name or most mail with ties in server
+/// name order, and hides only inboxes measured idle for more than ten
+/// minutes. The age is "new" under a minute, minutes through exactly ten,
+/// "idle" beyond, and a future stamp counts as now.
+#[tokio::test]
+async fn the_wall_walks_the_list_sorts_and_hides_idle() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert!(page.contains(
+        r#"<select id="wall-sort"><option value="latest">Latest activity</option><option value="name">Name</option><option value="count">Most mail</option></select>"#
+    ));
+    assert!(page.contains(
+        r#"<button class="fchip" type="button" id="hide-idle" aria-pressed="false">Hide idle</button>"#
+    ));
+    let script = served_script(srv.http_addr).await;
+    let walk = function_body(&script, "async function readWall() {");
+    assert!(walk.contains("readJson('/api/v1/inboxes?limit=' + WALL_PAGE + '&offset=' + offset)"));
+    assert!(walk.contains("if (result.body.length < WALL_PAGE) break;"));
+    assert!(walk.contains("wallItems = Array.from(seen.values());"));
+    assert!(!walk.contains("/messages"), "no per-tile read: {walk}");
+    let tile = function_body(&script, "function tile(item, now) {");
+    assert!(!tile.contains("readJson"), "{tile}");
+    let label = function_body(&script, "function ageLabel(age) {");
+    assert!(label.contains("if (age < 60000) return 'new';"));
+    assert!(label.contains("if (age <= IDLE_MS) return Math.floor(age / 60000) + ' min ago';"));
+    assert!(label.contains("return 'idle';"));
+    assert!(script.contains("const IDLE_MS = 600000;"));
+    assert!(
+        function_body(&script, "function ageOf(ms, now) {")
+            .contains("return Math.max(0, now - ms);")
+    );
+    let order = function_body(&script, "function wallOrder(now) {");
+    for needle in [
+        "!(hideIdle && item.newest && ageOf(item.newest.received_ms, now) > IDLE_MS)",
+        "const byName = (a, b) => a.order - b.order;",
+        "if (wallSort === 'name') return items.sort(byName);",
+        "if (wallSort === 'count') return items.sort((a, b) => b.count - a.count || byName(a, b));",
+        "return b.newest.received_ms - a.newest.received_ms || byName(a, b);",
+    ] {
+        assert!(order.contains(needle), "{needle}: {order}");
+    }
+    // The tile's answer: the first code, else the first link, else the
+    // first attachment; an inbox with no mail says so with its address.
+    let code = tile.find("'answer code'").unwrap();
+    let link = tile.find("'answer link'").unwrap();
+    let file = tile.find("'answer file'").unwrap();
+    assert!(code < link && link < file, "{tile}");
+    assert!(tile.contains("'No mail yet'") && tile.contains("emptyAddress(item.name)"));
+    assert!(script.contains("'agent@' + name + '.' + domain"));
+    // The ages move with the clock even without mail.
+    assert!(
+        function_body(&script, "async function tick() {")
+            .contains("if (mode === 'wall') paintWall();")
+    );
+}
+
+/// The wall's empty sentence is the server's, shown on an empty store and
+/// hidden otherwise; with a route domain the page carries it for the
+/// empty-tile address.
+#[tokio::test]
+async fn the_wall_empty_sentence_and_route_domain_come_from_the_server() {
+    let srv = common::start_with(|mut c| {
+        c.smtp.route_domain = Some("swarmail.test".into());
+        c
+    })
+    .await;
+    let (_, page) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert!(
+        page.contains(r#"<div class="empty" id="wall-empty">No inboxes yet"#),
+        "{page}"
+    );
+    assert!(
+        page.contains(r#"data-route-domain="swarmail.test""#),
+        "{page}"
+    );
+    seed(srv.http_addr, "walled", r#"{"to": "u@x.io"}"#).await;
+    let (_, page) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert!(
+        page.contains(r#"<div class="empty" id="wall-empty" hidden>"#),
+        "{page}"
+    );
+    srv.stop().await;
+}
+
+/// The shared inspector: codes in large type with copy, links as copyable
+/// text, the open inbox's history in receipt order with the time between
+/// stored stamps, the full mail from its existing read.
+#[tokio::test]
+async fn the_inspector_shows_history_gaps_and_copyable_links() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    let line = function_body(&script, "function linkLine(anchor, url, source) {");
+    assert!(line.contains("copyControl(url, 'link')"), "{line}");
+    assert!(line.contains("el('span', 'url', url)"), "{line}");
+    assert!(script.contains("boxed.appendChild(copyControl(code, 'code'));"));
+    let history = function_body(&script, "function historyPanel() {");
+    assert!(
+        history.contains("gapText(email.received_ms - older.received_ms)"),
+        "{history}"
+    );
+    assert!(script.contains("readJson('/api/v1/messages/' + encodeURIComponent(id))"));
+    assert!(script.contains("api('messages?limit=' + want + '&offset=0', history.inbox)"));
+    assert!(script.contains("if (token !== history.token) return;"));
+    assert!(script.contains("'Loading the message…'"));
+    assert!(script.contains("'History unavailable — retrying'"));
+}
+
+/// The standalone message page shows an extracted link as escaped text that
+/// can be selected, never as a link.
+#[tokio::test]
+async fn the_message_page_shows_links_as_text() {
+    let srv = start().await;
+    seed(
+        srv.http_addr,
+        "plain-link",
+        r#"{"to": "u@x.io", "subject": "l", "text": "see https://x.io/a?b=1&c=2"}"#,
+    )
+    .await;
+    let (_, list) = http_json(
+        srv.http_addr,
+        "GET",
+        "/api/v1/inboxes/plain-link/messages",
+        None,
+    )
+    .await;
+    let id = list["emails"][0]["id"].as_str().unwrap();
+    let (_, page) = http_get_text(srv.http_addr, &format!("/ui/message/{id}")).await;
+    assert!(
+        page.contains(r#"<div class="card mono">https://x.io/a?b=1&amp;c=2</div>"#),
+        "{page}"
+    );
+    assert!(!page.contains("<a href=\"https://"), "{page}");
+    assert!(script_elements(&page).is_empty());
+}
+
+/// The wall carries the console's guarantees: the one policy byte for
+/// byte, framing refused by header, nothing loaded from outside, the
+/// favicon, no sandbox token, and a hostile inbox name never reaching it
+/// as markup.
+#[tokio::test]
+async fn the_wall_keeps_every_shell_guarantee() {
+    let srv = start().await;
+    send_headers(
+        srv.smtp_addr,
+        "<img src=x onerror=alert(1)>",
+        &[],
+        "<b>hi</b>",
+    )
+    .await;
+    let (st, page) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert_eq!(st, 200);
+    assert!(page.contains(&format!(
+        r#"<meta http-equiv="Content-Security-Policy" content="{POLICY}">"#
+    )));
+    assert!(page.contains(r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#));
+    assert_eq!(page.matches("<link").count(), 1);
+    for external in [
+        "http://",
+        "https://",
+        "@import",
+        "url(",
+        "@font-face",
+        "<img",
+        "<b>hi",
+    ] {
+        assert!(!page.contains(external), "the wall contains {external}");
+    }
+    for token in [
+        "allow-scripts",
+        "allow-same-origin",
+        "allow-top-navigation",
+        "allow-popups",
+        "allow-forms",
+    ] {
+        assert!(!page.contains(token));
+    }
+    let (_, head) = http_head_text(srv.http_addr, "/ui/wall").await;
+    assert!(
+        head.lines()
+            .any(|l| l.eq_ignore_ascii_case("x-frame-options: DENY")),
+        "{head}"
+    );
+}
+
+/// The colours the new controls read on are theme tokens defined in both
+/// themes, so the dark theme follows the system for them too: the pressed
+/// filter's ink and the paused control's darker warning ink (measured at
+/// 4.5:1 or more on their tints in both themes).
+#[tokio::test]
+async fn the_new_controls_take_their_colours_from_both_themes() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    let css = style_element(&page);
+    let dark = block_after(css, "@media (prefers-color-scheme: dark)");
+    let light = block_after(css, ":root");
+    for token in ["--on-accent:", "--warn-ink:"] {
+        assert!(light.contains(token), "light lacks {token}");
+        assert!(dark.contains(token), "dark lacks {token}");
+    }
+    let squeezed_css = squeezed(css);
+    assert!(squeezed_css.contains(r#".fchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}"#));
+    assert!(squeezed_css.contains("color:var(--warn-ink);}"));
 }
