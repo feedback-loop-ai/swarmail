@@ -17,9 +17,12 @@
   --live: #f0a232;
   --live-ink: #9a5c00;
   --live-soft: #f0a23224;
-  --ok: #1d7a4c;  --ok-soft: #1d7a4c17;
-  --warn: #8f6a00; --warn-soft: #c9950f1f; --warn-ink: #735500;
-  --err: #c0362c; --err-soft: #c0362c17;
+  /* Status inks are dark enough to read at 4.5:1 or more on their own
+     tint over the page background, the darkest place a chip sits
+     (tests/ui.rs computes every pair the views use, in both themes). */
+  --ok: #1a7045;  --ok-soft: #1d7a4c17;
+  --warn: #7d5d00; --warn-soft: #c9950f1f; --warn-ink: #735500;
+  --err: #b23028; --err-soft: #c0362c17;
   --info: #49618a; --info-soft: #49618a17;
   --shadow: 0 1px 2px #1b18300f, 0 4px 16px #1b18300a;
   --font-ui: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

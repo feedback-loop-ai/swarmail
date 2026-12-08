@@ -5,6 +5,7 @@
 mod common;
 
 use common::{SmtpConn, SseReader, http_get_text, http_head_text, http_json, smtp_send, start};
+use std::collections::HashMap;
 
 /// Seed one fixture mail into `inbox` (the default extractor path).
 async fn seed(addr: std::net::SocketAddr, inbox: &str, body: &str) {
@@ -2886,8 +2887,8 @@ async fn the_wall_keeps_every_shell_guarantee() {
 
 /// The colours the new controls read on are theme tokens defined in both
 /// themes, so the dark theme follows the system for them too: the pressed
-/// filter's ink and the paused control's darker warning ink (measured at
-/// 4.5:1 or more on their tints in both themes).
+/// filter's ink and the paused control's darker warning ink. Their contrast
+/// is computed in `every_text_colour_reads_at_four_and_a_half_to_one`.
 #[tokio::test]
 async fn the_new_controls_take_their_colours_from_both_themes() {
     let srv = start().await;
@@ -2902,6 +2903,458 @@ async fn the_new_controls_take_their_colours_from_both_themes() {
     let squeezed_css = squeezed(css);
     assert!(squeezed_css.contains(r#".fchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}"#));
     assert!(squeezed_css.contains("color:var(--warn-ink);}"));
+}
+
+/// The stylesheet's plain rules, outside any at-rule: selector →
+/// (property → value). A selector list is split, and a later rule for the
+/// same selector overrides an earlier one property by property.
+fn plain_rules(css: &str) -> HashMap<String, HashMap<String, String>> {
+    let mut text = String::new();
+    let mut rest = css;
+    while let Some(open) = rest.find("/*") {
+        text.push_str(&rest[..open]);
+        let close = rest[open..].find("*/").expect("a comment closes");
+        rest = &rest[open + close + 2..];
+    }
+    text.push_str(rest);
+    let mut rules: HashMap<String, HashMap<String, String>> = HashMap::new();
+    let mut rest = text.as_str();
+    while let Some(open) = rest.find('{') {
+        let head = rest[..open].trim();
+        let mut depth = 0usize;
+        let mut close = None;
+        for (i, c) in rest[open..].char_indices() {
+            match c {
+                '{' => depth += 1,
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        close = Some(open + i);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let close = close.unwrap_or_else(|| panic!("{head} never closes"));
+        if !head.starts_with('@') {
+            for selector in head.split(',') {
+                let selector = selector.split_whitespace().collect::<Vec<_>>().join(" ");
+                let props = rules.entry(selector).or_default();
+                for decl in rest[open + 1..close].split(';') {
+                    if let Some((prop, value)) = decl.split_once(':') {
+                        props.insert(prop.trim().to_string(), value.trim().to_string());
+                    }
+                }
+            }
+        }
+        rest = &rest[close + 1..];
+    }
+    rules
+}
+
+/// A colour as red, green, blue (0–255) and alpha (0–1), from `#rrggbb`
+/// or `#rrggbbaa`.
+fn rgba(hex: &str) -> [f64; 4] {
+    let digits = hex
+        .strip_prefix('#')
+        .unwrap_or_else(|| panic!("{hex} is not a hex colour"));
+    assert!(digits.len() == 6 || digits.len() == 8, "{hex}");
+    let byte = |at: usize| f64::from(u8::from_str_radix(&digits[at..at + 2], 16).unwrap());
+    let alpha = if digits.len() == 8 {
+        byte(6) / 255.0
+    } else {
+        1.0
+    };
+    [byte(0), byte(2), byte(4), alpha]
+}
+
+/// WCAG 2 relative luminance of an opaque sRGB colour.
+fn luminance(rgb: [f64; 3]) -> f64 {
+    let linear = |channel: f64| {
+        let v = channel / 255.0;
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2])
+}
+
+/// Criterion 7: every text colour the stream, the wall, their shared
+/// inspector and the status bar use reads at 4.5:1 or more on the
+/// background it actually sits on, in both themes. Each pair names the rule
+/// and property its ink and each background layer come from, so the table
+/// follows the served stylesheet: a renamed rule or a changed token fails
+/// here. A translucent tint is composited, in sRGB as browsers paint it,
+/// over the opaque background of the element that holds it; a transparent
+/// layer shows what is under it. Text with no colour of its own inherits
+/// the body's.
+#[tokio::test]
+async fn every_text_colour_reads_at_four_and_a_half_to_one() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    let css = style_element(&page);
+    let rules = plain_rules(css);
+    let light = rules[":root"].clone();
+    let mut dark = light.clone();
+    dark.extend(
+        plain_rules(block_after(css, "@media (prefers-color-scheme: dark)"))[":root"].clone(),
+    );
+    type Rule = (&'static str, &'static str);
+    const BODY_INK: Rule = ("body", "color");
+    const PAGE: Rule = ("body", "background");
+    const BAR: Rule = (".bar", "background");
+    const PANEL: Rule = (".panel", "background");
+    const FINDING: Rule = (".finding", "background");
+    const ROW: Rule = (".srow", "background");
+    const TILE: Rule = (".tile", "background");
+    const RAIL: Rule = (".rail", "background");
+    const NOTE: Rule = (".search-note", "background");
+    let pairs: &[(&str, Rule, &[Rule])] = &[
+        // the status bar
+        ("status bar text", BODY_INK, &[BAR]),
+        ("listener", (".ep", "color"), &[(".ep", "background")]),
+        (
+            "listener value",
+            (".ep b", "color"),
+            &[(".ep", "background")],
+        ),
+        (
+            "listener ok",
+            (".ep.ok b", "color"),
+            &[(".ep", "background")],
+        ),
+        (
+            "listener degraded",
+            (".ep.degraded b", "color"),
+            &[(".ep", "background")],
+        ),
+        ("counters", (".stats", "color"), &[BAR]),
+        ("counter values", (".stats b", "color"), &[BAR]),
+        ("feed idle", (".live", "color"), &[BAR]),
+        ("feed live", (".live.live-on", "color"), &[BAR]),
+        ("feed reconnecting", (".live.live-retry", "color"), &[BAR]),
+        ("feed offline", (".live.live-off", "color"), &[BAR]),
+        ("chaos off", BODY_INK, &[(".chip", "background")]),
+        (
+            "chaos on",
+            (".chip.chaos-on", "color"),
+            &[BAR, (".chip.chaos-on", "background")],
+        ),
+        (
+            "chaos unknown",
+            (".chip.chaos-unknown", "color"),
+            &[(".chip", "background")],
+        ),
+        (
+            "view switch",
+            (".views a", "color"),
+            &[(".views", "background")],
+        ),
+        (
+            "current view",
+            (".views a[aria-current=\"page\"]", "color"),
+            &[(".views a[aria-current=\"page\"]", "background")],
+        ),
+        ("search label", (".search-label", "color"), &[BAR]),
+        (
+            "search box",
+            (".search input", "color"),
+            &[(".search input", "background")],
+        ),
+        (
+            "search field",
+            (".search select", "color"),
+            &[(".search select", "background")],
+        ),
+        ("search note", (".search-note", "color"), &[NOTE]),
+        (
+            "search refusal",
+            (".search-note .problem", "color"),
+            &[NOTE],
+        ),
+        (
+            "search gap warning",
+            (".search-note .warn", "color"),
+            &[NOTE],
+        ),
+        ("search aside", (".muted", "color"), &[NOTE]),
+        // the stream
+        (
+            "pane title",
+            BODY_INK,
+            &[(".stream .pane-head", "background")],
+        ),
+        (
+            "pane count",
+            (".muted", "color"),
+            &[(".stream .pane-head", "background")],
+        ),
+        ("button", BODY_INK, &[(".btn", "background")]),
+        (
+            "ghost button",
+            (".btn.ghost", "color"),
+            &[PAGE, (".btn.ghost", "background")],
+        ),
+        (
+            "paused",
+            (".pause[aria-pressed=\"true\"]", "color"),
+            &[
+                (".stream .pane-head", "background"),
+                (".pause[aria-pressed=\"true\"]", "background"),
+            ],
+        ),
+        (
+            "pause not yet offered",
+            (".pause:disabled", "color"),
+            &[(".btn", "background")],
+        ),
+        (
+            "filter chip",
+            (".fchip", "color"),
+            &[(".fchip", "background")],
+        ),
+        (
+            "filter chip count",
+            (".muted", "color"),
+            &[(".fchip", "background")],
+        ),
+        (
+            "pressed filter",
+            (".fchip[aria-pressed=\"true\"]", "color"),
+            &[(".fchip[aria-pressed=\"true\"]", "background")],
+        ),
+        (
+            "filter set aside",
+            (".fchip:disabled", "color"),
+            &[(".fchip", "background")],
+        ),
+        (
+            "feed note",
+            (".feed-note", "color"),
+            &[PAGE, (".feed-note", "background")],
+        ),
+        (
+            "directory",
+            (".directory > summary", "color"),
+            &[(".directory", "background")],
+        ),
+        (
+            "directory filter",
+            (".filter input", "color"),
+            &[(".filter input", "background")],
+        ),
+        ("directory row", BODY_INK, &[RAIL]),
+        ("directory row count", (".inbox .count", "color"), &[RAIL]),
+        ("directory row time", (".inbox .when", "color"), &[RAIL]),
+        (
+            "hovered directory row",
+            (".inbox .when", "color"),
+            &[RAIL, (".inbox:hover", "background")],
+        ),
+        (
+            "open inbox",
+            (".inbox[aria-current=\"true\"] .name", "color"),
+            &[RAIL, (".inbox[aria-current=\"true\"]", "background")],
+        ),
+        (
+            "open inbox time",
+            (".inbox .when", "color"),
+            &[RAIL, (".inbox[aria-current=\"true\"]", "background")],
+        ),
+        ("stream row", BODY_INK, &[ROW]),
+        ("row time", (".srow .when", "color"), &[ROW]),
+        ("row sender", (".srow .from", "color"), &[ROW]),
+        ("row size", (".srow .size", "color"), &[ROW]),
+        (
+            "row chip",
+            (".tag", "color"),
+            &[ROW, (".tag", "background")],
+        ),
+        (
+            "row code",
+            (".tag.code", "color"),
+            &[ROW, (".tag.code", "background")],
+        ),
+        (
+            "row link",
+            (".tag.link", "color"),
+            &[ROW, (".tag", "background")],
+        ),
+        (
+            "row attachment",
+            (".tag.file", "color"),
+            &[ROW, (".tag", "background")],
+        ),
+        (
+            "new mark",
+            (".newmark", "color"),
+            &[(".newmark", "background")],
+        ),
+        ("empty state", (".empty", "color"), &[PAGE]),
+        ("problem", (".empty.problem", "color"), &[PAGE]),
+        ("problem in a panel", (".empty.problem", "color"), &[PANEL]),
+        // the wall
+        (
+            "sort",
+            (".sort", "color"),
+            &[(".wall .pane-head", "background")],
+        ),
+        (
+            "sort field",
+            (".sort select", "color"),
+            &[(".sort select", "background")],
+        ),
+        ("tile", BODY_INK, &[TILE]),
+        ("tile sender", (".tile-from", "color"), &[TILE]),
+        (
+            "tile age",
+            (".age", "color"),
+            &[TILE, (".age", "background")],
+        ),
+        (
+            "tile age new",
+            (".age[data-age=\"new\"]", "color"),
+            &[(".age[data-age=\"new\"]", "background")],
+        ),
+        (
+            "tile age idle",
+            (".age", "color"),
+            &[TILE, (".age[data-age=\"idle\"]", "background")],
+        ),
+        ("tile code", (".answer.code", "color"), &[TILE]),
+        ("tile link", (".answer.link", "color"), &[TILE]),
+        ("tile without an answer", (".answer.none", "color"), &[TILE]),
+        ("tile count", (".muted", "color"), &[TILE]),
+        // the shared inspector
+        (
+            "reader inbox",
+            BODY_INK,
+            &[(".reader .pane-head", "background")],
+        ),
+        (
+            "reader note",
+            (".note", "color"),
+            &[(".reader", "background")],
+        ),
+        (
+            "standalone link",
+            ("a", "color"),
+            &[(".reader", "background")],
+        ),
+        (
+            "meta label",
+            (".meta dt", "color"),
+            &[(".reader", "background")],
+        ),
+        ("panel label", (".label", "color"), &[PANEL]),
+        ("panel note", (".note", "color"), &[PANEL]),
+        ("link text", (".link .url", "color"), &[PANEL]),
+        ("attachment detail", (".link .url.plain", "color"), &[PANEL]),
+        ("code box", BODY_INK, &[(".codebox", "background")]),
+        ("history time", (".hist-pick .time", "color"), &[PANEL]),
+        (
+            "hovered history",
+            (".hist-pick .gap", "color"),
+            &[PANEL, (".hist-pick:hover", "background")],
+        ),
+        (
+            "open history mail",
+            (".hist-pick .gap", "color"),
+            &[PANEL, (".hist.current .hist-pick", "background")],
+        ),
+        ("tab", (".tab", "color"), &[PANEL]),
+        (
+            "chosen tab",
+            (".tab[aria-selected=\"true\"]", "color"),
+            &[PANEL],
+        ),
+        ("plain chip", (".sev", "color"), &[(".sev", "background")]),
+        (
+            "error chip",
+            (".sev.error", "color"),
+            &[PANEL, (".sev.error", "background")],
+        ),
+        (
+            "warning chip",
+            (".sev.warning", "color"),
+            &[PANEL, (".sev.warning", "background")],
+        ),
+        (
+            "info chip",
+            (".sev.info", "color"),
+            &[PANEL, (".sev.info", "background")],
+        ),
+        (
+            "clean chip",
+            (".sev.clean", "color"),
+            &[PANEL, (".sev.clean", "background")],
+        ),
+        (
+            "error chip in a finding",
+            (".sev.error", "color"),
+            &[FINDING, (".sev.error", "background")],
+        ),
+        (
+            "warning chip in a finding",
+            (".sev.warning", "color"),
+            &[FINDING, (".sev.warning", "background")],
+        ),
+        (
+            "info chip in a finding",
+            (".sev.info", "color"),
+            &[FINDING, (".sev.info", "background")],
+        ),
+        (
+            "clean chip in a finding",
+            (".sev.clean", "color"),
+            &[FINDING, (".sev.clean", "background")],
+        ),
+        ("finding rule", BODY_INK, &[FINDING]),
+        ("finding location", (".finding .loc", "color"), &[FINDING]),
+        ("snippet", BODY_INK, &[(".snip pre", "background")]),
+        ("toast", (".toast", "color"), &[(".toast", "background")]),
+    ];
+    let mut failures = Vec::new();
+    for (theme, tokens) in [("light", &light), ("dark", &dark)] {
+        // A rule's colour in this theme; `None` for a transparent layer.
+        let colour = |(selector, property): Rule| -> Option<[f64; 4]> {
+            let value = rules
+                .get(selector)
+                .and_then(|props| props.get(property))
+                .unwrap_or_else(|| panic!("no {property} in {selector}"));
+            if value == "transparent" {
+                return None;
+            }
+            let hex = match value.strip_prefix("var(").and_then(|v| v.strip_suffix(')')) {
+                Some(token) => tokens
+                    .get(token)
+                    .unwrap_or_else(|| panic!("{theme} has no {token}")),
+                None => value,
+            };
+            Some(rgba(hex))
+        };
+        let paint = |under: [f64; 3], top: [f64; 4]| -> [f64; 3] {
+            [0, 1, 2].map(|i| top[3] * top[i] + (1.0 - top[3]) * under[i])
+        };
+        for (what, ink, under) in pairs {
+            let mut layers = under.iter().filter_map(|rule| colour(*rule));
+            let base = layers
+                .next()
+                .unwrap_or_else(|| panic!("{what}: no background"));
+            assert_eq!(base[3], 1.0, "{what}: the lowest background must be opaque");
+            let background = layers.fold([base[0], base[1], base[2]], paint);
+            let text = paint(background, colour(*ink).expect("text has a colour"));
+            let (a, b) = (luminance(text), luminance(background));
+            let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
+            if ratio < 4.5 {
+                failures.push(format!("{theme} {what}: {ratio:.2}:1"));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "below 4.5:1: {failures:#?}");
 }
 
 // ---------- mail search in the stream and the wall (issue #507, 2026-12-08) ----------
@@ -2930,8 +3383,9 @@ async fn the_search_box_sits_in_the_status_bar_of_both_views() {
     }
     let (_, inbox) = http_get_text(srv.http_addr, "/ui/inbox/searchless").await;
     assert!(!inbox.contains("id=\"search-q\""));
-    // Its colours are theme tokens (measured at 4.5:1 or more in both
-    // themes), and at phone width it takes a line of its own.
+    // Its colours are theme tokens (their contrast is computed in
+    // `every_text_colour_reads_at_four_and_a_half_to_one`), and at phone
+    // width it takes a line of its own.
     let (_, root) = http_get_text(srv.http_addr, "/").await;
     let css = squeezed(style_element(&root));
     assert!(css.contains(".search-note{margin:016px10px;padding:8px12px;border-radius:7px;background:var(--surface);border:1pxsolidvar(--accent);color:var(--fg);"), "{css}");
