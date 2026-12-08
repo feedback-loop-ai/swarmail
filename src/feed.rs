@@ -605,6 +605,140 @@ mod tests {
         assert!(scanning.next().await.is_none(), "no row after the stop");
     }
 
+    /// One accepted mail over real SMTP; the stored id the `250` names.
+    async fn smtp_mail(addr: std::net::SocketAddr, subject: &str) -> String {
+        use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+        let (read, mut write) = tokio::net::TcpStream::connect(addr)
+            .await
+            .unwrap()
+            .into_split();
+        let mut read = tokio::io::BufReader::new(read);
+        let mut line = String::new();
+        let mut steps = vec![
+            String::new(),
+            "HELO feed\r\n".into(),
+            "MAIL FROM:<s@x.io>\r\n".into(),
+            "RCPT TO:<r@x.io>\r\n".into(),
+            "DATA\r\n".into(),
+            format!("Subject: {subject}\r\n\r\nbody\r\n.\r\n"),
+        ];
+        for step in steps.drain(..) {
+            write.write_all(step.as_bytes()).await.unwrap();
+            line.clear();
+            read.read_line(&mut line).await.unwrap();
+            assert!(line.as_bytes()[0] < b'4', "{line}");
+        }
+        line.split_whitespace().last().unwrap().to_string()
+    }
+
+    /// The next server-sent frame from a raw HTTP/1.1 stream: chunk sizes
+    /// and blank lines are skipped, `event:` names the frame and `data:`
+    /// completes it (this route always sends single-line data). A frame
+    /// that never comes fails the test instead of hanging it.
+    async fn wire_frame<R: tokio::io::AsyncBufRead + Unpin>(read: &mut R) -> Frame {
+        use tokio::io::AsyncBufReadExt;
+        let mut event = String::new();
+        loop {
+            let mut line = String::new();
+            tokio::time::timeout(
+                std::time::Duration::from_secs(10),
+                read.read_line(&mut line),
+            )
+            .await
+            .expect("a feed frame within ten seconds")
+            .unwrap();
+            let line = line.trim_end();
+            if let Some(name) = line.strip_prefix("event:") {
+                event = name.trim().to_string();
+            } else if let Some(data) = line.strip_prefix("data:") {
+                return (event, data.trim().to_string());
+            }
+        }
+    }
+
+    /// Decision 0148 §2 over real SMTP and HTTP, deterministically: the
+    /// feed subscribes when the request is answered, before its scan; the
+    /// scan is then held at its gate while four mails are accepted over
+    /// SMTP into a firehose that holds two. Released, the scan carries all
+    /// four (mail sent while the client was connecting is delivered), the
+    /// receiver reports the lag, and the repair is a fresh scan of the
+    /// store — again all four — before the two notifications still queued
+    /// arrive.
+    #[tokio::test]
+    async fn a_lagged_wire_feed_is_repaired_by_a_fresh_scan() {
+        use tokio::io::AsyncWriteExt;
+        crate::store::FIREHOSE_CAP_SEAM.with(|cap| cap.set(Some(2)));
+        let cfg = crate::config::Config {
+            smtp_listen: "127.0.0.1:0".into(),
+            http_listen: "127.0.0.1:0".into(),
+            pop3_listen: "127.0.0.1:0".into(),
+            mailslurper_listen: None,
+            max_per_inbox: 0,
+            data_file: None,
+            tls_cert: None,
+            tls_key: None,
+            smtp: Default::default(),
+            pop3_idle_timeout: crate::pop3::DEFAULT_IDLE_TIMEOUT,
+            dns_policy: None,
+            link_reachability: crate::deliverability::LinkReachability::Off,
+        };
+        let srv = crate::run_on(&cfg).await.unwrap();
+        crate::store::FIREHOSE_CAP_SEAM.with(|cap| cap.set(None));
+        let held = srv
+            .store
+            .scan_gate()
+            .acquire_many_owned(crate::store::SCAN_JOBS as u32)
+            .await
+            .unwrap();
+        let (read, mut write) = tokio::net::TcpStream::connect(srv.http_addr)
+            .await
+            .unwrap()
+            .into_split();
+        let request = format!(
+            "GET /api/v1/feed HTTP/1.1\r\nHost: {}\r\n\r\n",
+            srv.http_addr
+        );
+        write.write_all(request.as_bytes()).await.unwrap();
+        let mut read = tokio::io::BufReader::new(read);
+        let begin = (BEGIN.to_string(), r#"{"reason":"initial"}"#.to_string());
+        assert_eq!(wire_frame(&mut read).await, begin);
+        let mut sent = Vec::new();
+        for n in 0..4 {
+            sent.push(smtp_mail(srv.smtp_addr, &format!("held {n}")).await);
+        }
+        drop(held);
+        let mut want = sent.clone();
+        want.sort();
+        let mut scans = Vec::new();
+        for reason in ["initial", "lag"] {
+            if reason == "lag" {
+                let lag = (BEGIN.to_string(), r#"{"reason":"lag"}"#.to_string());
+                assert_eq!(wire_frame(&mut read).await, lag);
+            }
+            let (event, data) = wire_frame(&mut read).await;
+            assert_eq!(event, ROWS, "{data}");
+            let rows: Vec<serde_json::Value> = serde_json::from_str(&data).unwrap();
+            let mut ids: Vec<String> = rows
+                .iter()
+                .map(|row| row["id"].as_str().unwrap().to_string())
+                .collect();
+            ids.sort();
+            scans.push(ids);
+            assert_eq!(
+                wire_frame(&mut read).await,
+                (END.to_string(), "{}".to_string())
+            );
+        }
+        assert_eq!(scans, [want.clone(), want]);
+        for id in &sent[2..] {
+            let (event, data) = wire_frame(&mut read).await;
+            assert_eq!(event, ARRIVAL, "{data}");
+            assert!(data.contains(&format!(r#""id":"{id}""#)), "{data}");
+        }
+        drop((read, write));
+        srv.stop().await;
+    }
+
     #[tokio::test]
     async fn the_store_wire_stream_yields_events() {
         let store = Arc::new(Store::new(0));

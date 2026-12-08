@@ -47,6 +47,31 @@ const WATCHER_CAP: usize = 16;
 /// at the back of its deque, and its newest mail by `(received_ms, id)`.
 pub type InboxNewest = (String, usize, Option<i64>, Option<Arc<Email>>);
 
+/// How many accepted mails a store-wide receiver may fall behind by before
+/// it lags: the webhook dispatcher and every store-wide feed read this one
+/// channel (decision 0148 §2 repairs a lagged feed with a fresh scan).
+const FIREHOSE_CAP: usize = 8192;
+
+#[cfg(test)]
+thread_local! {
+    /// Test seam (decision 0020 rule 4): a smaller firehose for the stores
+    /// built on this thread, so a test can make a store-wide receiver lag
+    /// with a handful of real SMTP deliveries instead of thousands. A
+    /// current-thread `#[tokio::test]` builds its server's store on the
+    /// test's own thread, so no other test sees the setting.
+    pub(crate) static FIREHOSE_CAP_SEAM: std::cell::Cell<Option<usize>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// The firehose's capacity: [`FIREHOSE_CAP`], or the test seam's.
+fn firehose_cap() -> usize {
+    #[cfg(test)]
+    if let Some(cap) = FIREHOSE_CAP_SEAM.with(std::cell::Cell::get) {
+        return cap;
+    }
+    FIREHOSE_CAP
+}
+
 /// How many store-wide feed scans may enumerate the retained ids at once
 /// (decision 0148 §2). A waiting scan has already subscribed, so waiting
 /// here loses nothing.
@@ -304,7 +329,7 @@ impl Store {
     }
 
     pub fn new(max_per_inbox: usize) -> Self {
-        let (global_tx, _) = broadcast::channel(8192);
+        let (global_tx, _) = broadcast::channel(firehose_cap());
         Self {
             reports: Service::default(),
             inboxes: DashMap::new(),
@@ -1039,6 +1064,13 @@ impl Store {
             .await
             .expect("the scan gate is never closed");
         Self::offload(move || self.retained_ids()).await
+    }
+
+    /// Test seam: the store-wide feed's scan gate, so a test can hold every
+    /// scan after its feed subscribed and before it enumerates.
+    #[cfg(test)]
+    pub(crate) fn scan_gate(&self) -> Arc<tokio::sync::Semaphore> {
+        self.scan_gate.clone()
     }
 
     /// One page of the name-sorted inbox list with, per inbox, its count,
