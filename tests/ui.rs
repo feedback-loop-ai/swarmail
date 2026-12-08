@@ -2394,16 +2394,28 @@ async fn the_stream_keeps_the_paged_directory_behind_a_disclosure() {
 }
 
 /// The stream opens the one store-wide feed; an inbox page opens its own;
-/// the wall opens none. One construction site, one connection per page.
+/// the wall opens none at boot, and the store-wide feed only while a mail
+/// search runs (decision 0148, mail search clarification). One
+/// construction site, one connection per page: opening replaces the page's
+/// connection, and a closed connection's late callbacks are ignored.
 #[tokio::test]
 async fn each_view_opens_at_most_one_feed() {
     let srv = start().await;
     let script = served_script(srv.http_addr).await;
     assert_eq!(script.matches("new EventSource(").count(), 1);
-    assert!(script.contains("const feed = new EventSource(path);"));
+    let open = function_body(&script, "function openFeed(path) {");
+    assert!(
+        open.contains("const source = new EventSource(path);"),
+        "{open}"
+    );
+    assert!(open.contains("feed = source;"), "{open}");
+    assert!(
+        open.contains("if (feed === source) handler(event);"),
+        "{open}"
+    );
     let path = function_body(&script, "function feedPath() {");
     assert!(
-        path.contains("if (mode === 'stream') return '/api/v1/feed';"),
+        path.contains("if (mode === 'stream') return STORE_FEED;"),
         "{path}"
     );
     assert!(
@@ -2412,9 +2424,30 @@ async fn each_view_opens_at_most_one_feed() {
     );
     assert!(path.contains("return null;"), "{path}");
     assert_eq!(script.matches("'/api/v1/feed'").count(), 1);
+    assert!(script.contains("const STORE_FEED = '/api/v1/feed';"));
+    // openFeed is called at boot with the page's path, and on the wall by
+    // the search, which closes it again when the query is cleared.
+    assert_eq!(
+        script.matches("openFeed(").count(),
+        3,
+        "definition and two callers"
+    );
+    let edited = function_body(&script, "function searchEdited() {");
+    assert!(
+        edited.contains("if (mode === 'wall') openFeed(STORE_FEED);"),
+        "{edited}"
+    );
+    let end = function_body(&script, "function endSearch() {");
+    assert!(end.contains("if (mode === 'wall') closeFeed();"), "{end}");
+    let close = function_body(&script, "function closeFeed() {");
+    assert!(
+        close.contains("feed.close();") && close.contains("feed = null;"),
+        "{close}"
+    );
     for event in ["'threads'", "'begin'", "'rows'", "'end'", "'arrival'"] {
         assert!(
-            script.contains(&format!("feed.addEventListener({event}")),
+            open.contains(&format!("source.addEventListener(\n    {event}"))
+                || open.contains(&format!("source.addEventListener({event}")),
             "the feed listens for {event}"
         );
     }
@@ -2515,29 +2548,50 @@ async fn pause_freezes_the_list_and_resume_paints_every_observed_receipt() {
     let toggle = function_body(&script, "function togglePause() {");
     for needle in [
         "if (!baseline) return;",
-        "frozen = new Map(members);",
-        "for (const [id, s] of pending) {",
-        "if (!members.has(id)) members.set(id, s);",
-        "pending.clear();",
+        "if (manualPause) release('pause');",
+        "else hold('pause');",
     ] {
         assert!(toggle.contains(needle), "{needle}: {toggle}");
     }
-    let observe = function_body(&script, "function observe(s) {");
+    // Pause and an active search are two holds on one baseline: the first
+    // takes it, receipts are counted once, and they are painted only when
+    // both have ended.
+    let hold = function_body(&script, "function hold(kind) {");
+    assert!(hold.contains("if (first && baseline) freeze();"), "{hold}");
+    let freeze = function_body(&script, "function freeze() {");
+    assert!(freeze.contains("frozen = new Map(members);") && freeze.contains("pending.clear();"));
+    let release = function_body(&script, "function release(kind) {");
+    for needle in [
+        "if (held() || frozen === null) return;",
+        "for (const [id, s] of pending) {",
+        "if (!members.has(id)) members.set(id, s);",
+        "pending.clear();",
+        "frozen = null;",
+    ] {
+        assert!(release.contains(needle), "{needle}: {release}");
+    }
     assert!(
-        observe.contains(
-            "if (paused && !frozen.has(s.id) && !pending.has(s.id)) pending.set(s.id, s);"
-        )
+        function_body(&script, "function held() {").contains("return manualPause || searchHold;")
     );
+    // A hold taken before the first scan ends starts from that scan.
+    assert!(
+        function_body(&script, "function onEnd() {").contains("if (first && held()) freeze();")
+    );
+    let observe = function_body(&script, "function observe(s) {");
+    assert!(observe.contains(
+        "if (frozen !== null && !frozen.has(s.id) && !pending.has(s.id)) pending.set(s.id, s);"
+    ));
     let pause = function_body(&script, "function paintPause() {");
     assert!(pause.contains("node.disabled = !baseline;"));
+    assert!(pause.contains("setPressed(node, manualPause);"));
     assert!(
         pause.contains(
             "'Paused · ' + (pausedInterrupted ? 'at least ' : '') + pending.size + ' new'"
         )
     );
-    // The painted list while paused is the frozen copy; rows seen in a scan
+    // The painted list while held is the frozen copy; rows seen in a scan
     // are observed even when the scan never finishes.
-    assert!(script.contains("return paused ? frozen : members;"));
+    assert!(script.contains("return frozen !== null ? frozen : members;"));
     assert!(
         function_body(&script, "function onRows(list) {").contains("if (baseline) observe(s);")
     );
@@ -2577,11 +2631,11 @@ async fn the_wall_walks_the_list_sorts_and_hides_idle() {
     );
     let order = function_body(&script, "function wallOrder(now) {");
     for needle in [
-        "!(hideIdle && item.newest && ageOf(item.newest.received_ms, now) > IDLE_MS)",
+        "!(hideIdle && item.latest && ageOf(item.latest.received_ms, now) > IDLE_MS)",
         "const byName = (a, b) => a.order - b.order;",
         "if (wallSort === 'name') return items.sort(byName);",
         "if (wallSort === 'count') return items.sort((a, b) => b.count - a.count || byName(a, b));",
-        "return b.newest.received_ms - a.newest.received_ms || byName(a, b);",
+        "return b.latest.received_ms - a.latest.received_ms || byName(a, b);",
     ] {
         assert!(order.contains(needle), "{needle}: {order}");
     }
@@ -2746,4 +2800,271 @@ async fn the_new_controls_take_their_colours_from_both_themes() {
     let squeezed_css = squeezed(css);
     assert!(squeezed_css.contains(r#".fchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}"#));
     assert!(squeezed_css.contains("color:var(--warn-ink);}"));
+}
+
+// ---------- mail search in the stream and the wall (issue #507, 2026-12-08) ----------
+
+/// One labelled search box in the status bar of both views, with the field
+/// it searches beside it; an inbox page has none.
+#[tokio::test]
+async fn the_search_box_sits_in_the_status_bar_of_both_views() {
+    let srv = start().await;
+    let controls = r#"<div class="search" role="search"><label class="search-label" for="search-q">Search mail</label><select id="search-kind" aria-label="Search in"><option value="containing">Everything</option><option value="from">Sender</option><option value="to">Recipient</option><option value="subject">Subject</option></select><input id="search-q" type="search" placeholder="Sender, recipient, subject or text" autocomplete="off" spellcheck="false"></div>"#;
+    for path in ["/", "/ui/wall"] {
+        let (_, page) = http_get_text(srv.http_addr, path).await;
+        let bar = page
+            .split_once(r#"<header id="status" class="bar">"#)
+            .and_then(|(_, rest)| rest.split_once("</header>"))
+            .unwrap()
+            .0;
+        assert!(bar.contains(controls), "{path}: {bar}");
+        assert_eq!(page.matches("id=\"search-q\"").count(), 1, "{path}");
+        assert!(
+            page.contains(
+                r#"<div class="search-note" id="search-note" role="status" hidden></div>"#
+            ),
+            "{path}"
+        );
+    }
+    let (_, inbox) = http_get_text(srv.http_addr, "/ui/inbox/searchless").await;
+    assert!(!inbox.contains("id=\"search-q\""));
+    // Its colours are theme tokens (measured at 4.5:1 or more in both
+    // themes), and at phone width it takes a line of its own.
+    let (_, root) = http_get_text(srv.http_addr, "/").await;
+    let css = squeezed(style_element(&root));
+    assert!(css.contains(".search-note{margin:016px10px;padding:8px12px;border-radius:7px;background:var(--surface);border:1pxsolidvar(--accent);color:var(--fg);"), "{css}");
+    assert!(
+        css.contains(".search-note.problem{color:var(--err);"),
+        "{css}"
+    );
+    let phone = squeezed(block_after(
+        style_element(&root),
+        "@media (max-width: 680px)",
+    ));
+    assert!(
+        phone.contains(".search{flex-basis:100%;max-width:none;order:10;}"),
+        "{phone}"
+    );
+    let script = served_script(srv.http_addr).await;
+    assert!(script.contains("if (searchInput) bindSearch();"));
+    let bind = function_body(&script, "function bindSearch() {");
+    assert!(bind.contains("searchInput.addEventListener('input', searchEdited);"));
+    assert!(bind.contains("searchKind.addEventListener('change', searchEdited);"));
+}
+
+/// The box uses the existing route, named once, with every value encoded
+/// by `URLSearchParams`: the trimmed query, the chosen field, the offset,
+/// a 50-mail page and, for a scoped stream, one inbox per request. Requests
+/// are debounced by 250 ms, one is outstanding at a time, one action sends
+/// at most eight, and an answer for an older generation is dropped.
+#[tokio::test]
+async fn the_search_box_sends_bounded_requests_to_the_existing_route() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    assert_eq!(script.matches("/api/v1/search").count(), 1);
+    let url = function_body(&script, "function searchUrl(query, kind, inbox, start) {");
+    for needle in [
+        "const params = new URLSearchParams();",
+        "params.set('kind', kind);",
+        "params.set('query', query);",
+        "params.set('start', String(start));",
+        "params.set('limit', String(SEARCH_PAGE));",
+        "if (inbox !== null) params.set('inbox', inbox);",
+        "return '/api/v1/search?' + params.toString();",
+    ] {
+        assert!(url.contains(needle), "{needle}: {url}");
+    }
+    for needle in [
+        "const SEARCH_DELAY_MS = 250;",
+        "const SEARCH_PAGE = 50;",
+        "const SEARCH_BUDGET = 8;",
+    ] {
+        assert!(script.contains(needle), "{needle}");
+    }
+    let edited = function_body(&script, "function searchEdited() {");
+    for needle in [
+        "clearTimeout(search.timer);",
+        "search.gen++;",
+        "const query = searchInput.value.trim();",
+        "if (!query) {\n    endSearch();\n    return;\n  }",
+        "}, SEARCH_DELAY_MS);",
+    ] {
+        assert!(edited.contains(needle), "{needle}: {edited}");
+    }
+    let kick = function_body(&script, "function kickSearch() {");
+    assert!(kick.contains(
+        "if (search.inflight || search.ready !== search.gen || search.started === search.gen) return;"
+    ));
+    assert!(kick.contains("search.scopes = mode === 'stream' && chosen.length ? chosen : [null];"));
+    let drive = function_body(&script, "async function driveSearch(gen) {");
+    for needle in [
+        "if (search.inflight || gen !== search.gen) return;",
+        "let budget = mode === 'wall' ? 1 : SEARCH_BUDGET;",
+        "while (budget > 0 && searchHasMore()) {",
+        "search.inflight = true;",
+        "search.inflight = false;",
+        "if (gen !== search.gen) {\n      kickSearch();\n      return;\n    }",
+    ] {
+        assert!(drive.contains(needle), "{needle}: {drive}");
+    }
+    // Nothing but a person's edit or a click starts a search.
+    for owner in [
+        "function onArrival(s) {",
+        "async function readWall() {",
+        "function onEnd() {",
+    ] {
+        assert!(!function_body(&script, owner).contains("Search"), "{owner}");
+    }
+}
+
+/// Over real SMTP, the existing route answers exactly what the box sends:
+/// a `URLSearchParams` query with `+` for spaces and percent escapes finds
+/// the mail by subject, by text and by the envelope sender; the answer
+/// names each hit's stored id and inbox; a hostile subject comes back as
+/// JSON data; an inbox scope narrows it; and field syntax in a default
+/// search is refused by name, which the box shows as text.
+#[tokio::test]
+async fn the_existing_search_route_answers_what_the_box_sends() {
+    const IMG: &str = "<img src=x onerror=alert(1)>";
+    let srv = start().await;
+    send_headers(srv.smtp_addr, "search-a", &[], &format!("{IMG} Reset & go")).await;
+    send_headers(srv.smtp_addr, "search-b", &[], "Other subject").await;
+    let addr = srv.http_addr;
+    let get = |path: String| async move { http_json(addr, "GET", &path, None).await };
+    // `URLSearchParams` spells "<img src=x" as %3Cimg+src%3Dx.
+    let (st, body) =
+        get("/api/v1/search?kind=containing&query=%3Cimg+src%3Dx&start=0&limit=50".into()).await;
+    assert_eq!(st, 200, "{body}");
+    assert_eq!(body["messages_count"], 1, "{body}");
+    let hit = &body["messages"][0];
+    assert_eq!(hit["Username"], "search-a");
+    assert_eq!(hit["Subject"], format!("{IMG} Reset & go"));
+    let id = hit["ID"].as_str().unwrap().to_string();
+    let (_, stored) = http_json(
+        srv.http_addr,
+        "GET",
+        &format!("/api/v1/messages/{id}"),
+        None,
+    )
+    .await;
+    assert_eq!(stored["inbox"], "search-a", "the hit's ID is the stored id");
+    let (_, subject) =
+        get("/api/v1/search?kind=subject&query=reset+%26+go&start=0&limit=50".into()).await;
+    assert_eq!(subject["messages_count"], 1, "{subject}");
+    let (_, sender) =
+        get("/api/v1/search?kind=from&query=sender%40x.io&start=0&limit=50".into()).await;
+    assert_eq!(sender["messages_count"], 2, "{sender}");
+    let (_, scoped) =
+        get("/api/v1/search?kind=from&query=sender%40x.io&start=0&limit=50&inbox=search-b".into())
+            .await;
+    assert_eq!(scoped["messages_count"], 1, "{scoped}");
+    assert_eq!(scoped["messages"][0]["Username"], "search-b");
+    let (st, refused) =
+        get("/api/v1/search?kind=containing&query=go+to%3Ax&start=0&limit=50".into()).await;
+    assert_eq!(st, 400, "{refused}");
+    assert!(
+        refused["error"]
+            .as_str()
+            .unwrap()
+            .contains("unsupported search prefix")
+    );
+    // The box reads the count and the hits, and shows a refusal by name.
+    let script = served_script(srv.http_addr).await;
+    let take = function_body(&script, "function takeSearchPage(body) {");
+    assert!(
+        take.contains("search.total += body.messages_count;"),
+        "{take}"
+    );
+    assert!(
+        take.contains(
+            "if (!search.byInbox.has(hit.Username)) search.byInbox.set(hit.Username, hit);"
+        )
+    );
+    let drive = function_body(&script, "async function driveSearch(gen) {");
+    assert!(drive.contains("const refused = Boolean(result) && result.status === 400;"));
+    assert!(drive.contains(
+        "search.problem = refused && body && typeof body.error === 'string' ? body.error : '';"
+    ));
+    srv.stop().await;
+}
+
+/// The query, the counts and every returned field reach the page as text:
+/// the label is built from `el` nodes, the rows are the stream's own rows
+/// from stored summaries, and a hit the live list cannot join is counted,
+/// never painted from the search envelope's formatted fields.
+#[tokio::test]
+async fn search_text_is_painted_as_text_only() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    let label = function_body(&script, "function paintSearchNote(found) {");
+    assert!(
+        label.contains("const quoted = '“' + searchInput.value.trim() + '”';"),
+        "{label}"
+    );
+    assert!(label.contains("node.replaceChildren(...parts);"), "{label}");
+    for sink in [
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        ".href",
+        "style",
+    ] {
+        assert!(!label.contains(sink), "{sink}: {label}");
+    }
+    let rows = function_body(&script, "function searchRows() {");
+    assert!(rows.contains("const s = summaryOf(hit.ID);"), "{rows}");
+    assert!(rows.contains("else missing++;"), "{rows}");
+    assert!(rows.contains("rows.sort(byReceipt);"), "{rows}");
+    assert!(rows.contains("rows: rows.slice(0, SEARCH_PAGE)"), "{rows}");
+    for state in [
+        "'Searching for ' + quoted + '…'",
+        "' was refused'",
+        "' failed. '",
+        "searchButton('Retry'",
+        "searchButton('Continue'",
+        "' · showing ' + found.rows.length + ' of ' + search.total",
+        "' arrived meanwhile; clear the search to see '",
+        "'No mail matches this search.'",
+        "'No inbox has mail matching this search.'",
+    ] {
+        assert!(script.contains(state), "the script lacks {state}");
+    }
+}
+
+/// Clearing the box returns at once to the live view: the search hold is
+/// released (the list then shows every receipt counted meanwhile, unless
+/// Pause still holds it), the content filters come back as they were, and
+/// on the wall the search's feed is closed and the ordinary tiles return.
+#[tokio::test]
+async fn clearing_the_search_returns_to_the_live_view() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    let end = function_body(&script, "function endSearch() {");
+    for needle in [
+        "clearTimeout(search.timer);",
+        "search.active = false;",
+        "release('search');",
+        "if (mode === 'wall') closeFeed();",
+        "repaintView();",
+    ] {
+        assert!(end.contains(needle), "{needle}: {end}");
+    }
+    let paint = function_body(&script, "function paintStream() {");
+    assert!(paint.contains("for (const node of document.querySelectorAll('[data-filter]')) node.disabled = search.active;"));
+    assert!(paint.contains("const all = found ? found.rows : Array.from(source.values()).filter(matches).sort(byReceipt);"));
+    // A change of the stream's inbox chips re-scopes an active search.
+    assert!(script.contains("if (search.active) searchEdited();"));
+    // On the wall a search narrows the tiles to inboxes with a match, each
+    // showing that match, with the inbox's own count and activity.
+    let order = function_body(&script, "function wallOrder(now) {");
+    assert!(
+        order.contains("(search.active ? searchTiles() : wallItems)"),
+        "{order}"
+    );
+    let tiles = function_body(&script, "function searchTiles() {");
+    assert!(tiles.contains("count: base ? base.count : 0,"), "{tiles}");
+    assert!(
+        tiles.contains("latest: base ? base.latest : summary,"),
+        "{tiles}"
+    );
 }

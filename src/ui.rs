@@ -126,6 +126,18 @@ fn view_links(view: View) -> String {
     )
 }
 
+/// The status bar's mail search (issue #507), on the stream and the wall:
+/// one labelled box and the field it searches. The script sends the query
+/// to the existing `GET /api/v1/search`; an inbox page has no box.
+fn search_controls(view: View) -> &'static str {
+    match view {
+        View::Inbox => "",
+        View::Stream | View::Wall => {
+            r#"<div class="search" role="search"><label class="search-label" for="search-q">Search mail</label><select id="search-kind" aria-label="Search in"><option value="containing">Everything</option><option value="from">Sender</option><option value="to">Recipient</option><option value="subject">Subject</option></select><input id="search-q" type="search" placeholder="Sender, recipient, subject or text" autocomplete="off" spellcheck="false"></div>"#
+        }
+    }
+}
+
 /// The run console's page: one status bar over the panes of `main`. No mail
 /// is rendered server-side. The `data-*` attributes are the only state the
 /// script needs (`#view` names the view and, on an inbox page, the inbox and
@@ -135,9 +147,10 @@ fn view_links(view: View) -> String {
 fn shell(title: &str, view: View, main: String) -> Html<String> {
     let title = esc(title);
     let views = view_links(view);
+    let search = search_controls(view);
     Html(format!(
         r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="{CSP}"><title>{title} · Swarmail</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style></head>
-<body class="app"><header id="status" class="bar"><div class="brand">{LOGO}Swarmail</div>{views}<div class="muted">Built for a program waiting on mail. · <a href="/">inboxes</a> · <a href="/llms.txt">llms.txt</a> · <a href="/openapi.json">openapi</a></div><div class="endpoints" aria-label="Listeners"><span class="ep" id="listener-smtp">SMTP <b>unknown</b></span><span class="ep" id="listener-pop3">POP3 <b>unknown</b></span><span class="ep" id="listener-http">HTTP <b>unknown</b></span></div><div class="stats tnum"><span title="Mail accepted over the store's lifetime"><b id="count-accepted">–</b> accepted (lifetime)</span><span class="dropped" title="Mail evicted by the per-inbox cap over the store's lifetime"><b id="count-dropped">–</b> dropped (evicted by cap, lifetime)</span></div><span class="spacer"></span><span class="chip chaos-unknown" id="chaos">Chaos unknown</span><span class="live" id="live"><span class="pulse"></span><span>Connecting</span></span></header>
+<body class="app"><header id="status" class="bar"><div class="brand">{LOGO}Swarmail</div>{views}{search}<div class="muted">Built for a program waiting on mail. · <a href="/">inboxes</a> · <a href="/llms.txt">llms.txt</a> · <a href="/openapi.json">openapi</a></div><div class="endpoints" aria-label="Listeners"><span class="ep" id="listener-smtp">SMTP <b>unknown</b></span><span class="ep" id="listener-pop3">POP3 <b>unknown</b></span><span class="ep" id="listener-http">HTTP <b>unknown</b></span></div><div class="stats tnum"><span title="Mail accepted over the store's lifetime"><b id="count-accepted">–</b> accepted (lifetime)</span><span class="dropped" title="Mail evicted by the per-inbox cap over the store's lifetime"><b id="count-dropped">–</b> dropped (evicted by cap, lifetime)</span></div><span class="spacer"></span><span class="chip chaos-unknown" id="chaos">Chaos unknown</span><span class="live" id="live"><span class="pulse"></span><span>Connecting</span></span></header>
 {main}
 <div class="toast" id="toast" hidden></div><noscript><div class="card muted">This console is live and needs JavaScript; the JSON API works without it.</div></noscript><script>{SCRIPT}</script></body></html>"#
     ))
@@ -184,7 +197,7 @@ fn stream_console(rail: String, directory_open: bool) -> Html<String> {
         "stream",
         View::Stream,
         format!(
-            r#"<main id="panes" data-pane="stream" data-view="stream"><section id="stream" class="pane stream" aria-label="Every inbox"><div class="pane-head"><span class="stream-title">Every inbox</span><span class="muted tnum" id="stream-count"></span><span class="spacer"></span><button class="btn pause" id="pause" type="button" aria-pressed="false" disabled><span class="pulse"></span><span>Live</span></button></div><div class="filters"><div class="fgroup" id="inbox-chips" role="group" aria-label="Inboxes"></div><div class="fgroup" role="group" aria-label="Contents"><button class="fchip" type="button" data-filter="code" aria-pressed="false">Has a code</button><button class="fchip" type="button" data-filter="link" aria-pressed="false">Has a link</button><button class="fchip" type="button" data-filter="attachment" aria-pressed="false">Has an attachment</button><button class="btn ghost" id="clear-filters" type="button">Show all</button></div></div><div class="feed-note" id="feed-note" role="status" hidden></div><details class="directory" id="directory"{open}><summary>Inbox directory</summary>{rail}</details><div id="view" class="srows" data-inbox="" data-view="stream"></div><div class="more" id="more-slot"></div></section>{reader}</main>"#
+            r#"<main id="panes" data-pane="stream" data-view="stream"><section id="stream" class="pane stream" aria-label="Every inbox"><div class="pane-head"><span class="stream-title">Every inbox</span><span class="muted tnum" id="stream-count"></span><span class="spacer"></span><button class="btn pause" id="pause" type="button" aria-pressed="false" disabled><span class="pulse"></span><span>Live</span></button></div><div class="filters"><div class="fgroup" id="inbox-chips" role="group" aria-label="Inboxes"></div><div class="fgroup" role="group" aria-label="Contents"><button class="fchip" type="button" data-filter="code" aria-pressed="false">Has a code</button><button class="fchip" type="button" data-filter="link" aria-pressed="false">Has a link</button><button class="fchip" type="button" data-filter="attachment" aria-pressed="false">Has an attachment</button><button class="btn ghost" id="clear-filters" type="button">Show all</button></div></div><div class="feed-note" id="feed-note" role="status" hidden></div><div class="search-note" id="search-note" role="status" hidden></div><details class="directory" id="directory"{open}><summary>Inbox directory</summary>{rail}</details><div id="view" class="srows" data-inbox="" data-view="stream"></div><div class="more" id="more-slot"></div></section>{reader}</main>"#
         ),
     )
 }
@@ -205,7 +218,7 @@ fn wall_console(state: &AppState) -> Html<String> {
         "wall",
         View::Wall,
         format!(
-            r#"<main id="panes" data-pane="wall" data-view="wall" data-open="false"><section id="wall" class="pane wall" aria-label="Inbox wall"><div class="pane-head"><span class="stream-title">Inbox wall</span><span class="muted tnum" id="wall-total"></span><span class="spacer"></span><label class="sort">Sort <select id="wall-sort"><option value="latest">Latest activity</option><option value="name">Name</option><option value="count">Most mail</option></select></label><button class="fchip" type="button" id="hide-idle" aria-pressed="false">Hide idle</button></div><div class="empty" id="wall-empty"{hidden}>No inboxes yet — point SMTP at this server and send something.</div><div class="empty problem" id="wall-note" hidden></div><div id="view" class="tiles" data-inbox="" data-view="wall" data-route-domain="{domain}"></div></section>{reader}</main>"#
+            r#"<main id="panes" data-pane="wall" data-view="wall" data-open="false"><section id="wall" class="pane wall" aria-label="Inbox wall"><div class="pane-head"><span class="stream-title">Inbox wall</span><span class="muted tnum" id="wall-total"></span><span class="spacer"></span><label class="sort">Sort <select id="wall-sort"><option value="latest">Latest activity</option><option value="name">Name</option><option value="count">Most mail</option></select></label><button class="fchip" type="button" id="hide-idle" aria-pressed="false">Hide idle</button></div><div class="empty" id="wall-empty"{hidden}>No inboxes yet — point SMTP at this server and send something.</div><div class="empty problem" id="wall-note" hidden></div><div class="search-note" id="search-note" role="status" hidden></div><div id="view" class="tiles" data-inbox="" data-view="wall" data-route-domain="{domain}"></div></section>{reader}</main>"#
         ),
     )
 }
