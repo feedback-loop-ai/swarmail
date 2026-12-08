@@ -1,4 +1,4 @@
-//! The receipt summary of decision 0147 §3: the small, fixed set of stored
+//! The receipt summary of decision 0148 §3: the small, fixed set of stored
 //! fields the live stream paints per row and the inbox wall paints per tile.
 //!
 //! Every field is read from what ingest already stored (decision 0005):
@@ -11,7 +11,7 @@
 use crate::model::Email;
 use serde::Serialize;
 
-/// The byte budget of one display string (decision 0147 §3).
+/// The byte budget of one display string (decision 0148 §3).
 pub const DISPLAY_BYTES: usize = 256;
 
 /// How many codes and how many links a summary previews; the totals are
@@ -63,7 +63,7 @@ impl Preview {
     }
 }
 
-/// One retained receipt, as the stream and the wall see it (decision 0147
+/// One retained receipt, as the stream and the wall see it (decision 0148
 /// §3). The member set is closed: exactly these ten.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct MailSummary {
@@ -159,7 +159,7 @@ mod tests {
         assert_eq!(cut.text.chars().count(), DISPLAY_BYTES / 3);
     }
 
-    /// The member set is exactly the ten of decision 0147 §3, and a bare
+    /// The member set is exactly the ten of decision 0148 §3, and a bare
     /// fixture — no sender, no codes, unknown attachments — reads as nulls
     /// and empty previews.
     #[test]

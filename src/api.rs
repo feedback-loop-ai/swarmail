@@ -1105,7 +1105,7 @@ impl InboxPageQuery {
 
 /// One page of the sorted inbox names with their counts, the stamp of the
 /// mail most recently stored in each (decision 0134 §7) and the summary of
-/// each inbox's newest mail by `(received_ms, id)` (decision 0147 §5). The
+/// each inbox's newest mail by `(received_ms, id)` (decision 0148 §5). The
 /// summary is projected after the store read, outside every guard.
 pub(crate) fn inbox_page(store: &Store, limit: usize, offset: usize) -> Vec<InboxSummary> {
     store
@@ -1137,7 +1137,7 @@ pub struct InboxSummary {
     /// serialized; read from the store on each request, never persisted.
     pub last_received_ms: Option<i64>,
     /// The inbox's newest retained mail by `(received_ms, id)` as a receipt
-    /// summary (decision 0147 §3, §5), `null` if it holds none at the read.
+    /// summary (decision 0148 §3, §5), `null` if it holds none at the read.
     /// It may differ from the mail `last_received_ms` stamps: that one is
     /// the most recently stored, this one the latest stamped.
     pub newest: Option<crate::summary::MailSummary>,
@@ -2551,7 +2551,7 @@ async fn inbox_feed(
     .keep_alive(KeepAlive::default()))
 }
 
-/// `GET /api/v1/feed` (decision 0147 §1–§2): the store-wide receipt feed —
+/// `GET /api/v1/feed` (decision 0148 §1–§2): the store-wide receipt feed —
 /// a scan of every retained mail as bounded `rows` chunks between `begin`
 /// and `end`, then one `arrival` per accepted mail. It takes no query, and
 /// it subscribes before its first scan (decision 0002) — see

@@ -6166,7 +6166,7 @@ async fn openapi_documents_the_projection_and_the_two_fields() {
     assert!(healthz.contains("emails_dropped_total"), "{healthz}");
 }
 
-// ---------- the store-wide feed and the inbox summary (decision 0147) ----------
+// ---------- the store-wide feed and the inbox summary (decision 0148) ----------
 
 /// A server whose SMTP routes `<anything>@<inbox>.swarmail.test` to
 /// `<inbox>` (decision 0112), so one session can fill many inboxes.
@@ -6237,7 +6237,7 @@ fn ids_of(rows: &[serde_json::Value]) -> Vec<String> {
     ids
 }
 
-/// Decision 0147 §1–§2 over real SMTP: the scan carries every retained mail
+/// Decision 0148 §1–§2 over real SMTP: the scan carries every retained mail
 /// across inboxes in chunks of at most 200 — including mail older than any
 /// inbox view's newest 200 — then each accepted mail arrives once, from an
 /// inbox nobody named before too; a DATA refused by chaos sends nothing; and
@@ -6348,7 +6348,7 @@ async fn stream_head(addr: std::net::SocketAddr, path: &str, headers: &[&str]) -
     String::from_utf8(head).unwrap()
 }
 
-/// Decision 0147 §1: the store-wide feed takes no query, answers GET only,
+/// Decision 0148 §1: the store-wide feed takes no query, answers GET only,
 /// sits behind the loopback Host and Origin guard like every route, and
 /// grants no CORS.
 #[tokio::test]
@@ -6403,7 +6403,7 @@ async fn the_store_feed_refuses_queries_methods_and_foreign_callers() {
     assert!(!lower.contains("access-control-allow-origin"), "{head}");
 }
 
-/// Decision 0147 §3, §5 over real SMTP: each inbox item gains `newest`, the
+/// Decision 0148 §3, §5 over real SMTP: each inbox item gains `newest`, the
 /// summary of its latest-stamped mail — the stored id, size and stamp, the
 /// From address, the subject, the codes and links with their totals, the
 /// attachment count and first label — and nothing else from the mail.
@@ -6514,7 +6514,7 @@ async fn the_inbox_list_carries_the_newest_mail_summary() {
     assert_eq!(list, serde_json::json!([]));
 }
 
-/// Decision 0147 §3: hostile text in every summary field is carried as JSON
+/// Decision 0148 §3: hostile text in every summary field is carried as JSON
 /// data equal to what was stored — never markup — and a long subject is cut
 /// at a character boundary and marked.
 #[tokio::test]
@@ -6553,7 +6553,7 @@ async fn hostile_and_long_summary_text_is_data() {
     assert_eq!(&rows[0], newest, "the feed and the list carry one summary");
 }
 
-/// Decision 0147 in the published contract: the feed route with its
+/// Decision 0148 in the published contract: the feed route with its
 /// answers, the closed ten-member summary, `newest` required on every inbox
 /// item, and the agent guide naming both.
 #[tokio::test]

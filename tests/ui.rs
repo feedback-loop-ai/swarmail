@@ -1086,7 +1086,7 @@ async fn every_console_route_serves_the_three_panes_under_one_status_bar() {
             assert!(page.contains(id), "{path} lacks {id}");
         }
         assert_eq!(script_elements(&page).len(), 1, "{path}");
-        // Decision 0147: `/` opens on the stream across every inbox, the
+        // Decision 0148: `/` opens on the stream across every inbox, the
         // inbox routes on their inbox's messages.
         let main = if path == "/" {
             r#"<main id="panes" data-pane="stream" data-view="stream">"#
@@ -1183,7 +1183,7 @@ async fn the_no_inboxes_sentence_is_chosen_by_the_server() {
     );
 }
 
-/// AC7: the demo-only controls of the prototype are not here. Decision 0147
+/// AC7: the demo-only controls of the prototype are not here. Decision 0148
 /// admits toggle state for the stream's real filters and its Live/Paused
 /// control only; the chaos state stays a read-only span.
 #[tokio::test]
@@ -1301,7 +1301,7 @@ async fn enrichment_names_each_route_once_and_never_probes() {
 async fn the_stream_states_are_distinct_strings() {
     let srv = start().await;
     let script = served_script(srv.http_addr).await;
-    // Decision 0147: `/` watches every inbox at once, so the unscoped
+    // Decision 0148: `/` watches every inbox at once, so the unscoped
     // "pick an inbox" prompt gives way to the stream's own states —
     // connecting, empty and live, and nothing matching the filters — and
     // the inbox page keeps its scoped and failure states.
@@ -1330,7 +1330,7 @@ async fn the_only_write_is_the_confirmed_clear() {
     let srv = start().await;
     let script = served_script(srv.http_addr).await;
     assert_eq!(script.matches("method: 'DELETE'").count(), 1);
-    // Decision 0147: the clear names the inbox its confirmation was armed
+    // Decision 0148: the clear names the inbox its confirmation was armed
     // for, and lapses if that is no longer the open inbox.
     assert!(script.contains("fetch(api('messages', target), { method: 'DELETE' })"));
     assert!(script.contains("const target = clearTarget;"));
@@ -1651,7 +1651,7 @@ async fn the_stylesheet_shows_one_pane_at_phone_width_and_has_both_themes() {
     assert_eq!(css.matches("@media (max-width: 680px)").count(), 1);
     let phone = squeezed(block_after(css, "@media (max-width: 680px)"));
     assert!(phone.contains("#panes>.pane{display:none}"), "{phone}");
-    // Decision 0147: the list of visible panes covers the directory, the
+    // Decision 0148: the list of visible panes covers the directory, the
     // stream, the reader and the wall; each value of `data-pane` shows
     // exactly one of them.
     assert!(
@@ -2307,7 +2307,7 @@ async fn the_console_offers_remote_content_per_selection_only() {
     assert!(page.contains(note), "the legacy page carries the same note");
 }
 
-// ---------- the live stream and the inbox wall (issue #507, decision 0147) ----------
+// ---------- the live stream and the inbox wall (issue #507, decision 0148) ----------
 
 /// The script's body of `function name(…) {`, to its closing brace at the
 /// start of a line.

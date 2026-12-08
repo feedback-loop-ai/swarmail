@@ -48,7 +48,7 @@ const WATCHER_CAP: usize = 16;
 pub type InboxNewest = (String, usize, Option<i64>, Option<Arc<Email>>);
 
 /// How many store-wide feed scans may enumerate the retained ids at once
-/// (decision 0147 §2). A waiting scan has already subscribed, so waiting
+/// (decision 0148 §2). A waiting scan has already subscribed, so waiting
 /// here loses nothing.
 pub const SCAN_JOBS: usize = 2;
 
@@ -214,7 +214,7 @@ pub struct Store {
     /// and the persist mutex already order commits, 0014), so a slow fsync
     /// never starves the parse of the next mail.
     parse_gate: Arc<tokio::sync::Semaphore>,
-    /// Admission to the store-wide feed's id enumeration (decision 0147
+    /// Admission to the store-wide feed's id enumeration (decision 0148
     /// §2): [`SCAN_JOBS`] at once, on the blocking pool, so many browsers
     /// reconnecting together cannot all walk a large store at once.
     scan_gate: Arc<tokio::sync::Semaphore>,
@@ -1020,7 +1020,7 @@ impl Store {
     }
 
     /// The ids of every retained mail, in no particular order (decision
-    /// 0147 §2): the store-wide feed's scan list. Only the ids are cloned —
+    /// 0148 §2): the store-wide feed's scan list. Only the ids are cloned —
     /// no mail is pinned while the feed later resolves them in batches, so
     /// a mail removed meanwhile is simply not found. The walk takes the
     /// index's shard read guards one at a time and holds none on return.
@@ -1043,7 +1043,7 @@ impl Store {
 
     /// One page of the name-sorted inbox list with, per inbox, its count,
     /// the stamp at the back of its deque (decision 0134 §7) and its newest
-    /// mail by `(received_ms, id)` (decision 0147 §5). The names are listed
+    /// mail by `(received_ms, id)` (decision 0148 §5). The names are listed
     /// and paged first; each paged inbox is then read under one shard
     /// guard, so its count, tail stamp and winner are one observation and
     /// only the winner's `Arc` is cloned. An inbox emptied between the two
@@ -1423,7 +1423,7 @@ mod tests {
         );
     }
 
-    /// Decision 0147 §5: the winner is the greatest `(received_ms, id)`,
+    /// Decision 0148 §5: the winner is the greatest `(received_ms, id)`,
     /// not the deque's tail — inserted out of stamp order and with a tie —
     /// while the tail stamp stays 0134's; count, tail and winner come from
     /// one read, the page is by name, and an empty store pages nothing.
@@ -1469,7 +1469,7 @@ mod tests {
     }
 
     /// The scan list names every retained mail once and forgets removed
-    /// and evicted mail (decision 0147 §2).
+    /// and evicted mail (decision 0148 §2).
     #[test]
     fn retained_ids_follow_inserts_deletes_and_pruning() {
         let store = Store::new(2);

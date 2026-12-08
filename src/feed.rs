@@ -117,7 +117,7 @@ pub fn feed_stream(
         .map(|(event, data)| Ok(Event::default().event(event).data(data)))
 }
 
-// ---------- the store-wide receipt feed (decision 0147) ----------
+// ---------- the store-wide receipt feed (decision 0148) ----------
 //
 // One server-sent feed across every inbox, for the live stream. A frame is
 // never a whole view: the store may hold far more mail than one frame
@@ -160,7 +160,7 @@ fn summary_json<T: serde::Serialize>(value: &T) -> String {
     serde_json::to_string(value).expect("a summary serializes")
 }
 
-/// The store-wide feed's frames (decision 0147 §1–§2). `rx` is the
+/// The store-wide feed's frames (decision 0148 §1–§2). `rx` is the
 /// store-wide receiver the caller subscribed with before calling this —
 /// passing it in keeps the subscribe-before-scan order visible, as
 /// [`feed_events`] does. The ids are enumerated once per scan and resolved
@@ -424,7 +424,7 @@ mod tests {
         );
     }
 
-    // ---------- the store-wide feed (decision 0147) ----------
+    // ---------- the store-wide feed (decision 0148) ----------
 
     fn stamped(id: &str, inbox: &str, ms: i64) -> crate::model::Email {
         let mut mail = email(id, inbox, "to@x.io");

@@ -295,6 +295,6 @@ Proposed [0135](0135-preview-images.md) amends §§2 and 7 of this record for on
 
 Accepted by the operator on 2026-11-17 ([0135](0135-preview-images.md), acceptance note).
 
-## Dated pointer — 2026-12-08 (proposed 0147)
+## Dated pointer — 2026-12-08 (proposed 0148)
 
-Proposed [0147](0147-inbox-stream-wall.md) §6 extends §7 of this record, as accepted 0134 did, for two read-only metadata summaries only: the store-wide feed `GET /api/v1/feed` and the `newest` member of `GET /api/v1/inboxes` may carry a mail's stored attachment count and its first listed part's filename (or content type when it has none). They carry no bytes, no hash and no calendar detail, and `Email.attachments` stays `#[serde(skip)]`. It is a proposal until the operator accepts it; this record's ruling stands as written until then.
+Proposed [0148](0148-inbox-stream-wall.md) §6 extends §7 of this record, as accepted 0134 did, for two read-only metadata summaries only: the store-wide feed `GET /api/v1/feed` and the `newest` member of `GET /api/v1/inboxes` may carry a mail's stored attachment count and its first listed part's filename (or content type when it has none). They carry no bytes, no hash and no calendar detail, and `Email.attachments` stays `#[serde(skip)]`. It is a proposal until the operator accepts it; this record's ruling stands as written until then.

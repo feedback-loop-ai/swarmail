@@ -594,7 +594,7 @@ fn render_message(
         .iter()
         .map(|l| {
             // Shown and selectable, never a link: the address came from
-            // the mail (decision 0147, as in the console).
+            // the mail (decision 0148, as in the console).
             format!(r#"<div class="card mono">{}</div>"#, esc(l))
         })
         .collect::<String>();

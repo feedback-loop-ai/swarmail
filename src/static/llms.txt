@@ -381,7 +381,7 @@ naming the target and the cause), and a shutdown's undelivered backlog in
   `emails_dropped_total` (the `/metrics` counters) and each
   `GET /api/v1/inboxes` item carries `last_received_ms`, the server's stamp of
   the inbox's most recently stored mail.
-- `GET /api/v1/feed` — one server-sent feed across every inbox (decision 0147,
+- `GET /api/v1/feed` — one server-sent feed across every inbox (decision 0148,
   proposed), for the web UI's live stream at `/`: a `begin` event
   (`{"reason":"initial"}`, or `{"reason":"lag"}` when the receiver fell
   behind), every retained mail as `rows` events of at most 200 summaries,

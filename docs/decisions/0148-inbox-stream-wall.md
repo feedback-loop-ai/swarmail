@@ -1,4 +1,4 @@
-# 0147 — A store-wide receipt feed and the newest mail on each inbox summary
+# 0148 — A store-wide receipt feed and the newest mail on each inbox summary
 
 - **Status:** proposed
 - **Date:** 2026-12-08

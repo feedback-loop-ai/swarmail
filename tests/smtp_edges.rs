@@ -2355,7 +2355,7 @@ async fn auth_control_names_refuse_without_identity_change() {
 
     let (_, mut inboxes) = http_json(srv.http_addr, "GET", "/api/v1/inboxes", None).await;
     // Decision 0134 §7: every item also carries the server's ingest stamp,
-    // and decision 0147 §5 the newest mail's summary, which this test is not
+    // and decision 0148 §5 the newest mail's summary, which this test is not
     // about: read them as a number and an object and set them aside.
     for item in inboxes.as_array_mut().unwrap() {
         assert!(item["last_received_ms"].is_i64(), "{item}");
