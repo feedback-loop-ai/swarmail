@@ -521,28 +521,61 @@ fn op_fig(c: &Ctx, row: Option<&Row>, metric: &str) -> String {
     }
 }
 
+/// The rows 0132 §13.2's table reads for one target: the headline cost
+/// profile, its idle point and startup, the fixed facts, the retention
+/// slope, native `get` and `search` at fill 10,000 and concurrency 8,
+/// `wait-best` and the suite at parallelism 8. The operator's table and the
+/// README lead (decision 0146) both select through this one function.
+pub struct Pick<'a> {
+    pub cost: Option<&'a Row>,
+    pub idle: Option<&'a Row>,
+    pub start: Option<&'a Row>,
+    pub foot: Option<&'a Row>,
+    pub ret: Option<&'a Row>,
+    pub get: Option<&'a Row>,
+    pub search: Option<&'a Row>,
+    pub wait: Option<&'a Row>,
+    pub suite: Option<&'a Row>,
+}
+
+pub fn pick<'a>(c: &Ctx<'a>, t: &str) -> Pick<'a> {
+    let headline = s(&c.ev.protocol["headline"]["profile"]);
+    let rows: &'a [Row] = c.rows;
+    let key = |op: usize| Key {
+        op,
+        conc: 8,
+        scope: String::new(),
+    };
+    Pick {
+        cost: find_row(rows, "cost", headline, t),
+        idle: find_row(rows, "idle", headline, t),
+        start: find_row(rows, "startup", headline, t),
+        foot: find_row(rows, "footprint", "fixed facts", t),
+        ret: rows
+            .iter()
+            .find(|r| r.section == "retention" && r.target == t),
+        get: find_row(rows, "api", &api_group("native", 10000, &key(2)), t),
+        search: find_row(rows, "api", &api_group("native", 10000, &key(1)), t),
+        wait: find_row(rows, "waits", "wait-best", t),
+        suite: find_row(rows, "testexec", "parallelism 8", t),
+    }
+}
+
 pub fn operator_rows(c: &Ctx) -> Vec<Vec<String>> {
     let ev = c.ev;
-    let headline = s(&ev.protocol["headline"]["profile"]).to_owned();
     let mut out = Vec::new();
     for t in targets(ev) {
-        let cost = find_row(c.rows, "cost", &headline, &t);
-        let idle = find_row(c.rows, "idle", &headline, &t);
-        let start = find_row(c.rows, "startup", &headline, &t);
-        let foot = find_row(c.rows, "footprint", "fixed facts", &t);
-        let ret = c
-            .rows
-            .iter()
-            .find(|r| r.section == "retention" && r.target == t);
-        let key = |op: usize| Key {
-            op,
-            conc: 8,
-            scope: String::new(),
-        };
-        let get = find_row(c.rows, "api", &api_group("native", 10000, &key(2)), &t);
-        let search = find_row(c.rows, "api", &api_group("native", 10000, &key(1)), &t);
-        let wait = find_row(c.rows, "waits", "wait-best", &t);
-        let suite = find_row(c.rows, "testexec", "parallelism 8", &t);
+        let Pick {
+            cost,
+            idle,
+            start,
+            foot,
+            ret,
+            get,
+            search,
+            wait,
+            suite,
+        } = pick(c, &t);
         let mut short = Vec::new();
         for (name, r) in [
             ("cost", cost),

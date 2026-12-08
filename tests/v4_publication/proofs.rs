@@ -760,7 +760,7 @@ fn every_table_names_its_run_and_the_page_its_scope_and_command() {
 }
 
 #[test]
-fn the_navigation_points_at_the_write_up_with_dated_notes_and_quotes_nothing() {
+fn the_navigation_points_at_the_write_up_and_the_lead_with_dated_notes() {
     let read = |p: &str| std::fs::read_to_string(root().join(p)).unwrap();
     let evals = read("docs/evals/README.md");
     let guide = read("docs/guide/benchmarks.md");
@@ -793,11 +793,36 @@ fn the_navigation_points_at_the_write_up_with_dated_notes_and_quotes_nothing() {
     }
     assert!(guide.contains("[`docs/evals/v4-2026-12-06.md`](../evals/v4-2026-12-06.md)"));
     assert!(guide.contains("*Dated note, 2026-12-07 (#487):*"));
-    // The lines that say no comparison figure may be quoted stand as they
-    // were, and the top-level README is not pointed at the run.
-    assert!(guide.contains(
-        "This README and this guide state no\ncomparative numbers until admitted evidence exists to cite."
-    ));
+    // The lines that said no comparison figure may be quoted are replaced
+    // by dated lines that cite the run and the proposed decision (#490),
+    // and the statuses of the earlier runs keep their words.
+    let decision = "[0146](../decisions/0146-v4-readme-claim.md)";
+    let first = evals.find("**Status, ").unwrap();
+    assert!(
+        evals[first..].starts_with(&format!(
+            "**Status, 2026-12-07 (#490, part of #349): the README's lead quotes protocol v4's run of 2026-12-06, under decision {decision}.**"
+        )),
+        "the #490 status leads the statuses"
+    );
+    assert!(evals.contains(RUN) && evals.contains("only once the operator has accepted 0146"));
+    assert!(evals.contains(&format!(
+        "*Dated note, 2026-12-07 (#490):* what the top-level README may say from it is proposed in {decision}"
+    )));
+    assert!(guide.contains("*Dated note, 2026-12-07 (#490):* the README's lead quotes that run,"));
+    assert!(guide.contains(decision) && guide.contains(RUN));
+    assert!(guide.contains("only once the operator has accepted 0146"));
+    for gone in [
+        "comparative numbers until admitted evidence exists to cite.",
+        "and so far no results",
+        "nothing from it: what this guide and the README may state from that run is",
+    ] {
+        assert!(!guide.contains(gone), "{gone}");
+    }
+    assert!(!evals.contains("until then the README and [`docs/guide/benchmarks.md`](../guide/benchmarks.md) quote no figure from it"));
+    // The v2 throughput status keeps its words: no v2 figure is quoted.
     assert!(evals.contains("Until then the README and [`docs/guide/benchmarks.md`](../guide/benchmarks.md) quote no figure from it, and the statuses below are kept as they were."));
-    assert!(!read("README.md").contains("v4-2026-12-06"));
+    // The README points at the run only from its lead.
+    let readme = read("README.md");
+    let lead = crate::lead_proofs::block("README.md", &readme).unwrap();
+    assert!(!readme.replacen(lead, "", 1).contains("v4-2026-12-06"));
 }
