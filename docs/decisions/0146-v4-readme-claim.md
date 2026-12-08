@@ -102,10 +102,12 @@ how it checks parallel tests for interference and for mail nobody in the
 run sent (#438)." In the README and on the landing page it is replaced by
 this sentence:
 
-"On 2026-12-08 the operator chose option 1 for both the ruling on mail the run did not send (#438) and the ruling on keeping the test suite as frozen (#439)."
+"On 2026-12-08 the operator ruled on both questions this line used to call open, and changed neither the suite nor the measurement: a test whose own reading failed still counts as a harness result, which leaves MailHog's suite time unranked (#439), and parallel tests and mail nobody in the run sent are checked as before (#438)."
 
-The sentence states only that the rulings were made and what was chosen.
-It adds no claim about any server and changes no figure, rank, link or
+The sentence states only that the rulings were made and what was chosen:
+in both cases, to leave the suite and the measurement as they were. It
+repeats the lead's earlier fact that MailHog's suite time is unranked, and
+adds no claim about any server and changes no figure, rank, link or
 other sentence of the lead. Neither ruling changed the suite or the
 measurements, so the table is the same table: MailHog's eight-worker suite
 time stays unranked there, as before. The lead still prints this record's

@@ -321,7 +321,7 @@ fn the_lead_states_the_decisions_own_status() {
 
 /// The lead's sentence on #438 and #439, as 0146's addendum of 2026-12-08
 /// records it.
-const RULINGS: &str = "On 2026-12-08 the operator chose option 1 for both the ruling on mail the run did not send (#438) and the ruling on keeping the test suite as frozen (#439).";
+const RULINGS: &str = "On 2026-12-08 the operator ruled on both questions this line used to call open, and changed neither the suite nor the measurement: a test whose own reading failed still counts as a harness result, which leaves MailHog's suite time unranked (#439), and parallel tests and mail nobody in the run sent are checked as before (#438).";
 
 #[test]
 fn the_lead_states_the_rulings_of_2026_12_08_as_the_decision_records_them() {

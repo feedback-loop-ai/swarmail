@@ -33,3 +33,5 @@ Use the ordinary locked workspace test gate for baseline, individual mutation fa
 * Eager argument lookup or host setup can change which refusal wins or affect the gate host. Keep lookup and directory creation inside the shared function, substitute only the host call, and inspect sentinels before teardown.
 * A fitting chunk, an unrelated later failure or a noncompiling mutation can give false confidence. Establish fixture estimates, require the exact witness, and include only assertion failures from compiled tests in the receipt.
 * JSON escaping and nested prefixes can dominate a long label. Measure serialized bytes and use production formatters. Bounding an OS message or truncating a foreign token would change evidence. Document their reach and limits instead.
+
+*Dated note, 2026-12-08 (#501):* the operator has since ruled #438, option 1, "Leave it: such a run fails at sealing, as now.", and #439, option 1, "Keep the suite as frozen and say this on the published page, first among the limits of the MailSlurper rows." (decision 0132, addendum of 2026-12-08). Where this record treats either ruling as pending, that was the state on its own date.

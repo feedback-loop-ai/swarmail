@@ -437,7 +437,7 @@ pub fn outro(c: &Ctx) -> Vec<Vec<Seg>> {
             t(")."),
         ],
         vec![t(
-            "On 2026-12-08 the operator chose option 1 for both the ruling on mail the run did not send (#438) and the ruling on keeping the test suite as frozen (#439).",
+            "On 2026-12-08 the operator ruled on both questions this line used to call open, and changed neither the suite nor the measurement: a test whose own reading failed still counts as a harness result, which leaves MailHog's suite time unranked (#439), and parallel tests and mail nobody in the run sent are checked as before (#438).",
         )],
         vec![
             t("Agents: the "),
