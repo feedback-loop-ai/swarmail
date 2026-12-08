@@ -1601,13 +1601,22 @@ function paintPause() {
   node.setAttribute('title', manualPause ? 'Resume to show the mail that arrived while paused' : 'Pause to hold the list still while reading');
 }
 
-function paintFeedNote() {
-  const node = $('feed-note');
+// What the feed's state means for what is shown: a repair still running,
+// and a history the feed may have missed part of. The stream shows it above
+// its list; the wall, whose feed runs only during a search, in the search
+// note.
+function feedNoteText() {
   let text = '';
   if (staged !== null && baseline) text = 'Catching up with the store…';
   if (interrupted) {
     text = (text ? text + ' ' : '') + 'The feed was interrupted: every mail still stored is listed, but mail deleted, evicted or lost to a restart while disconnected may be missing.';
   }
+  return text;
+}
+
+function paintFeedNote() {
+  const node = $('feed-note');
+  const text = feedNoteText();
   node.textContent = text;
   node.hidden = !text;
 }
@@ -1699,8 +1708,9 @@ function onEnd() {
   if (history.inbox !== null) refreshHistory();
   // The first complete scan opens the newest mail on the stream, as an
   // inbox page does; on a phone the list stays in front until a row is
-  // chosen.
-  if (first && mode === 'stream' && selectedId === null && members.size) {
+  // chosen. While a search shows its results, the newest mail may not be
+  // one of them, so nothing is opened for the reader.
+  if (first && mode === 'stream' && selectedId === null && !search.active && members.size) {
     select(Array.from(members.values()).sort(byReceipt)[0].id, false);
   }
   schedulePaint();
@@ -1835,8 +1845,10 @@ function ageLabel(age) {
 function wallOrder(now) {
   const items = (search.active ? searchTiles() : wallItems).filter((item) => !(hideIdle && item.latest && ageOf(item.latest.received_ms, now) > IDLE_MS));
   const byName = (a, b) => a.order - b.order;
+  // An unknown count (a search tile not yet in the wall list) sorts last.
+  const countOf = (item) => (item.count === null ? -1 : item.count);
   if (wallSort === 'name') return items.sort(byName);
-  if (wallSort === 'count') return items.sort((a, b) => b.count - a.count || byName(a, b));
+  if (wallSort === 'count') return items.sort((a, b) => countOf(b) - countOf(a) || byName(a, b));
   return items.sort((a, b) => {
     if (a.latest && b.latest) return b.latest.received_ms - a.latest.received_ms || byName(a, b);
     if (a.latest) return -1;
@@ -1879,7 +1891,9 @@ function tile(item, now) {
     node.appendChild(el('span', 'answer none', 'No mail yet'));
     node.appendChild(el('span', 'tile-from', emptyAddress(item.name)));
   }
-  node.appendChild(el('span', 'tile-count muted tnum', plural(item.count, 'mail', 'mails')));
+  // Only a search tile can lack a count: its inbox is not in the wall list
+  // yet, and the next refresh fills it in.
+  node.appendChild(el('span', 'tile-count muted tnum', item.count === null ? 'Count and activity not known yet' : plural(item.count, 'mail', 'mails')));
   node.addEventListener('click', () => openTile(item));
   return node;
 }
@@ -2017,6 +2031,12 @@ function searchEdited() {
     if (mode === 'wall') openFeed(STORE_FEED);
   }
   search.state = 'loading';
+  // The previous query's matches are void at once: none stays painted, or
+  // clickable, under the new query while its request waits.
+  search.hits = new Map();
+  search.byInbox = new Map();
+  search.total = 0;
+  search.changed = false;
   const gen = search.gen;
   search.timer = setTimeout(() => {
     search.ready = gen;
@@ -2142,7 +2162,9 @@ function searchRows() {
 
 // The wall's tiles while searching: one per inbox with a match, showing
 // that match and its own stored answer, with the inbox's actual count and
-// latest activity for sorting and idle hiding.
+// latest activity for sorting and idle hiding. An inbox the wall list has
+// not shown yet has neither: its count and activity are unknown (null), not
+// zero mails or the matching mail's age.
 function searchTiles() {
   const items = [];
   for (const [name, hit] of search.byInbox) {
@@ -2160,9 +2182,9 @@ function searchTiles() {
         };
     items.push({
       name: name,
-      count: base ? base.count : 0,
+      count: base ? base.count : null,
       newest: newest,
-      latest: base ? base.latest : summary,
+      latest: base ? base.latest : null,
       order: base ? base.order : wallItems.length + items.length,
     });
   }
@@ -2220,6 +2242,9 @@ function paintSearchNote(found) {
   if (pending.size && !manualPause) {
     parts.push(el('span', 'muted', ' ' + (pausedInterrupted ? 'At least ' : '') + plural(pending.size, 'new mail', 'new mails') + ' arrived meanwhile; clear the search to see ' + (pending.size === 1 ? 'it' : 'them') + '.'));
   }
+  // The wall has no feed note of its own: its search carries the warning.
+  const gap = mode === 'wall' ? feedNoteText() : '';
+  if (gap) parts.push(el('span', 'warn', ' ' + gap));
   node.replaceChildren(...parts);
   node.hidden = false;
 }

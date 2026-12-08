@@ -2637,7 +2637,8 @@ async fn the_wall_walks_the_list_sorts_and_hides_idle() {
         "!(hideIdle && item.latest && ageOf(item.latest.received_ms, now) > IDLE_MS)",
         "const byName = (a, b) => a.order - b.order;",
         "if (wallSort === 'name') return items.sort(byName);",
-        "if (wallSort === 'count') return items.sort((a, b) => b.count - a.count || byName(a, b));",
+        "const countOf = (item) => (item.count === null ? -1 : item.count);",
+        "if (wallSort === 'count') return items.sort((a, b) => countOf(b) - countOf(a) || byName(a, b));",
         "return b.latest.received_ms - a.latest.received_ms || byName(a, b);",
     ] {
         assert!(order.contains(needle), "{needle}: {order}");
@@ -2918,6 +2919,11 @@ async fn the_search_box_sends_bounded_requests_to_the_existing_route() {
     ] {
         assert!(edited.contains(needle), "{needle}: {edited}");
     }
+    // The old query's matches go at once, before the debounce, so no stale
+    // row stays painted or clickable under the new query.
+    let voided = edited.find("search.hits = new Map();").expect(edited);
+    assert!(edited.contains("search.byInbox = new Map();"), "{edited}");
+    assert!(voided < edited.find("SEARCH_DELAY_MS").unwrap(), "{edited}");
     let kick = function_body(&script, "function kickSearch() {");
     assert!(kick.contains(
         "if (search.inflight || search.ready !== search.gen || search.started === search.gen) return;"
@@ -2934,6 +2940,11 @@ async fn the_search_box_sends_bounded_requests_to_the_existing_route() {
     ] {
         assert!(drive.contains(needle), "{needle}: {drive}");
     }
+    // The first scan opens the newest mail only when no search is showing
+    // its results: that mail may not be one of them.
+    assert!(function_body(&script, "function onEnd() {").contains(
+        "if (first && mode === 'stream' && selectedId === null && !search.active && members.size) {"
+    ));
     // Nothing but a person's edit or a click starts a search.
     for owner in [
         "function onArrival(s) {",
@@ -3076,6 +3087,23 @@ async fn clearing_the_search_returns_to_the_live_view() {
     ] {
         assert!(end.contains(needle), "{needle}: {end}");
     }
+    // The wall has no feed note: an interrupted search feed says so in the
+    // search note, with the same warning the stream shows (criterion 12).
+    let note = function_body(&script, "function paintSearchNote(found) {");
+    assert!(
+        note.contains("const gap = mode === 'wall' ? feedNoteText() : '';"),
+        "{note}"
+    );
+    assert!(
+        note.contains("if (gap) parts.push(el('span', 'warn', ' ' + gap));"),
+        "{note}"
+    );
+    let feed_note = function_body(&script, "function paintFeedNote() {");
+    assert!(
+        feed_note.contains("const text = feedNoteText();"),
+        "{feed_note}"
+    );
+    assert!(function_body(&script, "function feedNoteText() {").contains("if (interrupted) {"));
     let paint = function_body(&script, "function paintStream() {");
     assert!(paint.contains("for (const node of document.querySelectorAll('[data-filter]')) node.disabled = search.active;"));
     assert!(paint.contains("const all = found ? found.rows : Array.from(source.values()).filter(matches).sort(byReceipt);"));
@@ -3088,10 +3116,21 @@ async fn clearing_the_search_returns_to_the_live_view() {
         order.contains("(search.active ? searchTiles() : wallItems)"),
         "{order}"
     );
+    // An inbox the wall list has not shown yet has an unknown count and
+    // activity: never "0 mails", and never the matching mail's age.
     let tiles = function_body(&script, "function searchTiles() {");
-    assert!(tiles.contains("count: base ? base.count : 0,"), "{tiles}");
     assert!(
-        tiles.contains("latest: base ? base.latest : summary,"),
+        tiles.contains("count: base ? base.count : null,"),
         "{tiles}"
     );
+    assert!(
+        tiles.contains("latest: base ? base.latest : null,"),
+        "{tiles}"
+    );
+    let tile = function_body(&script, "function tile(item, now) {");
+    assert!(
+        tile.contains("item.count === null ? 'Count and activity not known yet' : plural(item.count, 'mail', 'mails')"),
+        "{tile}"
+    );
+    assert!(tile.contains("if (item.latest) {"), "{tile}");
 }
