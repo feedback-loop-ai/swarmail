@@ -197,6 +197,10 @@ pub fn store_feed_events(
                         if !matches!(feed.shutdown.has_changed(), Ok(false)) {
                             return None;
                         }
+                        // A removed id is skipped and the chunk goes on
+                        // resolving, so `rows` is empty only once `ids` is
+                        // exhausted: a removed run of any length never ends
+                        // the scan early.
                         let mut rows = Vec::new();
                         while rows.len() < crate::threads::VIEW_CAP {
                             let Some(id) = ids.next() else { break };
@@ -536,6 +540,43 @@ mod tests {
         let (event, data) = stream.next().await.unwrap();
         assert_eq!(event, ARRIVAL);
         assert!(data.contains(r#""id":"racer""#), "{data}");
+    }
+
+    /// A scan ends only when its id list is exhausted, never at a chunk
+    /// whose ids were all removed before lookup: a chunk keeps resolving
+    /// ids until it holds `VIEW_CAP` rows or none are left. Here a full
+    /// chunk's worth of listed mail is removed between two frames, and the
+    /// mail listed after it still arrives. The test reads the order the
+    /// scan will use from the same walk of the unchanged index, and checks
+    /// that reading against the first chunk before it relies on it.
+    #[tokio::test]
+    async fn a_scan_skips_a_removed_chunk_and_goes_on() {
+        let store = Arc::new(Store::new(0));
+        let cap = crate::threads::VIEW_CAP;
+        for i in 0..2 * cap + 50 {
+            store
+                .insert(stamped(&format!("m-{i:04}"), "box", i as i64))
+                .unwrap();
+        }
+        let order = store.retained_ids();
+        let (_stop, shutdown) = quiet_shutdown();
+        let stream = store_feed_events(store.clone(), store.subscribe_all(), shutdown);
+        tokio::pin!(stream);
+        assert_eq!(stream.next().await.unwrap().0, BEGIN);
+        let (event, data) = stream.next().await.unwrap();
+        assert_eq!(event, ROWS);
+        let rows: Vec<serde_json::Value> = serde_json::from_str(&data).unwrap();
+        let first: Vec<String> = rows
+            .iter()
+            .map(|row| row["id"].as_str().unwrap().to_string())
+            .collect();
+        assert_eq!(first.as_slice(), &order[..cap], "the scan's own order");
+        for id in &order[cap..2 * cap] {
+            assert!(store.delete(id).unwrap(), "{id} was stored");
+        }
+        let (rest, sizes) = read_scan(&mut stream).await;
+        assert_eq!(rest.as_slice(), &order[2 * cap..]);
+        assert_eq!(sizes, [50]);
     }
 
     /// A receiver that falls behind starts a fresh scan with the same
