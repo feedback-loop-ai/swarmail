@@ -1,5 +1,7 @@
 # Evals and the fair mail comparison
 
+**New here?** [What Swarmail's measurements show](../results.md) is the one page for newcomers: the comparison with Swarmail's losses first, the token figures, what has not been measured, and how to check and rerun it.
+
 Issue [#163](https://github.com/feedback-loop-ai/swarmail/issues/163) (epic #164).
 Specification: [fair mail comparison](../../specs/fair-mail-comparison/spec.md).
 Decisions: accepted [0091](../decisions/0091-fair-mail-comparison.md),

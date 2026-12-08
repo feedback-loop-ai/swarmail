@@ -101,6 +101,52 @@ fn sessions_of(run: &Run, model: &str) -> usize {
         .sum()
 }
 
+/// The by-model rows, in `MODELS` order: the model, its declared model and
+/// its formatted figures under `FIGURE_HEADS`. The page's by-model table and
+/// the results page's compact table are both cut from these.
+pub fn model_rows(run: &Run) -> Vec<(String, String, Vec<String>)> {
+    MODELS
+        .iter()
+        .map(|m| {
+            let (declared, _) = identity(run, m);
+            (m.to_string(), declared, row_of(&model_group(run, m)))
+        })
+        .collect()
+}
+
+/// The public results page (#506) and its token block.
+pub const RESULTS: &str = "docs/results.md";
+pub const RESULTS_BEGIN: &str = "<!-- results-tokens:begin. Derived from docs/evals/reference-2026-12-01/ by tests/tokens_publication.rs; a hand edit fails that test. -->";
+pub const RESULTS_END: &str = "<!-- results-tokens:end -->";
+/// The columns of the by-model table the results page shows, by heading.
+pub const COMPACT: [&str; 3] = ["scored trials", "tokens per success", "cost (USD)"];
+
+/// The results page's token table: the by-model rows with the model and
+/// the `COMPACT` columns only, the same formatted strings, between its
+/// markers.
+pub fn compact(run: &Run) -> String {
+    let at: Vec<usize> = COMPACT
+        .iter()
+        .map(|h| FIGURE_HEADS.iter().position(|f| f == h).unwrap())
+        .collect();
+    let rows: Vec<Vec<String>> = model_rows(run)
+        .into_iter()
+        .map(|(m, _, figures)| {
+            let mut r = vec![m];
+            r.extend(at.iter().map(|i| figures[*i].clone()));
+            r
+        })
+        .collect();
+    let heads: Vec<String> = std::iter::once("model")
+        .chain(COMPACT)
+        .map(String::from)
+        .collect();
+    let mut out = format!("{RESULTS_BEGIN}\n\n");
+    table(&mut out, &heads, &rows);
+    out.push_str(RESULTS_END);
+    out
+}
+
 fn row_of(g: &Group) -> Vec<String> {
     vec![
         g.scored.to_string(),
@@ -471,12 +517,11 @@ fn limits(out: &mut String, run: &Run, receipt: &Value) {
 
 fn figures(out: &mut String, run: &Run) {
     out.push_str("## Tokens per success by model\n\n");
-    let rows: Vec<Vec<String>> = MODELS
-        .iter()
-        .map(|m| {
-            let (declared, _) = identity(run, m);
-            let mut r = vec![m.to_string(), format!("`{declared}`")];
-            r.extend(row_of(&model_group(run, m)));
+    let rows: Vec<Vec<String>> = model_rows(run)
+        .into_iter()
+        .map(|(m, declared, figures)| {
+            let mut r = vec![m, format!("`{declared}`")];
+            r.extend(figures);
             r
         })
         .collect();

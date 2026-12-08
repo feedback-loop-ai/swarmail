@@ -338,3 +338,176 @@ fn the_lead_states_the_rulings_of_2026_12_08_as_the_decision_records_them() {
         assert!(!copy.contains("Open, and able to change the suite column"));
     }
 }
+
+// ---------------------------------------------------------------- results page
+
+/// The results page's derived block (#506): a third copy of the lead's
+/// table, held for the operator's word beside decision 0146's two pages.
+pub fn derived_results() -> String {
+    let d = derive_pages();
+    let c = Ctx {
+        ev: &d.ev,
+        chunks: &d.chunks,
+        rows: &d.rows,
+        ranks: &d.ranks,
+    };
+    results_block(&c)
+}
+
+/// The section of the results page that holds the comparison.
+const RESULTS_SECTION: &str = "## How Swarmail compares with other mail servers for tests";
+
+/// The one block between the results page's own markers.
+fn results_block_of(text: &str) -> Result<&str, String> {
+    let (b, e) = (
+        text.matches(RESULTS_BEGIN).count(),
+        text.matches(RESULTS_END).count(),
+    );
+    if b != 1 || e != 1 {
+        return Err(format!(
+            "{RESULTS}: {b} begin and {e} end markers, not one each"
+        ));
+    }
+    let start = text.find(RESULTS_BEGIN).unwrap();
+    let end = text.find(RESULTS_END).unwrap();
+    if end < start {
+        return Err(format!(
+            "{RESULTS}: the end marker precedes the begin marker"
+        ));
+    }
+    Ok(&text[start..end + RESULTS_END.len()])
+}
+
+/// The results page: the block is the derivation's, it stands in the
+/// comparison section, and no table of the page comes before it, so the
+/// losses it opens with come before any figure.
+pub fn check_results(page: &str, want: &str) -> Result<(), String> {
+    let got = results_block_of(page)?;
+    compare(RESULTS, got, want)?;
+    let at = page.find(RESULTS_BEGIN).unwrap();
+    let before = &page[..at];
+    let section = before.lines().rev().find(|l| l.starts_with("## "));
+    if section != Some(RESULTS_SECTION) {
+        return Err(format!(
+            "{RESULTS}: the comparison is not in its section: {section:?}"
+        ));
+    }
+    if before.lines().any(|l| l.starts_with('|')) {
+        return Err(format!("{RESULTS}: a table precedes the losses"));
+    }
+    if page[at + got.len()..].contains(LOSSES_HEAD) {
+        return Err(format!("{RESULTS}: a second losses heading"));
+    }
+    Ok(())
+}
+
+#[test]
+fn the_results_page_carries_the_derivation_in_its_comparison_section() {
+    let want = derived_results();
+    check_results(&read(RESULTS), &want)
+        .inspect_err(|_| keep("results-comparison.md", &want))
+        .unwrap();
+}
+
+#[test]
+fn the_results_table_is_the_readme_table_with_only_its_links_moved() {
+    let d = derive_pages();
+    let c = Ctx {
+        ev: &d.ev,
+        chunks: &d.chunks,
+        rows: &d.rows,
+        ranks: &d.ranks,
+    };
+    let (readme, _) = derived();
+    let lead = table_md(&c, "");
+    let here = table_md(&c, RESULTS_DIR);
+    assert!(
+        readme.contains(&lead),
+        "the README lead carries the table whole"
+    );
+    assert!(derived_results().contains(&here));
+    // Only the header's link destinations differ, and each by `docs/` alone.
+    let (l, h): (Vec<&str>, Vec<&str>) = (lead.lines().collect(), here.lines().collect());
+    assert_eq!(l.len(), h.len());
+    assert_eq!(l[0].replace("](docs/", "]("), h[0]);
+    assert_ne!(l[0], h[0]);
+    assert_eq!(
+        l[1..],
+        h[1..],
+        "every row and the separator are the same bytes"
+    );
+    assert_eq!(rel(PAGE, RESULTS_DIR), "evals/v4-2026-12-06.md");
+    assert_eq!(rel(README, RESULTS_DIR), "../README.md");
+    assert_eq!(rel(PAGE, ""), PAGE);
+}
+
+#[test]
+fn the_results_block_opens_with_every_loss_and_states_the_rulings() {
+    let d = derive_pages();
+    let c = Ctx {
+        ev: &d.ev,
+        chunks: &d.chunks,
+        rows: &d.rows,
+        ranks: &d.ranks,
+    };
+    let block = derived_results();
+    let losses = swarmail_losses(&c);
+    assert_eq!(
+        losses,
+        [
+            "idle memory #2, MailHog first",
+            "memory per 1,000 kept #2, Mailpit first",
+            "installed size #2, MailHog first",
+            "CPU to ready #2, MailHog first",
+            "get p50 #2, Inbucket first",
+        ],
+        "the losses the issue names"
+    );
+    let table = block.find("\n| Server |").unwrap();
+    let head = block.find(LOSSES_HEAD).unwrap();
+    assert!(head < table);
+    for l in &losses {
+        let at = block.find(l.as_str()).unwrap();
+        assert!(head < at && at < table, "{l} before the table");
+    }
+    assert_eq!(rulings(&c), RULINGS);
+    assert_eq!(block.matches(RULINGS).count(), 1);
+    assert!(
+        !block.contains("decision 0146"),
+        "no decision number in the copy"
+    );
+}
+
+#[test]
+fn a_damaged_results_block_is_refused() {
+    let want = derived_results();
+    let page = read(RESULTS);
+    damage(&page, |s| check_results(s, &want), "| ", " | ");
+    // The losses moved after the table, inside the block.
+    let losses_at = page.find(LOSSES_HEAD).unwrap();
+    let table_at = page[losses_at..].find("### The table").unwrap() + losses_at;
+    let losses = page[losses_at..table_at].to_owned();
+    let moved = page.replacen(&losses, "", 1).replacen(
+        "### Scope and limits",
+        &format!("{losses}### Scope and limits"),
+        1,
+    );
+    assert!(check_results(&moved, &want).is_err());
+    // The block moved into another section, duplicated, or unmarked.
+    let elsewhere = page.replacen(&format!("{want}\n"), "", 1).replacen(
+        "\n## What has not been measured",
+        &format!("\n{want}\n\n## What has not been measured"),
+        1,
+    );
+    assert!(elsewhere != page);
+    assert!(check_results(&elsewhere, &want).is_err());
+    assert!(check_results(&format!("{page}\n{want}\n"), &want).is_err());
+    assert!(check_results(&page.replacen(RESULTS_END, "", 1), &want).is_err());
+    // A table before the block.
+    let early = page.replacen(
+        RESULTS_SECTION,
+        &format!("| x |\n|---|\n\n{RESULTS_SECTION}"),
+        1,
+    );
+    assert!(check_results(&early, &want).is_err());
+}

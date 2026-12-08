@@ -502,26 +502,33 @@ pub fn body(c: &Ctx) -> Vec<(String, [Vec<String>; 4])> {
 
 // ---------------------------------------------------------------- Markdown
 
-fn md(segs: &[Seg]) -> String {
+/// A repository path as a link from a page in directory `dir` (`""` for
+/// the repository root, `"docs/"` for a page under `docs/`). Only the
+/// destination changes with the page; the label and anchor never do.
+pub fn rel(path: &str, dir: &str) -> String {
+    match path.strip_prefix(dir) {
+        Some(inside) => inside.to_owned(),
+        None => format!("{}{path}", "../".repeat(dir.matches('/').count())),
+    }
+}
+
+fn md(segs: &[Seg], dir: &str) -> String {
     segs.iter()
         .map(|seg| match seg {
             Seg::Text(x) => x.clone(),
             Seg::Code(x) => format!("`{x}`"),
             Seg::Strong(x) => format!("**{x}**"),
-            Seg::Link(label, path, "") => format!("[{label}]({path})"),
-            Seg::Link(label, path, at) => format!("[{label}]({path}#{at})"),
+            Seg::Link(label, path, "") => format!("[{label}]({})", rel(path, dir)),
+            Seg::Link(label, path, at) => format!("[{label}]({}#{at})", rel(path, dir)),
         })
         .collect()
 }
 
-pub fn readme_block(c: &Ctx, status: &str) -> String {
-    let mut o = format!("{BEGIN}\n\n");
-    for p in intro(status) {
-        o.push_str(&md(&p));
-        o.push_str("\n\n");
-    }
-    let heads: Vec<String> = heads().iter().map(|h| md(h)).collect();
-    o.push_str(&format!("| {} |\n", heads.join(" | ")));
+/// The comparison table in Markdown, its heading links resolved from a page
+/// in `dir`: the one table the README lead and the results page both carry.
+pub fn table_md(c: &Ctx, dir: &str) -> String {
+    let heads: Vec<String> = heads().iter().map(|h| md(h, dir)).collect();
+    let mut o = format!("| {} |\n", heads.join(" | "));
     o.push_str(&format!("|{}\n", "---|".repeat(heads.len())));
     for (tg, cols) in body(c) {
         let name = if tg == SWARMAIL {
@@ -532,12 +539,68 @@ pub fn readme_block(c: &Ctx, status: &str) -> String {
         let cols: Vec<String> = cols.iter().map(|l| l.join("<br>")).collect();
         o.push_str(&format!("| {name} | {} |\n", cols.join(" | ")));
     }
+    o
+}
+
+pub fn readme_block(c: &Ctx, status: &str) -> String {
+    let mut o = format!("{BEGIN}\n\n");
+    for p in intro(status) {
+        o.push_str(&md(&p, ""));
+        o.push_str("\n\n");
+    }
+    o.push_str(&table_md(c, ""));
     o.push('\n');
     for p in outro(c) {
-        o.push_str(&md(&p));
+        o.push_str(&md(&p, ""));
         o.push_str("\n\n");
     }
     o.push_str(END);
+    o
+}
+
+// ---------------------------------------------------------------- results page
+
+/// The public results page (#506), which carries the lead's table as a
+/// third copy, beside the README and the landing page. It is held for the
+/// operator's word: decision 0146 names only those two pages.
+pub const RESULTS: &str = "docs/results.md";
+pub const RESULTS_DIR: &str = "docs/";
+pub const RESULTS_BEGIN: &str = "<!-- results-comparison:begin. Derived from docs/evals/v4-2026-12-06/ by tests/v4_publication.rs; a hand edit fails that test. -->";
+pub const RESULTS_END: &str = "<!-- results-comparison:end -->";
+/// The heading that opens the block: Swarmail's losses come first.
+pub const LOSSES_HEAD: &str = "### Where Swarmail is not first";
+
+/// The lead's sentence on the rulings of 2026-12-08, in the README's words.
+pub fn rulings(c: &Ctx) -> String {
+    md(&outro(c)[2], "")
+}
+
+/// The results page's comparison block: Swarmail's losses, then the lead's
+/// table, its two explaining paragraphs, its scope and the README's
+/// sentence on the operator's rulings, all from the lead's own segments.
+pub fn results_block(c: &Ctx) -> String {
+    let intro = intro("");
+    let outro = outro(c);
+    let mut o = format!("{RESULTS_BEGIN}\n\n{LOSSES_HEAD}\n\n");
+    o.push_str(&format!(
+        "Each figure of the table below on which Swarmail ranks lower than first, with the server ranked first there: {}.\n\n",
+        swarmail_losses(c).join("; ")
+    ));
+    o.push_str("### The table\n\n");
+    o.push_str(&table_md(c, RESULTS_DIR));
+    o.push('\n');
+    for p in [&intro[1], &intro[2]] {
+        o.push_str(&md(p, RESULTS_DIR));
+        o.push_str("\n\n");
+    }
+    o.push_str("### Scope and limits\n\n");
+    o.push_str(&md(&outro[1], RESULTS_DIR));
+    o.push_str("\n\n");
+    o.push_str(&format!(
+        "The README's lead records the operator's rulings on the two questions about the test suite in this sentence: \"{}\"\n\n",
+        rulings(c)
+    ));
+    o.push_str(RESULTS_END);
     o
 }
 
