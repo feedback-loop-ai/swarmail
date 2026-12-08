@@ -6264,7 +6264,7 @@ const DECISION_0132_WITH_487_RECORD: &str =
     "47ada076b19795d2a807e54969192c75a1cdea9e9be22bb82a4be490344947e8";
 
 #[test]
-fn the_0132_record_of_491_is_last_rules_nothing_and_records_the_published_v3_collection() {
+fn the_0132_record_of_491_rules_nothing_and_records_the_published_v3_collection() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let text =
         std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
@@ -6291,8 +6291,17 @@ fn the_0132_record_of_491_is_last_rules_nothing_and_records_the_published_v3_col
             "{heading}"
         );
     }
-    let record = &text[at..];
-    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    // The rulings' addendum of 2026-12-08 follows it: the record ends where
+    // that begins, and every byte through it is that addendum's exact
+    // prefix.
+    let next = text.find(RULINGS_RECORD_HEADING).expect("the rulings");
+    assert!(next > at);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..next]),
+        DECISION_0132_WITH_491_RECORD
+    );
+    let record = &text[at..next];
+    assert_eq!(record.matches("\n## ").count(), 1, "one record");
     assert!(!record.contains("\n### "), "no subsection");
     let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
     for needle in [
@@ -6346,6 +6355,67 @@ fn the_0132_record_of_491_is_last_rules_nothing_and_records_the_published_v3_col
     ] {
         assert!(root.join(path).is_file(), "{path}");
     }
+}
+
+/// The heading of 0132's addendum recording the operator's rulings of
+/// 2026-12-08 on #438 and #439.
+const RULINGS_RECORD_HEADING: &str = "\n## Addendum 2026-12-08 (operator ruling): unexpected listed mail (#438) and the suite's `harness` class (#439)\n";
+
+/// sha256 of decision 0132 through #491's record, before the rulings'
+/// addendum was appended: every one of its 81,111 earlier bytes.
+const DECISION_0132_WITH_491_RECORD: &str =
+    "97480a059f2db35b83d8d77f8bbfbf02d98afdc0af32835138108376001e3abd";
+
+#[test]
+fn the_0132_addendum_of_2026_12_08_is_last_and_records_the_rulings_on_438_and_439() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    assert_eq!(text.matches(RULINGS_RECORD_HEADING).count(), 1);
+    let at = text.find(RULINGS_RECORD_HEADING).expect("the rulings");
+    // Every earlier byte, the accepted text and every addendum through
+    // #491's record, each of which keeps its own prefix digest too; the
+    // earlier records that call #438 and #439 open are among them.
+    assert_eq!(at, 81_111);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_WITH_491_RECORD
+    );
+    for (heading, digest) in [
+        (BOUND_RECORD_HEADING, DECISION_0132_WITH_436_ADDENDUM),
+        (PUBLICATION_RECORD_HEADING, DECISION_0132_WITH_437_RECORD),
+        (V3_PUBLICATION_RECORD_HEADING, DECISION_0132_WITH_487_RECORD),
+    ] {
+        let end = text.find(heading).expect(heading);
+        assert!(end < at, "{heading}");
+        assert_eq!(
+            protocol::sha256_hex(&text.as_bytes()[..end]),
+            digest,
+            "{heading}"
+        );
+    }
+    let record = &text[at..];
+    assert_eq!(record.matches("\n## ").count(), 1, "the addendum is last");
+    assert!(!record.contains("\n### "), "no subsection");
+    let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "This addendum records two rulings the operator made on 2026-12-08; the record itself rules nothing more. Every byte above it is unchanged",
+        "Item 4 of that list read \"#438 and #439. I recommended option 1 on each.\" The operator answered \"go with recommended everywhere\".",
+        "The operator chose option 1: \"Leave it: such a run fails at sealing, as now.\"",
+        "stops between launches once it is over the bound, or is refused at the seal",
+        "Options 2 and 3 of #438 were not taken.",
+        "The operator chose option 1: \"Keep the suite as frozen and say this on the published page, first among the limits of the MailSlurper rows.\"",
+        "Option 2 of #439 was not taken.",
+        "Neither ruling changes the driver, the suite, protocol v3 or v4, lock v4 or v5, the history files, the committed evidence or any published figure.",
+        "No new collection or measurement follows from either ruling.",
+    ] {
+        assert!(flat.contains(needle), "the addendum states {needle:?}");
+    }
+    // The bound it keeps is the driver's, and the page it points to is
+    // committed.
+    assert_eq!(records::MAX_ARTIFACT_BYTES, 1_536 << 20);
+    assert!(root.join("docs/evals/v4-2026-12-06.md").is_file());
 }
 
 /// The heading of 0132's #436 addendum: the operator's ruling on the

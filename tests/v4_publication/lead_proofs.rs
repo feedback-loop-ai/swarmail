@@ -314,4 +314,27 @@ fn the_lead_states_the_decisions_own_status() {
         "accepted"
     );
     assert_eq!(status_word("- **Status:** proposed"), "proposed");
+    // The rulings of 2026-12-08 on #438 and #439 leave the status as
+    // accepted; the lead's one sentence on them is 0146's dated addendum's.
+    assert_eq!(status, "accepted");
+}
+
+/// The lead's sentence on #438 and #439, as 0146's addendum of 2026-12-08
+/// records it.
+const RULINGS: &str = "On 2026-12-08 the operator chose option 1 for both the ruling on mail the run did not send (#438) and the ruling on keeping the test suite as frozen (#439).";
+
+#[test]
+fn the_lead_states_the_rulings_of_2026_12_08_as_the_decision_records_them() {
+    let record = read(DECISION);
+    let addendum = &record[record
+        .find("\n## Addendum 2026-12-08 (record): the lead's sentence on #438 and #439\n")
+        .expect("0146's addendum")..];
+    assert_eq!(addendum.matches("\n## ").count(), 1, "the addendum is last");
+    let flat = addendum.split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(flat.contains(&format!("\"{RULINGS}\"")));
+    let (readme, html) = derived();
+    for copy in [&readme, &html, &read(README), &read(LANDING)] {
+        assert_eq!(copy.matches(RULINGS).count(), 1);
+        assert!(!copy.contains("Open, and able to change the suite column"));
+    }
 }

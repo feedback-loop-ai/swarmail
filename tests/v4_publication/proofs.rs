@@ -379,8 +379,10 @@ fn the_host_load_and_layout_are_the_committed_ones_and_stand_near_the_top() {
 /// The source needles pin the three files as they stood at the run's
 /// candidate (`321f0445`), which is how main still has them. The page
 /// describes the run's source, not main's: when a later change moves one of
-/// these lines (a ruling on #439 would), retire that needle here and leave
-/// the page as published.
+/// these lines, retire that needle here and leave the page as published.
+/// The operator's ruling on #439 of 2026-12-08 (option 1, decision 0132's
+/// addendum of that date) kept the suite as frozen, so none moved and every
+/// needle still applies.
 #[test]
 fn the_harness_reading_is_the_frozen_sources_and_leads_the_suite_limits() {
     let read = |p: &str| std::fs::read_to_string(root().join(p)).unwrap();
@@ -457,7 +459,7 @@ fn the_harness_reading_is_the_frozen_sources_and_leads_the_suite_limits() {
     }
     for needle in [
         "#439's comments of 2026-12-07",
-        "The ruling on the suite is open (#439)",
+        "On 2026-12-08 the operator ruled on the suite (#439), option 1: keep the suite as frozen and say this on the published page, first among the limits of the MailSlurper rows.",
         "at every parallelism, 1, 8 and 32, and grows with it",
         "every MailSlurper `harness` row but one is `operation: scan: incomplete`",
         "of MailHog's 37 at parallelism 32, 34 are in one repetition (`testexec.mailhog.p32.r0`) and are transport failures",
@@ -480,7 +482,55 @@ fn the_harness_reading_is_the_frozen_sources_and_leads_the_suite_limits() {
     assert!(sec[first..].starts_with(&format!("\n1. {reading}")));
     assert!(sec.find("\n1. ").unwrap() < sec.find("### Parallelism 1").unwrap());
     assert!(d.page.contains(&format!("6. {reading}")));
-    assert!(d.cells.contains("the ruling on the suite is open (#439)"));
+    assert!(
+        d.cells.contains(
+            "on 2026-12-08 the operator ruled to keep the suite as frozen (#439, option 1)"
+        )
+    );
+    assert!(d.page.contains(
+        "the `harness` class (6), with the suite kept as frozen by the operator's ruling of 2026-12-08 (#439, option 1)."
+    ));
+    // The ruling asks for this limit first among the limits of the
+    // MailSlurper rows: in the test-execution section it is item 1 of the
+    // one list, and both measured MailSlurper rows stand in each table
+    // after that list, so no other suite limit comes before it.
+    let limits = &sec[..sec.find("### Parallelism 1").unwrap()];
+    assert_eq!(limits.matches("\n1. ").count(), 1);
+    assert!(limits.find("\n1. ").unwrap() < limits.find("\n2. ").unwrap());
+    for p in [
+        "### Parallelism 1",
+        "### Parallelism 8",
+        "### Parallelism 32",
+    ] {
+        let table = &sec[sec.find(p).unwrap()..];
+        for t in ["mailslurper-source-build", "alkemio-mailslurper"] {
+            assert!(table.contains(&format!("| `{t}` | ")), "{p} {t}");
+        }
+    }
+    // Neither page still calls the suite's ruling open.
+    for text in [&d.page, &d.cells] {
+        assert!(!text.contains("ruling on the suite is open"));
+        assert!(!text.contains("whose ruling is open (#439)"));
+    }
+}
+
+/// A suite limit placed before the harness reading in the test-execution
+/// section is refused by the section-local check, even though the general
+/// list's item 6 still carries the reading.
+#[test]
+fn a_harness_limit_moved_below_another_suite_limit_is_refused() {
+    let d = derive_pages();
+    let reading = crate::page::harness_reading(&crate::derive::Ev::load());
+    let moved = d.page.replacen(
+        &format!("\n1. {reading}"),
+        &format!("\n1. Another limit.\n2. {reading}"),
+        1,
+    );
+    assert_ne!(moved, d.page);
+    assert!(moved.contains(&format!("6. {reading}")));
+    let sec = &moved[moved.find("## Test execution (0132 §8)").unwrap()..];
+    let first = sec.find("\n1. ").unwrap();
+    assert!(!sec[first..].starts_with(&format!("\n1. {reading}")));
 }
 
 #[test]
@@ -797,13 +847,38 @@ fn the_navigation_points_at_the_write_up_and_the_lead_with_dated_notes() {
     // by dated lines that cite the run and the proposed decision (#490),
     // and the statuses of the earlier runs keep their words.
     let decision = "[0146](../decisions/0146-v4-readme-claim.md)";
+    // The rulings of 2026-12-08 on #438 and #439 (#501) lead the statuses;
+    // the #490 status follows it, with its words.
     let first = evals.find("**Status, ").unwrap();
     assert!(
-        evals[first..].starts_with(&format!(
+        evals[first..].starts_with(
+            "**Status, 2026-12-08 (#501, part of #349): the operator has ruled on #438 and #439, option 1 on each.**"
+        ),
+        "the #501 status leads the statuses"
+    );
+    let rulings = &evals[first..evals[first + 1..].find("**Status, ").unwrap() + first + 1];
+    for needle in [
+        "\"Leave it: such a run fails at sealing, as now.\"",
+        "\"Keep the suite as frozen and say this on the published page, first among the limits of the MailSlurper rows.\"",
+        "Options 2 and 3 of #438 and option 2 of #439 were not taken.",
+        "The statuses below are kept as they were.",
+    ] {
+        assert!(rulings.contains(needle), "{needle}");
+    }
+    let second = first + rulings.len();
+    assert!(
+        evals[second..].starts_with(&format!(
             "**Status, 2026-12-07 (#490, part of #349): the README's lead quotes protocol v4's run of 2026-12-06, under decision {decision}.**"
         )),
-        "the #490 status leads the statuses"
+        "the #490 status follows it"
     );
+    for note in [
+        "the suite's `harness` class, whose ruling is open (#439; *dated note, 2026-12-08:* ruled, option 1, in the #501 status above).",
+        "the listings ruling that is open (#438; *dated note, 2026-12-08:* ruled, option 1, in the #501 status above).",
+        "*Dated note, 2026-12-08 (#501):* the operator has ruled #438, option 1,",
+    ] {
+        assert!(evals.contains(note), "{note}");
+    }
     assert!(evals.contains(RUN) && evals.contains("only once the operator has accepted 0146"));
     assert!(evals.contains(&format!(
         "*Dated note, 2026-12-07 (#490):* what the top-level README may say from it is proposed in {decision}"

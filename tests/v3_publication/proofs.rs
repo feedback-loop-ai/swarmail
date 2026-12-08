@@ -588,7 +588,8 @@ fn the_limits_stand_near_the_top_and_the_receipts_facts_are_its_words() {
         "known only at the start (28.71) and at the end (56.22), and nothing in between",
         "The spread between a cell's 6 repetitions is the only evidence on this page of how much the host moved a figure",
         "Unlike protocol v4's chunk ledger, nothing recorded the load during this run.",
-        "the operator's open ruling (#438)",
+        "**Listings (#438, ruled 2026-12-08).**",
+        "On 2026-12-08 the operator chose its option 1, \"Leave it: such a run fails at sealing, as now.\" It leaves the driver as this run used it.",
         "675,791,667 bytes, under the driver's artifact bound of 1,536 MiB",
     ] {
         let at = page.find(needle).unwrap_or_else(|| panic!("{needle}"));
@@ -694,7 +695,19 @@ fn the_wait_reading_and_the_listings_are_the_reports() {
     for c in d.cells.iter().filter(|c| c.fidelity > 0) {
         assert!(listings.contains(&format!("| `{}` |", c.coord())));
     }
-    assert!(listings.contains("the ruling is the operator's and is open"));
+    assert!(listings.contains(
+        "On 2026-12-08 the operator ruled option 1, \"Leave it: such a run fails at sealing, as now\", which leaves the driver as this run used it."
+    ));
+    assert!(
+        p.cells.contains(
+            "which the operator's ruling of 2026-12-08 leaves unchanged (#438, option 1)"
+        )
+    );
+    for text in [&p.page, &p.cells] {
+        assert!(!text.contains("ruling open"));
+        assert!(!text.contains("open ruling"));
+        assert!(!text.contains("is open."));
+    }
     assert!(
         p.page
             .contains("The report keeps no reason for an incomplete or changing listing")
