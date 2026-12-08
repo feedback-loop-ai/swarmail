@@ -40,7 +40,7 @@ The README's lead records the operator's rulings on the two questions about the 
 
 The budget is a ceiling, not cores reserved for a server.
 
-Records: [full results](evals/v4-2026-12-06.md), [limits](evals/v4-2026-12-06.md#limits-of-this-run), [every cell](evals/v4-2026-12-06-cells.md), [the README's table](../README.md), [permission to quote](decisions/0146-v4-readme-claim.md).
+Records: [full results](evals/v4-2026-12-06.md), [limits](evals/v4-2026-12-06.md#limits-of-this-run), [every cell](evals/v4-2026-12-06-cells.md), [the README's table](../README.md), [permission to quote](decisions/0146-v4-readme-claim.md), [permission for this page](decisions/0147-public-results.md).
 
 ## Tokens per success
 

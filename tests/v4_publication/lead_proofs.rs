@@ -342,7 +342,7 @@ fn the_lead_states_the_rulings_of_2026_12_08_as_the_decision_records_them() {
 // ---------------------------------------------------------------- results page
 
 /// The results page's derived block (#506): a third copy of the lead's
-/// table, held for the operator's word beside decision 0146's two pages.
+/// table beside decision 0146's two pages, as accepted 0147 allows.
 pub fn derived_results() -> String {
     let d = derive_pages();
     let c = Ctx {

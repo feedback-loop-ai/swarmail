@@ -561,8 +561,8 @@ pub fn readme_block(c: &Ctx, status: &str) -> String {
 // ---------------------------------------------------------------- results page
 
 /// The public results page (#506), which carries the lead's table as a
-/// third copy, beside the README and the landing page. It is held for the
-/// operator's word: decision 0146 names only those two pages.
+/// third copy, beside the README and the landing page. Decision 0146 names
+/// only those two pages; decision 0147 (accepted 2026-12-08) adds this one.
 pub const RESULTS: &str = "docs/results.md";
 pub const RESULTS_DIR: &str = "docs/";
 pub const RESULTS_BEGIN: &str = "<!-- results-comparison:begin. Derived from docs/evals/v4-2026-12-06/ by tests/v4_publication.rs; a hand edit fails that test. -->";
