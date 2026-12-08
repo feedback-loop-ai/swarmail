@@ -19,15 +19,19 @@ graceful drain room (see *Stopping* below).
 build. A release tag publishes both `:v<version>` and `:<version>`: the
 `v0.2.0` release run published `:v0.2.0` and `:0.2.0` on 2026-11-02, the
 `v0.3.0` release run published `:v0.3.0` and `:0.3.0` on 2026-11-03, the
-`v0.4.0` release run published `:v0.4.0` and `:0.4.0` on 2026-11-06, and
-the `v0.5.0` tag publishes `:v0.5.0` and `:0.5.0` once its release run
-passes (see [Kubernetes](kubernetes.md) for the conditions).
+`v0.4.0` release run published `:v0.4.0` and `:0.4.0` on 2026-11-06, the
+`v0.5.0` tag (2026-11-17) publishes `:v0.5.0` and `:0.5.0` when its release
+run passes, and the `v0.5.1` tag publishes `:v0.5.1` and `:0.5.1` once its
+release run passes (see [Kubernetes](kubernetes.md) for the conditions).
+v0.5.0 and every earlier release lock a JSON parser that a crafted MCP
+request can crash (RUSTSEC-2026-0650); v0.5.1 fixes it, and `:main` has
+carried the fix since 2026-12-07 ([v0.5.1 notes](../releases/v0.5.1.md)).
 
 **Persistence in Docker:** set `SWARMAIL_DATA_FILE` and mount a named
 volume at `/data`. The image ships `/data` owned by its runtime uid 65532,
 so a fresh named volume is writable (`:main` carries it, as do `:0.2.0`,
-`:0.3.0`, `:0.4.0` and, once the `v0.5.0` release run publishes it,
-`:0.5.0`; the 2026-10-12 `:0.1.0` build predates it):
+`:0.3.0`, `:0.4.0` and every later release image; the 2026-10-12 `:0.1.0`
+build predates it):
 
 ```
 docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 \
