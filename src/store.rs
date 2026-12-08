@@ -1056,14 +1056,25 @@ impl Store {
     /// [`Store::retained_ids`] for the store-wide feed: admitted by the
     /// scan gate and run on the blocking pool, so a large store's walk never
     /// occupies an async worker.
+    ///
+    /// The permit travels into the blocking closure and is released when the
+    /// walk ends, not when this future is dropped: a blocking task cannot be
+    /// cancelled, so a browser that disconnects mid-walk leaves the walk
+    /// running, and the gate must go on counting it. Otherwise repeated
+    /// disconnects could run more than [`SCAN_JOBS`] walks at once.
     pub async fn retained_ids_offloaded(self: Arc<Self>) -> Vec<String> {
-        let _permit = self
+        let permit = self
             .scan_gate
             .clone()
             .acquire_owned()
             .await
             .expect("the scan gate is never closed");
-        Self::offload(move || self.retained_ids()).await
+        Self::offload(move || {
+            let ids = self.retained_ids();
+            drop(permit);
+            ids
+        })
+        .await
     }
 
     /// Test seam: the store-wide feed's scan gate, so a test can hold every
@@ -1513,6 +1524,43 @@ mod tests {
         let mut ids = store.retained_ids();
         ids.sort();
         assert_eq!(ids, ["2", "3"], "1 was evicted by the cap, 4 deleted");
+    }
+
+    /// A scan keeps its admission until its walk ends, even when the feed
+    /// that asked for it is dropped (decision 0148 §2). A blocking walk
+    /// cannot be cancelled, so a permit released with the future would let
+    /// repeated disconnects run more than `SCAN_JOBS` walks at once.
+    /// Deterministic: the test write-locks the index shard of the one
+    /// stored mail, so the walk cannot finish until the test lets it.
+    #[tokio::test]
+    async fn a_dropped_scan_keeps_its_permit_until_the_walk_ends() {
+        let store = Arc::new(Store::new(0));
+        store.insert(email("held", "box", "x@x.io")).unwrap();
+        let shard = store.index.get_mut("held").expect("the mail is indexed");
+        let mut scan = Box::pin(store.clone().retained_ids_offloaded());
+        // One poll admits the scan and hands its walk to the blocking pool,
+        // where it waits for the shard the test holds.
+        tokio::select! {
+            biased;
+            _ = &mut scan => panic!("the walk cannot finish past the held shard"),
+            () = std::future::ready(()) => {}
+        }
+        assert_eq!(store.scan_gate.available_permits(), SCAN_JOBS - 1);
+        drop(scan);
+        assert_eq!(
+            store.scan_gate.available_permits(),
+            SCAN_JOBS - 1,
+            "the abandoned walk still counts against the gate"
+        );
+        drop(shard);
+        let all = tokio::time::timeout(
+            Duration::from_secs(10),
+            store.scan_gate.acquire_many(SCAN_JOBS as u32),
+        )
+        .await
+        .expect("the walk ends and returns its permit")
+        .expect("the scan gate is never closed");
+        drop(all);
     }
 
     /// Pruning follows acceptance order, never the timestamp (decision
