@@ -2790,3 +2790,7 @@ fn the_default_report_is_byte_identical_to_the_pre_change_contract() {
     );
     assert_eq!(tree(&ev), tree(&data.join("evidence")));
 }
+
+/// The token reference page of 2026-12-01 against this harness (#500).
+#[path = "report/token_reference.rs"]
+mod token_reference;

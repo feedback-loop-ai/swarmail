@@ -65,3 +65,9 @@ Disclosures that belong beside any figure taken from this run:
 This addendum designates the run; it publishes none of its figures. The run's output is private to the operator's host. Its tokens-per-success figures are published through the report page under #163, and a comparison against this reference uses the same cohort, settings and accounting definition or carries a separately labelled reference.
 
 The text above is unchanged.
+
+## Dated addendum — 2026-12-08 (record: the reference run's figures are published)
+
+This addendum rules nothing. The tokens-per-success figures of the run the 2026-12-02 addendum designates are published in [`docs/evals/tokens-2026-12-01.md`](../evals/tokens-2026-12-01.md) (#500), from the run's retained root, committed whole under `docs/evals/reference-2026-12-01/`, under this record's accounting definition and with the disclosures the 2026-12-02 addendum lists beside them. `tests/tokens_publication.rs` derives the page from the committed evidence alone, and `evals/tests/report.rs` checks it against the harness's own accounting. No comparison against the reference is made, and the reference rule above is unchanged.
+
+The text above is unchanged.
