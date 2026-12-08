@@ -6120,7 +6120,7 @@ const DECISION_0132_WITH_436_ADDENDUM: &str =
     "de8422a39130eafd96f2f6cdbbd53f271d73d70592923b3bacace330b610e727";
 
 #[test]
-fn the_0132_record_of_437_is_last_rules_nothing_and_states_the_bound_the_driver_has() {
+fn the_0132_record_of_437_rules_nothing_and_states_the_bound_the_driver_has() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let text =
         std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
@@ -6131,8 +6131,18 @@ fn the_0132_record_of_437_is_last_rules_nothing_and_states_the_bound_the_driver_
         protocol::sha256_hex(&text.as_bytes()[..at]),
         DECISION_0132_WITH_436_ADDENDUM
     );
-    let record = &text[at..];
-    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    // #487's record follows it: the record ends where that begins, and every
+    // byte through it is the publication record's exact prefix.
+    let next = text
+        .find(PUBLICATION_RECORD_HEADING)
+        .expect("the #487 record");
+    assert!(next > at);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..next]),
+        DECISION_0132_WITH_437_RECORD
+    );
+    let record = &text[at..next];
+    assert_eq!(record.matches("\n## ").count(), 1, "one record");
     let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
     for needle in [
         "This record adds dated facts. It rules nothing, every byte above it is unchanged, and it changes no protocol, lock or measured path.",
@@ -6161,6 +6171,181 @@ fn the_0132_record_of_437_is_last_rules_nothing_and_states_the_bound_the_driver_
         root.join("specs/artifact-bound/failed-run-2026-12-06/RECEIPT.md")
             .is_file()
     );
+}
+
+/// The heading of 0132's #487 record: protocol v4's collection, admitted
+/// and published.
+const PUBLICATION_RECORD_HEADING: &str =
+    "\n## Addendum 2026-12-07 (record): protocol v4's collection, admitted and published (#487)\n";
+
+/// sha256 of decision 0132 through #437's record, before #487's record was
+/// appended: every one of its 76,701 earlier bytes.
+const DECISION_0132_WITH_437_RECORD: &str =
+    "928c62d32252016227ecc1e862acd6c6cb6671b42266a938af7537e044bbfc51";
+
+#[test]
+fn the_0132_record_of_487_rules_nothing_and_records_the_published_collection() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text
+        .find(PUBLICATION_RECORD_HEADING)
+        .expect("the #487 record");
+    // Every earlier byte, the accepted text and every addendum through
+    // #437's record, each of which keeps its own prefix digest too.
+    assert_eq!(at, 76_701);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_WITH_437_RECORD
+    );
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..text.find(BOUND_RECORD_HEADING).unwrap()]),
+        DECISION_0132_WITH_436_ADDENDUM
+    );
+    // #491's record follows it: the record ends where that begins, and
+    // every byte through it is the v3 publication record's exact prefix.
+    let next = text
+        .find(V3_PUBLICATION_RECORD_HEADING)
+        .expect("the #491 record");
+    assert!(next > at);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..next]),
+        DECISION_0132_WITH_487_RECORD
+    );
+    let record = &text[at..next];
+    assert_eq!(record.matches("\n## ").count(), 1, "one record");
+    assert!(!record.contains("\n### "), "no subsection");
+    let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "This record adds dated facts. It rules nothing, every byte above it is unchanged, and it changes no protocol, lock or measured path.",
+        "under the operator's story E authorization of 2026-12-06",
+        "candidate main `321f0445a2e3dcc3db62bedb3250be44da599396` with a clean tree",
+        "run `collect-v4-20261206T173114Z-2242409`, 264 chunks planned, run and sealed",
+        "\"sealed with 264 chunks\", \"admitted with 264 chunks\"",
+        "On 2026-12-07 the dispatcher ran `admit-v4` again on the sealed directory",
+        "[`docs/evals/v4-2026-12-06.md`](../evals/v4-2026-12-06.md)",
+        "`\"evidence\": false`",
+        "The README headline, and lifting the lines that say no comparison figure may be quoted, are still the operator's to rule (§13.1).",
+    ] {
+        assert!(flat.contains(needle), "the record states {needle:?}");
+    }
+    // The run it names is the committed evidence's, on the frozen pair,
+    // and the page and receipt it points to are committed.
+    let manifest: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(root.join("docs/evals/v4-2026-12-06/manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(manifest["run_id"], "collect-v4-20261206T173114Z-2242409");
+    assert_eq!(
+        manifest["candidate_commit"],
+        "321f0445a2e3dcc3db62bedb3250be44da599396"
+    );
+    assert_eq!(manifest["candidate_dirty"], false);
+    assert_eq!(manifest["protocol_sha256"], FROZEN_PROTOCOL_V4_SHA);
+    assert_eq!(manifest["sources_sha256"], FROZEN_LOCK_V5_SHA);
+    assert_eq!(manifest["chunks"].as_array().unwrap().len(), 264);
+    for path in [
+        "docs/evals/v4-2026-12-06.md",
+        "docs/evals/v4-2026-12-06-cells.md",
+        "specs/v4-publication/collection-2026-12-06/RECEIPT.md",
+    ] {
+        assert!(root.join(path).is_file(), "{path}");
+    }
+}
+
+/// The heading of 0132's #491 record: protocol v3's collection, rerun,
+/// admitted and published.
+const V3_PUBLICATION_RECORD_HEADING: &str = "\n## Addendum 2026-12-07 (record): protocol v3's collection, rerun, admitted and published (#491)\n";
+
+/// sha256 of decision 0132 through #487's record, before #491's record was
+/// appended: every one of its 78,725 earlier bytes.
+const DECISION_0132_WITH_487_RECORD: &str =
+    "47ada076b19795d2a807e54969192c75a1cdea9e9be22bb82a4be490344947e8";
+
+#[test]
+fn the_0132_record_of_491_is_last_rules_nothing_and_records_the_published_v3_collection() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let text =
+        std::fs::read_to_string(root.join("docs/decisions/0132-mail-comparison-protocol-v4.md"))
+            .unwrap();
+    let at = text
+        .find(V3_PUBLICATION_RECORD_HEADING)
+        .expect("the #491 record");
+    // Every earlier byte, the accepted text and every addendum through
+    // #487's record, each of which keeps its own prefix digest too.
+    assert_eq!(at, 78_725);
+    assert_eq!(
+        protocol::sha256_hex(&text.as_bytes()[..at]),
+        DECISION_0132_WITH_487_RECORD
+    );
+    for (heading, digest) in [
+        (BOUND_RECORD_HEADING, DECISION_0132_WITH_436_ADDENDUM),
+        (PUBLICATION_RECORD_HEADING, DECISION_0132_WITH_437_RECORD),
+    ] {
+        let end = text.find(heading).expect(heading);
+        assert!(end < at, "{heading}");
+        assert_eq!(
+            protocol::sha256_hex(&text.as_bytes()[..end]),
+            digest,
+            "{heading}"
+        );
+    }
+    let record = &text[at..];
+    assert_eq!(record.matches("\n## ").count(), 1, "the record is last");
+    assert!(!record.contains("\n### "), "no subsection");
+    let flat = record.split_whitespace().collect::<Vec<_>>().join(" ");
+    for needle in [
+        "This record adds dated facts. It rules nothing, every byte above it is unchanged, and it changes no protocol, lock or measured path.",
+        "under the operator's authorization of 2026-12-06 for #351 and #349",
+        "#437's record above says protocol v3's collection \"is still owed to #349; it has not been rerun\". It has since been rerun",
+        "candidate main `7cb9fdd9210e373b64815e1b3511688e27142d23` with a clean tree",
+        "The run, `collect-20261206T233031Z-1907890`",
+        "720 launches with 720 proved cleanups",
+        "The wrapper exited 1",
+        "exit 0, \"admitted with 1772571 rows\"",
+        "`specs/v3-publication/collection-2026-12-07/RECEIPT.md`",
+        "[`docs/evals/v3-2026-12-07.md`](../evals/v3-2026-12-07.md)",
+        "[`docs/evals/v3-2026-12-07-cells.md`](../evals/v3-2026-12-07-cells.md)",
+        "`\"evidence\": false`",
+        "ranked against a protocol v4 figure (§13.3)",
+        "#438, how a target that lists mail the run did not send is measured, is still the operator's to rule",
+    ] {
+        assert!(flat.contains(needle), "the record states {needle:?}");
+    }
+    // The run it names is the committed evidence's, on the v3 history
+    // pair, and the pages and receipt it points to are committed.
+    let manifest: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(root.join("docs/evals/v3-2026-12-07/manifest.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(manifest["run_id"], "collect-20261206T233031Z-1907890");
+    assert_eq!(
+        manifest["candidate_commit"],
+        "7cb9fdd9210e373b64815e1b3511688e27142d23"
+    );
+    assert_eq!(manifest["candidate_dirty"], false);
+    for (path, field) in [
+        (
+            "docs/evals/history/2026-11-07-protocol.v3.json",
+            "protocol_sha256",
+        ),
+        (
+            "docs/evals/history/2026-11-07-sources.lock.v4.json",
+            "sources_sha256",
+        ),
+    ] {
+        let digest = protocol::sha256_hex(&std::fs::read(root.join(path)).unwrap());
+        assert_eq!(manifest[field], digest.as_str(), "{path}");
+        assert!(flat.contains(&digest), "{path}");
+    }
+    for path in [
+        "docs/evals/v3-2026-12-07.md",
+        "docs/evals/v3-2026-12-07-cells.md",
+        "specs/v3-publication/collection-2026-12-07/RECEIPT.md",
+    ] {
+        assert!(root.join(path).is_file(), "{path}");
+    }
 }
 
 /// The heading of 0132's #436 addendum: the operator's ruling on the
@@ -7598,8 +7783,14 @@ impl V4Rig {
             self.file("tools").display()
         );
         let mut cmd = std::process::Command::new("bash");
+        // No standard input (issue #492): a spawned wrapper would inherit
+        // this test process's, and a fake that reads its input (the
+        // ledger-write test's `sed`, called once with a file and no pipe)
+        // then waits on a terminal, an idle pipe or a socket until the
+        // test's deadline. The wrapper reads nothing from it.
         cmd.arg(self.repo().join("scripts/compare-mail.sh"))
             .args(args)
+            .stdin(std::process::Stdio::null())
             .env_clear()
             .env("PATH", path)
             .env("HOME", self.root.path())
@@ -9320,28 +9511,115 @@ impl V4Rig {
     }
 }
 
+/// `root` and every process under it, one per line as `pid ppid state
+/// command`, read from `/proc`. Empty on a host without one.
+fn process_tree(root: u32) -> Vec<String> {
+    let mut all = Vec::new();
+    for entry in std::fs::read_dir("/proc").into_iter().flatten().flatten() {
+        let Some(pid) = entry
+            .file_name()
+            .to_str()
+            .and_then(|s| s.parse::<u32>().ok())
+        else {
+            continue;
+        };
+        let Ok(stat) = std::fs::read_to_string(entry.path().join("stat")) else {
+            continue;
+        };
+        // `pid (comm) state ppid ...`: the command name may itself hold
+        // spaces and parentheses, so the fields are read after the last one.
+        let Some((_, rest)) = stat.rsplit_once(") ") else {
+            continue;
+        };
+        let mut fields = rest.split(' ');
+        let (Some(state), Some(ppid)) = (
+            fields.next().map(str::to_owned),
+            fields.next().and_then(|p| p.parse::<u32>().ok()),
+        ) else {
+            continue;
+        };
+        let command: String = std::fs::read(entry.path().join("cmdline"))
+            .map(|b| String::from_utf8_lossy(&b).replace('\0', " "))
+            .unwrap_or_default()
+            .chars()
+            .take(300)
+            .collect();
+        all.push((pid, ppid, state, command));
+    }
+    let (mut lines, mut under) = (Vec::new(), vec![root]);
+    while let Some(parent) = under.pop() {
+        for (pid, ppid, state, command) in &all {
+            if *pid == parent {
+                lines.push(format!("{pid} {ppid} {state} {}", command.trim_end()));
+            }
+            if *ppid == parent {
+                under.push(*pid);
+            }
+        }
+    }
+    lines
+}
+
+/// What `link` (a `/proc/<pid>/fd/0`) points at, or `unknown`.
+fn input(link: &str) -> String {
+    std::fs::read_link(link)
+        .map(|p| p.display().to_string())
+        .unwrap_or_else(|_| "unknown".to_owned())
+}
+
+/// What a signal test says when its wrapper did not get where the test
+/// waits for it (issue #492): `what`, then the fakes' log, the wrapper's own
+/// error output and the processes under the wrapper, so the failure names
+/// where the wrapper was and not only that it was late.
+fn stalled(rig: &V4Rig, wrapper: u32, what: &str) -> String {
+    let last = |lines: Vec<String>, n: usize| lines[lines.len().saturating_sub(n)..].join("\n");
+    let errors = std::fs::read_to_string(rig.file("wrapper.stderr")).unwrap_or_default();
+    format!(
+        "{what}\n--- the fakes' log, last 40 lines ---\n{}\n\
+         --- the wrapper's error output, last 20 lines ---\n{}\n\
+         --- the wrapper {wrapper} and the processes under it ---\n{}\n\
+         --- standard input: the wrapper's {}, this test process's {} ---",
+        last(rig.log(), 40),
+        last(errors.lines().map(str::to_owned).collect(), 20),
+        process_tree(wrapper).join("\n"),
+        input(&format!("/proc/{wrapper}/fd/0")),
+        input("/proc/self/fd/0"),
+    )
+}
+
 /// Start `collect-v4` with the active route and wait until `marker` appears,
 /// which is the fake process saying that it is running; then signal the
 /// wrapper with SIGTERM, run `after`, and return how the wrapper ended and
-/// how long it took from the signal. No sleep places the signal.
+/// how long it took from the signal. No sleep places the signal. The
+/// wrapper's error output is kept in the rig, for [`stalled`].
 fn signalled_at(
     rig: &V4Rig,
     env: &[(&str, &str)],
     marker: &Path,
     after: impl FnOnce(),
 ) -> (std::process::ExitStatus, Duration) {
+    let errors = std::fs::File::create(rig.file("wrapper.stderr")).unwrap();
     let mut child = rig
         .command(&rig.collect_args(&ACTIVE_ROUTE), env)
         .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
+        .stderr(errors)
         .spawn()
         .unwrap();
     let deadline = Instant::now() + Duration::from_secs(60);
     while !marker.exists() {
-        assert!(Instant::now() < deadline, "the fake never started");
+        assert!(
+            Instant::now() < deadline,
+            "{}",
+            stalled(rig, child.id(), "the fake never started")
+        );
         assert!(
             child.try_wait().unwrap().is_none(),
-            "the wrapper ended before the fake was running"
+            "{}",
+            stalled(
+                rig,
+                child.id(),
+                "the wrapper ended before the fake was running"
+            )
         );
         std::thread::sleep(Duration::from_millis(20));
     }
@@ -9353,9 +9631,90 @@ fn signalled_at(
         if let Some(s) = child.try_wait().unwrap() {
             return (s, signalled.elapsed());
         }
-        assert!(Instant::now() < deadline, "the wrapper did not end");
+        assert!(
+            Instant::now() < deadline,
+            "{}",
+            stalled(rig, child.id(), "the wrapper did not end")
+        );
         std::thread::sleep(Duration::from_millis(20));
     }
+}
+
+/// Set in the re-run of
+/// [`the_rig_gives_the_wrapper_no_standard_input_whatever_this_process_has`].
+const INPUT_PROBE: &str = "SWARMAIL_V4_RIG_INPUT_PROBE";
+
+/// Issue #492. A wrapper spawned by the rig used to inherit this test
+/// process's standard input, and a fake that reads its input then waited on
+/// it: a terminal, an idle pipe or a socket never ends, so the ledger-write
+/// signal test stalled to its deadline wherever `cargo test` had such an
+/// input. The rig now gives the wrapper none.
+///
+/// This process cannot change its own input while other tests run, so the
+/// test runs itself again, alone, with an input that never ends (a pipe
+/// whose write end the outer test holds). In that run a fake `uname`, which
+/// the wrapper calls with no pipe of its own, reads its input with a bound
+/// and records how the read ended; then it names another platform, so the
+/// wrapper refuses and ends.
+#[test]
+fn the_rig_gives_the_wrapper_no_standard_input_whatever_this_process_has() {
+    if std::env::var_os(INPUT_PROBE).is_none() {
+        let mut again = std::process::Command::new(std::env::current_exe().unwrap())
+            .args([
+                "--exact",
+                "v4::the_rig_gives_the_wrapper_no_standard_input_whatever_this_process_has",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env(INPUT_PROBE, "1")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        // Held open until the re-run has ended: its input never ends.
+        let held = again.stdin.take().unwrap();
+        let out = again.wait_with_output().unwrap();
+        drop(held);
+        assert!(out.status.success(), "{out:?}");
+        let ran = String::from_utf8_lossy(&out.stdout);
+        assert!(
+            ran.contains("1 passed"),
+            "the re-run ran its one test: {ran}"
+        );
+        return;
+    }
+    let rig = v4_rig();
+    let seen = rig.file("input-seen");
+    let uname = rig.file("fake/uname");
+    // End of input makes `read` fail at once with 1. An input that never
+    // ends makes it give up after its bound, with a status above 128
+    // (bash 4 and later).
+    std::fs::write(
+        &uname,
+        format!(
+            "#!/bin/bash\n\
+             if read -r -t 5 _; then echo data; else echo \"end $?\"; fi > {}\n\
+             echo Elsewhere\n",
+            seen.display()
+        ),
+    )
+    .unwrap();
+    std::fs::set_permissions(&uname, std::fs::Permissions::from_mode(0o755)).unwrap();
+    let status = rig
+        .command(&rig.collect_args(&ACTIVE_ROUTE), &[])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .unwrap()
+        .wait()
+        .unwrap();
+    assert_eq!(status.code(), Some(2), "the wrapper refuses the platform");
+    assert_eq!(
+        std::fs::read_to_string(&seen).unwrap().trim(),
+        "end 1",
+        "the wrapper's input ended at once"
+    );
 }
 
 fn process_is_gone(pid: i32) -> bool {

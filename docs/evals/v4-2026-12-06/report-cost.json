@@ -1,0 +1,5204 @@
+{
+  "blocked": [
+    {
+      "cells": [
+        {
+          "outcome": "blocked",
+          "profile": "cost-c1-reused",
+          "repetitions": 3,
+          "requested": 3000
+        },
+        {
+          "outcome": "blocked",
+          "profile": "cost-c8-reused",
+          "repetitions": 3,
+          "requested": 3000
+        },
+        {
+          "outcome": "blocked",
+          "profile": "cost-c32-reused",
+          "repetitions": 3,
+          "requested": 3000
+        },
+        {
+          "outcome": "blocked",
+          "profile": "cost-c32-fresh",
+          "repetitions": 3,
+          "requested": 3000
+        },
+        {
+          "outcome": "blocked",
+          "profile": "wait-common",
+          "repetitions": 3,
+          "requested": 220
+        },
+        {
+          "outcome": "blocked",
+          "profile": "wait-best",
+          "repetitions": 3,
+          "requested": 220
+        },
+        {
+          "outcome": "blocked",
+          "profile": "wait-tight",
+          "repetitions": 3,
+          "requested": 220
+        }
+      ],
+      "result": "does not start (published result: sources/mailslurper/mailslurper-official-failure.txt)",
+      "target": "mailslurper"
+    }
+  ],
+  "cost": {
+    "cells": [
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 158.18933333333334,
+          "median": 149.72566666666668,
+          "min": 148.557,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 8.90234375,
+          "median": 8.40625,
+          "min": 7.7109375,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 10.76171875,
+          "median": 10.18359375,
+          "min": 9.78125,
+          "n": 3
+        },
+        "profile": "cost-c1-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "swarmail",
+        "visible_per_cpu_second": {
+          "max": 6731.422955498563,
+          "median": 6678.881599013307,
+          "min": 6321.538746818159,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 190.46966666666665,
+          "median": 183.798,
+          "min": 178.876,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 12.86328125,
+          "median": 12.8203125,
+          "min": 12.80078125,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 17.20703125,
+          "median": 15.984375,
+          "min": 15.83203125,
+          "n": 3
+        },
+        "profile": "cost-c32-fresh",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "swarmail",
+        "visible_per_cpu_second": {
+          "max": 5590.464903061338,
+          "median": 5440.755612139414,
+          "min": 5250.179818658789,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 113.42733333333332,
+          "median": 103.69666666666666,
+          "min": 103.21300000000001,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 11.23046875,
+          "median": 11.1484375,
+          "min": 10.98046875,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 14.8671875,
+          "median": 14.8515625,
+          "min": 14.3046875,
+          "n": 3
+        },
+        "profile": "cost-c32-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "swarmail",
+        "visible_per_cpu_second": {
+          "max": 9688.702004592446,
+          "median": 9643.511523996272,
+          "min": 8816.21713755062,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 115.552,
+          "median": 112.31599999999999,
+          "min": 104.68333333333334,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 9.828125,
+          "median": 9.74609375,
+          "min": 9.59375,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 12.17578125,
+          "median": 11.63671875,
+          "min": 11.578125,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "swarmail",
+        "visible_per_cpu_second": {
+          "max": 9552.619009711829,
+          "median": 8903.450977598917,
+          "min": 8654.112434228746,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 546.4953333333334,
+          "median": 531.022,
+          "min": 528.4516666666667,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 14.8671875,
+          "median": 14.6953125,
+          "min": 14.54296875,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 25.109375,
+          "median": 25.0390625,
+          "min": 24.8125,
+          "n": 3
+        },
+        "profile": "cost-c1-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailpit",
+        "visible_per_cpu_second": {
+          "max": 1892.3206474259707,
+          "median": 1883.1611496322184,
+          "min": 1829.8417918786743,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 570.9593333333333,
+          "median": 564.8683333333333,
+          "min": 534.919,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 16.70703125,
+          "median": 16.23828125,
+          "min": 16.078125,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 27.3671875,
+          "median": 26.8671875,
+          "min": 26.75,
+          "n": 3
+        },
+        "profile": "cost-c32-fresh",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailpit",
+        "visible_per_cpu_second": {
+          "max": 1869.4419155049643,
+          "median": 1770.3240578187838,
+          "min": 1751.4382226871967,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 487.6956666666667,
+          "median": 472.34833333333336,
+          "min": 447.069,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 18.34765625,
+          "median": 17.5546875,
+          "min": 17.09375,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 28.21875,
+          "median": 28.1484375,
+          "min": 27.390625,
+          "n": 3
+        },
+        "profile": "cost-c32-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailpit",
+        "visible_per_cpu_second": {
+          "max": 2236.7911888321487,
+          "median": 2117.0816734824934,
+          "min": 2050.4590636100247,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 511.12100000000004,
+          "median": 447.843,
+          "min": 444.45599999999996,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 18.32421875,
+          "median": 15.6328125,
+          "min": 15.55078125,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 26.77734375,
+          "median": 26.375,
+          "min": 25.26171875,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailpit",
+        "visible_per_cpu_second": {
+          "max": 2249.94150152096,
+          "median": 2232.925377866797,
+          "min": 1956.4838854204777,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 411.52866666666665,
+          "median": 397.59366666666665,
+          "min": 395.9336666666666,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 28.61328125,
+          "median": 28.4375,
+          "min": 26.1171875,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 30.30078125,
+          "median": 29.64453125,
+          "min": 29.2734375,
+          "n": 3
+        },
+        "profile": "cost-c1-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailhog",
+        "visible_per_cpu_second": {
+          "max": 2525.6755971749476,
+          "median": 2515.1306065405133,
+          "min": 2429.9643767222374,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 490.78433333333334,
+          "median": 489.723,
+          "min": 477.03833333333336,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 36.2890625,
+          "median": 35.24609375,
+          "min": 31.9921875,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 39.19140625,
+          "median": 38.34765625,
+          "min": 37.90625,
+          "n": 3
+        },
+        "profile": "cost-c32-fresh",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailhog",
+        "visible_per_cpu_second": {
+          "max": 2096.2675955461305,
+          "median": 2041.9706650494259,
+          "min": 2037.5548526745963,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 337.33133333333336,
+          "median": 334.23333333333335,
+          "min": 331.68833333333333,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 38.46484375,
+          "median": 37.92578125,
+          "min": 36.9140625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 42.15234375,
+          "median": 41.98828125,
+          "min": 39.0078125,
+          "n": 3
+        },
+        "profile": "cost-c32-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailhog",
+        "visible_per_cpu_second": {
+          "max": 3014.8784250275107,
+          "median": 2991.921811110003,
+          "min": 2964.4444532279836,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 307.4886666666667,
+          "median": 306.90866666666665,
+          "min": 306.84233333333333,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 44.9765625,
+          "median": 41.421875,
+          "min": 41.15234375,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 47.46875,
+          "median": 44.890625,
+          "min": 44.828125,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailhog",
+        "visible_per_cpu_second": {
+          "max": 3259.0027234399427,
+          "median": 3258.298342829463,
+          "min": 3252.152382852051,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 577.06640625,
+          "median": 570.9453125,
+          "min": 568.83203125,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 671.171875,
+          "median": 665.62890625,
+          "min": 665.20703125,
+          "n": 3
+        },
+        "profile": "cost-c1-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "visible_per_cpu_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 358.42578125,
+          "median": 77.73046875,
+          "min": 31.19921875,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 416.5390625,
+          "median": 92.55078125,
+          "min": 38.7109375,
+          "n": 3
+        },
+        "profile": "cost-c32-fresh",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "refused",
+          "lost",
+          "target_exited",
+          "ambiguous"
+        ],
+        "target": "mailslurper-source-build",
+        "visible_per_cpu_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 595.93359375,
+          "median": 591.57421875,
+          "min": 583.3984375,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 690.87890625,
+          "median": 689.96484375,
+          "min": 678.375,
+          "n": 3
+        },
+        "profile": "cost-c32-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "visible_per_cpu_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 41298.409499358146,
+          "median": 41298.409499358146,
+          "min": 41298.409499358146,
+          "n": 1
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 594.31640625,
+          "median": 585.6328125,
+          "min": 585.140625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 689.48828125,
+          "median": 680.70703125,
+          "min": 680.39453125,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "lost",
+          "fidelity"
+        ],
+        "target": "mailslurper-source-build",
+        "visible_per_cpu_second": {
+          "max": 24.214007564033228,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 7239.161,
+          "median": 7187.473000000001,
+          "min": 7184.132333333334,
+          "n": 3
+        },
+        "labels": [
+          "affinity_widened"
+        ],
+        "peak_anon_mib": {
+          "max": 173.59765625,
+          "median": 172.125,
+          "min": 153.56640625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 337.2890625,
+          "median": 336.82421875,
+          "min": 322.61328125,
+          "n": 3
+        },
+        "profile": "cost-c1-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "visible_per_cpu_second": {
+          "max": 139.19565420031935,
+          "median": 139.13095743107488,
+          "min": 138.13755489068416,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 9825.836333333333,
+          "median": 9211.573333333334,
+          "min": 9190.109666666667,
+          "n": 3
+        },
+        "labels": [
+          "affinity_widened"
+        ],
+        "peak_anon_mib": {
+          "max": 218.8828125,
+          "median": 217.0703125,
+          "min": 209.0703125,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 387.06640625,
+          "median": 384.6171875,
+          "min": 371.57421875,
+          "n": 3
+        },
+        "profile": "cost-c32-fresh",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "visible_per_cpu_second": {
+          "max": 108.81262969331995,
+          "median": 108.55908798786453,
+          "min": 101.7725073037888,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 7482.1359999999995,
+          "median": 7321.205000000001,
+          "min": 7317.396,
+          "n": 3
+        },
+        "labels": [
+          "affinity_widened"
+        ],
+        "peak_anon_mib": {
+          "max": 211.015625,
+          "median": 210.94921875,
+          "min": 210.28515625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 383.89453125,
+          "median": 382.328125,
+          "min": 382.28515625,
+          "n": 3
+        },
+        "profile": "cost-c32-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "visible_per_cpu_second": {
+          "max": 136.66063719935343,
+          "median": 136.58953683171006,
+          "min": 133.651673800102,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 7355.131,
+          "median": 7297.969333333333,
+          "min": 7239.286,
+          "n": 3
+        },
+        "labels": [
+          "affinity_widened"
+        ],
+        "peak_anon_mib": {
+          "max": 173.4765625,
+          "median": 171.4140625,
+          "min": 170.9140625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 341.96875,
+          "median": 340.8125,
+          "min": 338.4140625,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "visible_per_cpu_second": {
+          "max": 138.13516968386108,
+          "median": 137.02441793397506,
+          "min": 135.95950908284297,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 195.58066666666664,
+          "median": 180.47733333333335,
+          "min": 180.41633333333334,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 16.59375,
+          "median": 16.4375,
+          "min": 14.27734375,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 18.73828125,
+          "median": 18.09375,
+          "min": 17.82421875,
+          "n": 3
+        },
+        "profile": "cost-c1-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "inbucket",
+        "visible_per_cpu_second": {
+          "max": 5542.735413829864,
+          "median": 5540.862010372493,
+          "min": 5112.9798105470545,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 309.76533333333333,
+          "median": 284.114,
+          "min": 279.457,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 19.6484375,
+          "median": 18.83984375,
+          "min": 17.42578125,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 22.64453125,
+          "median": 22.515625,
+          "min": 21.36328125,
+          "n": 3
+        },
+        "profile": "cost-c32-fresh",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "inbucket",
+        "visible_per_cpu_second": {
+          "max": 3578.36804946736,
+          "median": 3519.713917652773,
+          "min": 3228.250202303679,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 127.68,
+          "median": 122.10833333333333,
+          "min": 117.59933333333333,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 18.12109375,
+          "median": 18.078125,
+          "min": 15.7265625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 20.3515625,
+          "median": 19.7890625,
+          "min": 19.6171875,
+          "n": 3
+        },
+        "profile": "cost-c32-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "inbucket",
+        "visible_per_cpu_second": {
+          "max": 8503.449566040625,
+          "median": 8189.449259537296,
+          "min": 7832.080200501253,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 123.914,
+          "median": 122.21033333333332,
+          "min": 120.452,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 17.3046875,
+          "median": 16.37890625,
+          "min": 15.84765625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 20.046875,
+          "median": 19.3828125,
+          "min": 19.12890625,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "inbucket",
+        "visible_per_cpu_second": {
+          "max": 8302.062232258493,
+          "median": 8182.614127010537,
+          "min": 8070.113142986264,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 1904.6826666666666,
+          "median": 1864.3136666666667,
+          "min": 1683.418,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 168.390625,
+          "median": 168.03125,
+          "min": 157.875,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 170.95703125,
+          "median": 170.49609375,
+          "min": 160.00390625,
+          "n": 3
+        },
+        "profile": "cost-c1-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "visible_per_cpu_second": {
+          "max": 594.0295280197788,
+          "median": 536.3904250018014,
+          "min": 525.0218409085818,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": null,
+        "peak_memory_mib": null,
+        "profile": "cost-c32-fresh",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "visible_per_cpu_second": null
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": null,
+        "peak_memory_mib": null,
+        "profile": "cost-c32-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "visible_per_cpu_second": null
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": null,
+        "peak_memory_mib": null,
+        "profile": "cost-c8-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "visible_per_cpu_second": null
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 48.765625,
+          "median": 48.1875,
+          "min": 47.2265625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 52.3203125,
+          "median": 51.44921875,
+          "min": 50.6015625,
+          "n": 3
+        },
+        "profile": "cost-c1-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "visible_per_cpu_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 88.13671875,
+          "median": 88.01953125,
+          "min": 87.5703125,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 92.8984375,
+          "median": 92.04296875,
+          "min": 90.109375,
+          "n": 3
+        },
+        "profile": "cost-c32-fresh",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "visible_per_cpu_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 51.296875,
+          "median": 49.9140625,
+          "min": 48.90625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 54.4453125,
+          "median": 53.234375,
+          "min": 51.06640625,
+          "n": 3
+        },
+        "profile": "cost-c32-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "visible_per_cpu_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 51.86328125,
+          "median": 50.99609375,
+          "min": 50.48046875,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 55.4375,
+          "median": 54.50390625,
+          "min": 53.46875,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "visible_per_cpu_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      }
+    ],
+    "repetitions": [
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 149.72566666666668,
+        "cpu_system_usec": 325076,
+        "cpu_total_usec": 449177,
+        "cpu_user_usec": 124101,
+        "exact": true,
+        "mean_anon_bytes": 5094400.0,
+        "mean_memory_bytes": 6531072.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 8814592,
+        "peak_memory_bytes": 10678272,
+        "profile": "cost-c1-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 6678.881599013307,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 178.876,
+        "cpu_system_usec": 409909,
+        "cpu_total_usec": 536628,
+        "cpu_user_usec": 126719,
+        "exact": true,
+        "mean_anon_bytes": 7790592.0,
+        "mean_memory_bytes": 10317824.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 13488128,
+        "peak_memory_bytes": 16760832,
+        "profile": "cost-c32-fresh",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 5590.464903061338,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 103.69666666666666,
+        "cpu_system_usec": 235097,
+        "cpu_total_usec": 311090,
+        "cpu_user_usec": 75993,
+        "exact": true,
+        "mean_anon_bytes": 8049664.0,
+        "mean_memory_bytes": 10703872.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 11776000,
+        "peak_memory_bytes": 14999552,
+        "profile": "cost-c32-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 9643.511523996272,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 104.68333333333334,
+        "cpu_system_usec": 234369,
+        "cpu_total_usec": 314050,
+        "cpu_user_usec": 79681,
+        "exact": true,
+        "mean_anon_bytes": 6026035.2,
+        "mean_memory_bytes": 7870054.4,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 10305536,
+        "peak_memory_bytes": 12140544,
+        "profile": "cost-c8-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 9552.619009711829,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 528.4516666666667,
+        "cpu_system_usec": 614999,
+        "cpu_total_usec": 1585355,
+        "cpu_user_usec": 970356,
+        "exact": true,
+        "mean_anon_bytes": 13695853.714285715,
+        "mean_memory_bytes": 21597622.85714286,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 15249408,
+        "peak_memory_bytes": 26017792,
+        "profile": "cost-c1-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 1892.3206474259707,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 564.8683333333333,
+        "cpu_system_usec": 702417,
+        "cpu_total_usec": 1694605,
+        "cpu_user_usec": 992188,
+        "exact": true,
+        "mean_anon_bytes": 15380024.888888888,
+        "mean_memory_bytes": 24175502.222222224,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 17518592,
+        "peak_memory_bytes": 28049408,
+        "profile": "cost-c32-fresh",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 1770.3240578187838,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 447.069,
+        "cpu_system_usec": 471343,
+        "cpu_total_usec": 1341207,
+        "cpu_user_usec": 869864,
+        "exact": true,
+        "mean_anon_bytes": 16014729.846153846,
+        "mean_memory_bytes": 24887296.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 17924096,
+        "peak_memory_bytes": 29515776,
+        "profile": "cost-c32-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2236.7911888321487,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 447.843,
+        "cpu_system_usec": 450217,
+        "cpu_total_usec": 1343529,
+        "cpu_user_usec": 893312,
+        "exact": true,
+        "mean_anon_bytes": 14588781.714285715,
+        "mean_memory_bytes": 23364754.285714287,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 16306176,
+        "peak_memory_bytes": 27656192,
+        "profile": "cost-c8-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2232.925377866797,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 395.9336666666666,
+        "cpu_system_usec": 332703,
+        "cpu_total_usec": 1187801,
+        "cpu_user_usec": 855098,
+        "exact": true,
+        "mean_anon_bytes": 12913198.545454545,
+        "mean_memory_bytes": 15094877.090909092,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 30003200,
+        "peak_memory_bytes": 31084544,
+        "profile": "cost-c1-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2525.6755971749476,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 490.78433333333334,
+        "cpu_system_usec": 492228,
+        "cpu_total_usec": 1472353,
+        "cpu_user_usec": 980125,
+        "exact": true,
+        "mean_anon_bytes": 18733614.545454547,
+        "mean_memory_bytes": 21171479.272727273,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 36958208,
+        "peak_memory_bytes": 39747584,
+        "profile": "cost-c32-fresh",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2037.5548526745963,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 334.23333333333335,
+        "cpu_system_usec": 231512,
+        "cpu_total_usec": 1002700,
+        "cpu_user_usec": 771188,
+        "exact": true,
+        "mean_anon_bytes": 20905984.0,
+        "mean_memory_bytes": 23984640.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 40333312,
+        "peak_memory_bytes": 44199936,
+        "profile": "cost-c32-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2991.921811110003,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 306.90866666666665,
+        "cpu_system_usec": 237907,
+        "cpu_total_usec": 920726,
+        "cpu_user_usec": 682819,
+        "exact": true,
+        "mean_anon_bytes": 22331977.14285714,
+        "mean_memory_bytes": 24932352.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 43151360,
+        "peak_memory_bytes": 47071232,
+        "profile": "cost-c8-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 3258.298342829463,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5385235,
+        "cpu_total_usec": 32447909,
+        "cpu_user_usec": 27062674,
+        "exact": false,
+        "mean_anon_bytes": 537158382.158833,
+        "mean_memory_bytes": 634948184.7909238,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 598679552,
+        "peak_memory_bytes": 697962496,
+        "profile": "cost-c1-reused",
+        "repetition": 0,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 107103,
+        "cpu_total_usec": 161209,
+        "cpu_user_usec": 54106,
+        "exact": false,
+        "mean_anon_bytes": 13167274.666666666,
+        "mean_memory_bytes": 18021034.666666668,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 32714752,
+        "peak_memory_bytes": 40591360,
+        "profile": "cost-c32-fresh",
+        "repetition": 0,
+        "shortfalls": [
+          "refused",
+          "lost",
+          "target_exited",
+          "ambiguous"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "target_exited"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5229902,
+        "cpu_total_usec": 31991676,
+        "cpu_user_usec": 26761774,
+        "exact": false,
+        "mean_anon_bytes": 554316534.025974,
+        "mean_memory_bytes": 652896994.0779221,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 624881664,
+        "peak_memory_bytes": 724439040,
+        "profile": "cost-c32-reused",
+        "repetition": 0,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 41298.409499358146,
+        "cpu_system_usec": 5315591,
+        "cpu_total_usec": 32171461,
+        "cpu_user_usec": 26855870,
+        "exact": false,
+        "mean_anon_bytes": 549984305.9512196,
+        "mean_memory_bytes": 648272101.7756097,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 613564416,
+        "peak_memory_bytes": 713445376,
+        "profile": "cost-c8-reused",
+        "repetition": 0,
+        "shortfalls": [
+          "lost",
+          "fidelity"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 779,
+        "visible_per_cpu_second": 24.214007564033228,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 7239.161,
+        "cpu_system_usec": 3460531,
+        "cpu_total_usec": 21717483,
+        "cpu_user_usec": 18256952,
+        "exact": true,
+        "mean_anon_bytes": 141014101.61872908,
+        "mean_memory_bytes": 316290243.21070236,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 180486144,
+        "peak_memory_bytes": 353185792,
+        "profile": "cost-c1-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 138.13755489068416,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 9211.573333333334,
+        "cpu_system_usec": 4875241,
+        "cpu_total_usec": 27634720,
+        "cpu_user_usec": 22759479,
+        "exact": true,
+        "mean_anon_bytes": 184771251.73434535,
+        "mean_memory_bytes": 363587308.08349144,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 227614720,
+        "peak_memory_bytes": 405868544,
+        "profile": "cost-c32-fresh",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 108.55908798786453,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 7321.205000000001,
+        "cpu_system_usec": 3397547,
+        "cpu_total_usec": 21963615,
+        "cpu_user_usec": 18566068,
+        "exact": true,
+        "mean_anon_bytes": 195754681.19148937,
+        "mean_memory_bytes": 372024472.5106383,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 221196288,
+        "peak_memory_bytes": 400855040,
+        "profile": "cost-c32-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 136.58953683171006,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 7297.969333333333,
+        "cpu_system_usec": 3401692,
+        "cpu_total_usec": 21893908,
+        "cpu_user_usec": 18492216,
+        "exact": true,
+        "mean_anon_bytes": 150589195.677193,
+        "mean_memory_bytes": 326214853.61403507,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 179740672,
+        "peak_memory_bytes": 354852864,
+        "profile": "cost-c8-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 137.02441793397506,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 180.41633333333334,
+        "cpu_system_usec": 278863,
+        "cpu_total_usec": 541249,
+        "cpu_user_usec": 262386,
+        "exact": true,
+        "mean_anon_bytes": 10964992.0,
+        "mean_memory_bytes": 13075456.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 17399808,
+        "peak_memory_bytes": 19648512,
+        "profile": "cost-c1-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 5542.735413829864,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 284.114,
+        "cpu_system_usec": 489807,
+        "cpu_total_usec": 852342,
+        "cpu_user_usec": 362535,
+        "exact": true,
+        "mean_anon_bytes": 12954965.333333334,
+        "mean_memory_bytes": 15317674.666666666,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 20602880,
+        "peak_memory_bytes": 23744512,
+        "profile": "cost-c32-fresh",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 3519.713917652773,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 117.59933333333333,
+        "cpu_system_usec": 150106,
+        "cpu_total_usec": 352798,
+        "cpu_user_usec": 202692,
+        "exact": true,
+        "mean_anon_bytes": 12276736.0,
+        "mean_memory_bytes": 14100480.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 18956288,
+        "peak_memory_bytes": 20750336,
+        "profile": "cost-c32-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 8503.449566040625,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 120.452,
+        "cpu_system_usec": 161356,
+        "cpu_total_usec": 361356,
+        "cpu_user_usec": 200000,
+        "exact": true,
+        "mean_anon_bytes": 11422720.0,
+        "mean_memory_bytes": 13017088.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 18145280,
+        "peak_memory_bytes": 20058112,
+        "profile": "cost-c8-reused",
+        "repetition": 0,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 8302.062232258493,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 1904.6826666666666,
+        "cpu_system_usec": 519609,
+        "cpu_total_usec": 5714048,
+        "cpu_user_usec": 5194439,
+        "exact": false,
+        "mean_anon_bytes": 159404299.90228528,
+        "mean_memory_bytes": 161196701.75571316,
+        "nr_throttled": 1,
+        "oom_kills": 0,
+        "peak_anon_bytes": 176570368,
+        "peak_memory_bytes": 179261440,
+        "profile": "cost-c1-reused",
+        "repetition": 0,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": 138,
+        "visible": 3000,
+        "visible_per_cpu_second": 525.0218409085818,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "exact": false,
+        "mean_anon_bytes": null,
+        "mean_memory_bytes": null,
+        "nr_throttled": null,
+        "oom_kills": null,
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "profile": "cost-c32-fresh",
+        "repetition": 0,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": null,
+        "visible": null,
+        "visible_per_cpu_second": null,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "exact": false,
+        "mean_anon_bytes": null,
+        "mean_memory_bytes": null,
+        "nr_throttled": null,
+        "oom_kills": null,
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "profile": "cost-c32-reused",
+        "repetition": 0,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": null,
+        "visible": null,
+        "visible_per_cpu_second": null,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "exact": false,
+        "mean_anon_bytes": null,
+        "mean_memory_bytes": null,
+        "nr_throttled": null,
+        "oom_kills": null,
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "profile": "cost-c8-reused",
+        "repetition": 0,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": null,
+        "visible": null,
+        "visible_per_cpu_second": null,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5833995,
+        "cpu_total_usec": 28610063,
+        "cpu_user_usec": 22776068,
+        "exact": false,
+        "mean_anon_bytes": 49390145.46885246,
+        "mean_memory_bytes": 52203761.73114754,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 51134464,
+        "peak_memory_bytes": 54861824,
+        "profile": "cost-c1-reused",
+        "repetition": 0,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 1363271,
+        "cpu_total_usec": 2357442,
+        "cpu_user_usec": 994171,
+        "exact": false,
+        "mean_anon_bytes": 87239488.7818499,
+        "mean_memory_bytes": 89406187.0017452,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 91824128,
+        "peak_memory_bytes": 94486528,
+        "profile": "cost-c32-fresh",
+        "repetition": 0,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 1304047,
+        "cpu_total_usec": 2111276,
+        "cpu_user_usec": 807229,
+        "exact": false,
+        "mean_anon_bytes": 49627290.83161512,
+        "mean_memory_bytes": 51465838.84536082,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 51281920,
+        "peak_memory_bytes": 53547008,
+        "profile": "cost-c32-reused",
+        "repetition": 0,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 6420004,
+        "cpu_total_usec": 29513778,
+        "cpu_user_usec": 23093774,
+        "exact": false,
+        "mean_anon_bytes": 51996313.7689769,
+        "mean_memory_bytes": 54771198.31023102,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 53473280,
+        "peak_memory_bytes": 57151488,
+        "profile": "cost-c8-reused",
+        "repetition": 0,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 546.4953333333334,
+        "cpu_system_usec": 640055,
+        "cpu_total_usec": 1639486,
+        "cpu_user_usec": 999431,
+        "exact": true,
+        "mean_anon_bytes": 13286711.652173912,
+        "mean_memory_bytes": 21032425.739130434,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 15409152,
+        "peak_memory_bytes": 26255360,
+        "profile": "cost-c1-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 1829.8417918786743,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 570.9593333333333,
+        "cpu_system_usec": 709848,
+        "cpu_total_usec": 1712878,
+        "cpu_user_usec": 1003030,
+        "exact": true,
+        "mean_anon_bytes": 15196160.0,
+        "mean_memory_bytes": 23898599.61904762,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 16859136,
+        "peak_memory_bytes": 28696576,
+        "profile": "cost-c32-fresh",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 1751.4382226871967,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 472.34833333333336,
+        "cpu_system_usec": 453152,
+        "cpu_total_usec": 1417045,
+        "cpu_user_usec": 963893,
+        "exact": true,
+        "mean_anon_bytes": 15352081.066666666,
+        "mean_memory_bytes": 23571933.866666667,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 18407424,
+        "peak_memory_bytes": 28721152,
+        "profile": "cost-c32-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2117.0816734824934,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 444.45599999999996,
+        "cpu_system_usec": 466496,
+        "cpu_total_usec": 1333368,
+        "cpu_user_usec": 866872,
+        "exact": true,
+        "mean_anon_bytes": 14104283.42857143,
+        "mean_memory_bytes": 21516873.14285714,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 16392192,
+        "peak_memory_bytes": 26488832,
+        "profile": "cost-c8-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2249.94150152096,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 411.52866666666665,
+        "cpu_system_usec": 297457,
+        "cpu_total_usec": 1234586,
+        "cpu_user_usec": 937129,
+        "exact": true,
+        "mean_anon_bytes": 13489245.090909092,
+        "mean_memory_bytes": 16356072.727272727,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 29818880,
+        "peak_memory_bytes": 30695424,
+        "profile": "cost-c1-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2429.9643767222374,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 489.723,
+        "cpu_system_usec": 510587,
+        "cpu_total_usec": 1469169,
+        "cpu_user_usec": 958582,
+        "exact": true,
+        "mean_anon_bytes": 17620992.0,
+        "mean_memory_bytes": 19840614.4,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 33546240,
+        "peak_memory_bytes": 40210432,
+        "profile": "cost-c32-fresh",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2041.9706650494259,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 337.33133333333336,
+        "cpu_system_usec": 232274,
+        "cpu_total_usec": 1011994,
+        "cpu_user_usec": 779720,
+        "exact": true,
+        "mean_anon_bytes": 20844032.0,
+        "mean_memory_bytes": 22715392.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 38707200,
+        "peak_memory_bytes": 40902656,
+        "profile": "cost-c32-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2964.4444532279836,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 306.84233333333333,
+        "cpu_system_usec": 215962,
+        "cpu_total_usec": 920527,
+        "cpu_user_usec": 704565,
+        "exact": true,
+        "mean_anon_bytes": 24828196.57142857,
+        "mean_memory_bytes": 26069869.714285713,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 43433984,
+        "peak_memory_bytes": 47005696,
+        "profile": "cost-c8-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 3259.0027234399427,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5471801,
+        "cpu_total_usec": 32473326,
+        "cpu_user_usec": 27001525,
+        "exact": false,
+        "mean_anon_bytes": 541064645.082658,
+        "mean_memory_bytes": 638608262.8460292,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 596463616,
+        "peak_memory_bytes": 697520128,
+        "profile": "cost-c1-reused",
+        "repetition": 1,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 1184686,
+        "cpu_total_usec": 1859910,
+        "cpu_user_usec": 675224,
+        "exact": false,
+        "mean_anon_bytes": 206476434.2857143,
+        "mean_memory_bytes": 239674514.2857143,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 375836672,
+        "peak_memory_bytes": 436772864,
+        "profile": "cost-c32-fresh",
+        "repetition": 1,
+        "shortfalls": [
+          "refused",
+          "lost",
+          "target_exited",
+          "ambiguous"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "target_exited"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5246433,
+        "cpu_total_usec": 31899760,
+        "cpu_user_usec": 26653327,
+        "exact": false,
+        "mean_anon_bytes": 557428003.3821138,
+        "mean_memory_bytes": 656780572.7219512,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 620310528,
+        "peak_memory_bytes": 723480576,
+        "profile": "cost-c32-reused",
+        "repetition": 1,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5189189,
+        "cpu_total_usec": 32342438,
+        "cpu_user_usec": 27153249,
+        "exact": false,
+        "mean_anon_bytes": 553165092.5714285,
+        "mean_memory_bytes": 651803495.0649351,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 614080512,
+        "peak_memory_bytes": 713773056,
+        "profile": "cost-c8-reused",
+        "repetition": 1,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 7184.132333333334,
+        "cpu_system_usec": 3426686,
+        "cpu_total_usec": 21552397,
+        "cpu_user_usec": 18125711,
+        "exact": true,
+        "mean_anon_bytes": 140626247.68,
+        "mean_memory_bytes": 315704156.16,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 161026048,
+        "peak_memory_bytes": 338284544,
+        "profile": "cost-c1-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 139.19565420031935,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 9825.836333333333,
+        "cpu_system_usec": 5698890,
+        "cpu_total_usec": 29477509,
+        "cpu_user_usec": 23778619,
+        "exact": true,
+        "mean_anon_bytes": 185229827.14110428,
+        "mean_memory_bytes": 364696299.5828221,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 229515264,
+        "peak_memory_bytes": 403300352,
+        "profile": "cost-c32-fresh",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 101.7725073037888,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 7482.1359999999995,
+        "cpu_system_usec": 3578908,
+        "cpu_total_usec": 22446408,
+        "cpu_user_usec": 18867500,
+        "exact": true,
+        "mean_anon_bytes": 196070826.9559322,
+        "mean_memory_bytes": 372521008.5966102,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 221265920,
+        "peak_memory_bytes": 400900096,
+        "profile": "cost-c32-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 133.651673800102,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 7239.286,
+        "cpu_system_usec": 3501485,
+        "cpu_total_usec": 21717858,
+        "cpu_user_usec": 18216373,
+        "exact": true,
+        "mean_anon_bytes": 148752323.16831684,
+        "mean_memory_bytes": 326448753.21452147,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 179216384,
+        "peak_memory_bytes": 357367808,
+        "profile": "cost-c8-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 138.13516968386108,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 195.58066666666664,
+        "cpu_system_usec": 305632,
+        "cpu_total_usec": 586742,
+        "cpu_user_usec": 281110,
+        "exact": true,
+        "mean_anon_bytes": 10975004.444444444,
+        "mean_memory_bytes": 12949731.555555556,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 17235968,
+        "peak_memory_bytes": 18690048,
+        "profile": "cost-c1-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 5112.9798105470545,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 309.76533333333333,
+        "cpu_system_usec": 533302,
+        "cpu_total_usec": 929296,
+        "cpu_user_usec": 395994,
+        "exact": true,
+        "mean_anon_bytes": 13125339.42857143,
+        "mean_memory_bytes": 16015945.142857144,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 18272256,
+        "peak_memory_bytes": 23609344,
+        "profile": "cost-c32-fresh",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 3228.250202303679,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 127.68,
+        "cpu_system_usec": 172758,
+        "cpu_total_usec": 383040,
+        "cpu_user_usec": 210282,
+        "exact": true,
+        "mean_anon_bytes": 12600115.2,
+        "mean_memory_bytes": 14438400.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 19001344,
+        "peak_memory_bytes": 20570112,
+        "profile": "cost-c32-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 7832.080200501253,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 123.914,
+        "cpu_system_usec": 178293,
+        "cpu_total_usec": 371742,
+        "cpu_user_usec": 193449,
+        "exact": true,
+        "mean_anon_bytes": 12215091.2,
+        "mean_memory_bytes": 14466252.8,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 16617472,
+        "peak_memory_bytes": 20324352,
+        "profile": "cost-c8-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 8070.113142986264,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 1683.418,
+        "cpu_system_usec": 479137,
+        "cpu_total_usec": 5050254,
+        "cpu_user_usec": 4571117,
+        "exact": false,
+        "mean_anon_bytes": 159779376.31720856,
+        "mean_memory_bytes": 161527043.04520223,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 165543936,
+        "peak_memory_bytes": 167776256,
+        "profile": "cost-c1-reused",
+        "repetition": 1,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 594.0295280197788,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "exact": false,
+        "mean_anon_bytes": null,
+        "mean_memory_bytes": null,
+        "nr_throttled": null,
+        "oom_kills": null,
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "profile": "cost-c32-fresh",
+        "repetition": 1,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": null,
+        "visible": null,
+        "visible_per_cpu_second": null,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "exact": false,
+        "mean_anon_bytes": null,
+        "mean_memory_bytes": null,
+        "nr_throttled": null,
+        "oom_kills": null,
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "profile": "cost-c32-reused",
+        "repetition": 1,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": null,
+        "visible": null,
+        "visible_per_cpu_second": null,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "exact": false,
+        "mean_anon_bytes": null,
+        "mean_memory_bytes": null,
+        "nr_throttled": null,
+        "oom_kills": null,
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "profile": "cost-c8-reused",
+        "repetition": 1,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": null,
+        "visible": null,
+        "visible_per_cpu_second": null,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 6149156,
+        "cpu_total_usec": 30438756,
+        "cpu_user_usec": 24289600,
+        "exact": false,
+        "mean_anon_bytes": 49038581.08852459,
+        "mean_memory_bytes": 51797089.36393443,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 50528256,
+        "peak_memory_bytes": 53948416,
+        "profile": "cost-c1-reused",
+        "repetition": 1,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 8439463,
+        "cpu_total_usec": 33620029,
+        "cpu_user_usec": 25180566,
+        "exact": false,
+        "mean_anon_bytes": 90328376.23606557,
+        "mean_memory_bytes": 94507733.19344263,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 92418048,
+        "peak_memory_bytes": 97411072,
+        "profile": "cost-c32-fresh",
+        "repetition": 1,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5569251,
+        "cpu_total_usec": 29536869,
+        "cpu_user_usec": 23967618,
+        "exact": false,
+        "mean_anon_bytes": 52225081.45214521,
+        "mean_memory_bytes": 54888867.06270627,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 53788672,
+        "peak_memory_bytes": 57090048,
+        "profile": "cost-c32-reused",
+        "repetition": 1,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 6481280,
+        "cpu_total_usec": 30176751,
+        "cpu_user_usec": 23695471,
+        "exact": false,
+        "mean_anon_bytes": 52899590.3261944,
+        "mean_memory_bytes": 56009372.046128504,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 54382592,
+        "peak_memory_bytes": 58130432,
+        "profile": "cost-c8-reused",
+        "repetition": 1,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 158.18933333333334,
+        "cpu_system_usec": 352469,
+        "cpu_total_usec": 474568,
+        "cpu_user_usec": 122099,
+        "exact": true,
+        "mean_anon_bytes": 5178254.222222222,
+        "mean_memory_bytes": 7184839.111111111,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 8085504,
+        "peak_memory_bytes": 11284480,
+        "profile": "cost-c1-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 6321.538746818159,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 190.46966666666665,
+        "cpu_system_usec": 451766,
+        "cpu_total_usec": 571409,
+        "cpu_user_usec": 119643,
+        "exact": true,
+        "mean_anon_bytes": 7799466.666666667,
+        "mean_memory_bytes": 11365034.666666666,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 13443072,
+        "peak_memory_bytes": 18042880,
+        "profile": "cost-c32-fresh",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 5250.179818658789,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 113.42733333333332,
+        "cpu_system_usec": 250134,
+        "cpu_total_usec": 340282,
+        "cpu_user_usec": 90148,
+        "exact": true,
+        "mean_anon_bytes": 8105984.0,
+        "mean_memory_bytes": 11420672.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 11689984,
+        "peak_memory_bytes": 15572992,
+        "profile": "cost-c32-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 8816.21713755062,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 115.552,
+        "cpu_system_usec": 254672,
+        "cpu_total_usec": 346656,
+        "cpu_user_usec": 91984,
+        "exact": true,
+        "mean_anon_bytes": 4941824.0,
+        "mean_memory_bytes": 7467008.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 10059776,
+        "peak_memory_bytes": 12767232,
+        "profile": "cost-c8-reused",
+        "repetition": 1,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 8654.112434228746,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 397.59366666666665,
+        "cpu_system_usec": 358210,
+        "cpu_total_usec": 1192781,
+        "cpu_user_usec": 834571,
+        "exact": true,
+        "mean_anon_bytes": 13053952.0,
+        "mean_memory_bytes": 15527936.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 27385856,
+        "peak_memory_bytes": 31772672,
+        "profile": "cost-c1-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2515.1306065405133,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 477.03833333333336,
+        "cpu_system_usec": 489000,
+        "cpu_total_usec": 1431115,
+        "cpu_user_usec": 942115,
+        "exact": true,
+        "mean_anon_bytes": 18291991.272727273,
+        "mean_memory_bytes": 21187118.545454547,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 38051840,
+        "peak_memory_bytes": 41095168,
+        "profile": "cost-c32-fresh",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2096.2675955461305,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 331.68833333333333,
+        "cpu_system_usec": 231043,
+        "cpu_total_usec": 995065,
+        "cpu_user_usec": 764022,
+        "exact": true,
+        "mean_anon_bytes": 18845184.0,
+        "mean_memory_bytes": 22264832.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 39768064,
+        "peak_memory_bytes": 44027904,
+        "profile": "cost-c32-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 3014.8784250275107,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 307.4886666666667,
+        "cpu_system_usec": 231818,
+        "cpu_total_usec": 922466,
+        "cpu_user_usec": 690648,
+        "exact": true,
+        "mean_anon_bytes": 24166912.0,
+        "mean_memory_bytes": 26728448.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 47161344,
+        "peak_memory_bytes": 49774592,
+        "profile": "cost-c8-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "mailhog",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 3252.152382852051,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5578623,
+        "cpu_total_usec": 32359571,
+        "cpu_user_usec": 26780948,
+        "exact": false,
+        "mean_anon_bytes": 542602457.4132901,
+        "mean_memory_bytes": 640820620.6547812,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 605097984,
+        "peak_memory_bytes": 703774720,
+        "profile": "cost-c1-reused",
+        "repetition": 2,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 236271,
+        "cpu_total_usec": 365727,
+        "cpu_user_usec": 129456,
+        "exact": false,
+        "mean_anon_bytes": 24487526.4,
+        "mean_memory_bytes": 30643814.4,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 81506304,
+        "peak_memory_bytes": 97046528,
+        "profile": "cost-c32-fresh",
+        "repetition": 2,
+        "shortfalls": [
+          "refused",
+          "lost",
+          "target_exited",
+          "ambiguous"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "target_exited"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5239232,
+        "cpu_total_usec": 31947657,
+        "cpu_user_usec": 26708425,
+        "exact": false,
+        "mean_anon_bytes": 547894484.7792208,
+        "mean_memory_bytes": 646908934.6493506,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 611737600,
+        "peak_memory_bytes": 711327744,
+        "profile": "cost-c32-reused",
+        "repetition": 2,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5248491,
+        "cpu_total_usec": 32193427,
+        "cpu_user_usec": 26944936,
+        "exact": false,
+        "mean_anon_bytes": 551158837.1948051,
+        "mean_memory_bytes": 650193341.5064934,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 623185920,
+        "peak_memory_bytes": 722980864,
+        "profile": "cost-c8-reused",
+        "repetition": 2,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "mailslurper-source-build",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 7187.473000000001,
+        "cpu_system_usec": 3331172,
+        "cpu_total_usec": 21562419,
+        "cpu_user_usec": 18231247,
+        "exact": true,
+        "mean_anon_bytes": 140978441.3554817,
+        "mean_memory_bytes": 316540689.8604651,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 182030336,
+        "peak_memory_bytes": 353673216,
+        "profile": "cost-c1-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 139.13095743107488,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 9190.109666666667,
+        "cpu_system_usec": 5088320,
+        "cpu_total_usec": 27570329,
+        "cpu_user_usec": 22482009,
+        "exact": true,
+        "mean_anon_bytes": 177981331.3939394,
+        "mean_memory_bytes": 356587636.3636364,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 219226112,
+        "peak_memory_bytes": 389623808,
+        "profile": "cost-c32-fresh",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 108.81262969331995,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 7317.396,
+        "cpu_system_usec": 3438917,
+        "cpu_total_usec": 21952188,
+        "cpu_user_usec": 18513271,
+        "exact": true,
+        "mean_anon_bytes": 196587867.36395758,
+        "mean_memory_bytes": 373243165.8515901,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 220499968,
+        "peak_memory_bytes": 402542592,
+        "profile": "cost-c32-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 136.66063719935343,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": false,
+        "cpu_ms_per_1k_visible": 7355.131,
+        "cpu_system_usec": 3493841,
+        "cpu_total_usec": 22065393,
+        "cpu_user_usec": 18571552,
+        "exact": true,
+        "mean_anon_bytes": 152012286.1908127,
+        "mean_memory_bytes": 328468139.8727915,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 181903360,
+        "peak_memory_bytes": 358580224,
+        "profile": "cost-c8-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 135.95950908284297,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 180.47733333333335,
+        "cpu_system_usec": 280558,
+        "cpu_total_usec": 541432,
+        "cpu_user_usec": 260874,
+        "exact": true,
+        "mean_anon_bytes": 10232832.0,
+        "mean_memory_bytes": 12592128.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 14970880,
+        "peak_memory_bytes": 18972672,
+        "profile": "cost-c1-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 5540.862010372493,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 279.457,
+        "cpu_system_usec": 488524,
+        "cpu_total_usec": 838371,
+        "cpu_user_usec": 349847,
+        "exact": true,
+        "mean_anon_bytes": 13625636.57142857,
+        "mean_memory_bytes": 15838646.857142856,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 19755008,
+        "peak_memory_bytes": 22401024,
+        "profile": "cost-c32-fresh",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 3578.36804946736,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 122.10833333333333,
+        "cpu_system_usec": 181245,
+        "cpu_total_usec": 366325,
+        "cpu_user_usec": 185080,
+        "exact": true,
+        "mean_anon_bytes": 12171264.0,
+        "mean_memory_bytes": 14568448.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 16490496,
+        "peak_memory_bytes": 21340160,
+        "profile": "cost-c32-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 8189.449259537296,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 122.21033333333332,
+        "cpu_system_usec": 184302,
+        "cpu_total_usec": 366631,
+        "cpu_user_usec": 182329,
+        "exact": true,
+        "mean_anon_bytes": 11935744.0,
+        "mean_memory_bytes": 14427750.4,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 17174528,
+        "peak_memory_bytes": 21020672,
+        "profile": "cost-c8-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "inbucket",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 8182.614127010537,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 1864.3136666666667,
+        "cpu_system_usec": 504979,
+        "cpu_total_usec": 5592941,
+        "cpu_user_usec": 5087962,
+        "exact": false,
+        "mean_anon_bytes": 163334075.94936708,
+        "mean_memory_bytes": 165187584.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 176193536,
+        "peak_memory_bytes": 178778112,
+        "profile": "cost-c1-reused",
+        "repetition": 2,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 536.3904250018014,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "exact": false,
+        "mean_anon_bytes": null,
+        "mean_memory_bytes": null,
+        "nr_throttled": null,
+        "oom_kills": null,
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "profile": "cost-c32-fresh",
+        "repetition": 2,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": null,
+        "visible": null,
+        "visible_per_cpu_second": null,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "exact": false,
+        "mean_anon_bytes": null,
+        "mean_memory_bytes": null,
+        "nr_throttled": null,
+        "oom_kills": null,
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "profile": "cost-c32-reused",
+        "repetition": 2,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": null,
+        "visible": null,
+        "visible_per_cpu_second": null,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": null,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": null,
+        "cpu_total_usec": null,
+        "cpu_user_usec": null,
+        "exact": false,
+        "mean_anon_bytes": null,
+        "mean_memory_bytes": null,
+        "nr_throttled": null,
+        "oom_kills": null,
+        "peak_anon_bytes": null,
+        "peak_memory_bytes": null,
+        "profile": "cost-c8-reused",
+        "repetition": 2,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "throttled_usec": null,
+        "visible": null,
+        "visible_per_cpu_second": null,
+        "window_outcome": "chunk_deadline"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 4773866,
+        "cpu_total_usec": 23212678,
+        "cpu_user_usec": 18438812,
+        "exact": false,
+        "mean_anon_bytes": 47594269.00492611,
+        "mean_memory_bytes": 50319064.06568144,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 49520640,
+        "peak_memory_bytes": 53059584,
+        "profile": "cost-c1-reused",
+        "repetition": 2,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5853939,
+        "cpu_total_usec": 33702519,
+        "cpu_user_usec": 27848580,
+        "exact": false,
+        "mean_anon_bytes": 90354261.61311476,
+        "mean_memory_bytes": 93928518.50491804,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 92295168,
+        "peak_memory_bytes": 96514048,
+        "profile": "cost-c32-fresh",
+        "repetition": 2,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 4867317,
+        "cpu_total_usec": 29772547,
+        "cpu_user_usec": 24905230,
+        "exact": false,
+        "mean_anon_bytes": 50817864.11861614,
+        "mean_memory_bytes": 53804610.63591433,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 52338688,
+        "peak_memory_bytes": 55820288,
+        "profile": "cost-c32-reused",
+        "repetition": 2,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": null,
+        "cpu_system_usec": 5409683,
+        "cpu_total_usec": 30149313,
+        "cpu_user_usec": 24739630,
+        "exact": false,
+        "mean_anon_bytes": 51729025.05436573,
+        "mean_memory_bytes": 54470072.30313015,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 52932608,
+        "peak_memory_bytes": 56066048,
+        "profile": "cost-c8-reused",
+        "repetition": 2,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "throttled_usec": 0,
+        "visible": 0,
+        "visible_per_cpu_second": 0.0,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 148.557,
+        "cpu_system_usec": 322020,
+        "cpu_total_usec": 445671,
+        "cpu_user_usec": 123651,
+        "exact": true,
+        "mean_anon_bytes": 4494677.333333333,
+        "mean_memory_bytes": 6207715.555555556,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 9334784,
+        "peak_memory_bytes": 10256384,
+        "profile": "cost-c1-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 6731.422955498563,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 183.798,
+        "cpu_system_usec": 449510,
+        "cpu_total_usec": 551394,
+        "cpu_user_usec": 101884,
+        "exact": true,
+        "mean_anon_bytes": 6852608.0,
+        "mean_memory_bytes": 9718169.6,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 13422592,
+        "peak_memory_bytes": 16601088,
+        "profile": "cost-c32-fresh",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 5440.755612139414,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 103.21300000000001,
+        "cpu_system_usec": 243868,
+        "cpu_total_usec": 309639,
+        "cpu_user_usec": 65771,
+        "exact": true,
+        "mean_anon_bytes": 5493760.0,
+        "mean_memory_bytes": 8936448.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 11513856,
+        "peak_memory_bytes": 15589376,
+        "profile": "cost-c32-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 9688.702004592446,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 112.31599999999999,
+        "cpu_system_usec": 240720,
+        "cpu_total_usec": 336948,
+        "cpu_user_usec": 96228,
+        "exact": true,
+        "mean_anon_bytes": 6720512.0,
+        "mean_memory_bytes": 8920064.0,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 10219520,
+        "peak_memory_bytes": 12201984,
+        "profile": "cost-c8-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "swarmail",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 8903.450977598917,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 531.022,
+        "cpu_system_usec": 631601,
+        "cpu_total_usec": 1593066,
+        "cpu_user_usec": 961465,
+        "exact": true,
+        "mean_anon_bytes": 13433576.727272727,
+        "mean_memory_bytes": 20951970.90909091,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 15589376,
+        "peak_memory_bytes": 26329088,
+        "profile": "cost-c1-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 1883.1611496322184,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 534.919,
+        "cpu_system_usec": 650089,
+        "cpu_total_usec": 1604757,
+        "cpu_user_usec": 954668,
+        "exact": true,
+        "mean_anon_bytes": 15205814.857142856,
+        "mean_memory_bytes": 23659373.714285713,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 17027072,
+        "peak_memory_bytes": 28172288,
+        "profile": "cost-c32-fresh",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 1869.4419155049643,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 487.6956666666667,
+        "cpu_system_usec": 479271,
+        "cpu_total_usec": 1463087,
+        "cpu_user_usec": 983816,
+        "exact": true,
+        "mean_anon_bytes": 16863878.736842107,
+        "mean_memory_bytes": 25182854.736842107,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 19238912,
+        "peak_memory_bytes": 29589504,
+        "profile": "cost-c32-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 2050.4590636100247,
+        "window_outcome": "measured"
+      },
+      {
+        "affinity_held": true,
+        "cpu_ms_per_1k_visible": 511.12100000000004,
+        "cpu_system_usec": 503251,
+        "cpu_total_usec": 1533363,
+        "cpu_user_usec": 1030112,
+        "exact": true,
+        "mean_anon_bytes": 15994470.4,
+        "mean_memory_bytes": 24310579.2,
+        "nr_throttled": 0,
+        "oom_kills": 0,
+        "peak_anon_bytes": 19214336,
+        "peak_memory_bytes": 28078080,
+        "profile": "cost-c8-reused",
+        "repetition": 2,
+        "shortfalls": [],
+        "target": "mailpit",
+        "throttled_usec": 0,
+        "visible": 3000,
+        "visible_per_cpu_second": 1956.4838854204777,
+        "window_outcome": "measured"
+      }
+    ]
+  },
+  "headline": {
+    "cost": [
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 115.552,
+          "median": 112.31599999999999,
+          "min": 104.68333333333334,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 9.828125,
+          "median": 9.74609375,
+          "min": 9.59375,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 12.17578125,
+          "median": 11.63671875,
+          "min": 11.578125,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "swarmail",
+        "visible_per_cpu_second": {
+          "max": 9552.619009711829,
+          "median": 8903.450977598917,
+          "min": 8654.112434228746,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 511.12100000000004,
+          "median": 447.843,
+          "min": 444.45599999999996,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 18.32421875,
+          "median": 15.6328125,
+          "min": 15.55078125,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 26.77734375,
+          "median": 26.375,
+          "min": 25.26171875,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailpit",
+        "visible_per_cpu_second": {
+          "max": 2249.94150152096,
+          "median": 2232.925377866797,
+          "min": 1956.4838854204777,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 307.4886666666667,
+          "median": 306.90866666666665,
+          "min": 306.84233333333333,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 44.9765625,
+          "median": 41.421875,
+          "min": 41.15234375,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 47.46875,
+          "median": 44.890625,
+          "min": 44.828125,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailhog",
+        "visible_per_cpu_second": {
+          "max": 3259.0027234399427,
+          "median": 3258.298342829463,
+          "min": 3252.152382852051,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 41298.409499358146,
+          "median": 41298.409499358146,
+          "min": 41298.409499358146,
+          "n": 1
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 594.31640625,
+          "median": 585.6328125,
+          "min": 585.140625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 689.48828125,
+          "median": 680.70703125,
+          "min": 680.39453125,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "lost",
+          "fidelity"
+        ],
+        "target": "mailslurper-source-build",
+        "visible_per_cpu_second": {
+          "max": 24.214007564033228,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 7355.131,
+          "median": 7297.969333333333,
+          "min": 7239.286,
+          "n": 3
+        },
+        "labels": [
+          "affinity_widened"
+        ],
+        "peak_anon_mib": {
+          "max": 173.4765625,
+          "median": 171.4140625,
+          "min": 170.9140625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 341.96875,
+          "median": 340.8125,
+          "min": 338.4140625,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "smtp4dev",
+        "visible_per_cpu_second": {
+          "max": 138.13516968386108,
+          "median": 137.02441793397506,
+          "min": 135.95950908284297,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": {
+          "max": 123.914,
+          "median": 122.21033333333332,
+          "min": 120.452,
+          "n": 3
+        },
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 17.3046875,
+          "median": 16.37890625,
+          "min": 15.84765625,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 20.046875,
+          "median": 19.3828125,
+          "min": 19.12890625,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "inbucket",
+        "visible_per_cpu_second": {
+          "max": 8302.062232258493,
+          "median": 8182.614127010537,
+          "min": 8070.113142986264,
+          "n": 3
+        }
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": null,
+        "peak_memory_mib": null,
+        "profile": "cost-c8-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail",
+        "visible_per_cpu_second": null
+      },
+      {
+        "cpu_ms_per_1k_visible": null,
+        "labels": [],
+        "peak_anon_mib": {
+          "max": 51.86328125,
+          "median": 50.99609375,
+          "min": 50.48046875,
+          "n": 3
+        },
+        "peak_memory_mib": {
+          "max": 55.4375,
+          "median": 54.50390625,
+          "min": 53.46875,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "shortfalls": [
+          "lost"
+        ],
+        "target": "alkemio-mailslurper",
+        "visible_per_cpu_second": {
+          "max": 0.0,
+          "median": 0.0,
+          "min": 0.0,
+          "n": 3
+        }
+      }
+    ],
+    "idle": [
+      {
+        "anon_mib": {
+          "max": 1.3359375,
+          "median": 1.296875,
+          "min": 1.296875,
+          "n": 3
+        },
+        "memory_mib": {
+          "max": 2.5,
+          "median": 2.49609375,
+          "min": 2.1908482142857144,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "scratch_bytes": {
+          "max": 28672.0,
+          "median": 28672.0,
+          "min": 28672.0,
+          "n": 3
+        },
+        "shortfalls": [],
+        "target": "swarmail"
+      },
+      {
+        "anon_mib": {
+          "max": 6.125,
+          "median": 6.078125,
+          "min": 6.0703125,
+          "n": 3
+        },
+        "memory_mib": {
+          "max": 7.9921875,
+          "median": 7.74609375,
+          "min": 7.522135416666667,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "scratch_bytes": {
+          "max": 544768.0,
+          "median": 544768.0,
+          "min": 544768.0,
+          "n": 3
+        },
+        "shortfalls": [],
+        "target": "mailpit"
+      },
+      {
+        "anon_mib": {
+          "max": 1.4375,
+          "median": 1.4375,
+          "min": 1.359375,
+          "n": 3
+        },
+        "memory_mib": {
+          "max": 2.25,
+          "median": 2.2291666666666665,
+          "min": 1.7496279761904763,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "scratch_bytes": {
+          "max": 28672.0,
+          "median": 28672.0,
+          "min": 28672.0,
+          "n": 3
+        },
+        "shortfalls": [],
+        "target": "mailhog"
+      },
+      {
+        "anon_mib": {
+          "max": 6.53515625,
+          "median": 6.53515625,
+          "min": 6.51171875,
+          "n": 3
+        },
+        "memory_mib": {
+          "max": 7.73828125,
+          "median": 7.73828125,
+          "min": 7.454985119047619,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "scratch_bytes": {
+          "max": 53248.0,
+          "median": 53248.0,
+          "min": 53248.0,
+          "n": 3
+        },
+        "shortfalls": [],
+        "target": "mailslurper-source-build"
+      },
+      {
+        "anon_mib": {
+          "max": 106.3125,
+          "median": 106.05078125,
+          "min": 105.89285714285714,
+          "n": 3
+        },
+        "memory_mib": {
+          "max": 258.19754464285717,
+          "median": 255.11886160714286,
+          "min": 254.99386160714286,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "scratch_bytes": {
+          "max": 2228224.0,
+          "median": 2228224.0,
+          "min": 2224128.0,
+          "n": 3
+        },
+        "shortfalls": [],
+        "target": "smtp4dev"
+      },
+      {
+        "anon_mib": {
+          "max": 3.89453125,
+          "median": 3.8828125,
+          "min": 3.8671875,
+          "n": 3
+        },
+        "memory_mib": {
+          "max": 5.0,
+          "median": 4.99609375,
+          "min": 4.88671875,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "scratch_bytes": {
+          "max": 28672.0,
+          "median": 28672.0,
+          "min": 28672.0,
+          "n": 3
+        },
+        "shortfalls": [],
+        "target": "inbucket"
+      },
+      {
+        "anon_mib": null,
+        "memory_mib": null,
+        "profile": "cost-c8-reused",
+        "ranked": false,
+        "repetitions": 3,
+        "scratch_bytes": null,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail"
+      },
+      {
+        "anon_mib": {
+          "max": 5.3125,
+          "median": 5.30078125,
+          "min": 5.28125,
+          "n": 3
+        },
+        "memory_mib": {
+          "max": 6.484375,
+          "median": 6.1023065476190474,
+          "min": 5.931919642857143,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "repetitions": 3,
+        "scratch_bytes": {
+          "max": 53248.0,
+          "median": 53248.0,
+          "min": 53248.0,
+          "n": 3
+        },
+        "shortfalls": [],
+        "target": "alkemio-mailslurper"
+      }
+    ],
+    "installed": [
+      {
+        "installed_basis": "the release binary alone: it needs no runtime",
+        "installed_bytes": 16959984,
+        "installed_files": 1,
+        "target": "swarmail"
+      },
+      {
+        "installed_basis": "every regular file of the extraction root (the extracted archive), the executable counted once",
+        "installed_bytes": 27898891,
+        "installed_files": 3,
+        "target": "mailpit"
+      },
+      {
+        "installed_basis": "the executable and its checked members",
+        "installed_bytes": 13367472,
+        "installed_files": 1,
+        "target": "mailhog"
+      },
+      {
+        "installed_basis": "the executable and its checked members",
+        "installed_bytes": 19942072,
+        "installed_files": 1,
+        "target": "mailslurper-source-build"
+      },
+      {
+        "installed_basis": "every regular file of the extraction root (the extracted archive), the executable counted once",
+        "installed_bytes": 101001124,
+        "installed_files": 46,
+        "target": "smtp4dev"
+      },
+      {
+        "installed_basis": "every regular file of the extraction root (the extracted archive), the executable counted once",
+        "installed_bytes": 25074802,
+        "installed_files": 72,
+        "target": "inbucket"
+      },
+      {
+        "installed_basis": "the executable, its checked members and the whole pinned runtime tree",
+        "installed_bytes": 176558887,
+        "installed_files": 113,
+        "target": "greenmail"
+      },
+      {
+        "installed_basis": "the executable, its checked members and the whole pinned runtime tree",
+        "installed_bytes": 22255072,
+        "installed_files": 2,
+        "target": "alkemio-mailslurper"
+      }
+    ],
+    "profile": "cost-c8-reused",
+    "startup": [
+      {
+        "cpu_ms_to_ready": {
+          "max": 5.108,
+          "median": 4.864,
+          "min": 4.676,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "ready_ms": {
+          "max": 99.864785,
+          "median": 90.915376,
+          "min": 86.816384,
+          "n": 3
+        },
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "swarmail"
+      },
+      {
+        "cpu_ms_to_ready": {
+          "max": 24.133,
+          "median": 21.603,
+          "min": 21.233,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "ready_ms": {
+          "max": 247.648644,
+          "median": 215.433253,
+          "min": 190.148965,
+          "n": 3
+        },
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailpit"
+      },
+      {
+        "cpu_ms_to_ready": {
+          "max": 5.498,
+          "median": 4.827,
+          "min": 4.698,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "ready_ms": {
+          "max": 221.952469,
+          "median": 202.041993,
+          "min": 155.147257,
+          "n": 3
+        },
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailhog"
+      },
+      {
+        "cpu_ms_to_ready": {
+          "max": 19.669,
+          "median": 18.926,
+          "min": 18.874,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "ready_ms": {
+          "max": 199.634824,
+          "median": 191.334564,
+          "min": 190.939918,
+          "n": 3
+        },
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "mailslurper-source-build"
+      },
+      {
+        "cpu_ms_to_ready": {
+          "max": 3177.297,
+          "median": 3136.085,
+          "min": 3092.547,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "ready_ms": {
+          "max": 4101.252758,
+          "median": 3231.762681,
+          "min": 3193.686887,
+          "n": 3
+        },
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "smtp4dev"
+      },
+      {
+        "cpu_ms_to_ready": {
+          "max": 10.101,
+          "median": 9.753,
+          "min": 9.303,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "ready_ms": {
+          "max": 228.189152,
+          "median": 223.42171,
+          "min": 218.807583,
+          "n": 3
+        },
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "inbucket"
+      },
+      {
+        "cpu_ms_to_ready": null,
+        "profile": "cost-c8-reused",
+        "ranked": false,
+        "ready_ms": null,
+        "repetitions": 3,
+        "shortfalls": [
+          "timeout"
+        ],
+        "target": "greenmail"
+      },
+      {
+        "cpu_ms_to_ready": {
+          "max": 17.281,
+          "median": 16.313,
+          "min": 16.244,
+          "n": 3
+        },
+        "profile": "cost-c8-reused",
+        "ranked": true,
+        "ready_ms": {
+          "max": 195.077734,
+          "median": 194.130346,
+          "min": 189.867165,
+          "n": 3
+        },
+        "repetitions": 3,
+        "shortfalls": [],
+        "target": "alkemio-mailslurper"
+      }
+    ]
+  },
+  "idle": [
+    {
+      "anon_mib": {
+        "max": 1.33984375,
+        "median": 1.296875,
+        "min": 1.2890625,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 2.4921875,
+        "median": 2.24609375,
+        "min": 1.9138764880952381,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "swarmail"
+    },
+    {
+      "anon_mib": {
+        "max": 1.34375,
+        "median": 1.33984375,
+        "min": 1.32421875,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 2.5,
+        "median": 2.3203125,
+        "min": 2.24609375,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "swarmail"
+    },
+    {
+      "anon_mib": {
+        "max": 1.33984375,
+        "median": 1.33984375,
+        "min": 1.31640625,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 2.52734375,
+        "median": 2.5,
+        "min": 2.222470238095238,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "swarmail"
+    },
+    {
+      "anon_mib": {
+        "max": 1.3359375,
+        "median": 1.296875,
+        "min": 1.296875,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 2.5,
+        "median": 2.49609375,
+        "min": 2.1908482142857144,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "swarmail"
+    },
+    {
+      "anon_mib": {
+        "max": 5.375,
+        "median": 5.25390625,
+        "min": 5.24609375,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 6.9921875,
+        "median": 6.7421875,
+        "min": 6.5,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 544768.0,
+        "median": 544768.0,
+        "min": 544768.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailpit"
+    },
+    {
+      "anon_mib": {
+        "max": 6.11328125,
+        "median": 6.09375,
+        "min": 5.30859375,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 7.236607142857143,
+        "median": 6.98046875,
+        "min": 6.276227678571429,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 544768.0,
+        "median": 544768.0,
+        "min": 544768.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailpit"
+    },
+    {
+      "anon_mib": {
+        "max": 6.09375,
+        "median": 6.08203125,
+        "min": 6.07421875,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 7.49609375,
+        "median": 7.49609375,
+        "min": 7.263206845238095,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 544768.0,
+        "median": 544768.0,
+        "min": 544768.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailpit"
+    },
+    {
+      "anon_mib": {
+        "max": 6.125,
+        "median": 6.078125,
+        "min": 6.0703125,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 7.9921875,
+        "median": 7.74609375,
+        "min": 7.522135416666667,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 544768.0,
+        "median": 544768.0,
+        "min": 544768.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailpit"
+    },
+    {
+      "anon_mib": {
+        "max": 1.53515625,
+        "median": 1.44921875,
+        "min": 1.43359375,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 2.5,
+        "median": 2.25390625,
+        "min": 2.2254464285714284,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailhog"
+    },
+    {
+      "anon_mib": {
+        "max": 1.453125,
+        "median": 1.44921875,
+        "min": 1.41796875,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 2.5,
+        "median": 2.2734375,
+        "min": 2.16796875,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailhog"
+    },
+    {
+      "anon_mib": {
+        "max": 1.4609375,
+        "median": 1.44140625,
+        "min": 1.44140625,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 2.15625,
+        "median": 2.0794270833333335,
+        "min": 2.0634300595238093,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailhog"
+    },
+    {
+      "anon_mib": {
+        "max": 1.4375,
+        "median": 1.4375,
+        "min": 1.359375,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 2.25,
+        "median": 2.2291666666666665,
+        "min": 1.7496279761904763,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailhog"
+    },
+    {
+      "anon_mib": {
+        "max": 6.5703125,
+        "median": 6.546875,
+        "min": 6.53515625,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 7.574590773809524,
+        "median": 7.4812127976190474,
+        "min": 7.2421875,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 53248.0,
+        "median": 53248.0,
+        "min": 53248.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailslurper-source-build"
+    },
+    {
+      "anon_mib": {
+        "max": 6.5078125,
+        "median": 6.47265625,
+        "min": 6.45703125,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 7.73828125,
+        "median": 7.681547619047619,
+        "min": 7.23828125,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 53248.0,
+        "median": 53248.0,
+        "min": 53248.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailslurper-source-build"
+    },
+    {
+      "anon_mib": {
+        "max": 6.53515625,
+        "median": 6.53125,
+        "min": 6.45703125,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 7.73828125,
+        "median": 7.699590773809524,
+        "min": 7.35546875,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 53248.0,
+        "median": 53248.0,
+        "min": 53248.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailslurper-source-build"
+    },
+    {
+      "anon_mib": {
+        "max": 6.53515625,
+        "median": 6.53515625,
+        "min": 6.51171875,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 7.73828125,
+        "median": 7.73828125,
+        "min": 7.454985119047619,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 53248.0,
+        "median": 53248.0,
+        "min": 53248.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "mailslurper-source-build"
+    },
+    {
+      "anon_mib": {
+        "max": 106.33203125,
+        "median": 106.19921875,
+        "min": 106.06640625,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 255.7646949404762,
+        "median": 255.11458333333334,
+        "min": 255.05859375,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 2228224.0,
+        "median": 2228224.0,
+        "min": 2224128.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "smtp4dev"
+    },
+    {
+      "anon_mib": {
+        "max": 106.0703125,
+        "median": 106.05859375,
+        "min": 106.015625,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 255.5,
+        "median": 255.2328869047619,
+        "min": 255.16331845238096,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 2228224.0,
+        "median": 2228224.0,
+        "min": 2215936.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "smtp4dev"
+    },
+    {
+      "anon_mib": {
+        "max": 106.1953125,
+        "median": 106.1328125,
+        "min": 106.046875,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 255.71875,
+        "median": 255.54650297619048,
+        "min": 255.03106398809524,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 2228224.0,
+        "median": 2224128.0,
+        "min": 2211840.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "smtp4dev"
+    },
+    {
+      "anon_mib": {
+        "max": 106.3125,
+        "median": 106.05078125,
+        "min": 105.89285714285714,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 258.19754464285717,
+        "median": 255.11886160714286,
+        "min": 254.99386160714286,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 2228224.0,
+        "median": 2228224.0,
+        "min": 2224128.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "smtp4dev"
+    },
+    {
+      "anon_mib": {
+        "max": 4.578125,
+        "median": 3.94921875,
+        "min": 3.8671875,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 5.75,
+        "median": 4.99609375,
+        "min": 4.75,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "inbucket"
+    },
+    {
+      "anon_mib": {
+        "max": 3.875,
+        "median": 3.87109375,
+        "min": 3.84375,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 5.0,
+        "median": 4.6015625,
+        "min": 4.489583333333333,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "inbucket"
+    },
+    {
+      "anon_mib": {
+        "max": 3.90234375,
+        "median": 3.88671875,
+        "min": 3.87890625,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 4.99609375,
+        "median": 4.99609375,
+        "min": 4.671875,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "inbucket"
+    },
+    {
+      "anon_mib": {
+        "max": 3.89453125,
+        "median": 3.8828125,
+        "min": 3.8671875,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 5.0,
+        "median": 4.99609375,
+        "min": 4.88671875,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "inbucket"
+    },
+    {
+      "anon_mib": {
+        "max": 85.25985863095238,
+        "median": 82.6015625,
+        "min": 81.5,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 85.79668898809524,
+        "median": 84.30078125,
+        "min": 82.84375,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 28672.0,
+        "median": 28672.0,
+        "min": 28672.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "greenmail"
+    },
+    {
+      "anon_mib": null,
+      "memory_mib": null,
+      "profile": "cost-c32-fresh",
+      "ranked": false,
+      "repetitions": 3,
+      "scratch_bytes": null,
+      "shortfalls": [
+        "timeout"
+      ],
+      "target": "greenmail"
+    },
+    {
+      "anon_mib": null,
+      "memory_mib": null,
+      "profile": "cost-c32-reused",
+      "ranked": false,
+      "repetitions": 3,
+      "scratch_bytes": null,
+      "shortfalls": [
+        "timeout"
+      ],
+      "target": "greenmail"
+    },
+    {
+      "anon_mib": null,
+      "memory_mib": null,
+      "profile": "cost-c8-reused",
+      "ranked": false,
+      "repetitions": 3,
+      "scratch_bytes": null,
+      "shortfalls": [
+        "timeout"
+      ],
+      "target": "greenmail"
+    },
+    {
+      "anon_mib": {
+        "max": 5.27734375,
+        "median": 5.26953125,
+        "min": 5.26953125,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 6.44140625,
+        "median": 6.23828125,
+        "min": 5.993675595238095,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 53248.0,
+        "median": 53248.0,
+        "min": 53248.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "alkemio-mailslurper"
+    },
+    {
+      "anon_mib": {
+        "max": 5.45703125,
+        "median": 5.34375,
+        "min": 5.29296875,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 6.48828125,
+        "median": 6.476376488095238,
+        "min": 6.180803571428571,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 53248.0,
+        "median": 53248.0,
+        "min": 53248.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "alkemio-mailslurper"
+    },
+    {
+      "anon_mib": {
+        "max": 5.45703125,
+        "median": 5.3125,
+        "min": 5.2578125,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 6.48828125,
+        "median": 6.478794642857143,
+        "min": 5.975446428571429,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 53248.0,
+        "median": 53248.0,
+        "min": 53248.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "alkemio-mailslurper"
+    },
+    {
+      "anon_mib": {
+        "max": 5.3125,
+        "median": 5.30078125,
+        "min": 5.28125,
+        "n": 3
+      },
+      "memory_mib": {
+        "max": 6.484375,
+        "median": 6.1023065476190474,
+        "min": 5.931919642857143,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "repetitions": 3,
+      "scratch_bytes": {
+        "max": 53248.0,
+        "median": 53248.0,
+        "min": 53248.0,
+        "n": 3
+      },
+      "shortfalls": [],
+      "target": "alkemio-mailslurper"
+    }
+  ],
+  "mib_per_1k_retained": {
+    "owed_by": "story B: the API section's fill levels (0132 §6.4)",
+    "status": "owed"
+  },
+  "protocol_id": "fair-mail-comparison-v4",
+  "protocol_sha256": "c52d5d544eecffa96a8aa9bf286ba0de47a762938f095bd6b49979053f69f504",
+  "report_version": 3,
+  "run_id": "collect-v4-20261206T173114Z-2242409",
+  "startup": [
+    {
+      "cpu_ms_to_ready": {
+        "max": 5.861,
+        "median": 5.129,
+        "min": 4.773,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 116.069436,
+        "median": 106.552415,
+        "min": 96.90206,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "swarmail"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 5.334,
+        "median": 5.009,
+        "min": 4.718,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "ready_ms": {
+        "max": 97.215654,
+        "median": 96.781112,
+        "min": 84.733009,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "swarmail"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 5.278,
+        "median": 5.222,
+        "min": 4.905,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 104.295944,
+        "median": 100.367754,
+        "min": 88.041047,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "swarmail"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 5.108,
+        "median": 4.864,
+        "min": 4.676,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 99.864785,
+        "median": 90.915376,
+        "min": 86.816384,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "swarmail"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 19.854,
+        "median": 19.708,
+        "min": 19.035,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 209.370769,
+        "median": 195.951844,
+        "min": 194.009495,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailpit"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 22.524,
+        "median": 22.251,
+        "min": 20.239,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "ready_ms": {
+        "max": 237.171752,
+        "median": 225.213637,
+        "min": 209.739682,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailpit"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 24.873,
+        "median": 21.763,
+        "min": 21.256,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 218.143476,
+        "median": 213.766517,
+        "min": 193.427397,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailpit"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 24.133,
+        "median": 21.603,
+        "min": 21.233,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 247.648644,
+        "median": 215.433253,
+        "min": 190.148965,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailpit"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 5.05,
+        "median": 4.624,
+        "min": 4.602,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 214.833916,
+        "median": 200.969599,
+        "min": 158.217695,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailhog"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 5.676,
+        "median": 5.648,
+        "min": 5.552,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "ready_ms": {
+        "max": 218.152863,
+        "median": 202.167621,
+        "min": 169.999504,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailhog"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 5.461,
+        "median": 5.268,
+        "min": 5.054,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 216.81692,
+        "median": 216.704612,
+        "min": 158.970387,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailhog"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 5.498,
+        "median": 4.827,
+        "min": 4.698,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 221.952469,
+        "median": 202.041993,
+        "min": 155.147257,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailhog"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 19.738,
+        "median": 18.688,
+        "min": 18.292,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 297.319174,
+        "median": 286.424769,
+        "min": 233.641425,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailslurper-source-build"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 20.121,
+        "median": 18.508,
+        "min": 18.37,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "ready_ms": {
+        "max": 229.516917,
+        "median": 209.179748,
+        "min": 203.148264,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailslurper-source-build"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 19.499,
+        "median": 19.006,
+        "min": 18.546,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 220.629885,
+        "median": 197.000619,
+        "min": 187.542425,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailslurper-source-build"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 19.669,
+        "median": 18.926,
+        "min": 18.874,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 199.634824,
+        "median": 191.334564,
+        "min": 190.939918,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "mailslurper-source-build"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 3156.321,
+        "median": 3135.057,
+        "min": 3119.505,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 3240.965761,
+        "median": 3238.981803,
+        "min": 3207.72066,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "smtp4dev"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 3167.929,
+        "median": 3108.007,
+        "min": 3014.124,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "ready_ms": {
+        "max": 3313.176163,
+        "median": 3212.97902,
+        "min": 3096.790908,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "smtp4dev"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 3168.549,
+        "median": 3100.751,
+        "min": 3050.718,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 3250.859052,
+        "median": 3170.167824,
+        "min": 3162.933386,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "smtp4dev"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 3177.297,
+        "median": 3136.085,
+        "min": 3092.547,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 4101.252758,
+        "median": 3231.762681,
+        "min": 3193.686887,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "smtp4dev"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 10.726,
+        "median": 9.438,
+        "min": 9.086,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 236.02579,
+        "median": 234.366244,
+        "min": 222.009163,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "inbucket"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 10.106,
+        "median": 10.05,
+        "min": 10.018,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "ready_ms": {
+        "max": 223.453108,
+        "median": 221.207355,
+        "min": 212.387794,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "inbucket"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 10.463,
+        "median": 10.058,
+        "min": 10.021,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 230.832384,
+        "median": 228.107656,
+        "min": 222.491422,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "inbucket"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 10.101,
+        "median": 9.753,
+        "min": 9.303,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 228.189152,
+        "median": 223.42171,
+        "min": 218.807583,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "inbucket"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 1726.367,
+        "median": 1531.864,
+        "min": 1505.961,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 1078.28897,
+        "median": 1023.336752,
+        "min": 964.549863,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "greenmail"
+    },
+    {
+      "cpu_ms_to_ready": null,
+      "profile": "cost-c32-fresh",
+      "ranked": false,
+      "ready_ms": null,
+      "repetitions": 3,
+      "shortfalls": [
+        "timeout"
+      ],
+      "target": "greenmail"
+    },
+    {
+      "cpu_ms_to_ready": null,
+      "profile": "cost-c32-reused",
+      "ranked": false,
+      "ready_ms": null,
+      "repetitions": 3,
+      "shortfalls": [
+        "timeout"
+      ],
+      "target": "greenmail"
+    },
+    {
+      "cpu_ms_to_ready": null,
+      "profile": "cost-c8-reused",
+      "ranked": false,
+      "ready_ms": null,
+      "repetitions": 3,
+      "shortfalls": [
+        "timeout"
+      ],
+      "target": "greenmail"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 16.203,
+        "median": 16.053,
+        "min": 15.592,
+        "n": 3
+      },
+      "profile": "cost-c1-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 244.759313,
+        "median": 233.087702,
+        "min": 196.671312,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "alkemio-mailslurper"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 18.009,
+        "median": 16.937,
+        "min": 16.255,
+        "n": 3
+      },
+      "profile": "cost-c32-fresh",
+      "ranked": true,
+      "ready_ms": {
+        "max": 262.95333,
+        "median": 195.681675,
+        "min": 194.954311,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "alkemio-mailslurper"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 16.716,
+        "median": 16.315,
+        "min": 16.133,
+        "n": 3
+      },
+      "profile": "cost-c32-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 231.532345,
+        "median": 206.472753,
+        "min": 182.150983,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "alkemio-mailslurper"
+    },
+    {
+      "cpu_ms_to_ready": {
+        "max": 17.281,
+        "median": 16.313,
+        "min": 16.244,
+        "n": 3
+      },
+      "profile": "cost-c8-reused",
+      "ranked": true,
+      "ready_ms": {
+        "max": 195.077734,
+        "median": 194.130346,
+        "min": 189.867165,
+        "n": 3
+      },
+      "repetitions": 3,
+      "shortfalls": [],
+      "target": "alkemio-mailslurper"
+    }
+  ]
+}

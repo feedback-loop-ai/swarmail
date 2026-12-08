@@ -6,6 +6,12 @@
 //! text, code spans and `[label](destination)` links — and anything else
 //! (reference links, images, HTML, bare URLs, escapes, fences) is refused,
 //! so a citation cannot slip past the check in a form it does not read.
+//!
+//! The one other place the README may point into `docs/evals` is the
+//! comparison lead under the tagline (accepted decision 0146, #490), between
+//! its markers: there, every link must go to one of the lead's own pages,
+//! and an anchor must resolve on its page. Its figures are proved against
+//! the evidence by `tests/v4_publication.rs`, not here.
 //! File-only: no server, no child process.
 
 use std::path::Path;
@@ -17,6 +23,17 @@ const GLM: &str = "docs/evals/baseline-2026-11-01-glm-dashscope.md";
 const HARD: &str = "docs/evals/hard-2026-11-03.md";
 const EXPERT: &str = "docs/evals/expert-2026-11-07.md";
 const INDEX: &str = "docs/evals/README.md";
+
+/// The comparison lead's markers and the only pages its links may reach.
+const LEAD_BEGIN: &str = "<!-- v4-lead:begin";
+const LEAD_END: &str = "<!-- v4-lead:end -->";
+const V4: &str = "docs/evals/v4-2026-12-06.md";
+const LEAD_PAGES: [&str; 4] = [
+    V4,
+    "docs/evals/v4-2026-12-06-cells.md",
+    "docs/evals/agent-comparison-2026-11-09.md",
+    "docs/decisions/0146-v4-readme-claim.md",
+];
 
 /// The pages a figure may cite. The throughput and agent-comparison pages
 /// are absent on purpose: the README quotes nothing from them (#349).
@@ -303,7 +320,7 @@ fn anchors(page: &str) -> Vec<Option<String>> {
         let heading = line[hashes..].trim();
         let simple = heading
             .chars()
-            .all(|c| c.is_ascii_alphanumeric() || " -_`,:'()".contains(c));
+            .all(|c| c.is_ascii_alphanumeric() || " -_`,:'().§".contains(c));
         out.push(simple.then(|| {
             heading
                 .to_ascii_lowercase()
@@ -425,6 +442,79 @@ fn check_link(root: &Path, link: &Link) -> Result<(), String> {
     Ok(())
 }
 
+/// Check the comparison lead, when the README has one, and return the
+/// README without it. One pair of markers, the begin before the end; every
+/// inline link in it goes to one of [`LEAD_PAGES`], and an anchor only to a
+/// heading of the published page that resolves once. Outside its links the
+/// lead names no eval path (the begin marker's own line is its label).
+fn lead(root: &Path, readme: &str) -> Result<String, String> {
+    let (b, e) = (
+        readme.matches(LEAD_BEGIN).count(),
+        readme.matches(LEAD_END).count(),
+    );
+    if (b, e) == (0, 0) {
+        return Ok(readme.to_string());
+    }
+    if (b, e) != (1, 1) {
+        return Err(format!(
+            "the comparison lead has {b} begin and {e} end markers"
+        ));
+    }
+    let start = readme.find(LEAD_BEGIN).unwrap();
+    let end = readme.find(LEAD_END).unwrap();
+    if end < start {
+        return Err("the comparison lead ends before it begins".into());
+    }
+    let body_at = readme[start..].find('\n').map_or(end, |n| start + n);
+    let body = &readme[body_at.min(end)..end];
+    let mut rest = body;
+    let mut bare = String::new();
+    while let Some(at) = rest.find("](") {
+        bare.push_str(&rest[..at]);
+        let after = &rest[at + 2..];
+        let Some(close) = after.find(')') else {
+            return Err(format!(
+                "a malformed link in the comparison lead: {after:?}"
+            ));
+        };
+        let dest = &after[..close];
+        let (path, fragment) = match dest.split_once('#') {
+            Some((p, f)) => (p, Some(f)),
+            None => (dest, None),
+        };
+        if !LEAD_PAGES.contains(&path) {
+            return Err(format!(
+                "an unsupported destination in the comparison lead: {dest}"
+            ));
+        }
+        let raw = read(root, path)?;
+        if let Some(fragment) = fragment {
+            let heads = if path == V4 {
+                anchors(&raw)
+            } else {
+                Vec::new()
+            };
+            let found = heads
+                .into_iter()
+                .filter(|a| a.as_deref() == Some(fragment))
+                .count();
+            if found != 1 {
+                return Err(format!("#{fragment} does not resolve once on {path}"));
+            }
+        }
+        rest = &after[close + 1..];
+    }
+    bare.push_str(rest);
+    if bare.contains("docs/evals") {
+        return Err("the comparison lead names an eval path outside a link".into());
+    }
+    Ok(format!(
+        "{}{}",
+        &readme[..start],
+        &readme[end + LEAD_END.len()..]
+    ))
+}
+
 fn page_of(link: &Link) -> &str {
     link.dest.split('#').next().unwrap_or_default()
 }
@@ -432,6 +522,7 @@ fn page_of(link: &Link) -> &str {
 /// The whole check, over a repository root.
 fn check(root: &Path) -> Result<(), String> {
     let readme = read(root, "README.md")?;
+    let readme = lead(root, &readme)?;
     let (body, rest) = section(&readme)?;
     if rest.contains("docs/evals") {
         return Err("README.md cites docs/evals outside the agent section".into());
@@ -496,7 +587,12 @@ fn repo() -> &'static Path {
 /// A passing copy of everything the check reads, in a fresh directory.
 fn fixture() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
-    for path in ["README.md"].into_iter().chain(EVAL_PAGES).chain(PROOFS) {
+    for path in ["README.md"]
+        .into_iter()
+        .chain(EVAL_PAGES)
+        .chain(PROOFS)
+        .chain(LEAD_PAGES)
+    {
         let to = dir.path().join(path);
         std::fs::create_dir_all(to.parent().unwrap()).unwrap();
         std::fs::copy(repo().join(path), &to).unwrap();
@@ -846,4 +942,59 @@ fn damaged_copies_never_touch_the_real_readme() {
     assert!(check(dir.path()).is_err());
     assert_eq!(std::fs::read(repo().join("README.md")).unwrap(), before);
     assert_eq!(check(repo()), Ok(()));
+}
+
+#[test]
+fn the_comparison_lead_links_only_its_own_pages() {
+    let readme = std::fs::read_to_string(repo().join("README.md")).unwrap();
+    assert_eq!(
+        readme.matches(LEAD_BEGIN).count(),
+        1,
+        "the README has its lead"
+    );
+    // A lead link to a page it does not cite, or to an anchor its page
+    // does not have, is refused.
+    red(
+        &broken_readme(
+            "](docs/evals/agent-comparison-2026-11-09.md)",
+            "](docs/evals/throughput-2026-11-07.md)",
+        ),
+        "an unsupported destination in the comparison lead: docs/evals/throughput-2026-11-07.md",
+    );
+    red(
+        &broken_readme(
+            "v4-2026-12-06.md#wait-best)",
+            "v4-2026-12-06.md#wait-worst)",
+        ),
+        "#wait-worst does not resolve once on docs/evals/v4-2026-12-06.md",
+    );
+    red(
+        &broken_readme(
+            "(docs/evals/agent-comparison-2026-11-09.md)",
+            "(docs/evals/agent-comparison-2026-11-09.md#wall-time)",
+        ),
+        "#wall-time does not resolve once on docs/evals/agent-comparison-2026-11-09.md",
+    );
+    red(
+        &broken_readme("**How it compares.**", "**How it compares** (docs/evals)."),
+        "names an eval path outside a link",
+    );
+    red(&broken_readme(LEAD_END, ""), "1 begin and 0 end markers");
+    red(
+        &broken("README.md", |s| format!("{s}\n{LEAD_END}\n")),
+        "1 begin and 2 end markers",
+    );
+    // Without its markers, the lead's links are eval links outside the
+    // agent section, as before.
+    red(
+        &broken("README.md", |s| {
+            s.replace(LEAD_END, "").replacen(LEAD_BEGIN, "<!-- x", 1)
+        }),
+        "cites docs/evals outside the agent section",
+    );
+    // The lead's anchors with `§` and `.` resolve the way GitHub's do.
+    assert!(
+        anchors("### MiB per 1,000 retained (§5.4)\n")
+            .contains(&Some("mib-per-1000-retained-54".to_string()))
+    );
 }

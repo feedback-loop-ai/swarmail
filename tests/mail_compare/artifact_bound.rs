@@ -179,6 +179,118 @@ fn serialized_len(r: &Row) -> u64 {
     serde_json::to_vec(r).unwrap().len() as u64 + 1
 }
 
+/// The JSON bytes `s` takes as a row's string value, quotes and escapes
+/// included.
+fn json_len(s: &str) -> usize {
+    serde_json::to_string(s).unwrap().len()
+}
+
+/// The widest of `candidates` as a row writes it: escaped JSON length.
+fn widest_of(candidates: &[String]) -> &str {
+    candidates
+        .iter()
+        .max_by_key(|s| json_len(s))
+        .expect("a non-empty vocabulary")
+}
+
+/// Every reason and every outcome a whole-run row (protocols 1 to 3) can be
+/// written with, taken from the producers' own lists and composed by the
+/// production writers themselves, never copied here (issue #441):
+///
+/// - the runner's own words (`runner::reasons::ALL`) and a cause's
+///   (`runner::Cause::REASONS`, written by protocol 4 only; kept as a
+///   conservative input);
+/// - a wire error's (`wire::WireError::REASONS`): a verification listing's
+///   and a native wait's failure, and a poll's transport failure, which
+///   forwards the wire label;
+/// - a poll's tool error (`mcp::ToolError::FIXED` and `BUDGETS`): the
+///   driver's poll writes only `operation deadline` and transport labels;
+///   the adapter-only labels are kept as a conservative input;
+/// - every send disposition (`wire::Disposition::PHASES`, `OWN_REASONS` and
+///   the wire errors) through `runner::fill`, and a wait's failed send
+///   through `runner::fill` then `runner::send_failed`;
+/// - every connect failure through `runner::connect_failure`, with and
+///   without a reply code, and `runner::connect_reason`.
+///
+/// Every outcome a writer here produced must be one of
+/// `runner::outcomes::ALL`, which is the outcome vocabulary returned.
+fn whole_run_vocabulary() -> (Vec<String>, Vec<String>) {
+    use runner::outcomes;
+    use wire::{Disposition, WireError};
+    assert_eq!(
+        WireError::ALL.map(WireError::reason),
+        WireError::REASONS,
+        "every wire error, in its list's order"
+    );
+    let lists: [&[&str]; 7] = [
+        &runner::reasons::ALL,
+        &runner::Cause::REASONS,
+        &WireError::REASONS,
+        &Disposition::OWN_REASONS,
+        &Disposition::PHASES,
+        &mcp::ToolError::FIXED,
+        &mcp::ToolError::BUDGETS,
+    ];
+    let mut reasons: Vec<String> = lists
+        .iter()
+        .flat_map(|l| l.iter().map(|s| (*s).to_owned()))
+        .collect();
+    let mut written: Vec<String> = Vec::new();
+    let blank = || {
+        runner::row(
+            "r",
+            TargetKind::Swarmail,
+            "p",
+            0,
+            Phase::Send,
+            0,
+            outcomes::UNSTARTED,
+        )
+    };
+    let mut keep = |r: &Row, reasons: &mut Vec<String>| {
+        written.push(r.outcome.clone());
+        reasons.extend(r.reason.clone());
+    };
+    for e in WireError::ALL {
+        reasons.push(runner::connect_reason(e));
+        for code in [0, u16::MAX] {
+            let mut r = blank();
+            runner::connect_failure(&mut r, code, e);
+            keep(&r, &mut reasons);
+        }
+    }
+    let mut dispositions = vec![Disposition::Accepted { code: u16::MAX }];
+    for phase in Disposition::PHASES {
+        dispositions.push(Disposition::Rejected {
+            phase,
+            code: u16::MAX,
+        });
+        for reason in WireError::REASONS {
+            dispositions.push(Disposition::FailedBeforeTerminator { phase, reason });
+        }
+    }
+    for reason in Disposition::OWN_REASONS
+        .into_iter()
+        .chain(WireError::REASONS)
+    {
+        dispositions.push(Disposition::Ambiguous { reason });
+    }
+    for d in &dispositions {
+        let mut r = blank();
+        let accepted = runner::fill(&mut r, d);
+        keep(&r, &mut reasons);
+        if !accepted {
+            runner::send_failed(&mut r);
+            keep(&r, &mut reasons);
+        }
+    }
+    for o in &written {
+        assert!(outcomes::ALL.contains(&o.as_str()), "{o} is not listed");
+    }
+    let outcomes = outcomes::ALL.iter().map(|s| (*s).to_owned()).collect();
+    (reasons, outcomes)
+}
+
 #[test]
 fn rows_at_the_producers_widest_fields_fit_the_row_allowance() {
     // The authored token at its widest: the run tag's digest, target,
@@ -186,68 +298,12 @@ fn rows_at_the_producers_widest_fields_fit_the_row_allowance() {
     let tag = format!("{}t9p999r999", "f".repeat(8));
     let token = wire::authored(1, &tag, u32::MAX, &[protocol::MessageKind::Plain]).token;
     assert!(token.starts_with("mc-") && token.len() <= 64, "{token}");
-    // Every reason the whole-run driver composes, from its finite
-    // vocabulary: send dispositions, connect failures, the native and poll
-    // observations' wire and tool errors. A stream observation (protocol 4's
-    // best wait only, by validation) never runs in a whole run.
-    let wire_errors = [
-        "deadline",
-        "closed",
-        "io",
-        "oversized",
-        "malformed",
-        "incomplete",
-        "refused",
-    ];
-    let mut reasons: Vec<String> = Vec::new();
-    for e in wire_errors {
-        reasons.push(format!("connect: {e}"));
-        for stage in ["mail", "rcpt", "data"] {
-            // A send, and a wait's send, that failed before the terminator.
-            reasons.push(format!("{stage}: {e}"));
-            reasons.push(format!("failed_before_terminator: {stage}: {e}"));
-        }
-        reasons.push(format!("ambiguous: {e}"));
-        reasons.push(format!("transport: {e}"));
-    }
-    for r in [
-        "rejected: final-data",
-        "ambiguous: unreached",
-        "connect: refused",
-        "connect: chunk deadline",
-        "observe: chunk deadline",
-        "send: chunk deadline",
-        "chunk deadline",
-        "oom killed",
-        "target exited",
-        "not_found",
-        "upstream_status",
-        "reply_too_large",
-        "request count",
-        "operation deadline",
-        "response bytes",
-        "operation bytes",
-        "pages per scan",
-    ] {
-        reasons.push(r.to_owned());
-    }
-    let outcomes = [
-        "accepted",
-        "rejected",
-        "failed_before_terminator",
-        "ambiguous",
-        "unstarted",
-        "send_failed",
-        "observed",
-        "late",
-        "timeout",
-        "error",
-        "unrelated",
-        "unexpected",
-        "visible",
-        "verified",
-        "incomplete",
-    ];
+    // The widest reason and the widest outcome, each chosen on its own (a
+    // row's fields are independent), with every other field at its widest
+    // and every target and phase. A stream observation (protocol 4's best
+    // wait only, by validation) never runs in a whole run.
+    let (reasons, outcomes) = whole_run_vocabulary();
+    let (reason, outcome) = (widest_of(&reasons), widest_of(&outcomes));
     let phases = [
         Phase::Send,
         Phase::Visible,
@@ -259,24 +315,29 @@ fn rows_at_the_producers_widest_fields_fit_the_row_allowance() {
     let mut longest = 0;
     for target in TargetKind::ALL {
         for phase in phases {
-            for outcome in outcomes {
-                for reason in &reasons {
-                    let n = serialized_len(&widest(target, phase, outcome, &token, reason));
-                    longest = longest.max(n);
-                }
-            }
+            let n = serialized_len(&widest(target, phase, outcome, &token, reason));
+            longest = longest.max(n);
         }
     }
-    // Under 700 bytes, the derivation's figure, and so within the 768-byte
-    // allowance.
+    // Within the 768-byte allowance first, so a longer producer string is
+    // diagnosed against the allowance itself; then under 700 bytes, the
+    // derivation's figure.
+    assert!(
+        longest <= records::CONFORMING_ROW_BYTES,
+        "the widest generated row is {longest} bytes, over the {}-byte row allowance \
+         (reason {reason:?}, outcome {outcome:?})",
+        records::CONFORMING_ROW_BYTES
+    );
     assert!(longest < 700, "the widest generated row is {longest} bytes");
     const { assert!(700 <= records::CONFORMING_ROW_BYTES) };
     // The padded specimen of the derivation: a 64-byte token and a 64-byte
-    // reason with everything else at its widest stays under 700 bytes.
+    // reason, the widest outcome and everything else at its widest stays
+    // under 700 bytes; every listed reason is within the 64-byte budget.
+    assert!(json_len(reason) <= 64 + 2, "{reason:?}");
     let specimen = widest(
         TargetKind::MailslurperSourceBuild,
         Phase::Verified,
-        "failed_before_terminator",
+        outcome,
         &"t".repeat(64),
         &"x".repeat(64),
     );
@@ -519,12 +580,242 @@ async fn a_collection_over_the_bound_stops_after_the_crossing_launch_with_cleanu
     assert!(sealed.is_some());
 }
 
+// ---- the driver's preparation order, gate-run (issue #441) ----------------
+//
+// `prepare::output_and_scratch` is the one function the driver's
+// `prepare_for` calls to order the existing-output refusal, the whole-run
+// size refusal, a chunk's host preparation and the scratch's creation. This
+// proof drives that same function with real paths on disk, offline, with no
+// launch and no built driver: it turns red if the size refusal is deleted,
+// moved after scratch is created, applied to a chunk or moved before the
+// existing-output refusal.
+
+/// What the chunk's host preparation answers here: proof that the chunk got
+/// as far as its host, past every refusal before it, and no further.
+const HOST_ENTERED: &str = "host preparation entered (test witness)";
+
+/// The shared preparation of `p` in `mode` for `chunk`, with `--output` and
+/// `--scratch` as given; the host preparation answers [`HOST_ENTERED`].
+fn prepare_paths(
+    p: &Protocol,
+    mode: &str,
+    chunk: Option<&runner::Chunk>,
+    output: &Path,
+    scratch: &Path,
+) -> Result<prepare::Prepared, String> {
+    let args: Vec<String> = ["--output", "--scratch"]
+        .into_iter()
+        .zip([output, scratch])
+        .flat_map(|(k, v)| [k.to_owned(), v.display().to_string()])
+        .collect();
+    let f = runner::flags(&args).unwrap();
+    let mut specs = std::collections::BTreeMap::new();
+    prepare::output_and_scratch(&f, p, mode, chunk, &mut specs, |_| {
+        Err(HOST_ENTERED.to_owned())
+    })
+}
+
+/// A directory holding one file, `sentinel`, and what it holds.
+fn sentinel_dir(d: &Path) {
+    std::fs::create_dir(d).unwrap();
+    std::fs::write(d.join("sentinel"), b"untouched").unwrap();
+}
+
+/// `d` holds exactly its sentinel, byte for byte.
+fn sentinel_untouched(d: &Path) {
+    let names: Vec<_> = std::fs::read_dir(d)
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(names, ["sentinel"], "{}", d.display());
+    assert_eq!(std::fs::read(d.join("sentinel")).unwrap(), b"untouched");
+}
+
+#[test]
+fn the_shared_preparation_refuses_an_oversized_whole_run_after_output_and_before_scratch() {
+    let tmp = tempfile::tempdir().unwrap();
+    // The v3 history plan enlarged by one profile: validated, and past the
+    // bound for a conforming run.
+    let big = Protocol::parse(&std::fs::read(enlarged_v3(tmp.path(), 1)).unwrap()).unwrap();
+    big.validate().unwrap();
+    let estimate = records::conforming_samples_bytes(&runner::plan(&big));
+    assert!(estimate > u128::from(records::MAX_ARTIFACT_BYTES));
+
+    // 1. Fresh paths: the size refusal, and neither path made. Read before
+    // the temporary directory is torn down.
+    let (out, scratch) = (tmp.path().join("out1"), tmp.path().join("scratch1"));
+    let Err(why) = prepare_paths(&big, "collect", None, &out, &scratch) else {
+        panic!("an oversized whole-run collection was prepared");
+    };
+    for want in [
+        "blocked prerequisite: samples.jsonl".to_owned(),
+        format!("estimated at {estimate} bytes for a conforming run only"),
+        format!("artifact bound of {} bytes", records::MAX_ARTIFACT_BYTES),
+    ] {
+        assert!(why.contains(&want), "{want:?} in {why}");
+    }
+    assert!(
+        !scratch.exists(),
+        "scratch was made before the size refusal"
+    );
+    assert!(!out.exists(), "output was made");
+
+    // 2. An existing output refuses first: the size check is not reached,
+    // the output keeps exactly its entries and bytes, no scratch is made.
+    let (out, scratch) = (tmp.path().join("out2"), tmp.path().join("scratch2"));
+    sentinel_dir(&out);
+    let why = prepare_paths(&big, "collect", None, &out, &scratch)
+        .err()
+        .unwrap();
+    assert!(
+        why.starts_with("--output already exists") && !why.contains("samples.jsonl"),
+        "{why}"
+    );
+    sentinel_untouched(&out);
+    assert!(!scratch.exists());
+
+    // 3. A smoke run of the same plan is not held to the bound: it reaches
+    // the scratch's creation.
+    let (out, scratch) = (tmp.path().join("out3"), tmp.path().join("scratch3"));
+    let made = prepare_paths(&big, "smoke", None, &out, &scratch).unwrap();
+    assert!(made.whole.is_none() && made.scope.is_none());
+    assert!(scratch.is_dir() && !out.exists());
+}
+
+#[test]
+fn the_shared_preparation_passes_a_fitting_whole_run_to_the_scratch_refusal() {
+    let tmp = tempfile::tempdir().unwrap();
+    let v3 = Protocol::parse(PROTOCOL_V3).unwrap();
+    v3.validate().unwrap();
+    // An existing scratch: v3's conforming size fits, so the run passes the
+    // size check and the scratch refusal wins; the sentinel stays and no
+    // output appears.
+    let (out, scratch) = (tmp.path().join("out1"), tmp.path().join("scratch1"));
+    sentinel_dir(&scratch);
+    let why = prepare_paths(&v3, "collect", None, &out, &scratch)
+        .err()
+        .unwrap();
+    assert!(
+        why.starts_with("--scratch must be a new directory") && !why.contains("samples.jsonl"),
+        "{why}"
+    );
+    sentinel_untouched(&scratch);
+    assert!(!out.exists());
+
+    // Fresh paths: the checked plan is the manifest's, the scratch is a new
+    // mode-0700 directory, the output is left for the run, and the host is
+    // never prepared for a whole run.
+    let (out, scratch) = (tmp.path().join("out2"), tmp.path().join("scratch2"));
+    let made = prepare_paths(&v3, "collect", None, &out, &scratch).unwrap();
+    assert_eq!(made.whole, Some(runner::plan(&v3)));
+    assert!(made.scope.is_none());
+    assert_eq!(
+        (made.output, made.scratch.clone()),
+        (out.clone(), scratch.clone())
+    );
+    let mode = std::fs::metadata(&scratch).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
+    assert!(!out.exists());
+}
+
+#[test]
+fn a_chunk_is_never_held_to_the_whole_run_refusal_and_reaches_its_host_first() {
+    let tmp = tempfile::tempdir().unwrap();
+    // A real protocol 4 cost coordinate, validated, then enlarged in memory
+    // past validation (an internal input, not an admissible protocol): both
+    // the whole plan's and the chunk's own conforming estimates exceed the
+    // bound, so checking either would refuse.
+    let mut p = Protocol::parse(ACTIVE_PROTOCOL).unwrap();
+    p.validate().unwrap();
+    let chunk = runner::Chunk::parse("cost.swarmail.r0", &p).unwrap();
+    for t in &mut p.throughput {
+        t.messages = 2_000_000;
+    }
+    let ceiling = u128::from(records::MAX_ARTIFACT_BYTES);
+    assert!(records::conforming_samples_bytes(&runner::plan(&p)) > ceiling);
+    assert!(records::conforming_samples_bytes(&runner::plan_chunk(&p, &chunk).0) > ceiling);
+    for mode in ["collect", "smoke"] {
+        let (out, scratch) = (
+            tmp.path().join(format!("out-{mode}")),
+            tmp.path().join(format!("scratch-{mode}")),
+        );
+        let why = prepare_paths(&p, mode, Some(&chunk), &out, &scratch)
+            .err()
+            .unwrap();
+        assert_eq!(why, HOST_ENTERED, "{mode}");
+        assert!(!out.exists() && !scratch.exists(), "{mode}");
+    }
+}
+
+#[test]
+fn a_prepared_chunk_hands_its_host_scope_to_every_spec_before_the_scratch_is_made() {
+    let tmp = tempfile::tempdir().unwrap();
+    let p = Protocol::parse(ACTIVE_PROTOCOL).unwrap();
+    p.validate().unwrap();
+    let chunk = runner::Chunk::parse("cost.swarmail.r0", &p).unwrap();
+    let (out, scratch) = (tmp.path().join("out"), tmp.path().join("scratch"));
+    let args: Vec<String> = ["--output", "--scratch"]
+        .into_iter()
+        .zip([&out, &scratch])
+        .flat_map(|(k, v)| [k.to_owned(), v.display().to_string()])
+        .collect();
+    let f = runner::flags(&args).unwrap();
+    // Two specs, neither with a scope yet. Their binaries are inert: the
+    // preparation launches nothing.
+    let mut specs = std::collections::BTreeMap::new();
+    for kind in [TargetKind::Swarmail, TargetKind::Mailpit] {
+        let spec = targets::LaunchSpec::new(kind, "/never/launched".into(), None, Vec::new());
+        assert!(spec.extra.scope.is_none());
+        specs.insert(kind, spec);
+    }
+    // The host preparation answers a scope here. It records where it was
+    // asked to prepare and whether the scratch already existed: the scratch
+    // is made only after the host is prepared.
+    let mut asked = None;
+    let made = prepare::output_and_scratch(&f, &p, "collect", Some(&chunk), &mut specs, |d| {
+        asked = Some((d.to_path_buf(), scratch.exists()));
+        Ok(resources::Scope::new(
+            resources::host(),
+            d.join("scope-never-made"),
+            resources::Layout {
+                target_cpus: vec![0, 1],
+                idle_siblings: Vec::new(),
+                client_cpus: vec![2],
+                siblings_outside_set: Vec::new(),
+            },
+        ))
+    })
+    .unwrap();
+    assert_eq!(asked, Some((tmp.path().to_path_buf(), false)));
+    // Every spec holds the one scope the preparation returned, not a copy
+    // and not none: dropping the adoption, or adopting before the host is
+    // prepared, fails here.
+    let scope = made.scope.expect("a chunk's scope");
+    assert_eq!(specs.len(), 2);
+    for (kind, spec) in &specs {
+        let held = spec.extra.scope.as_ref();
+        assert!(
+            held.is_some_and(|s| std::sync::Arc::ptr_eq(s, &scope)),
+            "{kind:?} did not adopt the chunk's scope"
+        );
+    }
+    // A chunk has no whole-run plan; its scratch is new and private, and
+    // nothing else was made: no output, and no scope directory.
+    assert!(made.whole.is_none());
+    let mode = std::fs::metadata(&scratch).unwrap().permissions().mode();
+    assert_eq!(mode & 0o777, 0o700);
+    assert!(!out.exists() && !tmp.path().join("scope-never-made").exists());
+}
+
 // ---- the driver's own collect preparation, through its CLI ---------------
 //
 // `v4::protocol_v3_collects_from_its_history_bytes_by_the_documents_route_up_to_launch`
 // re-enacts the preparation as library calls; this proof drives the built
 // driver itself (`run --mode collect`) with the v3 history pair and
-// `--documents docs/evals`, up to and never past a launch. Every binary path
+// `--documents docs/evals`, up to and never past a launch. It proves the
+// built executable; the order of the refusals is proved in the ordinary
+// test gate by the `prepare::output_and_scratch` tests above, which drive
+// the one function the driver calls (issue #441). Every binary path
 // is inert (`/never/...`): a launch would fail, and none is reached. Run it
 // by exact name with the driver from Cargo's artifact record:
 //

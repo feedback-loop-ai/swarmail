@@ -1220,3 +1220,81 @@ proofs.
 be measured is issue #438, for the operator. Until it is ruled, such a run
 is refused at the seal or between launches, and nothing it wrote is cut.
 Protocol v3's collection is still owed to #349; it has not been rerun.
+
+## Addendum 2026-12-07 (record): protocol v4's collection, admitted and published (#487)
+
+This record adds dated facts. It rules nothing, every byte above it is
+unchanged, and it changes no protocol, lock or measured path. It is made
+under the operator's story E authorization of 2026-12-06, which handed the
+dispatcher the freeze, the collection and the publication.
+
+**The collection.** On 2026-12-06 the dispatcher ran `collect-v4` from the
+freeze commit, candidate main `321f0445a2e3dcc3db62bedb3250be44da599396`
+with a clean tree, protocol v4 and lock v5 as frozen (§10): run
+`collect-v4-20261206T173114Z-2242409`, 264 chunks planned, run and sealed,
+every scope clean. The wrapper exited 1, its code for a sealed run with
+targets' own failures (§11.3); no chunk exited 2, and none ran twice.
+
+**The admission.** The wrapper ran `admit-v4 --seal`, then `admit-v4`:
+"sealed with 264 chunks", "admitted with 264 chunks". On 2026-12-07 the
+dispatcher ran `admit-v4` again on the sealed directory, outside the
+wrapper, with the same frozen driver and executables: exit 0, "admitted with
+264 chunks". The staging receipt is
+`specs/v4-publication/collection-2026-12-06/RECEIPT.md`.
+
+**The publication.** The run is published as raw measurement at
+[`docs/evals/v4-2026-12-06.md`](../evals/v4-2026-12-06.md), with every
+chunk, repetition and cell in
+[`docs/evals/v4-2026-12-06-cells.md`](../evals/v4-2026-12-06-cells.md) and
+the evidence §12 names under `docs/evals/v4-2026-12-06/`. Its report says
+`"evidence": false`, the unmatched storage profile and the enforced 2 CPU /
+2 GiB budget. The page lists Swarmail's losses before any other result and
+derives every figure from the committed files, proved by
+`tests/v4_publication.rs`.
+
+**What stays open.** The README headline, and lifting the lines that say no
+comparison figure may be quoted, are still the operator's to rule (§13.1).
+So are #438, how a target that lists mail the run did not send is measured,
+and #439, the test-execution suite and its `harness` class.
+
+## Addendum 2026-12-07 (record): protocol v3's collection, rerun, admitted and published (#491)
+
+This record adds dated facts. It rules nothing, every byte above it is
+unchanged, and it changes no protocol, lock or measured path. It is made
+under the operator's authorization of 2026-12-06 for #351 and #349, which
+handed the dispatcher the collection and the publication.
+
+**The rerun.** #437's record above says protocol v3's collection "is still
+owed to #349; it has not been rerun". It has since been rerun, by the route
+§1.4 and the freeze record give: protocol v3 and lock v4 from their history
+bytes (protocol sha256
+`229babaac849ae832ecb1a9f8ec742c970d0f36edc9d26d4ff9bb9c3c0d7224e`, lock
+sha256 `ed201599dd57441cbcf0c7e66e7c82a56dd217ef683b7bf4e72ae7ce9d3a04b1`)
+with `--documents docs/evals`, from candidate main
+`7cb9fdd9210e373b64815e1b3511688e27142d23` with a clean tree and #437's
+artifact bound. The run, `collect-20261206T233031Z-1907890`, started on
+2026-12-07 and made 720 launches with 720 proved cleanups, and it was
+sealed. The wrapper exited 1, its code for a sealed and admitted run with
+targets' own failures. It is a new run; the failed attempt in #437's record
+stays as recorded.
+
+**The admission.** The wrapper's `admit` printed "admitted with 1772571
+rows". On 2026-12-07 the dispatcher ran `mail_compare admit` again on the
+sealed directory against the protocol v3 history bytes, outside the
+wrapper: exit 0, "admitted with 1772571 rows". The staging receipt is
+`specs/v3-publication/collection-2026-12-07/RECEIPT.md`.
+
+**The publication.** The run is published as raw measurement at
+[`docs/evals/v3-2026-12-07.md`](../evals/v3-2026-12-07.md), with every send
+cell, wait coordinate, launch and blocked cell in
+[`docs/evals/v3-2026-12-07-cells.md`](../evals/v3-2026-12-07-cells.md) and
+its evidence under `docs/evals/v3-2026-12-07/`. Its report says
+`"evidence": false`, the unmatched storage profile and the unenforced local
+resource profile. None of its figures is merged with, averaged with or
+ranked against a protocol v4 figure (§13.3). The page lists Swarmail's
+losses before any other result and derives every figure from the committed
+files, proved by `tests/v3_publication.rs`.
+
+**What stays open.** #438, how a target that lists mail the run did not
+send is measured, is still the operator's to rule, and so is what the
+README may quote (#490).
