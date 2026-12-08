@@ -32,8 +32,11 @@
 //! signed-in CLIs, so the shipped availability decision ([`live_proved`])
 //! admits them. The driver's checkpoints carry no content (0.15.2 live,
 //! 0.17.0 in the 2026-12-04/05 file proofs: they name a file, never its
-//! events), so the three nested routes record `source_unsupported` and no
-//! checkpoint is read as a transcript source. A child flag, environment or self-reported version
+//! events), so no checkpoint is read as a transcript source. A nested route
+//! records `source_unsupported` unless its exact pair is listed under
+//! decision 0145 ([`nested::NESTED_LIVE_PROVED`], three pairs since
+//! 2026-12-07), and a listed pair reads the one session file its validated
+//! driver locator names. A child flag, environment or self-reported version
 //! cannot promote a route.
 use crate::runner::TrialResult;
 use serde::{Deserialize, Serialize};
@@ -502,7 +505,8 @@ pub fn lifecycle(row: &TrialResult, index: usize) -> Lifecycle {
 /// assigned agent, in assignment order, each typed `unavailable` with its
 /// reason. A wrapper session that ran to an observed exit records
 /// `source_unsupported` on a nested route (the driver's checkpoints
-/// expose no content and 0145 admits no nested pair), `coverage_unknown` on a live-proved direct route (no capture
+/// expose no content; an admitted pair's capture replaces it in
+/// [`observed`]), `coverage_unknown` on a live-proved direct route (no capture
 /// established anything), and `live_contract_unproved` on a route whose
 /// live proof is outstanding ([`live_proved`]).
 pub fn unobserved(row: &TrialResult) -> Transcript {
@@ -1409,11 +1413,10 @@ fn profile_of(row: &TrialResult) -> Option<crate::provenance::WrapperProfile> {
 pub const HARNESS_ADMISSION_ENV: &str = "EVAL_TEST_TRANSCRIPT_ADMISSION";
 /// The admission the runner applies to `row`: on a direct route, the
 /// shipped policy for its declared profile or the harness-only admission in
-/// a seam build; on a nested route, the exact admitted pair of proposed
+/// a seam build; on a nested route, the exact admitted pair of accepted
 /// decision 0145 ([`nested::proved`]), which no harness admission widens.
-/// That table ships empty, so no nested route is admitted: nothing of a
-/// driver's checkpoints is a transcript source, and no session file a
-/// driver names is read.
+/// Nothing of a driver's checkpoints is ever a transcript source; only an
+/// admitted pair's session file, named by its validated locator, is read.
 pub fn admitted(row: &TrialResult) -> bool {
     match source_of(row).1 {
         Route::Direct => profile_of(row).is_some_and(live_proved) || harness_admission(),

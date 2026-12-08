@@ -3,7 +3,8 @@
 //! (`specs/trial-transcripts/driver-proof-2026-12-0{4,5}/`) replayed through the
 //! nested projections, each family's completion rule, the descriptor a
 //! validated exchange names, the handoff line, the confined file selection
-//! under a private `HOME`, and the admission that keeps all of it dormant.
+//! under a private `HOME`, and the admission that opens it for exactly the
+//! three pairs listed on 2026-12-07 and keeps it dormant for every other.
 use super::nested::{self, Descriptor, Ending};
 use super::*;
 use serde_json::json;
@@ -919,42 +920,72 @@ fn two_homes_stay_apart_and_the_input_cap_is_exact() {
 
 // ------------------------------------------------------------ admission
 
-/// The shipped nested table is empty: no via-brokkr profile is admitted
-/// under this build's driver, so no nested switch is issued, the wrapper
-/// refuses one for every family, and the runner keeps every nested row's
-/// unobserved record. A synthetic pair admits exactly itself, never a
-/// direct profile, another driver or another CLI.
+/// The shipped table lists exactly the three pairs whose three 0145 proofs
+/// are recorded (2026-12-07, `evals/wrappers.md`): Claude Code 2.1.329,
+/// codex-cli 0.172.0 and dsh 0.2.2-rc.1, each via brokkr under driver
+/// 0.17.0. Checked against an enumeration written here, not read back from
+/// the table: the runner's lookup ([`nested::proved`], by the via-brokkr
+/// profile provenance names) and the wrapper's ([`nested::launch_admitted`],
+/// by the direct paid selection) admit those three and nothing else; every
+/// superseded or retired via-brokkr profile, every direct profile and every
+/// other driver version (the earlier pin 0.15.2, a future one) refuse. A
+/// synthetic pair still admits exactly itself.
 #[test]
-fn no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself() {
+fn the_three_proved_nested_pairs_ship_and_nothing_else_admits() {
     use crate::provenance::WrapperProfile as W;
-    assert!(nested::NESTED_LIVE_PROVED.is_empty());
-    let all = [
-        W::Claude2_1_329,
-        W::Codex0_172_0,
-        W::Dsh0_2_2Rc1,
+    let listed = [
         W::Claude2_1_329ViaBrokkr,
         W::Codex0_172_0ViaBrokkr,
         W::Dsh0_2_2Rc1ViaBrokkr,
-        W::Codex0_166_0ViaBrokkr,
     ];
-    // Under the pinned launch version itself (0.17.0 since 2026-12-05):
-    // the move admitted nothing.
+    assert_eq!(
+        nested::NESTED_LIVE_PROVED,
+        &[
+            (W::Claude2_1_329ViaBrokkr, "0.17.0"),
+            (W::Codex0_172_0ViaBrokkr, "0.17.0"),
+            (W::Dsh0_2_2Rc1ViaBrokkr, "0.17.0"),
+        ]
+    );
+    // The pinned launch version the rows name.
     assert_eq!(crate::wrappers::DRIVER_VERSION, "0.17.0");
-    for p in all {
-        assert!(!nested::proved(p), "{p:?}");
-        assert!(
-            !nested::proved_in(
+    let every = <W as clap::ValueEnum>::value_variants();
+    assert_eq!(every.len(), 14, "a new profile joins this audit");
+    for &p in every {
+        let admits = listed.contains(&p);
+        assert_eq!(nested::proved(p), admits, "{p:?}");
+        assert_eq!(
+            nested::proved_in(
                 nested::NESTED_LIVE_PROVED,
                 p,
                 crate::wrappers::DRIVER_VERSION
             ),
+            admits,
             "{p:?}"
         );
-        assert!(!nested::launch_admitted(p.direct()), "{p:?}");
+        // The wrapper reads the paid selection, always the direct profile.
+        if !p.via_brokkr() {
+            assert_eq!(
+                nested::launch_admitted(p),
+                listed.contains(&p.via()),
+                "{p:?}"
+            );
+        }
+        for other in ["0.15.2", "0.17.1", "0.18.0", "0.16.1", "", "0.17"] {
+            assert!(
+                !nested::proved_in(nested::NESTED_LIVE_PROVED, p, other),
+                "{p:?} {other}"
+            );
+            assert!(!nested::launch_admitted_in(
+                nested::NESTED_LIVE_PROVED,
+                p.direct(),
+                other
+            ));
+        }
     }
     for f in FAMILIES {
-        assert!(!nested::family_proved(f), "{f}");
+        assert!(nested::family_proved(f), "{f}");
     }
+    assert!(!nested::family_proved("antigravity"));
     let table = [(W::Codex0_172_0ViaBrokkr, "0.17.0")];
     assert!(nested::proved_in(
         &table,
@@ -978,6 +1009,88 @@ fn no_nested_pair_ships_and_a_synthetic_one_admits_exactly_itself() {
     ));
     let direct = [(W::Codex0_172_0, "0.17.0")];
     assert!(!nested::proved_in(&direct, W::Codex0_172_0, "0.17.0"));
+    // Each listed pair alone in a synthetic table admits exactly itself
+    // under exactly the pinned driver, on both the runner's side (its
+    // via-brokkr profile) and the wrapper's (its direct selection), so no
+    // row of the shipped table leans on another. Every other profile, every
+    // superseded via-brokkr profile among them, another driver version and
+    // a direct profile stay refused.
+    let superseded = [
+        W::Claude2_1_310ViaBrokkr,
+        W::Codex0_164_0ViaBrokkr,
+        W::Dsh0_1_5Rc1ViaBrokkr,
+        W::Codex0_166_0ViaBrokkr,
+    ];
+    for s in superseded {
+        assert!(!nested::proved(s), "{s:?}");
+        assert!(!nested::launch_admitted(s.direct()), "{s:?}");
+    }
+    for listed in listed {
+        let table = [(listed, "0.17.0")];
+        for &p in every {
+            let admits = p == listed;
+            assert_eq!(nested::proved_in(&table, p, "0.17.0"), admits, "{p:?}");
+            for other in ["0.15.2", "0.17.1", "0.16.1", "", "0.17"] {
+                assert!(!nested::proved_in(&table, p, other), "{p:?} {other}");
+                assert!(!nested::launch_admitted_in(&table, p.direct(), other));
+            }
+            if !p.via_brokkr() {
+                assert_eq!(
+                    nested::launch_admitted_in(&table, p, "0.17.0"),
+                    p.via() == listed,
+                    "{p:?}"
+                );
+            }
+        }
+        for s in superseded {
+            assert_eq!(s.family(), s.direct().family());
+            assert!(!nested::proved_in(&table, s, "0.17.0"), "{s:?}");
+            assert!(!nested::launch_admitted_in(&table, s.direct(), "0.17.0"));
+        }
+    }
+}
+
+/// The live observation of 2026-12-06: every dsh session directory held
+/// `session.lock` beside `session.v4.jsonl`. The reader discovers the one
+/// `session-<id>` directory and opens its fixed leaf, so the lock neither
+/// refuses the read nor is read; a lock alone is no evidence; a second
+/// session directory still refuses. Shape-only bytes, nothing of a real
+/// session.
+#[test]
+fn a_dsh_session_lock_beside_its_session_file_is_neither_refused_nor_read() {
+    let (_d, home) = fresh();
+    let (dirs, leaf) = levels(&home, "dsh");
+    let lock = leaf.with_file_name("session.lock");
+    std::fs::create_dir_all(&dirs[1]).unwrap();
+    std::fs::write(&lock, b"lock-bytes-never-read\n").unwrap();
+    // The lock alone: the named leaf was never written.
+    assert_eq!(read(&home, "dsh"), Ok(None));
+    std::fs::write(&leaf, b"{\"v4\":\"session\"}\n").unwrap();
+    assert_eq!(
+        read(&home, "dsh"),
+        Ok(Some(b"{\"v4\":\"session\"}\n".to_vec()))
+    );
+    // The lock is untouched, and a lock that is not a regular file (as
+    // nothing opens it) still does not refuse.
+    assert_eq!(std::fs::read(&lock).unwrap(), b"lock-bytes-never-read\n");
+    std::fs::remove_file(&lock).unwrap();
+    std::fs::create_dir(&lock).unwrap();
+    assert_eq!(
+        read(&home, "dsh"),
+        Ok(Some(b"{\"v4\":\"session\"}\n".to_vec()))
+    );
+    std::fs::remove_dir(&lock).unwrap();
+    std::fs::write(&lock, b"lock-bytes-never-read\n").unwrap();
+    // The v4 file removed: absence again, not the lock.
+    std::fs::remove_file(&leaf).unwrap();
+    assert_eq!(read(&home, "dsh"), Ok(None));
+    // A second session directory, each with its lock: ambiguous.
+    std::fs::write(&leaf, b"{}\n").unwrap();
+    let twin = dirs[1].with_file_name("session-twin");
+    std::fs::create_dir(&twin).unwrap();
+    std::fs::write(twin.join("session.lock"), b"x").unwrap();
+    std::fs::write(twin.join(capture::DSH_LEAF), b"{}\n").unwrap();
+    assert_eq!(read(&home, "dsh"), Err(nested::AMBIGUOUS));
 }
 
 /// The runner's projection of a nested handoff: no handoff is no evidence

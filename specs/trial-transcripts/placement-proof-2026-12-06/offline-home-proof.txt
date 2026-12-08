@@ -1,0 +1,7 @@
+running 2 tests
+test launch::real_driver::the_release_driver_launches_each_inert_cli_on_the_host_route ... ok
+release descriptor homes: observed ["claude", "codex", "dsh"], not named []
+test launch::real_driver::the_release_driver_reports_each_familys_home_under_the_wrappers_environment ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 48 filtered out; finished in 3.14s
+

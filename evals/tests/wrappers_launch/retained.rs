@@ -402,3 +402,210 @@ fn a_retained_0_15_2_binding_never_launches_under_the_current_pin() {
         );
     }
 }
+
+/// The 2026-12-06 placement run's contract identities (`cli.sha256` of its
+/// rows, `specs/trial-transcripts/placement-proof-2026-12-06/README.md`):
+/// what a coordinator bound under driver 0.17.0 while no nested pair was
+/// listed.
+const PLACEMENT_RUN: [(&str, W, &str); 3] = [
+    (
+        "claude",
+        W::Claude2_1_329ViaBrokkr,
+        "64aa24cca1b587448cdd5432d5a534a3b4ace6b4b140e1025df68b14e7c0b14f",
+    ),
+    (
+        "codex",
+        W::Codex0_172_0ViaBrokkr,
+        "f9b1f861565539ceaf75e341460f1a77f49ce37cdd8cf3bbe980c2025e2790c7",
+    ),
+    (
+        "dsh",
+        W::Dsh0_2_2Rc1ViaBrokkr,
+        "0e138b53761aa110470ccae7e4b8a64d8df49cc29bcff5b55ef619af5eabdc9b",
+    ),
+];
+
+/// A row of the 2026-12-06 kind, written while `NESTED_LIVE_PROVED` was
+/// empty: a scored via-brokkr row under driver 0.17.0, a completed
+/// `via_brokkr_driver` usage companion and a version-2 transcript leaf
+/// whose every component is `source_unsupported`. Under the shipped
+/// listing (its profile is admitted today) it reads back and reports under
+/// its original binding with its recorded usage and its unsupported leaf:
+/// neither the read nor the report consults admission, so the listing
+/// grants it no transcript, and the committed bytes survive both.
+/// Shape-only usage figures.
+#[test]
+fn an_unadmitted_0_17_0_row_keeps_its_unsupported_transcript_and_reports() {
+    let _scope = common::trial_scope();
+    let base = common::tempdir();
+    let state = signup_state(&base.path().join("oracle"));
+    let paid = base.path().join("product").join("paid");
+    let attempt = paid.join("b".repeat(32));
+    let trials = attempt.join("trials");
+    for d in [base.path().join("product"), paid.clone(), attempt] {
+        dir(&d);
+    }
+    assert_eq!(wrappers::DRIVER_VERSION, "0.17.0");
+    let mut rows = Vec::new();
+    let mut leaves = Vec::new();
+    for (i, (family, profile, identity)) in PLACEMENT_RUN.into_iter().enumerate() {
+        let r = RETIRED.iter().find(|r| r.family == family).unwrap();
+        assert_eq!(r.profile, profile);
+        // The profile is a listed pair today (2026-12-07): the shipped
+        // admission names it, and the row written before still reads as
+        // it was written.
+        assert!(t::nested::proved(profile), "{family}");
+        let mut row = retained_row(r, 0x1206 + i as u32);
+        row.provenance.agent.cli.as_mut().unwrap().sha256 = identity.into();
+        // The session ran to an observed exit, as every one of the 30 did.
+        row.agent_exits = vec![runner::AgentExit {
+            identity: format!("{:064x}", 0x1206 + i),
+            code: Some(0),
+            signal: None,
+        }];
+        row.validate().unwrap();
+        assert!(t::admitted(&row), "{family}: a listed pair's row");
+        let bytes = companion_bytes(r, &row, &format!("b{i:x}"));
+        let usage: Companion = serde_json::from_str(&bytes).unwrap();
+        let mut snap = state.clone();
+        snap.trial_id = row.trial_id.clone();
+        artifacts::retain_trial_under(
+            &trials,
+            &row,
+            Some(&snap),
+            Some(&usage),
+            None,
+            Authority::Accepted,
+        )
+        .unwrap();
+        let leaf = trials.join(&row.trial_id);
+        let before = leaf_bytes(&leaf);
+        let v = artifacts::trial(&leaf).unwrap();
+        assert_eq!(v.row, row);
+        let cli = v.row.provenance.agent.cli.as_ref().unwrap();
+        assert_eq!(
+            (cli.profile, cli.version.as_str(), cli.sha256.as_str()),
+            (profile, profile.cli_version(), identity),
+            "{family}"
+        );
+        assert_eq!(v.usage.as_ref(), Some(&usage));
+        assert_eq!(usage.sessions[0].disposition, "completed");
+        let TranscriptEvidence::Recorded(rec) = &v.transcript else {
+            panic!("{family}: {:?}", v.transcript);
+        };
+        assert_eq!(rec, &t::unobserved(&row));
+        assert_eq!(rec.route, t::Route::ViaBrokkr);
+        assert!(!rec.sessions.is_empty());
+        let unsupported = t::Component::Unavailable(t::Reason::SourceUnsupported);
+        for s in &rec.sessions {
+            assert!(s.events.is_empty(), "{family}");
+            for c in [
+                &s.coverage.messages,
+                &s.coverage.calls,
+                &s.coverage.arguments,
+                &s.coverage.results,
+            ] {
+                assert_eq!(c, &unsupported, "{family}");
+            }
+        }
+        assert_eq!(leaf_bytes(&leaf), before, "a read changes no byte");
+        rows.push(row);
+        leaves.push((leaf, before));
+    }
+    let input = base.path().join("paid.jsonl");
+    let text: String = rows
+        .iter()
+        .map(|r| serde_json::to_string(r).unwrap() + "\n")
+        .collect();
+    std::fs::write(&input, &text).unwrap();
+    let out = common::cli()
+        .arg("report")
+        .arg("--input")
+        .arg(&input)
+        .arg("--usage-from")
+        .arg(&paid)
+        .output()
+        .unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let page: Value = serde_json::from_slice(&out.stdout).unwrap();
+    for (family, _, _) in PLACEMENT_RUN {
+        let r = RETIRED.iter().find(|r| r.family == family).unwrap();
+        let g = page["groups"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|g| g["agent"] == format!("{family}-nested"))
+            .unwrap();
+        assert_eq!(g["nested_usage"]["scored_trials"], 1, "{g}");
+        assert_eq!(
+            g["nested_usage"]["total_tokens"],
+            json!({"status": "present", "value": r.input + r.output}),
+            "{g}"
+        );
+    }
+    for (leaf, before) in &leaves {
+        assert_eq!(&leaf_bytes(leaf), before, "the report changes no byte");
+    }
+}
+
+/// Listing a pair changes no identity a paid via-brokkr product binds. A
+/// family's contract identity is `swarmail-nested-pin/1` over the CLI pin,
+/// the driver's bytes, version and platform and the family's driver flags,
+/// and nothing else. With the three pairs listed (the shipped table), the
+/// coordinator's identity for each family's fixed selection equals the
+/// recipe derived here from the selection's own fields, the recipe written
+/// before any pair was listed and frozen by a literal under the 0.17.0
+/// release.
+#[test]
+fn listing_a_pair_changes_no_contract_identity() {
+    let recipe = |cli: &str, release: &str, effort: &str, sandbox: &str| {
+        swarmail_evals::provenance::sha256(
+            format!(
+                "swarmail-nested-pin/1\ncli {cli}\ndriver {release} {} {}\neffort {effort}\nsandbox {sandbox}\n",
+                wrappers::DRIVER_VERSION,
+                wrappers::DRIVER_PLATFORM,
+            )
+            .as_bytes(),
+        )
+    };
+    assert_eq!(
+        (wrappers::DRIVER_VERSION, wrappers::DRIVER_PLATFORM),
+        ("0.17.0", "linux-x86_64")
+    );
+    assert_eq!(
+        recipe(
+            &"a1".repeat(32),
+            wrappers::DRIVER_RELEASE_SHA256,
+            "medium",
+            "-"
+        ),
+        "ad2c1d15f38e6a7b8a9a8fd8402d2a2162a52e4d2c66cc3d91f65ee7c73080bb"
+    );
+    for (family, model) in nested::CASES {
+        let n = Nested::new(family, model);
+        let selection: Value =
+            serde_json::from_slice(&std::fs::read(&n.c.manifest).unwrap()).unwrap();
+        let selected = &selection["families"][family];
+        let direct: W = serde_json::from_value(selected["profile"].clone()).unwrap();
+        // The pair is listed in the build under test.
+        assert!(t::nested::launch_admitted(direct), "{family}");
+        assert!(t::nested::proved(direct.via()), "{family}");
+        let pin = &selected["nested"];
+        let expected = recipe(
+            selected["cli_sha256"].as_str().unwrap(),
+            pin["driver_sha256"].as_str().unwrap(),
+            pin["effort"].as_str().unwrap_or("-"),
+            pin["codex_sandbox"].as_str().unwrap_or("-"),
+        );
+        assert_eq!(
+            wrappers::contract_identity(&n.c.manifest, family, true).unwrap(),
+            expected,
+            "{family}"
+        );
+    }
+}

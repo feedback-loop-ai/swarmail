@@ -3,8 +3,9 @@
 //! with inert stand-in CLIs and a stand-in brokkr driver. The three direct
 //! routes, live-proved on 2026-12-03, project their source into the
 //! retained, verified companion under the shipped decision, the harness
-//! admission unset; the three nested routes record `source_unsupported`
-//! whatever the driver's checkpoints claim. Raw source bytes (ids, host
+//! admission unset; the three nested pairs listed under decision 0145
+//! (2026-12-07) project the session file their validated driver locator
+//! names, and never anything a driver checkpoint carries. Raw source bytes (ids, host
 //! paths, thinking, the canary line) never reach a retained file, ordinary
 //! output or the export.
 use super::*;
@@ -306,27 +307,31 @@ fn a_caller_set_transcript_switch_is_refused_and_forwards_nothing() {
         );
         assert!(std::fs::read(&sink).unwrap().is_empty(), "{family}");
         assert!(!c.capture.exists(), "{family}: the CLI never ran");
-        // A nested launch has no transcript source: the switch refuses
-        // there before the capability, the driver or anything private is
-        // read, even with a well-formed nonce.
-        let c = Case::with(family, true);
-        let out = c
-            .command(family, model)
-            .args(["--via-brokkr", "/nonexistent/brokkr", "--transcript"])
-            .env(
-                swarmail_evals::wrappers::ENV_TRANSCRIPT_TAP,
-                "0123456789abcdef0123456789abcdef",
-            )
-            .output()
-            .unwrap();
-        let err = String::from_utf8_lossy(&out.stderr);
-        assert_eq!(out.status.code(), Some(2), "{family}: {err}");
-        assert!(
-            err.contains("wrapper_transcript_unsupported"),
-            "{family}: {err}"
-        );
-        assert!(out.stdout.is_empty(), "{family}");
-        assert!(!c.capture.exists(), "{family}: the CLI never ran");
+        // A nested launch of a listed family: the caller's switch is no
+        // issued capability there either. Without a nonce it is unissued;
+        // with a well-formed one on the caller's own pipe the kernel's peer
+        // evidence refuses it, before the driver, its pin or anything
+        // private is read.
+        for (nonce, refusal) in [
+            (None, "wrapper_transcript_unissued"),
+            (
+                Some("0123456789abcdef0123456789abcdef"),
+                "wrapper_transcript_sink_invalid",
+            ),
+        ] {
+            let c = Case::with(family, true);
+            let mut command = c.command(family, model);
+            command.args(["--via-brokkr", "/nonexistent/brokkr", "--transcript"]);
+            if let Some(n) = nonce {
+                command.env(swarmail_evals::wrappers::ENV_TRANSCRIPT_TAP, n);
+            }
+            let out = command.output().unwrap();
+            let err = String::from_utf8_lossy(&out.stderr);
+            assert_eq!(out.status.code(), Some(2), "{family}: {err}");
+            assert!(err.contains(refusal), "{family}: {err}");
+            assert!(out.stdout.is_empty(), "{family}");
+            assert!(!c.capture.exists(), "{family}: the CLI never ran");
+        }
     }
 }
 
@@ -424,7 +429,8 @@ fn nested_events() -> Value {
         locator,
     ]);
     // Driver 0.17.0's locator shape (the file proof of 2026-12-04), valid
-    // for each family: still no read while 0145 admits no pair.
+    // for each family. Beside the unusable one above it is a second,
+    // conflicting locator: the handoff refuses and nothing is read.
     let shaped = |kind: &str, locator: &str, home: &str| json!({"step": "transcript", "transcript": {"kind": kind, "locator": locator, "home": home}});
     let uuid = "0f8e7d6c-5b4a-4321-8fed-cba987654321";
     let mut all = json!({"claude": claude, "codex": codex, "dsh": dsh});
@@ -496,21 +502,104 @@ fn worker_context(
     .to_string()
 }
 
-/// Nested Claude, Codex and dsh, launched through the pinned driver 0.17.0:
-/// its checkpoints carry no content (0.15.2's live proof of 2026-12-03,
-/// 0.17.0's file proofs of 2026-12-04/05), so the runner issues the wrapper
-/// no transcript switch and every session that ran records all four
-/// components `source_unsupported` with no event, with or without the
-/// harness admission, even when the driver injects native records in
-/// `data.event` and names a locator — driver 0.15.2's, or one in driver
-/// 0.17.0's observed shape (0145 admits no pair, so nothing is
-/// read). The validated launch and the usage companion are untouched.
+/// Each listed pair's session file as its family's driver proof recorded
+/// it, shape-only (`specs/trial-transcripts/driver-proof-2026-12-0{4,5}/`):
+/// Claude Code 2.1.329 and dsh 0.2.2-rc.1 with their observed exits, and
+/// codex-cli 0.172.0's completed rollout.
+fn nested_session(family: &str) -> &'static str {
+    match family {
+        "claude" => include_str!(
+            "../../../specs/trial-transcripts/driver-proof-2026-12-05/claude-2.1.329.session.ndjson"
+        ),
+        "codex" => include_str!(
+            "../../../specs/trial-transcripts/driver-proof-2026-12-04/codex-0.172.0.rollout.ndjson"
+        ),
+        _ => include_str!(
+            "../../../specs/trial-transcripts/driver-proof-2026-12-05/dsh-0.2.2-rc.1.driver-session.v4.ndjson"
+        ),
+    }
+}
+
+/// One retained nested trial of `n`'s family under `profile`, through the
+/// normal `trial` path and a paid grant: the row, the run's output and the
+/// trial's evidence leaf.
+fn nested_trial(
+    n: &nested::Nested,
+    profile: swarmail_evals::provenance::WrapperProfile,
+    trial: u32,
+    mode: Value,
+    harness_admission: bool,
+) -> (
+    swarmail_evals::runner::TrialResult,
+    std::process::Output,
+    PathBuf,
+) {
+    let (family, model) = (n.family, n.model);
+    let _ = std::fs::remove_file(&n.mode);
+    private(&n.mode, mode.to_string().as_bytes());
+    let evidence = n.c.root.path().join("retained");
+    let trial_id = format!("{trial:032x}");
+    let coordinates = swarmail_evals::provenance::MatrixCoordinates {
+        matrix_id: "f".repeat(32),
+        master_seed: "e".repeat(64),
+        task_index: 0,
+        agent_index: 0,
+        repetition_index: 0,
+    };
+    let label = format!("{family}-nested");
+    let seed = coordinates.cell_seed("signup", &label).unwrap();
+    let fixture = swarmail_evals::provenance::FixtureInputs::resolve(Some(&seed), None).unwrap();
+    let argv: Vec<std::ffi::OsString> = vec![
+        common::exe().into(),
+        format!("agent-{family}").into(),
+        "--model".into(),
+        model.into(),
+        "--config".into(),
+        n.c.manifest.clone().into(),
+        "--via-brokkr".into(),
+        n.driver.clone().into(),
+    ];
+    let context = worker_context(n, profile, &trial_id, &argv, &coordinates);
+    let mut command = common::cli();
+    command
+        .args(["trial", "--task", "signup", "--agent", &label])
+        .args(["--agent-model", model])
+        .args(["--wrapper-profile", profile.name()])
+        .args(["--deadline-ms", "60000", "--seed", &fixture.seed])
+        .args(["--fixture-time", &fixture.fixture_time])
+        .args(["--worker-context", &context, "--artifacts-dir"])
+        .arg(&evidence)
+        .arg("--")
+        .args(&argv);
+    if harness_admission {
+        command.env(ADMIT.0, ADMIT.1);
+    }
+    let grant = format!(
+        "{}:1900000000",
+        wrappers::contract_identity(&n.c.manifest, family, true).unwrap()
+    );
+    let out = nested::granted(&command, 1, &grant).output().unwrap();
+    let row = common::one_row(&out);
+    let err = String::from_utf8_lossy(&out.stderr).into_owned();
+    assert_eq!(row.outcome, Outcome::Fail, "{family}: {err}");
+    (row, out, evidence.join(&trial_id))
+}
+
+/// Nested Claude, Codex and dsh, each a pair listed under decision 0145
+/// (2026-12-07), launched through the pinned driver 0.17.0 in a retained
+/// trial: the runner issues the wrapper its switch, the wrapper hands over
+/// the locator its validated driver exchange names, and after the group's
+/// cleanup the runner reads that file under the agent's private HOME (dsh's
+/// beside its `session.lock`). The retained transcript projects the file's
+/// events and the driver's observed finish completes it, the same with or
+/// without the harness admission (which never widens a nested route). The
+/// usage companion is still the session-final checkpoint's alone.
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "bind ownership is read from /proc (Linux)"
 )]
 #[test]
-fn nested_routes_record_source_unsupported_and_keep_their_usage() {
+fn each_listed_nested_pair_reads_its_named_session_file_and_keeps_its_usage() {
     use swarmail_evals::provenance::WrapperProfile as W;
     let _scope = common::trial_scope();
     for ((family, model), profile) in nested::CASES.into_iter().zip([
@@ -518,64 +607,14 @@ fn nested_routes_record_source_unsupported_and_keep_their_usage() {
         W::Codex0_172_0ViaBrokkr,
         W::Dsh0_2_2Rc1ViaBrokkr,
     ]) {
+        assert!(t::nested::proved(profile), "{profile:?}");
         for admitted in [true, false] {
             let n = nested::Nested::new(family, model);
-            let _ = std::fs::remove_file(&n.mode);
-            private(
-                &n.mode,
-                json!({"mode": "complete", "finals": [nested::smoke_final(family)], "events_by_family": nested_events()})
-                    .to_string()
-                    .as_bytes(),
-            );
-            let evidence = n.c.root.path().join("retained");
-            let trial_id = format!("{:032x}", 0x391u32 + admitted as u32);
-            let coordinates = swarmail_evals::provenance::MatrixCoordinates {
-                matrix_id: "f".repeat(32),
-                master_seed: "e".repeat(64),
-                task_index: 0,
-                agent_index: 0,
-                repetition_index: 0,
-            };
-            let label = format!("{family}-nested");
-            let seed = coordinates.cell_seed("signup", &label).unwrap();
-            let fixture =
-                swarmail_evals::provenance::FixtureInputs::resolve(Some(&seed), None).unwrap();
-            let argv: Vec<std::ffi::OsString> = vec![
-                common::exe().into(),
-                format!("agent-{family}").into(),
-                "--model".into(),
-                model.into(),
-                "--config".into(),
-                n.c.manifest.clone().into(),
-                "--via-brokkr".into(),
-                n.driver.clone().into(),
-            ];
-            let context = worker_context(&n, profile, &trial_id, &argv, &coordinates);
-            let mut command = common::cli();
-            command
-                .args(["trial", "--task", "signup", "--agent", &label])
-                .args(["--agent-model", model])
-                .args(["--wrapper-profile", profile.name()])
-                .args(["--deadline-ms", "60000", "--seed", &fixture.seed])
-                .args(["--fixture-time", &fixture.fixture_time])
-                .args(["--worker-context", &context, "--artifacts-dir"])
-                .arg(&evidence)
-                .arg("--")
-                .args(&argv);
-            if admitted {
-                command.env(ADMIT.0, ADMIT.1);
-            }
-            let grant = format!(
-                "{}:1900000000",
-                wrappers::contract_identity(&n.c.manifest, family, true).unwrap()
-            );
-            let out = nested::granted(&command, 1, &grant).output().unwrap();
-            let row = common::one_row(&out);
-            let err = String::from_utf8_lossy(&out.stderr).into_owned();
-            assert_eq!(row.outcome, Outcome::Fail, "{family}: {err}");
-            let leaf = evidence.join(&trial_id);
+            let mode = json!({"mode": "complete", "descriptor": true,
+                "finals": [nested::smoke_final(family)],
+                "session_by_family": {family: nested_session(family)}});
+            let (_, out, leaf) = nested_trial(&n, profile, 0x426 + admitted as u32, mode, admitted);
             let v = artifacts::trial(&leaf).unwrap();
-            // Usage still comes from the session-final checkpoint alone.
             let usage = v.usage.as_ref().expect("the usage companion");
             assert_eq!(usage.sessions[0].disposition, "completed");
             let artifacts::TranscriptEvidence::Recorded(rec) = &v.transcript else {
@@ -583,14 +622,121 @@ fn nested_routes_record_source_unsupported_and_keep_their_usage() {
             };
             assert_eq!(rec.route, t::Route::ViaBrokkr);
             let s = &rec.sessions[0];
+            // The file's three Swarmail calls, in order, with the replies
+            // the driver proofs recorded: two successes and the attachment
+            // tool error. Built-in calls add no event (Claude's and dsh's
+            // `calls` name them); every component is established.
+            let calls: Vec<_> = s
+                .events
+                .iter()
+                .filter_map(|e| match e {
+                    t::Event::Call { tool, .. } => Some(*tool),
+                    _ => None,
+                })
+                .collect();
+            let outcomes: Vec<_> = s
+                .events
+                .iter()
+                .filter_map(|e| match e {
+                    t::Event::Result { outcome, .. } => Some(*outcome),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(
+                calls,
+                [
+                    t::Tool::SwarmailGetLatestEmail,
+                    t::Tool::SwarmailWaitForCode,
+                    t::Tool::SwarmailListAttachments,
+                ],
+                "{family}"
+            );
+            assert_eq!(
+                outcomes,
+                [t::Outcome::Ok, t::Outcome::Ok, t::Outcome::ToolError],
+                "{family}"
+            );
+            let builtin = match family {
+                "codex" => t::Component::Observed,
+                _ => t::Component::Partial(t::Reason::Builtin),
+            };
+            assert_eq!(
+                s.coverage,
+                t::Coverage {
+                    messages: t::Component::Observed,
+                    calls: builtin,
+                    arguments: t::Component::Observed,
+                    results: t::Component::Observed,
+                },
+                "{family}"
+            );
+            assert_eq!(s.truncation, t::Truncation::None);
+            assert_no_raw(&leaf, &[&out.stdout, &out.stderr], &["/home/someone"]);
+            let exported = publish(&leaf);
+            assert!(exported.status.success(), "{family}");
+            assert_eq!(exported.stdout, std::fs::read(leaf.join(t::FILE)).unwrap());
+        }
+    }
+}
+
+/// A listed pair whose exchange names no file, or names its locator
+/// ambiguously, retains nothing of a file: with no descriptor (or a
+/// descriptor whose file was never written) the observed exit leaves
+/// `coverage_unknown`; checkpoint `data.event` records and a second,
+/// conflicting locator (an unusable `kind: "file"` one beside the family's
+/// valid driver 0.17.0 shape) make the handoff refuse, `format_unknown`
+/// with no event, though the named file exists. Usage is untouched either
+/// way.
+#[cfg_attr(
+    not(target_os = "linux"),
+    ignore = "bind ownership is read from /proc (Linux)"
+)]
+#[test]
+fn a_listed_nested_pair_with_no_or_a_conflicting_locator_records_no_event() {
+    use swarmail_evals::provenance::WrapperProfile as W;
+    let _scope = common::trial_scope();
+    for ((family, model), profile) in nested::CASES.into_iter().zip([
+        W::Claude2_1_329ViaBrokkr,
+        W::Codex0_172_0ViaBrokkr,
+        W::Dsh0_2_2Rc1ViaBrokkr,
+    ]) {
+        for (case, mode, reason) in [
+            (
+                0u32,
+                json!({"mode": "complete", "finals": [nested::smoke_final(family)]}),
+                t::Reason::CoverageUnknown,
+            ),
+            (
+                1,
+                json!({"mode": "complete", "descriptor": true,
+                    "finals": [nested::smoke_final(family)]}),
+                t::Reason::CoverageUnknown,
+            ),
+            (
+                2,
+                json!({"mode": "complete", "descriptor": true,
+                    "finals": [nested::smoke_final(family)],
+                    "session_by_family": {family: nested_session(family)},
+                    "events_by_family": nested_events()}),
+                t::Reason::FormatUnknown,
+            ),
+        ] {
+            let n = nested::Nested::new(family, model);
+            let (_, out, leaf) = nested_trial(&n, profile, 0x391 + case, mode, false);
+            let v = artifacts::trial(&leaf).unwrap();
+            let usage = v.usage.as_ref().expect("the usage companion");
+            assert_eq!(usage.sessions[0].disposition, "completed");
+            let artifacts::TranscriptEvidence::Recorded(rec) = &v.transcript else {
+                panic!("{family}: a version-2 leaf")
+            };
+            let s = &rec.sessions[0];
             assert_no_raw(&leaf, &[&out.stdout, &out.stderr], &["/home/someone"]);
             assert_eq!(
                 s.coverage,
-                t::Coverage::unavailable(t::Reason::SourceUnsupported),
-                "{family} admitted: {admitted}"
+                t::Coverage::unavailable(reason),
+                "{family} case {case}"
             );
             assert!(s.events.is_empty(), "{family}");
-            // Nothing diagnostic to export.
             let exported = publish(&leaf);
             assert_eq!(exported.status.code(), Some(2), "{family}");
             assert!(exported.stdout.is_empty());
@@ -687,7 +833,8 @@ sys.exit(0)
 /// A nested exchange flooded with more `data.event` checkpoints than a
 /// session's event cap still delivers its later session-final usage
 /// checkpoint: the usage totals are the checkpoint's, and none of the flood
-/// reaches the transcript, which records `source_unsupported`.
+/// reaches the transcript. The pair is listed, but its exchange names no
+/// locator, so the exited session records `coverage_unknown` with no event.
 #[cfg_attr(
     not(target_os = "linux"),
     ignore = "bind ownership is read from /proc (Linux)"
@@ -765,9 +912,10 @@ fn a_flood_of_checkpoint_events_never_reaches_the_transcript_or_costs_usage() {
     let s = &rec.sessions[0];
     assert_eq!(s.truncation, t::Truncation::None);
     assert!(s.events.is_empty());
+    assert!(t::nested::proved(profile));
     assert_eq!(
         s.coverage,
-        t::Coverage::unavailable(t::Reason::SourceUnsupported)
+        t::Coverage::unavailable(t::Reason::CoverageUnknown)
     );
 }
 

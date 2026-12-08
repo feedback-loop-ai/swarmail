@@ -1462,13 +1462,14 @@ Claude 2.1.329, Codex 0.172.0 and dsh 0.2.2-rc.1 direct formats, so the
 shipped availability decision (`transcript::live_proved`) admits those three
 routes, and their sessions carry the verified projection. The brokkr
 driver's checkpoints expose no content (0.15.2 live; the pinned 0.17.0 by
-file proof), so the three nested routes
-record `source_unsupported` on all four components and nothing of a
-checkpoint is read. Reading the session file a driver's locator names is
-allowed by decision 0145 (accepted 2026-12-05, #426), for an admitted pair: the readers are built and proved offline
-behind an exact nested-pair table that ships empty, so no driver locator is
-handed over and no session file is read (`evals/wrappers.md`, "Nested session
-files"). A child
+file proof), so nothing of a checkpoint is ever read. Decision 0145 (accepted
+2026-12-05, #426) allows reading the session file a driver's validated
+locator names, for an admitted pair. Since 2026-12-07 the exact nested-pair
+table lists three: Claude Code 2.1.329, codex-cli 0.172.0 and dsh 0.2.2-rc.1,
+each via brokkr under driver 0.17.0. A retained trial of one of them hands
+over its locator and has that one file read under its private HOME; every
+other nested profile or driver version records `source_unsupported` on all
+four components (`evals/wrappers.md`, "Nested session files"). A child
 flag, environment or self-reported version cannot promote a route. Offline,
 inert stand-ins drive actual wrapper argv and driver exchanges through the
 normal retained trial path. A seam (debug) build also reads a harness-only
@@ -1532,7 +1533,8 @@ Today's shipped records:
 | Agent | Session record |
 |---|---|
 | Live-proved direct profile (`claude_2_1_329`, `codex_0_172_0`, `dsh_0_2_2_rc_1`), ran to an exit | its projection; `unavailable: coverage_unknown` when nothing was captured |
-| Wrapper profile, via brokkr, ran to an exit | `unavailable: source_unsupported` (the driver's checkpoints expose no content; no nested pair is admitted yet under 0145) |
+| Listed nested pair (`claude_2_1_329_via_brokkr`, `codex_0_172_0_via_brokkr`, `dsh_0_2_2_rc_1_via_brokkr` under driver 0.17.0), ran to an exit | the projection of the session file its validated driver locator names; `unavailable: coverage_unknown` when no file was named or written, `format_unknown` when the locator or file selection refuses |
+| Any other wrapper profile via brokkr, ran to an exit | `unavailable: source_unsupported` (the driver's checkpoints expose no content) |
 | Oracle and null | `unavailable: builtin` |
 | Generic external commands | `unavailable: source_unsupported` |
 | Launched, no exit observed (an exit entry with neither code nor signal) | `unavailable: interrupted` |
@@ -1614,8 +1616,9 @@ does it write those exact bytes to stdout. Otherwise it prints
 `transcript refused: <name>` on stderr, exits 2 and leaves stdout empty. It
 also refuses `legacy_not_recorded`, and `transcript_unavailable` for a
 transcript with no diagnostic evidence. Today that covers every free control
-and every nested wrapper session (`source_unsupported`). Nothing is published
-automatically, and nothing is sent anywhere.
+and every nested wrapper session whose pair is not listed under decision 0145
+(`source_unsupported`); a listed pair's session is published like a direct
+one. Nothing is published automatically, and nothing is sent anywhere.
 
 **Selecting three per failure class.** `select-transcripts` reads a cohort and
 validates every leaf. A cohort is either a matrix root, whose candidates come
@@ -1687,8 +1690,10 @@ or a paid assignment, supplies that witness within its cohort.
 
 **Operator live proof, per route.** The 2026-12-03 proof is recorded in the
 wrappers.md table: Claude, Codex and dsh direct are admitted, and the three
-via-brokkr routes record `source_unsupported` (operator's ruling of
-2026-12-03). The sample was one session per route (two Claude versions), so
+via-brokkr routes recorded `source_unsupported` under the operator's ruling
+of 2026-12-03, until decision 0145's three pairs were listed on 2026-12-07
+(see "Nested session files" in wrappers.md). The sample was one session per
+route (two Claude versions), so
 what it did not show stays a shortfall: Codex's `item.updated` argument
 revision was not observed and is proved offline only, and dsh's string
 arguments prove presence and owner, never inner fields. A new pin or a new
@@ -1712,15 +1717,25 @@ since 2026-12-05 (0145's addendum); paid rows written under 0.15.2 keep their
 original identity and read and report as before, and grant no launch. Codex
 0.172.0 matched its pin and finished (2026-12-04); Claude on the pinned
 2.1.329 finished with exit code 0 and dsh ran to an observed exit with a
-`succeeded` result (2026-12-05). What remains is one proof per family, the
-same for all three: a live session launched through the eval wrapper showing
-that the file its driver names lies inside that trial's private HOME. That
-needs a paid baseline product (at least 30 paid trials), which the operator
-has not approved. Until a family's proof is recorded and its exact pair is
-added to `transcript::nested::NESTED_LIVE_PROVED`, which ships empty, the
-nested routes keep recording `source_unsupported`. `evals/wrappers.md`
-records each row, what is outstanding per family, the ignored offline home
-proof against the staged release, and the activation change.
+`succeeded` result (2026-12-05). Placement under the eval wrapper was observed
+live on 2026-12-06 for all three families, in one approved paid baseline
+product of 30 trials
+(`specs/trial-transcripts/placement-proof-2026-12-06/`): each trial's one
+session file lay inside its private HOME at the reader's layout, with that
+family's pinned driver live in the trial's work directory, and the offline
+home proof against the 0.17.0 release named each family's home there; the two
+together are the placement proof. That observation, taken from outside the
+run, did not capture the paid driver's `transcript` checkpoint, so which file
+a trial reads is decided by that attempt's own validated locator. With all
+three proofs recorded, `transcript::nested::NESTED_LIVE_PROVED` lists the
+three pairs (2026-12-07). Listing changes no product id and no contract
+identity, and rows written while unlisted, the 30 of 2026-12-06 among them,
+keep their `source_unsupported` leaves: no transcript is granted
+retroactively. No paid session has run with a pair admitted: the first
+retained nested transcript will come from the next approved paid run with a
+listed pair, which is the listing's live acceptance. `evals/wrappers.md`
+records each row, the three proofs per family, the offline home proof, and
+the activation change.
 
 Scores, result schema 2, #404 usage companions, wrapper pins and 0137
 product/slot identity are unchanged. The argument-only `tool-values` capture

@@ -540,3 +540,39 @@ fn a_nested_product_is_its_own_authorization() {
     assert_eq!(out.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&out.stderr).contains("baseline_driver_locator_invalid"));
 }
+
+/// Listing a nested pair changes no paid via-brokkr product id. The id
+/// hashes the product record (tier, catalogue, tasks, each declaration
+/// with its via-brokkr profile and argv including the driver path,
+/// repetitions, deadline, concurrency) and nothing of the transcript
+/// admission table: with the three pairs listed (the shipped table), the
+/// deliverability product at a fixed portable driver path equals the value
+/// frozen here before any pair was listed.
+#[test]
+fn listing_a_nested_pair_changes_no_product_id() {
+    use swarmail_evals::transcript::nested;
+    let plan = baseline::Plan::with_route(
+        Some(tasks::Tier::Deliverability),
+        Path::new("/tmp/result"),
+        baseline::FRESHNESS_MINUTES,
+        Some(Path::new("/opt/brokkr-0.17.0/brokkr")),
+    );
+    // Every declaration of the product is a listed pair in this build.
+    for a in &plan.agents {
+        let p = a.wrapper_profile.unwrap();
+        assert!(p.via_brokkr(), "{p:?}");
+        assert!(nested::proved(p), "{p:?}");
+    }
+    assert_eq!(
+        plan.product_id,
+        "baseline-v1-9c05a079dde89d26b3d56e6f667415014e55386f1f4bb5bcd5837585ec7ed1b4"
+    );
+    // The output location and the freshness margin stay outside it.
+    let elsewhere = baseline::Plan::with_route(
+        Some(tasks::Tier::Deliverability),
+        Path::new("/elsewhere"),
+        baseline::FRESHNESS_MINUTES + 5,
+        Some(Path::new("/opt/brokkr-0.17.0/brokkr")),
+    );
+    assert_eq!(elsewhere.product_id, plan.product_id);
+}

@@ -97,6 +97,24 @@ else:
         desc = {'kind': {'claude': 'claude-session', 'codex': 'codex-thread', 'dsh': 'dsh-session'}[FAMILY],
                 'locator': 'sessions/brokkr/seat-a1B2' if FAMILY == 'dsh' else str(uuid.uuid4()),
                 'home': os.path.join(env['HOME'], *{'claude': ['.claude', 'projects'], 'codex': ['.codex'], 'dsh': ['.dsh']}[FAMILY])}
+    # The session file the descriptor names, when the mode supplies its
+    # shape-only bytes: written where the release's CLI writes it (the
+    # 2026-12-06 placement receipt), under this driver's HOME at the family's
+    # layout; dsh's session directory also holds its `session.lock`.
+    session = mode.get('session_by_family', {}).get(FAMILY)
+    if desc and session is not None:
+        slug = os.getcwd().replace('/', '-')
+        if FAMILY == 'claude':
+            leaf = pathlib.Path(desc['home'], slug, desc['locator'] + '.jsonl')
+        elif FAMILY == 'codex':
+            leaf = pathlib.Path(desc['home'], 'sessions', '2026', '12', '06',
+                                'rollout-2026-12-06T22-24-02-' + desc['locator'] + '.jsonl')
+        else:
+            leaf = pathlib.Path(desc['home'], desc['locator'], slug, 'session-0123abcd', 'session.v4.jsonl')
+        leaf.parent.mkdir(parents=True, exist_ok=True)
+        leaf.write_text(session)
+        if FAMILY == 'dsh':
+            (leaf.parent / 'session.lock').write_text('lock-bytes-never-read\n')
     first = {'step': 'transcript', 'model': 'not reported', 'effort': 'not reported'}
     if desc:
         first['transcript'] = desc
