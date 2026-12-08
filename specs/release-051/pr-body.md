@@ -24,8 +24,8 @@ No release branch was created.
   the landing page, the MCP `initialize` example and the Kubernetes and
   quickstart guides. Those guides no longer suggest an older chart while
   0.5.1 is unpublished, because every older release is affected.
-  `src/static/llms.txt` gains a release line. No dependency, `evals/`,
-  allowlist or workflow file changes. Receipts that recorded `0.5.0`, and
+  The served `src/static/llms.txt` is unchanged (it names no release). No
+  dependency, `evals/`, allowlist or workflow file changes. Receipts that recorded `0.5.0`, and
   `openapi.json`'s own `0.1.0`, stay as they are.
 - **`docs/releases/v0.5.1.md`** leads with the fix: what goes wrong, where
   Swarmail is exposed, who can reach it, the test that proves it, and why
@@ -53,10 +53,13 @@ publish-guard and seal-branch proofs, `cargo deny check licenses`, the absence
 of `native-tls`, `chart-verify.sh selftest`, `chart-verify.sh history` against
 `a175b05` (chart 0.5.0 -> 0.5.1) and the chart metadata read
 (`version=0.5.1`, `app=0.5.1`). `cargo package --locked --offline` packaged
-and built the crate. Not run locally because the sandbox has no network,
-`brokkr` or `helm`: `cargo publish --dry-run --locked`, the recipe compile
-with the pinned `brokkr`, and `chart-verify.sh`'s Helm check; the verify seat
-and CI run them. The platform tests, port-80 test, Docker smoke and RustSec
+and built the crate. No gate and no CI job runs `cargo publish --dry-run
+--locked` or the pinned `brokkr` recipe compile, and the delivery sandbox has
+no network, `brokkr` or `helm`. The dispatcher therefore ran those on the
+operator's host on this branch's final tree: `cargo publish --dry-run
+--locked`, every recipe compile with the pinned `brokkr`, and
+`chart-verify.sh`'s Helm check. Their outcomes are in this PR's description.
+The platform tests, port-80 test, Docker smoke and RustSec
 audit are CI's, and every required check must be green before merge.
 
 ## After merge

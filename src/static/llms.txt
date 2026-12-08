@@ -26,13 +26,6 @@
   section below).
 - HTTP: API at `http://localhost:8025`, this file at `/llms.txt`, OpenAPI at
   `/openapi.json`, MCP at `POST /mcp`, health at `/healthz`, Prometheus at `/metrics`.
-- Release: this file ships with v0.5.1, the image
-  `ghcr.io/feedback-loop-ai/swarmail:0.5.1` and the chart
-  `oci://ghcr.io/feedback-loop-ai/charts/swarmail` version `0.5.1` once the
-  `v0.5.1` tag's release run publishes them (`:main` follows the main branch).
-  Upgrade from v0.5.0 or earlier: their locked serde_json 1.0.151 lets a JSON
-  body nested through the parser's private raw-value key crash the process at
-  `POST /mcp` or in the stdio bridge (RUSTSEC-2026-0650); v0.5.1 locks 1.0.157.
 - Binds: all three listeners default to `127.0.0.1` (the image and the chart
   state `0.0.0.0` explicitly). While the HTTP listener is loopback-bound, two
   headers are checked before the router: a `Host` that is not a loopback
