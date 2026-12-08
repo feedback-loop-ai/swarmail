@@ -2419,7 +2419,7 @@ async fn each_view_opens_at_most_one_feed() {
         "{path}"
     );
     assert!(
-        path.contains("if (mode === 'inbox' && inbox) return api('feed');"),
+        path.contains("if (mode === 'inbox' && inbox && addressable(inbox)) return api('feed');"),
         "{path}"
     );
     assert!(path.contains("return null;"), "{path}");
@@ -2458,6 +2458,80 @@ async fn each_view_opens_at_most_one_feed() {
         ("begin".into(), r#"{"reason":"initial"}"#.into())
     );
     assert_eq!(feed.next_frame().await, ("end".into(), "{}".into()));
+}
+
+/// An inbox may be named "." or "..": only blank and control-bearing names
+/// are refused. A browser resolves such a path segment, percent-encoded or
+/// not, before it sends the request, so `/api/v1/inboxes/../messages` would
+/// reach `/api/v1/messages`. The console never builds an inbox route for
+/// such a name: every function that calls `api(` checks `addressable`
+/// first. The inspector says why it shows no history or Clear, and the
+/// mail itself is still read by id.
+#[tokio::test]
+async fn a_dot_segment_inbox_is_never_put_in_a_request_path() {
+    let srv = start().await;
+    for name in [".", ".."] {
+        send_headers(srv.smtp_addr, name, &[], "dotted").await;
+    }
+    let (_, list) = http_json(srv.http_addr, "GET", "/api/v1/inboxes", None).await;
+    let names: Vec<&str> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["name"].as_str().unwrap())
+        .collect();
+    assert!(names.contains(&".") && names.contains(&".."), "{list}");
+    let script = served_script(srv.http_addr).await;
+    assert!(
+        function_body(&script, "function addressable(name) {")
+            .contains("return name !== '.' && name !== '..';")
+    );
+    let mut calls = 0;
+    for (at, _) in script.match_indices("api(") {
+        let before = &script[..at];
+        if before.ends_with("function ")
+            || before
+                .chars()
+                .last()
+                .is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.')
+        {
+            continue;
+        }
+        let start = ["\nfunction ", "\nasync function "]
+            .iter()
+            .filter_map(|head| before.rfind(head))
+            .max()
+            .expect("an inbox route is built inside a function");
+        let end = start + script[start..].find("\n}\n").unwrap();
+        assert!(
+            at < end,
+            "an inbox route outside a function: {}",
+            &script[at..at + 60]
+        );
+        let body = &script[start..end];
+        // The clear's target must equal `clearScope()`, which checks.
+        assert!(
+            body.contains("addressable(") || body.contains("target !== clearScope()"),
+            "an inbox route without the dot-segment check: {body}"
+        );
+        calls += 1;
+    }
+    assert_eq!(calls, 6, "clear, two thread reads, two history reads, feed");
+    // The inspector names the reason, and Clear is never offered or sent.
+    assert!(script.contains(
+        "'A browser cannot send a request for an inbox named “' + name + '”. Its history and Clear are not shown here.'"
+    ));
+    assert!(
+        function_body(&script, "function historyPanel() {")
+            .contains("if (!addressable(history.inbox)) body.appendChild(note(unaddressableNote(history.inbox)));")
+    );
+    assert!(
+        function_body(&script, "function clearScope() {")
+            .contains("return scope !== null && addressable(scope) ? scope : null;")
+    );
+    // The mail is read by its id, which never names the inbox.
+    assert!(script.contains("readJson('/api/v1/messages/' + encodeURIComponent(id))"));
+    srv.stop().await;
 }
 
 /// A scan is staged by id and published only at its end; rows are kept by

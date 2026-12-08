@@ -43,9 +43,23 @@ function button(className, text, onclick) {
   return node;
 }
 
-// An inbox route: the page's own inbox unless another is named.
+// An inbox route: the page's own inbox unless another is named. Every
+// caller first checks that the name is addressable.
 function api(path, name) {
   return '/api/v1/inboxes/' + encodeURIComponent(name === undefined ? inbox : name) + '/' + path;
+}
+
+// Whether the browser can send a request whose path names this inbox. An
+// inbox may be named "." or "..", and the browser resolves such a path
+// segment (percent-encoded or not) before it sends the request, which would
+// then reach another route. Such an inbox is listed and its mail can be
+// read by id, but the console reads no history for it and offers no Clear.
+function addressable(name) {
+  return name !== '.' && name !== '..';
+}
+
+function unaddressableNote(name) {
+  return 'A browser cannot send a request for an inbox named “' + name + '”. Its history and Clear are not shown here.';
 }
 
 function chip(severity, text) {
@@ -551,9 +565,11 @@ let clearKey = null;
 let clearTarget = null;
 
 // The inbox a Clear would empty: this page's inbox, or on the stream and
-// the wall the inbox of the open mail.
+// the wall the inbox of the open mail. None for an inbox the browser cannot
+// put in a request path, so no Clear is offered or sent for it.
 function clearScope() {
-  return mode === 'inbox' ? inbox : history.inbox;
+  const scope = mode === 'inbox' ? inbox : history.inbox;
+  return scope !== null && addressable(scope) ? scope : null;
 }
 
 // How many mails the scope holds, as far as this page knows.
@@ -763,6 +779,10 @@ function paintStreamNote(text, problem) {
 let paintSeq = 0;
 
 async function load() {
+  if (!addressable(inbox)) {
+    paintStreamNote(unaddressableNote(inbox), true);
+    return;
+  }
   const seen = paintSeq;
   let result;
   try {
@@ -906,7 +926,7 @@ function byReceipt(a, b) {
 // replace the history with the answer; a refresh asked for while one runs
 // runs once more after it.
 async function refreshHistory() {
-  if (history.inbox === null) return;
+  if (history.inbox === null || !addressable(history.inbox)) return;
   if (history.loading) {
     history.again = true;
     return;
@@ -942,7 +962,7 @@ async function refreshHistory() {
 
 // The next page of older mail, merged by id.
 async function olderHistory() {
-  if (history.inbox === null || history.loading) return;
+  if (history.inbox === null || !addressable(history.inbox) || history.loading) return;
   history.loading = true;
   const token = history.token;
   try {
@@ -992,7 +1012,8 @@ function historyPanel() {
   const head = box.firstChild;
   head.appendChild(el('span', 'muted tnum', history.total === null ? '' : plural(history.total, 'mail', 'mails')));
   const body = el('div', 'panel-body');
-  if (history.failed && !history.items.length) body.appendChild(note('History unavailable — retrying'));
+  if (!addressable(history.inbox)) body.appendChild(note(unaddressableNote(history.inbox)));
+  else if (history.failed && !history.items.length) body.appendChild(note('History unavailable — retrying'));
   else if (history.total === null) body.appendChild(note('Loading this inbox…'));
   const list = el('ol', 'history');
   history.items.forEach((email, i) => {
@@ -2284,7 +2305,7 @@ const STORE_FEED = '/api/v1/feed';
 // search runs.
 function feedPath() {
   if (mode === 'stream') return STORE_FEED;
-  if (mode === 'inbox' && inbox) return api('feed');
+  if (mode === 'inbox' && inbox && addressable(inbox)) return api('feed');
   return null;
 }
 
