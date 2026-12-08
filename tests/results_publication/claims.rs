@@ -27,9 +27,10 @@ const HARNESS: &str = "evals/README.md";
 const V3_ONLY: [&str; 3] = ["v3", "2026-12-07", "#491"];
 
 /// A quantity spelled out counts as a number.
-const WORDS: [&str; 20] = [
-    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven",
-    "twelve", "hundred", "thousand", "million", "once", "twice", "single", "dozen", "half",
+const WORDS: [&str; 26] = [
+    "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "eleven", "twelve", "hundred", "thousand", "million", "once", "twice", "single", "dozen",
+    "half", "first", "second", "third", "fourth", "fifth",
 ];
 
 /// One numerical expression of the page: the section it stands in, its
@@ -56,7 +57,7 @@ const fn c(
     }
 }
 
-pub const CLAIMS: [Claim; 14] = [
+pub const CLAIMS: [Claim; 16] = [
     c(
         COMPARISON,
         "Seven mail servers for tests, in nine rows (MailSlurper three times: its official release, a build from source and Alkemio's patched image), measured by one method in one run, `collect-v4-20261206T173114Z-2242409`, collected on 2026-12-06",
@@ -65,7 +66,7 @@ pub const CLAIMS: [Claim; 14] = [
     ),
     c(
         COMPARISON,
-        "protocol v4",
+        "protocol v4, the fourth version",
         PERMISSION,
         "Protocol v4 is the fourth version of the measurement rules.",
     ),
@@ -140,6 +141,18 @@ pub const CLAIMS: [Claim; 14] = [
         "Linux host with cgroup v2",
         V4,
         "the cgroup v2 profile of 2 CPUs and 2048 MiB per target",
+    ),
+    c(
+        COMPARISON,
+        "Alkemio's third-party image",
+        V4,
+        "`alkemio-mailslurper` is a third-party image's extracted binary",
+    ),
+    c(
+        TOKENS,
+        "instead of printing a zero",
+        TOKENS_PAGE,
+        "a cost or cache-write gap is the client's, not a zero",
     ),
 ];
 

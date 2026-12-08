@@ -2,7 +2,7 @@
 
 Someone choosing a mail server for tests needs to see where Swarmail lost, what the comparison actually tested, and how to check the figures. Someone budgeting for agent tests needs a different denominator: tokens spent on scored attempts per successful attempt. Put both answers at `docs/results.md`, with each run's own limits beside its table. The dated records remain the sources.
 
-Decision: 0147 — [Proposed permission for one more copy](../../docs/decisions/0147-public-results.md)
+Decision: 0147 — [Permission for one more copy, accepted 2026-12-08](../../docs/decisions/0147-public-results.md)
 
 ## Acceptance Criteria
 

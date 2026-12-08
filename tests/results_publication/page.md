@@ -31,7 +31,7 @@ Records: [full results](evals/tokens-2026-12-01.md), [limits and disclosures](ev
 
 ## What has not been measured
 
-- **No fair agent comparison against Mailpit has run.** It is still owed under #163. The agent trial of 2026-11-09 gave AI agents tasks against Swarmail, Mailpit, MailHog and MailSlurper, and did not separate the four mail servers.
+- **The agent comparison separated nothing.** The agent trial of 2026-11-09, the paid comparison #163 asked for, gave AI agents tasks against Swarmail, Mailpit, MailHog and MailSlurper, and did not separate the four mail servers. No result of an agent suite ranks the servers here.
 - **Agent session time ranks no server.** It measures the model, not the mail server, so nothing here ranks servers by it.
 - **An earlier throughput run is not quoted.** [The protocol v3 run of 2026-12-07](evals/v3-2026-12-07.md) (#491) measured throughput, stress and waiting for new mail, with no enforced resource budget. The permission to quote covers the protocol v4 run alone, so no figure from it is on this page.
 
@@ -48,7 +48,7 @@ cargo test --locked --test v4_publication
 cargo test --locked --test tokens_publication
 ```
 
-The evaluation harness can also recompute the token figures into a fresh temporary directory; the last command checks them against the published page:
+The evaluation harness can also recompute the token figures into a fresh temporary directory; the last command is the harness's own proof of those figures:
 
 ```sh
 cargo build --locked --manifest-path evals/Cargo.toml --bin swarmail-evals
@@ -68,10 +68,10 @@ The run recorded this command:
 scripts/compare-mail.sh collect-v4 --output {landing}/collect-v4-2026-12-06 --bin mailpit={landing}/collect-v4-install-2026-12-06/mailpit/mailpit --bin mailhog={landing}/collect-v4-install-2026-12-06/mailhog/MailHog_linux_amd64 --bin mailslurper-source-build={landing}/collect-v4-install-2026-12-06/mailslurper-source-build/mailslurper --bin smtp4dev={landing}/collect-v4-install-2026-12-06/smtp4dev/Rnwood.Smtp4dev --bin inbucket={landing}/collect-v4-install-2026-12-06/inbucket/inbucket_3.2.0_linux_amd64/inbucket --bin greenmail={landing}/collect-v4-install-2026-12-06/greenmail/greenmail-standalone-2.1.15.jar --bin alkemio-mailslurper={landing}/compare-bins/2026-11-07-alkemio-mailslurper/root/mailslurper --runtime greenmail={landing}/collect-v4-install-2026-12-06/jre/jdk-21.0.13+9-jre --runtime alkemio-mailslurper={landing}/v4-361-bins/musl
 ```
 
-`{landing}` stands for the directory holding the pinned executables. Give it an empty output directory of your own, the exact executables the run's source lock pins, and the runtimes it names for GreenMail and Alkemio's image. It needs a Linux host with cgroup v2, so each server's budget is enforced, and several hours. A new run's figures stand on their own and are never merged with these.
+`{landing}` stands for the directory holding the pinned executables. Give it an empty output directory of your own, the exact executables the repository's `sources.lock.json` pins (the file the run used), and the runtimes it names for GreenMail and Alkemio's image. It needs a Linux host with cgroup v2, so each server's budget is enforced. A new run's figures stand on their own and are never merged with these.
 
 ### Run the token measurement again
 
-This costs money: it runs real models on paid accounts for each model family. The harness's `baseline` command prints its plan first, and with `--dry-run` launches nothing; the paid run starts only when the plan's product id is passed to `--authorized-product`, with a fresh output directory. The harness's guide gives the commands and the private file that selects each client.
+This costs money: it runs real models on paid accounts for each model family. The harness's `baseline` command prints its plan before anything runs, and with `--dry-run` launches nothing; the paid run starts only when the plan's product id is passed to `--authorized-product`, with a fresh output directory. The harness's guide gives the commands and the private file that selects each client.
 
 Records: [comparison command](evals/v4-2026-12-06.md#reproduce), [token replay](evals/tokens-2026-12-01.md#reproduce), [paid run](../evals/README.md#paid-baseline-one-operator-command-393-accepted-0137), [paid run through the agent driver](../evals/README.md#the-authenticated-finished-path-session-per-family-operator-owned).

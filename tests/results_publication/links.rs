@@ -149,7 +149,8 @@ fn every_link_on_the_page_resolves() {
     let n = check_links(&page).unwrap();
     // The comparison table's five linked column headings, twice the
     // derived limits link, and the citations at each section's end.
-    assert!(n >= 20, "{n} links");
+    // The page is byte-pinned by its reviewed template, so the count is exact.
+    assert_eq!(n, 27, "{n} links");
     let heads = links(page.lines().find(|l| l.starts_with("| Server |")).unwrap()).unwrap();
     assert_eq!(heads.len(), 8, "every linked column heading is checked");
     // The paid run's instructions under their real heading.
