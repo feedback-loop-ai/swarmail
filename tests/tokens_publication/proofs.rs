@@ -11,7 +11,7 @@ use crate::evidence::{
     Fact, Files, LIMIT, Listed, MODELS, Run, SUMS, Session, Trial, check_tree, json, parse_sums,
     read_tree, reconcile, verify,
 };
-use crate::inventory::sha256_hex;
+use crate::inventory::{root, sha256_hex};
 use crate::markdown::{compare, same};
 use crate::page::{Counts, PAGE, cell_group, model_group, render};
 
@@ -494,4 +494,32 @@ fn the_runs_own_report_agrees_with_every_cell() {
         }
     }
     assert_eq!(attempts, 488, "the receipt counts the eight harness errors");
+}
+
+/// Where the dispatcher copied the paragraph of issue #500 that records the
+/// authorization (the issue itself cannot be read from this tree).
+const ISSUE_COPY: &str = "specs/token-reference-page/issue-500-authorization.md";
+
+/// The words the page quotes: the dispatcher's question, the operator's
+/// answer, and the dispatcher's reading of it.
+const AUTHORIZATION_WORDS: [&str; 3] = [
+    "Say whether I may publish them for item 5, as you did for the comparison",
+    "go with recommended everywhere",
+    "The dispatcher reads that as yes and records the reading here; the operator can still say otherwise before this merges.",
+];
+
+#[test]
+fn the_authorization_words_are_those_of_the_issue_copy() {
+    let copy = std::fs::read_to_string(root().join(ISSUE_COPY)).unwrap();
+    let quoted: Vec<&str> = copy.lines().filter(|l| l.starts_with("> ")).collect();
+    assert_eq!(quoted.len(), 1, "the copy holds one quoted paragraph");
+    let page = derived();
+    let from = page.find("## Authorization\n").unwrap();
+    let rest = &page[from + 3..];
+    let section = &rest[..rest.find("\n## ").unwrap()];
+    for words in AUTHORIZATION_WORDS {
+        assert!(quoted[0].contains(words), "the copy lacks: {words}");
+        assert!(section.contains(words), "the page lacks: {words}");
+    }
+    assert!(section.contains(ISSUE_COPY), "the page names the copy");
 }
