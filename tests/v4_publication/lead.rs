@@ -437,7 +437,7 @@ pub fn outro(c: &Ctx) -> Vec<Vec<Seg>> {
             t(")."),
         ],
         vec![t(
-            "Open, and able to change the suite column: how the suite classes a test whose own reading failed (`harness`, #439), which leaves MailHog's suite time unranked, and how it checks parallel tests for interference and for mail nobody in the run sent (#438).",
+            "On 2026-12-08 the operator ruled on both questions this line used to call open, and changed neither the suite nor the measurement: a test whose own reading failed still counts as a harness result, which leaves MailHog's suite time unranked (#439), and parallel tests and mail nobody in the run sent are checked as before (#438).",
         )],
         vec![
             t("Agents: the "),

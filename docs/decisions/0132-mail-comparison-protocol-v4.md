@@ -1298,3 +1298,45 @@ files, proved by `tests/v3_publication.rs`.
 **What stays open.** #438, how a target that lists mail the run did not
 send is measured, is still the operator's to rule, and so is what the
 README may quote (#490).
+
+## Addendum 2026-12-08 (operator ruling): unexpected listed mail (#438) and the suite's `harness` class (#439)
+
+This addendum records two rulings the operator made on 2026-12-08; the
+record itself rules nothing more. Every byte above it is unchanged,
+including the earlier records that call #438 and #439 open: they say what
+was true on the day each was written.
+
+**How the rulings were given.** On 2026-12-08 the dispatcher sent the
+operator a list of open decisions. Item 4 of that list read "#438 and #439.
+I recommended option 1 on each." The operator answered "go with recommended
+everywhere". That answer takes option 1 on #438 and option 1 on #439. It is
+a separate instruction from the operator's acceptance of decision 0146 the
+same day, which ruled nothing on either issue.
+
+**#438: a target that lists mail the run did not send.** The operator chose
+option 1: "Leave it: such a run fails at sealing, as now." The driver keeps
+the artifact bound #437's record above describes. That bound is sized for
+conforming runs only, runs in which every visible row is a mail the run
+sent. A whole-run collection whose `samples.jsonl` grows past it, for
+example because a target lists mail the run did not send, stops between
+launches once it is over the bound, or is refused at the seal. Either way
+the run is incomplete and unpublished (0091 §6): the bytes it wrote stay as
+they were written, nothing is cut, dropped or rewritten, and nothing from
+it is a comparison result. Options 2 and 3 of #438 were not taken.
+
+**#439: the test-execution suite and its `harness` class.** The operator
+chose option 1: "Keep the suite as frozen and say this on the published
+page, first among the limits of the MailSlurper rows." The suite, its tests
+and the way it classes an outcome as `harness` stay as frozen in protocol
+v4 (§8, §10). The published page of run
+`collect-v4-20261206T173114Z-2242409` says, first among the limits of its
+MailSlurper rows in the test-execution section, what a `harness` count
+holds and what the report cannot say about it. Option 2 of #439 was not
+taken.
+
+**What the rulings leave unchanged.** Neither ruling changes the driver,
+the suite, protocol v3 or v4, lock v4 or v5, the history files, the
+committed evidence or any published figure. The published pages change
+only where they called a ruling open; each still equals, byte for byte, the
+output of the suite that derives it. No new collection or measurement
+follows from either ruling.

@@ -28,7 +28,7 @@ Where Swarmail is not first in this table: idle memory #2, MailHog first; memory
 
 Scope: Swarmail ran as built from main at the run's freeze; each other server ran as the release lock v5 pins (the file of exact release digests), except the two MailSlurper rows named as not official; each kept mail in its own storage (the unmatched storage profile); each ran under an enforced budget of 2 CPUs and 2 GiB of memory. All of it ran on one shared host on one day, and the host was busy: the 1-minute load before a measurement ran from 3.37 to 109.83 (median 13.405), other work could share the measured CPUs' cores, and the clock speed was not fixed. Read a close rank against the spread between repetitions on the page ([limits](docs/evals/v4-2026-12-06.md#limits-of-this-run)).
 
-Open, and able to change the suite column: how the suite classes a test whose own reading failed (`harness`, #439), which leaves MailHog's suite time unranked, and how it checks parallel tests for interference and for mail nobody in the run sent (#438).
+On 2026-12-08 the operator ruled on both questions this line used to call open, and changed neither the suite nor the measurement: a test whose own reading failed still counts as a harness result, which leaves MailHog's suite time unranked (#439), and parallel tests and mail nobody in the run sent are checked as before (#438).
 
 Agents: the [agent trial of 2026-11-09](docs/evals/agent-comparison-2026-11-09.md) did not separate the four mail servers it ran. An agent session's time measures the model, so nothing here ranks servers by it.
 

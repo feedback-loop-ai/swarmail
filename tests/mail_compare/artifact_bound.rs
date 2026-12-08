@@ -3,7 +3,9 @@
 //! plans and the producers' row widths, the seal's and admission's
 //! refusal at it, and the whole-run collect loop's stop between launches.
 //! A conforming run is one in which every visible row is a mail the run
-//! sent; the bound is not a proof for any other run (#438 is open).
+//! sent; the bound is not a proof for any other run. #438 asked how such a
+//! run is measured; on 2026-12-08 the operator ruled option 1, "Leave it:
+//! such a run fails at sealing, as now" (0132's addendum of that date).
 //!
 //! Nothing here writes hundreds of MiB: the boundaries are proved at
 //! in-code limits (`finalize_within`, `admit_within`, `run_within`) and the

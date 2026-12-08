@@ -1,0 +1,9 @@
+# Implementation and proof
+
+- [ ] Append the operator's two rulings to 0132. Adapt the #491 boundary test and add the last-section proof. Run the 0132 tests in the locked mail_compare suite. A changed historical byte, missing quotation or subsequent heading must fail.
+- [ ] Update the v4 write-up and appendix renderers and the proof comment about #439. In v4_publication verify the dated option at every affected location, the class totals, attributed reading and frozen-source needles. Moving the harness caveat below another suite limit must fail even with general limit 6 intact.
+- [ ] Update both v3 listings passages and the cells introduction. In v3_publication assert the dated option in each rendered location and keep the existing listing, wait, loss and coordinate proofs.
+- [ ] Append the factual lead replacement to 0146 and update the shared lead renderer. Test that both derived blocks contain that sentence, print the real header's accepted status and retain their placements, links, ranks and damage checks.
+- [ ] Run both publication suites, inspect the mismatch outputs under target/tmp/ and install the four derived pages and two lead blocks. Rerun both locked suites and readme_eval_citations. Review the six baseline diffs and reject any altered figure, formatting, table, rank, eligibility or unrelated prose.
+- [ ] Add dated clarifications to the eval index, decision index, artifact-bound test comment and affected earlier design records. Check every tracked issue reference and search unnumbered open-ruling phrases in context. Account explicitly for prior decision text and its test needles, historical scope, evidence and the excluded bench comment.
+- [ ] Check the full path diff against the exclusions, run the complete house gate inventory including the coverage selftest and publish-guard proof, and verify the PR body contains “Part of #501” and “Part of #349” with neither ruling issue marked for closure.
