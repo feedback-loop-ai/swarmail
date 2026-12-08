@@ -237,10 +237,13 @@ fn authorization(out: &mut String) {
          Accepted decision [0136](../decisions/0136-paid-token-reference.md) designates this run \
          as the token reference for #164's \"30% below the baseline\" (its 2026-12-02 addendum: \
          the operator's ruling \"2. yes\"), and says its figures are published through the report \
-         page under #163. The operator's authorization to publish this page, and the dispatcher's \
-         reading of it, are recorded in issue #500. Neither is quoted or paraphrased here: the text \
-         of #500 was not available inside the worktree this page was derived in, so its words \
-         could not be checked.\n\n",
+         page under #163. Issue #500 records the authorization to publish in two parts, kept \
+         apart here as they are there. The operator's words: on 2026-12-08 the dispatcher asked \
+         \"Say whether I may publish them for item 5, as you did for the comparison\", as item 2 \
+         of a list of five, and the operator answered \"go with recommended everywhere\". The \
+         dispatcher's reading of them: \"The dispatcher reads that as yes and records the reading \
+         here; the operator can still say otherwise before this merges.\" The paragraph of #500 \
+         that holds both is copied in `specs/token-reference-page/issue-500-authorization.md`.\n\n",
     );
 }
 
