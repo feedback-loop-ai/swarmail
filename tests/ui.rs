@@ -3662,3 +3662,64 @@ async fn clearing_the_search_returns_to_the_live_view() {
     );
     assert!(tile.contains("if (item.latest) {"), "{tile}");
 }
+
+// ---- The console script, executed ----
+//
+// The assertions above read the served script and stylesheet as text. The
+// four scenarios under `tests/ui_js/` run the served pages' own script: each
+// starts this crate's `swarmail` binary, sends mail over real SMTP, fetches
+// `/` or `/ui/wall`, builds a stand-in DOM from that page's markup and runs
+// the page's script against it, so a control that is never bound, a filter
+// that keeps the wrong rows or a pause that loses mail fails here. They need
+// Node (standard library only, no package); `SWARMAIL_NODE` names another
+// interpreter. A missing Node fails the test rather than skipping it: a
+// skipped proof would read as a passing one.
+
+fn run_ui_scenario(scenario: &str) {
+    let node = std::env::var("SWARMAIL_NODE").unwrap_or_else(|_| "node".to_string());
+    let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/ui_js")
+        .join(scenario);
+    let out = std::process::Command::new(&node)
+        .arg(&script)
+        .arg(env!("CARGO_BIN_EXE_swarmail"))
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap_or_else(|e| {
+            panic!(
+                "cannot run `{node}` for {scenario}: {e}. These tests need Node.js on PATH \
+                 (or SWARMAIL_NODE naming it)"
+            )
+        });
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        out.status.success(),
+        "{scenario} failed ({}):\n{stdout}\n{stderr}",
+        out.status
+    );
+    assert!(
+        stdout.contains(": all passed") && !stdout.contains("FAIL "),
+        "{scenario} did not report a clean run:\n{stdout}\n{stderr}"
+    );
+}
+
+#[test]
+fn the_stream_runs_its_rows_filters_pause_inspector_and_clear() {
+    run_ui_scenario("stream.js");
+}
+
+#[test]
+fn the_wall_runs_its_tiles_sorts_idle_line_and_side_panel() {
+    run_ui_scenario("wall.js");
+}
+
+#[test]
+fn mail_search_runs_in_both_views_on_the_existing_route() {
+    run_ui_scenario("search.js");
+}
+
+#[test]
+fn the_scripts_ordered_races_hold_when_executed() {
+    run_ui_scenario("races.js");
+}
