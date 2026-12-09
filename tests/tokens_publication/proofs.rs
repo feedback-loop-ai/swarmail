@@ -523,3 +523,143 @@ fn the_authorization_words_are_those_of_the_issue_copy() {
     }
     assert!(section.contains(ISSUE_COPY), "the page names the copy");
 }
+
+// ---------------------------------------------------------------- results page
+
+use crate::page::{COMPACT, RESULTS, RESULTS_BEGIN, RESULTS_END, compact, model_rows};
+
+/// The section of the results page that holds the token table.
+const RESULTS_SECTION: &str = "## Tokens per success";
+
+/// The results page's token block (#506): the derivation's, whole, once,
+/// inside its section.
+fn check_results(page: &str, want: &str) -> Result<(), String> {
+    let (b, e) = (
+        page.matches(RESULTS_BEGIN).count(),
+        page.matches(RESULTS_END).count(),
+    );
+    if b != 1 || e != 1 {
+        return Err(format!("{RESULTS}: {b} begin and {e} end markers"));
+    }
+    let start = page.find(RESULTS_BEGIN).unwrap();
+    let end = page.find(RESULTS_END).unwrap();
+    if end < start {
+        return Err(format!(
+            "{RESULTS}: the end marker precedes the begin marker"
+        ));
+    }
+    compare(RESULTS, &page[start..end + RESULTS_END.len()], want)?;
+    let section = page[..start].lines().rev().find(|l| l.starts_with("## "));
+    if section != Some(RESULTS_SECTION) {
+        return Err(format!("{RESULTS}: the token table is in {section:?}"));
+    }
+    Ok(())
+}
+
+fn read_results() -> String {
+    std::fs::read_to_string(root().join(RESULTS)).unwrap()
+}
+
+#[test]
+fn the_results_page_carries_the_compact_token_table() {
+    let want = compact(&loaded().run);
+    check_results(&read_results(), &want)
+        .inspect_err(|_| {
+            let out = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("results-tokens.md");
+            std::fs::write(&out, &want).unwrap();
+            eprintln!("the derived block is {}", out.display());
+        })
+        .unwrap();
+}
+
+/// Every compact row is the published by-model row's model and the three
+/// named columns, the same strings, in the same order.
+#[test]
+fn the_compact_table_is_a_projection_of_the_published_model_table() {
+    let page = derived();
+    let section = &page[page.find("## Tokens per success by model").unwrap()..];
+    let lines: Vec<&str> = section.lines().filter(|l| l.starts_with("| ")).collect();
+    let cells = |l: &str| -> Vec<String> {
+        l.trim_start_matches("| ")
+            .trim_end_matches(" |")
+            .split(" | ")
+            .map(String::from)
+            .collect()
+    };
+    let heads = cells(lines[0]);
+    let at: Vec<usize> = std::iter::once("model")
+        .chain(COMPACT)
+        .map(|h| heads.iter().position(|x| x == h).unwrap())
+        .collect();
+    let block = compact(&loaded().run);
+    let mine: Vec<Vec<String>> = block
+        .lines()
+        .filter(|l| l.starts_with("| "))
+        .map(cells)
+        .collect();
+    assert_eq!(
+        mine[0],
+        ["model", "scored trials", "tokens per success", "cost (USD)"]
+    );
+    assert_eq!(mine.len(), 7, "a heading and six models");
+    for (row, published) in mine[1..].iter().zip(&lines[1..7]) {
+        let p = cells(published);
+        let want: Vec<String> = at.iter().map(|i| p[*i].clone()).collect();
+        assert_eq!(row, &want);
+    }
+    let models: Vec<String> = model_rows(&loaded().run).into_iter().map(|r| r.0).collect();
+    assert_eq!(models, MODELS);
+    // The two costs the clients reported and the four typed gaps.
+    assert!(block.contains("| claude-opus | 80 | 121,384.5125 | 11.469158 |"));
+    assert_eq!(
+        block
+            .matches("unavailable: `missing_required_count`")
+            .count(),
+        4
+    );
+}
+
+#[test]
+fn a_damaged_results_token_table_is_refused() {
+    let want = compact(&loaded().run);
+    let page = read_results();
+    assert_eq!(check_results(&page, &want), Ok(()));
+    let damaged = |edit: &dyn Fn(&str) -> String| {
+        let d = edit(&page);
+        assert!(d != page, "the damage changed nothing");
+        assert!(check_results(&d, &want).is_err(), "the damage passed");
+    };
+    // A typed gap printed as a zero.
+    damaged(&|s| {
+        s.replacen(
+            "| codex-sol | 80 | 126,907.4875 | unavailable: `missing_required_count` |",
+            "| codex-sol | 80 | 126,907.4875 | 0 |",
+            1,
+        )
+    });
+    // Scored trials and tokens per success interchanged.
+    damaged(&|s| {
+        s.replacen(
+            "| glm-spark | 80 | 91,381.3750 |",
+            "| glm-spark | 91,381.3750 | 80 |",
+            1,
+        )
+    });
+    // A changed precision, a dropped row, a moved or second block.
+    damaged(&|s| s.replacen("140,935.7625", "140,935.763", 1));
+    damaged(&|s| {
+        let line = s
+            .lines()
+            .find(|l| l.starts_with("| glm-dashscope |"))
+            .unwrap();
+        s.replacen(&format!("{line}\n"), "", 1)
+    });
+    damaged(&|s| format!("{s}\n{want}\n"));
+    damaged(&|s| {
+        s.replacen(&want, "", 1).replacen(
+            "\n## How to check",
+            &format!("\n{want}\n\n## How to check"),
+            1,
+        )
+    });
+}
