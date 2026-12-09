@@ -53,8 +53,8 @@ The paged inbox directory sits behind a disclosure.
 of `GET /api/v1/inboxes`. A tile shows the newest mail's subject and sender,
 and its first code, else its first link, else its first attachment. Its age
 reads "new" under a minute, then minutes up to ten, then "idle". Sort by
-latest activity, name or count, and hide idle inboxes. The wall reads the
-inbox list every two seconds and opens no feed.
+latest activity, name or count, and hide idle inboxes. Outside a search, the
+wall reads the inbox list every two seconds and opens no feed.
 
 A row or a tile opens the same reader, with that inbox's history and the
 time between its mails. The search box in the status bar of both views

@@ -1021,29 +1021,6 @@ impl Store {
         out
     }
 
-    /// `(inbox, count, last_received_ms)` sorted by name (decision 0134 §7).
-    /// The stamp is the `received_ms` of the mail most recently stored, the
-    /// back of the deque: inserts push back and pruning pops the front, so
-    /// it is one O(1) read per inbox under the same shard lock `inboxes`
-    /// takes. `None` only if the inbox is empty at the read. It is the
-    /// server's ingest stamp, never a header date, and is never persisted.
-    pub fn inbox_summaries(&self) -> Vec<(String, usize, Option<i64>)> {
-        let mut out: Vec<(String, usize, Option<i64>)> = self
-            .inboxes
-            .iter()
-            .map(|e| {
-                let mails = e.value();
-                (
-                    e.key().clone(),
-                    mails.len(),
-                    mails.back().map(|mail| mail.received_ms),
-                )
-            })
-            .collect();
-        out.sort();
-        out
-    }
-
     /// The ids of every retained mail, in no particular order (decision
     /// 0148 §2): the store-wide feed's scan list. Only the ids are cloned —
     /// no mail is pinned while the feed later resolves them in batches, so
@@ -1087,17 +1064,25 @@ impl Store {
     /// One page of the name-sorted inbox list with, per inbox, its count,
     /// the stamp at the back of its deque (decision 0134 §7) and its newest
     /// mail by `(received_ms, id)` (decision 0148 §5). The names are listed
-    /// and paged first; each paged inbox is then read under one shard
-    /// guard, so its count, tail stamp and winner are one observation and
-    /// only the winner's `Arc` is cloned. An inbox emptied between the two
-    /// reads is left out, as a later listing would leave it out (0032).
+    /// and sorted first; each inbox is then read under one shard guard, so
+    /// its count, tail stamp and winner are one observation and only the
+    /// winner's `Arc` is cloned. An inbox emptied between the two reads is
+    /// left out, as a later listing would leave it out (0032), and the page
+    /// fills from the names after it: a page shorter than `limit` still
+    /// means the list has ended.
     pub fn inbox_newest_page(&self, limit: usize, offset: usize) -> Vec<InboxNewest> {
         let mut names: Vec<String> = self.inboxes.iter().map(|e| e.key().clone()).collect();
         names.sort();
+        self.newest_of_names(names, limit, offset)
+    }
+
+    /// [`Store::inbox_newest_page`] over a given sorted name list, so a test
+    /// can name an inbox that no longer exists — the state a concurrent
+    /// clear leaves between the listing and the read.
+    fn newest_of_names(&self, names: Vec<String>, limit: usize, offset: usize) -> Vec<InboxNewest> {
         names
             .into_iter()
             .skip(offset)
-            .take(limit)
             .filter_map(|name| {
                 self.inboxes.get(&name).map(|list| {
                     let winner = list
@@ -1112,6 +1097,7 @@ impl Store {
                     )
                 })
             })
+            .take(limit)
             .collect()
     }
 
@@ -1413,56 +1399,84 @@ mod tests {
         assert!(!store.has_inbox("pop"));
     }
 
-    /// The inbox summary carries the stamp of the mail most recently
-    /// stored (decision 0134 §7): after two inserts the second's, under a
-    /// cap of 1 the survivor's, and after a clear the inbox is absent.
+    /// `(name, count, tail stamp)` of every inbox, from the paged list.
+    fn tails(store: &Store) -> Vec<(String, usize, Option<i64>)> {
+        store
+            .inbox_newest_page(usize::MAX, 0)
+            .into_iter()
+            .map(|(name, count, tail, _)| (name, count, tail))
+            .collect()
+    }
+
+    /// The inbox list carries the stamp of the mail most recently stored
+    /// (decision 0134 §7): after two inserts the second's, under a cap of 1
+    /// the survivor's, and after a clear the inbox is absent.
     #[test]
-    fn inbox_summaries_carry_the_newest_retained_stamp() {
+    fn the_inbox_list_carries_the_newest_retained_stamp() {
         let store = Store::new(1);
-        assert!(store.inbox_summaries().is_empty());
+        assert!(tails(&store).is_empty());
         let mut first = email("1", "box", "a@x.io");
         first.received_ms = 100;
         let _ = store.insert(first);
-        assert_eq!(
-            store.inbox_summaries(),
-            vec![("box".to_string(), 1, Some(100))]
-        );
+        assert_eq!(tails(&store), vec![("box".to_string(), 1, Some(100))]);
         let mut second = email("2", "box", "a@x.io");
         second.received_ms = 200;
         let _ = store.insert(second);
         assert_eq!(
-            store.inbox_summaries(),
+            tails(&store),
             vec![("box".to_string(), 1, Some(200))],
             "the cap evicted the oldest; the survivor's stamp is served"
         );
         let mut other = email("3", "aaa", "a@x.io");
         other.received_ms = 50;
         let _ = store.insert(other);
-        let names: Vec<_> = store
-            .inbox_summaries()
-            .into_iter()
-            .map(|(name, _, _)| name)
-            .collect();
+        let names: Vec<_> = tails(&store).into_iter().map(|(name, _, _)| name).collect();
         assert_eq!(names, ["aaa", "box"], "sorted by name");
         store.clear("box").unwrap();
         store.clear("aaa").unwrap();
-        assert!(store.inbox_summaries().is_empty());
+        assert!(tails(&store).is_empty());
     }
 
     /// Under a roomy cap the deque holds both mails, so the stamp must come
     /// from the newest (back), not the oldest (front): a cap of 1 cannot
     /// tell the two apart.
     #[test]
-    fn inbox_summaries_stamp_is_the_newest_of_several_retained() {
+    fn the_inbox_list_stamp_is_the_newest_of_several_retained() {
         let store = Store::new(10);
         for (id, ms) in [("1", 100), ("2", 200)] {
             let mut mail = email(id, "box", "a@x.io");
             mail.received_ms = ms;
             let _ = store.insert(mail);
         }
+        assert_eq!(tails(&store), vec![("box".to_string(), 2, Some(200))]);
+    }
+
+    /// An inbox emptied between the name listing and its read (a concurrent
+    /// clear) is left out and the page fills from the names after it, so a
+    /// short page still means the end of the list. The name list is handed
+    /// in with the vanished name still on it, the state that clear leaves.
+    #[test]
+    fn a_vanished_inbox_does_not_shorten_its_page() {
+        let store = Store::new(0);
+        for (id, inbox) in [("1", "a"), ("2", "c"), ("3", "d")] {
+            store.insert(email(id, inbox, "x@x.io")).unwrap();
+        }
+        let listed: Vec<String> = ["a", "b", "c", "d"].map(String::from).to_vec();
+        let names = |page: Vec<InboxNewest>| -> Vec<String> {
+            page.into_iter().map(|(name, ..)| name).collect()
+        };
         assert_eq!(
-            store.inbox_summaries(),
-            vec![("box".to_string(), 2, Some(200))]
+            names(store.newest_of_names(listed.clone(), 2, 0)),
+            ["a", "c"]
+        );
+        assert_eq!(
+            names(store.newest_of_names(listed.clone(), 2, 1)),
+            ["c", "d"]
+        );
+        assert_eq!(
+            names(store.newest_of_names(listed, 2, 2)),
+            ["c", "d"],
+            "the names after the offset fill the page"
         );
     }
 

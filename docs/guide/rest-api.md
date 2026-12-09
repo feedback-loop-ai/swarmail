@@ -60,8 +60,8 @@ an array of at most 200 summaries, in no particular order. It closes with
 so a mail accepted while you connect comes in the scan, as an arrival, or
 both: keep one row per id. A receiver that falls behind gets a fresh scan,
 opened by `{"reason":"lag"}`. Mail deleted, evicted or lost to a restart
-before you saw it is not replayed. The route takes no query key (400) and
-answers only `GET` (405).
+before you saw it is not replayed. The route takes no query key (400). It
+answers `GET`, and `HEAD` with the headers only; any other method gets 405.
 
 A summary has exactly `id`, `inbox`, `received_ms`, `size`, `sender`,
 `subject`, `codes`, `links`, `attachment_count` and `first_attachment`.

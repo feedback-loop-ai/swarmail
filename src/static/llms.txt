@@ -366,9 +366,10 @@ naming the target and the cause), and a shutdown's undelivered backlog in
   mail is re-keyed once on the next request, no migration.
 - `GET /api/v1/inboxes/{inbox}/feed` — server-sent events, one `threads` event
   per change carrying the full thread view as JSON (the first event is the
-  snapshot; a lagging watcher is repaired with a recomputed view). The web UI
-  is built on these: `/ui/inbox/{inbox}` and `/ui/inbox/{inbox}/thread/{key}`
-  update live, no manual refresh.
+  snapshot; a lagging watcher is repaired with a recomputed view). The web
+  UI's inbox pages are built on these: `/ui/inbox/{inbox}` and
+  `/ui/inbox/{inbox}/thread/{key}` update live, no manual refresh. The
+  stream at `/` is built on `GET /api/v1/feed`, the wall on the inbox list.
 - `GET /api/v1/messages/{id}/projection` — a read-only projection for the web
   UI's run console (decision 0134): `{id, smtp_client_ip, smtp_helo,
   links, attachments}`, always those five members. `links` is `null` when the

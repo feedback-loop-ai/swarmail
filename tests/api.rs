@@ -6348,7 +6348,8 @@ async fn stream_head(addr: std::net::SocketAddr, path: &str, headers: &[&str]) -
     String::from_utf8(head).unwrap()
 }
 
-/// Decision 0148 §1: the store-wide feed takes no query, answers GET only,
+/// Decision 0148 §1: the store-wide feed takes no query, answers GET (and
+/// HEAD, headers only) and refuses other methods,
 /// sits behind the loopback Host and Origin guard like every route, and
 /// grants no CORS.
 #[tokio::test]
@@ -6376,6 +6377,23 @@ async fn the_store_feed_refuses_queries_methods_and_foreign_callers() {
         .await;
         assert_eq!(st, 405, "{method}");
     }
+    // HEAD is GET's headers without a body, as on every GET route: it
+    // reads nothing and holds no stream open.
+    let (st, head, body) = raw_exchange(
+        addr,
+        "HEAD",
+        "/api/v1/feed",
+        &[&format!("Host: {addr}")],
+        "",
+    )
+    .await;
+    assert_eq!(st, 200, "{head}");
+    assert!(
+        head.to_ascii_lowercase()
+            .contains("content-type: text/event-stream"),
+        "{head}"
+    );
+    assert!(body.is_empty(), "HEAD carries no body: {body:?}");
     for refused in [
         vec![format!("Host: attacker.example:{port}")],
         vec![
@@ -6544,7 +6562,7 @@ async fn hostile_and_long_summary_text_is_data() {
     let subject = newest["subject"]["text"].as_str().unwrap();
     assert_eq!(newest["subject"]["truncated"], true);
     assert!(
-        subject.len() <= 256 && subject.starts_with(IMG),
+        subject.len() == 256 && subject.starts_with(IMG),
         "{subject}"
     );
     assert!(email["subject"].as_str().unwrap().starts_with(subject));
