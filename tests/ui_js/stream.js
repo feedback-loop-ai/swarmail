@@ -95,8 +95,10 @@ run('stream', async ({ origin, send }) => {
   check(!log.some((l) => l.startsWith('DELETE')), 'nothing is deleted before the confirmation');
   slot.find((n) => n.tagName === 'button' && n.textContent === 'Clear').click();
   await until(() => log.includes('DELETE /api/v1/inboxes/alpha/messages'), 'one DELETE for the open inbox');
-  const inboxes = await (await fetch(origin + '/api/v1/inboxes')).json();
-  check(!inboxes.some((i) => i.name === 'alpha'), 'alpha is cleared on the server');
+  // The log records the DELETE when the page sends it, not when the server
+  // has answered, so wait on the server's own inbox list.
+  const cleared = async () => !(await (await fetch(origin + '/api/v1/inboxes')).json()).some((i) => i.name === 'alpha');
+  check(await until(cleared, 'alpha to be cleared on the server'), 'alpha is cleared on the server');
   await until(() => byId('reader-body').textContent.includes('Message not found (pruned or cleared).'), 'the cleared open mail reads as removed');
   check(log.filter((l) => !l.startsWith('GET') && !l.startsWith('SSE')).length === 1, 'the only write is that DELETE');
   check(!log.some((l) => l.includes('reachability')), 'the link-reachability probe is never called');
