@@ -6818,8 +6818,50 @@ fn rows_seen(rec: &api::CellRecord) -> String {
     format!("rows: {rows}; postcheck: {:?}", rec.postcheck)
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
-async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
+/// Set only in the child process the mutation proof runs in.
+const MUTATION_PROOF_CHILD: &str = "MAIL_COMPARE_TEST_MUTATION_PROOF_CHILD";
+
+/// The mutation proof runs in a child of this test binary, alone, on the
+/// four-worker runtime it always had. In the shared test process, at the
+/// default thread count, every loopback request of a delete cell once took
+/// 0.4 to 1.2 s instead of under 1 ms, so a delete was still in flight at
+/// the cell's five-second deadline and became a timeout row (#510). The
+/// same cells run in a separate process at that moment took 16 ms. The
+/// child keeps the real HTTP, the scheduler, the fake stores and every
+/// check; only the other tests' process is left behind.
+#[test]
+fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
+    if std::env::var_os(MUTATION_PROOF_CHILD).is_some() {
+        tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(4)
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(mutations_are_exact_only_when_the_store_shows_their_effect());
+        return;
+    }
+    let out = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "api_section::the_new_mutations_are_exact_only_when_the_store_shows_their_effect",
+            "--test-threads=1",
+            "--nocapture",
+        ])
+        .env(MUTATION_PROOF_CHILD, "1")
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap();
+    let text = format!(
+        "{}{}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(out.status.success(), "{text}");
+    // The child ran exactly this proof, not an empty filter.
+    assert!(text.contains("1 passed; 0 failed"), "{text}");
+}
+
+async fn mutations_are_exact_only_when_the_store_shows_their_effect() {
     // The honest stores: every delete removed exactly its victim, and the
     // one global clear, measured last, emptied the whole store.
     for target in ["mailhog", "mailslurper-source-build", "alkemio-mailslurper"] {
