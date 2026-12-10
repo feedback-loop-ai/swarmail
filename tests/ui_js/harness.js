@@ -23,11 +23,12 @@ function check(cond, what) {
   else { console.log('FAIL ' + what); failures.push(what); }
 }
 // Polls a condition until a deadline: a deadline, not a sleep, is what the
-// scenario waits on; the poll interval only bounds how late it notices.
+// scenario waits on; the poll interval only bounds how late it notices. The
+// condition may be async, so a scenario can wait on the server's own answer.
 async function until(f, what, ms = 10000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
-    try { if (f()) return true; } catch (e) { /* not ready yet */ }
+    try { if (await f()) return true; } catch (e) { /* not ready yet */ }
     await sleep(25);
   }
   check(false, 'timed out waiting: ' + what);
