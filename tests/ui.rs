@@ -5,6 +5,7 @@
 mod common;
 
 use common::{SmtpConn, SseReader, http_get_text, http_head_text, http_json, smtp_send, start};
+use std::collections::HashMap;
 
 /// Seed one fixture mail into `inbox` (the default extractor path).
 async fn seed(addr: std::net::SocketAddr, inbox: &str, body: &str) {
@@ -1086,12 +1087,38 @@ async fn every_console_route_serves_the_three_panes_under_one_status_bar() {
             assert!(page.contains(id), "{path} lacks {id}");
         }
         assert_eq!(script_elements(&page).len(), 1, "{path}");
-        let pane = if path == "/" { "inboxes" } else { "stream" };
-        assert!(
-            page.contains(&format!("<main id=\"panes\" data-pane=\"{pane}\">")),
-            "{path}: {pane}"
-        );
+        // Decision 0148: `/` opens on the stream across every inbox, the
+        // inbox routes on their inbox's messages.
+        let main = if path == "/" {
+            r#"<main id="panes" data-pane="stream" data-view="stream">"#
+        } else {
+            r#"<main id="panes" data-pane="stream">"#
+        };
+        assert!(page.contains(main), "{path}: {main}");
     }
+    // The wall opens on its tiles and shares the status bar and the reader.
+    let (st, wall) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert_eq!(st, 200);
+    for id in [
+        "id=\"status\"",
+        "id=\"panes\"",
+        "id=\"wall\"",
+        "id=\"reader\"",
+        "id=\"reader-body\"",
+        "id=\"view\"",
+        "id=\"listener-smtp\"",
+        "id=\"count-accepted\"",
+        "id=\"count-dropped\"",
+        "id=\"chaos\"",
+        "id=\"live\"",
+    ] {
+        assert!(wall.contains(id), "the wall lacks {id}");
+    }
+    assert!(
+        wall.contains(r#"<main id="panes" data-pane="wall" data-view="wall" data-open="false">"#),
+        "{wall}"
+    );
+    assert_eq!(script_elements(&wall).len(), 1);
     // `#view` keeps its two data attributes; on `/` the inbox is empty.
     let (_, root) = http_get_text(srv.http_addr, "/").await;
     assert!(root.contains(r#"data-inbox="""#), "{root}");
@@ -1157,13 +1184,18 @@ async fn the_no_inboxes_sentence_is_chosen_by_the_server() {
     );
 }
 
-/// AC7: the demo-only controls of the prototype are not here.
+/// AC7: the demo-only controls of the prototype are not here. Decision 0148
+/// admits toggle state for the stream's real filters and its Live/Paused
+/// control only; the chaos state stays a read-only span.
 #[tokio::test]
 async fn the_console_ships_no_demo_controls() {
     let srv = start().await;
     let key = seeded_thread_key(srv.http_addr, "demo").await;
-    for (path, page) in console_pages(srv.http_addr, "demo", &key).await {
-        for demo in ["Send sample mail", "Sample data", "aria-pressed"] {
+    let mut pages = console_pages(srv.http_addr, "demo", &key).await;
+    let (_, wall) = http_get_text(srv.http_addr, "/ui/wall").await;
+    pages.push(("/ui/wall".into(), wall));
+    for (path, page) in &pages {
+        for demo in ["Send sample mail", "Sample data"] {
             assert!(!page.contains(demo), "{path} ships {demo}");
         }
         assert!(
@@ -1171,6 +1203,41 @@ async fn the_console_ships_no_demo_controls() {
             "{path}: the chaos state is a read-only span"
         );
         assert!(!page.contains("<button class=\"chip"), "{path}");
+        // Every toggle in the served markup is a filter or the pause.
+        let markup = page
+            .replace(script_elements(page)[0], "")
+            .replace(style_element(page), "");
+        for (at, _) in markup.match_indices("aria-pressed") {
+            let open = markup[..at].rfind('<').unwrap();
+            let tag = &markup[open..at];
+            assert!(
+                tag.starts_with("<button class=\"fchip\"")
+                    || tag.starts_with("<button class=\"btn pause\" id=\"pause\""),
+                "{path}: a toggle that is not a filter or the pause: {tag}"
+            );
+        }
+    }
+    // In the script, toggle state is written in one place, and only the
+    // filter and pause code calls it.
+    let script = served_script(srv.http_addr).await;
+    assert_eq!(script.matches("aria-pressed").count(), 1, "only setPressed");
+    let allowed = [
+        "paintChips",
+        "paintPause",
+        "bindStreamControls",
+        "bindWallControls",
+    ];
+    for (at, _) in script.match_indices("setPressed(") {
+        let before = &script[..at];
+        if before.ends_with("function ") {
+            continue;
+        }
+        let owner = before
+            .rfind("\nfunction ")
+            .map(|f| &before[f + 10..])
+            .unwrap();
+        let name = &owner[..owner.find('(').unwrap()];
+        assert!(allowed.contains(&name), "{name} sets toggle state");
     }
 }
 
@@ -1235,9 +1302,16 @@ async fn enrichment_names_each_route_once_and_never_probes() {
 async fn the_stream_states_are_distinct_strings() {
     let srv = start().await;
     let script = served_script(srv.http_addr).await;
+    // Decision 0148: `/` watches every inbox at once, so the unscoped
+    // "pick an inbox" prompt gives way to the stream's own states —
+    // connecting, empty and live, and nothing matching the filters — and
+    // the inbox page keeps its scoped and failure states.
+    assert!(!script.contains("Pick an inbox to watch its mail."));
     for needle in [
-        "Pick an inbox to watch its mail.",
-        "Empty and live.",
+        "Connecting to the live feed…",
+        "Empty and live. Send mail to any inbox",
+        "No mail matches these filters.",
+        "Empty and live. Send mail with SMTP AUTH user \"",
         "Stream unavailable — retrying",
         "newest ",
         "no findings",
@@ -1257,7 +1331,12 @@ async fn the_only_write_is_the_confirmed_clear() {
     let srv = start().await;
     let script = served_script(srv.http_addr).await;
     assert_eq!(script.matches("method: 'DELETE'").count(), 1);
-    assert!(script.contains("fetch(api('messages'), { method: 'DELETE' })"));
+    // Decision 0148: the clear names the inbox its confirmation was armed
+    // for, and lapses if that is no longer the open inbox.
+    assert!(script.contains("fetch(api('messages', target), { method: 'DELETE' })"));
+    assert!(script.contains("const target = clearTarget;"));
+    assert!(script.contains("if (target === null || target !== clearScope()) {"));
+    assert!(script.contains("clearTarget = scope;"));
     assert_eq!(script.matches("/api/v1/chaos").count(), 1, "named to read");
     for needle in ["Clear inbox", "Keep", "Clear failed"] {
         assert!(script.contains(needle), "the script lacks {needle}");
@@ -1573,11 +1652,43 @@ async fn the_stylesheet_shows_one_pane_at_phone_width_and_has_both_themes() {
     assert_eq!(css.matches("@media (max-width: 680px)").count(), 1);
     let phone = squeezed(block_after(css, "@media (max-width: 680px)"));
     assert!(phone.contains("#panes>.pane{display:none}"), "{phone}");
+    // Decision 0148: the list of visible panes covers the directory, the
+    // stream, the reader and the wall; each value of `data-pane` shows
+    // exactly one of them.
     assert!(
         phone.contains(
-            r##"#panes[data-pane="inboxes"]>#inboxes,#panes[data-pane="stream"]>#stream,#panes[data-pane="reader"]>#reader{display:block}"##
+            r##"#panes[data-pane="inboxes"]>#inboxes,#panes[data-pane="stream"]>#stream,#panes[data-pane="reader"]>#reader,#panes[data-pane="wall"]>#wall{display:block}"##
         ),
         "{phone}"
+    );
+    assert_eq!(phone.matches("{display:block}").count(), 1, "{phone}");
+    // Opening a tile shows the reader alone; closing it shows the wall alone.
+    let script = served_script(srv.http_addr).await;
+    let open = script
+        .split_once("function openTile(item) {")
+        .and_then(|(_, rest)| rest.split_once("\n}\n"))
+        .unwrap()
+        .0;
+    assert!(open.contains("panes.dataset.pane = 'reader';"), "{open}");
+    let back = script
+        .split_once("$('back').addEventListener('click', () => {")
+        .and_then(|(_, rest)| rest.split_once("\n});\n"))
+        .unwrap()
+        .0;
+    assert!(back.contains("panes.dataset.pane = 'wall';"), "{back}");
+    assert!(back.contains("panes.dataset.open = 'false';"), "{back}");
+    // Wider than a phone, the wall's side panel shows only while open, and
+    // at tablet width an open panel replaces the wall.
+    assert!(
+        squeezed(css).contains(
+            r##"#panes[data-view="wall"]:not([data-open="true"])>#reader{display:none;}"##
+        ),
+        "the closed panel is hidden"
+    );
+    let tablet = squeezed(block_after(css, "@media (max-width: 1080px)"));
+    assert!(
+        tablet.contains(r##"#panes[data-pane="reader"]>#wall{display:none;}"##),
+        "{tablet}"
     );
     let dark = block_after(css, "@media (prefers-color-scheme: dark)");
     assert!(squeezed(dark).contains("color-scheme:dark"));
@@ -2195,4 +2306,1420 @@ async fn the_console_offers_remote_content_per_selection_only() {
     .await;
     let (_, page) = http_get_text(srv.http_addr, &format!("/ui/message/{id}")).await;
     assert!(page.contains(note), "the legacy page carries the same note");
+}
+
+// ---------- the live stream and the inbox wall (issue #507, decision 0148) ----------
+
+/// The script's body of `function name(…) {`, to its closing brace at the
+/// start of a line.
+fn function_body<'s>(script: &'s str, head: &str) -> &'s str {
+    script
+        .split_once(head)
+        .and_then(|(_, rest)| rest.split_once("\n}\n"))
+        .unwrap_or_else(|| panic!("the script has no {head}"))
+        .0
+}
+
+/// Each view has its own URL, so a reload keeps it: `/` is the stream and
+/// `/ui/wall` the wall. The status bar switches between them with ordinary
+/// links and marks the current one; an inbox page marks neither. The wall
+/// takes no query.
+#[tokio::test]
+async fn the_stream_and_the_wall_have_their_own_urls() {
+    let srv = start().await;
+    let stream_link = r#"<a href="/" aria-current="page">Stream</a>"#;
+    let wall_link = r#"<a href="/ui/wall" aria-current="page">Wall</a>"#;
+    let (st, root) = http_get_text(srv.http_addr, "/").await;
+    assert_eq!(st, 200);
+    assert!(
+        root.contains(stream_link) && !root.contains(wall_link),
+        "{root}"
+    );
+    assert!(root.contains(r#"data-view="stream""#));
+    assert!(root.contains("<title>stream · Swarmail</title>"));
+    let (st, wall) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert_eq!(st, 200);
+    assert!(
+        wall.contains(wall_link) && !wall.contains(stream_link),
+        "{wall}"
+    );
+    assert!(wall.contains(
+        r#"<div id="view" class="tiles" data-inbox="" data-view="wall" data-route-domain="">"#
+    ));
+    assert!(wall.contains("<title>wall · Swarmail</title>"));
+    let (_, inbox) = http_get_text(srv.http_addr, "/ui/inbox/views").await;
+    assert!(inbox.contains(
+        r#"<nav class="views" aria-label="Views"><a href="/">Stream</a><a href="/ui/wall">Wall</a></nav>"#
+    ));
+    // One status bar per page, the same bar on every view.
+    for page in [&root, &wall, &inbox] {
+        assert_eq!(
+            page.matches(r#"<header id="status" class="bar">"#).count(),
+            1
+        );
+    }
+    let (st, body) = http_json(srv.http_addr, "GET", "/ui/wall?sort=name", None).await;
+    assert_eq!(st, 400, "{body}");
+    assert!(
+        body["error"]
+            .as_str()
+            .unwrap()
+            .starts_with("invalid wall query")
+    );
+    // The script picks its console from the view the server named.
+    let script = served_script(srv.http_addr).await;
+    assert!(script.contains("view.dataset.view === 'stream' || view.dataset.view === 'wall'"));
+}
+
+/// The root keeps the paged inbox directory of decision 0044 §3 behind a
+/// disclosure on the stream: closed by default, open when the request asks
+/// for a page of it.
+#[tokio::test]
+async fn the_stream_keeps_the_paged_directory_behind_a_disclosure() {
+    let srv = start().await;
+    seed(srv.http_addr, "dir-a", r#"{"to": "u@x.io"}"#).await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    assert!(
+        page.contains(r#"<details class="directory" id="directory"><summary>Inbox directory</summary><nav id="inboxes""#),
+        "{page}"
+    );
+    let (_, page) = http_get_text(srv.http_addr, "/?limit=1").await;
+    assert!(
+        page.contains(r#"<details class="directory" id="directory" open>"#),
+        "{page}"
+    );
+    // The directory is read only while it is open on the stream.
+    let script = served_script(srv.http_addr).await;
+    assert!(script.contains("(mode === 'inbox' || (directory !== null && directory.open))"));
+    assert!(script.contains("railWanted() ? readInboxes() : null"));
+}
+
+/// The stream opens the one store-wide feed; an inbox page opens its own;
+/// the wall opens none at boot, and the store-wide feed only while a mail
+/// search runs (decision 0148, mail search clarification). One
+/// construction site, one connection per page: opening replaces the page's
+/// connection, and a closed connection's late callbacks are ignored.
+#[tokio::test]
+async fn each_view_opens_at_most_one_feed() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    assert_eq!(script.matches("new EventSource(").count(), 1);
+    let open = function_body(&script, "function openFeed(path) {");
+    assert!(
+        open.contains("const source = new EventSource(path);"),
+        "{open}"
+    );
+    assert!(open.contains("feed = source;"), "{open}");
+    assert!(
+        open.contains("if (feed === source) handler(event);"),
+        "{open}"
+    );
+    let path = function_body(&script, "function feedPath() {");
+    assert!(
+        path.contains("if (mode === 'stream') return STORE_FEED;"),
+        "{path}"
+    );
+    assert!(
+        path.contains("if (mode === 'inbox' && inbox && addressable(inbox)) return api('feed');"),
+        "{path}"
+    );
+    assert!(path.contains("return null;"), "{path}");
+    assert_eq!(script.matches("'/api/v1/feed'").count(), 1);
+    assert!(script.contains("const STORE_FEED = '/api/v1/feed';"));
+    // openFeed is called at boot with the page's path, and on the wall by
+    // the search, which closes it again when the query is cleared.
+    assert_eq!(
+        script.matches("openFeed(").count(),
+        3,
+        "definition and two callers"
+    );
+    let edited = function_body(&script, "function searchEdited() {");
+    assert!(
+        edited.contains("if (mode === 'wall') openFeed(STORE_FEED);"),
+        "{edited}"
+    );
+    let end = function_body(&script, "function endSearch() {");
+    assert!(end.contains("if (mode === 'wall') closeFeed();"), "{end}");
+    let close = function_body(&script, "function closeFeed() {");
+    assert!(
+        close.contains("feed.close();") && close.contains("feed = null;"),
+        "{close}"
+    );
+    for event in ["'threads'", "'begin'", "'rows'", "'end'", "'arrival'"] {
+        assert!(
+            open.contains(&format!("source.addEventListener(\n    {event}"))
+                || open.contains(&format!("source.addEventListener({event}")),
+            "the feed listens for {event}"
+        );
+    }
+    // The served route speaks those events.
+    let mut feed = SseReader::open(srv.http_addr, "/api/v1/feed").await;
+    assert_eq!(
+        feed.next_frame().await,
+        ("begin".into(), r#"{"reason":"initial"}"#.into())
+    );
+    assert_eq!(feed.next_frame().await, ("end".into(), "{}".into()));
+}
+
+/// An inbox may be named "." or "..": only blank and control-bearing names
+/// are refused. A browser resolves such a path segment, percent-encoded or
+/// not, before it sends the request, so `/api/v1/inboxes/../messages` would
+/// reach `/api/v1/messages`. The console never builds an inbox route for
+/// such a name: every function that calls `api(` checks `addressable`
+/// first. The inspector says why it shows no history or Clear, and the
+/// mail itself is still read by id.
+#[tokio::test]
+async fn a_dot_segment_inbox_is_never_put_in_a_request_path() {
+    let srv = start().await;
+    for name in [".", ".."] {
+        send_headers(srv.smtp_addr, name, &[], "dotted").await;
+    }
+    let (_, list) = http_json(srv.http_addr, "GET", "/api/v1/inboxes", None).await;
+    let names: Vec<&str> = list
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|item| item["name"].as_str().unwrap())
+        .collect();
+    assert!(names.contains(&".") && names.contains(&".."), "{list}");
+    let script = served_script(srv.http_addr).await;
+    assert!(
+        function_body(&script, "function addressable(name) {")
+            .contains("return name !== '.' && name !== '..';")
+    );
+    let mut calls = 0;
+    for (at, _) in script.match_indices("api(") {
+        let before = &script[..at];
+        if before.ends_with("function ")
+            || before
+                .chars()
+                .last()
+                .is_some_and(|c| c.is_alphanumeric() || c == '_' || c == '.')
+        {
+            continue;
+        }
+        let start = ["\nfunction ", "\nasync function "]
+            .iter()
+            .filter_map(|head| before.rfind(head))
+            .max()
+            .expect("an inbox route is built inside a function");
+        let end = start + script[start..].find("\n}\n").unwrap();
+        assert!(
+            at < end,
+            "an inbox route outside a function: {}",
+            &script[at..at + 60]
+        );
+        let body = &script[start..end];
+        // The clear's target must equal `clearScope()`, which checks.
+        assert!(
+            body.contains("addressable(") || body.contains("target !== clearScope()"),
+            "an inbox route without the dot-segment check: {body}"
+        );
+        calls += 1;
+    }
+    assert_eq!(calls, 6, "clear, two thread reads, two history reads, feed");
+    // The inspector names the reason, and Clear is never offered or sent.
+    assert!(script.contains(
+        "'A browser cannot send a request for an inbox named “' + name + '”. Its history and Clear are not shown here.'"
+    ));
+    assert!(
+        function_body(&script, "function historyPanel() {")
+            .contains("if (!addressable(history.inbox)) body.appendChild(note(unaddressableNote(history.inbox)));")
+    );
+    assert!(
+        function_body(&script, "function clearScope() {")
+            .contains("return scope !== null && addressable(scope) ? scope : null;")
+    );
+    // The mail is read by its id, which never names the inbox.
+    assert!(script.contains("readJson('/api/v1/messages/' + encodeURIComponent(id))"));
+    srv.stop().await;
+}
+
+/// A scan is staged by id and published only at its end; rows are kept by
+/// id, so a repeated notification never adds a row or reorders one; a
+/// repair after lag or a reconnect marks the history as interrupted.
+#[tokio::test]
+async fn the_stream_stages_scans_and_keeps_one_row_per_id() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    let begin = function_body(&script, "function onBegin(data) {");
+    assert!(begin.contains("staged = new Map();"), "{begin}");
+    assert!(
+        begin.contains("if (begins > 1 || (data && data.reason === 'lag')) {"),
+        "{begin}"
+    );
+    assert!(begin.contains("interrupted = true;"), "{begin}");
+    let end = function_body(&script, "function onEnd() {");
+    assert!(end.contains("members = staged;"), "{end}");
+    let arrival = function_body(&script, "function onArrival(s) {");
+    assert!(
+        arrival.contains("if (members.has(s.id)) return;"),
+        "{arrival}"
+    );
+    for needle in [
+        "Catching up with the store…",
+        "may be missing",
+        "if (a.received_ms !== b.received_ms) return b.received_ms - a.received_ms;",
+        "return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;",
+        "el('span', 'newmark', 'new')",
+        "const STREAM_PAGE = 200;",
+        "shownRows += STREAM_PAGE;",
+    ] {
+        assert!(script.contains(needle), "the script lacks {needle}");
+    }
+}
+
+/// The filters: inbox chips are a union (none chosen shows every inbox),
+/// the code, link and attachment filters an intersection over the stored
+/// presence the summary carries, and "Show all" clears them back.
+#[tokio::test]
+async fn the_stream_filters_are_a_union_of_inboxes_and_an_intersection_of_contents() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    for (filter, label) in [
+        ("code", "Has a code"),
+        ("link", "Has a link"),
+        ("attachment", "Has an attachment"),
+    ] {
+        assert!(
+            page.contains(&format!(
+                r#"<button class="fchip" type="button" data-filter="{filter}" aria-pressed="false">{label}</button>"#
+            )),
+            "{filter}"
+        );
+    }
+    assert!(page.contains(
+        r#"<button class="btn ghost" id="clear-filters" type="button">Show all</button>"#
+    ));
+    let script = served_script(srv.http_addr).await;
+    let matches = function_body(&script, "function matches(s) {");
+    for needle in [
+        "if (chosenInboxes.size && !chosenInboxes.has(s.inbox)) return false;",
+        "if (predicates.has('code') && !(s.codes && s.codes.total > 0)) return false;",
+        "if (predicates.has('link') && !(s.links && s.links.total > 0)) return false;",
+        "if (predicates.has('attachment') && !(s.attachment_count > 0)) return false;",
+    ] {
+        assert!(matches.contains(needle), "{needle}: {matches}");
+    }
+    let clear = script.split_once("$('clear-filters')").unwrap().1;
+    assert!(clear.contains("chosenInboxes.clear();") && clear.contains("predicates.clear();"));
+    // A stable colour class per inbox name, always beside the name as text.
+    assert!(script.contains("return 'ib-' + (hash % PALETTE);"));
+    assert!(script.contains("el('span', 'ibox-name', name)"));
+}
+
+/// Pause holds the painted list: it is offered only after the first scan,
+/// it freezes a copy, counts distinct receipts the copy lacks across every
+/// inbox (a lower bound after an interruption), and resume adds each of
+/// them once, even if the store removed it since.
+#[tokio::test]
+async fn pause_freezes_the_list_and_resume_paints_every_observed_receipt() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    assert!(page.contains(
+        r#"<button class="btn pause" id="pause" type="button" aria-pressed="false" disabled><span class="pulse"></span><span>Live</span></button>"#
+    ));
+    let script = served_script(srv.http_addr).await;
+    let toggle = function_body(&script, "function togglePause() {");
+    for needle in [
+        "if (!baseline) return;",
+        "if (manualPause) release('pause');",
+        "else hold('pause');",
+    ] {
+        assert!(toggle.contains(needle), "{needle}: {toggle}");
+    }
+    // Pause and an active search are two holds on one baseline: the first
+    // takes it, receipts are counted once, and they are painted only when
+    // both have ended.
+    let hold = function_body(&script, "function hold(kind) {");
+    assert!(hold.contains("if (first && baseline) freeze();"), "{hold}");
+    let freeze = function_body(&script, "function freeze() {");
+    assert!(freeze.contains("frozen = new Map(members);") && freeze.contains("pending.clear();"));
+    let release = function_body(&script, "function release(kind) {");
+    for needle in [
+        "if (held() || frozen === null) return;",
+        "for (const [id, s] of pending) {",
+        "if (!members.has(id)) members.set(id, s);",
+        // A repair scan still running publishes its membership at its end:
+        // a released receipt joins it, so one removed since stays shown.
+        "if (staged !== null && !staged.has(id)) staged.set(id, s);",
+        "pending.clear();",
+        "frozen = null;",
+    ] {
+        assert!(release.contains(needle), "{needle}: {release}");
+    }
+    assert!(
+        function_body(&script, "function held() {").contains("return manualPause || searchHold;")
+    );
+    // A hold taken before the first scan ends starts from that scan.
+    assert!(
+        function_body(&script, "function onEnd() {").contains("if (first && held()) freeze();")
+    );
+    let observe = function_body(&script, "function observe(s) {");
+    assert!(observe.contains(
+        "if (frozen !== null && !frozen.has(s.id) && !pending.has(s.id)) pending.set(s.id, s);"
+    ));
+    let pause = function_body(&script, "function paintPause() {");
+    assert!(pause.contains("node.disabled = !baseline;"));
+    assert!(pause.contains("setPressed(node, manualPause);"));
+    assert!(
+        pause.contains(
+            "'Paused · ' + (pausedInterrupted ? 'at least ' : '') + pending.size + ' new'"
+        )
+    );
+    // The painted list while held is the frozen copy; rows seen in a scan
+    // are observed even when the scan never finishes.
+    assert!(script.contains("return frozen !== null ? frozen : members;"));
+    assert!(
+        function_body(&script, "function onRows(list) {").contains("if (baseline) observe(s);")
+    );
+}
+
+/// The wall: one walk of every page of the inbox list (no request per
+/// tile), sorts by latest activity, name or most mail with ties in server
+/// name order, and hides only inboxes measured idle for more than ten
+/// minutes. The age is "new" under a minute, minutes through exactly ten,
+/// "idle" beyond, and a future stamp counts as now.
+#[tokio::test]
+async fn the_wall_walks_the_list_sorts_and_hides_idle() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert!(page.contains(
+        r#"<select id="wall-sort"><option value="latest">Latest activity</option><option value="name">Name</option><option value="count">Most mail</option></select>"#
+    ));
+    assert!(page.contains(
+        r#"<button class="fchip" type="button" id="hide-idle" aria-pressed="false">Hide idle</button>"#
+    ));
+    let script = served_script(srv.http_addr).await;
+    let walk = function_body(&script, "async function readWall() {");
+    assert!(walk.contains("readJson('/api/v1/inboxes?limit=' + WALL_PAGE + '&offset=' + offset)"));
+    assert!(walk.contains("if (result.body.length < WALL_PAGE) break;"));
+    assert!(walk.contains("wallItems = Array.from(seen.values());"));
+    assert!(!walk.contains("/messages"), "no per-tile read: {walk}");
+    let tile = function_body(&script, "function tile(item, now) {");
+    assert!(!tile.contains("readJson"), "{tile}");
+    let label = function_body(&script, "function ageLabel(age) {");
+    assert!(label.contains("if (age < 60000) return 'new';"));
+    assert!(label.contains("if (age <= IDLE_MS) return Math.floor(age / 60000) + ' min ago';"));
+    assert!(label.contains("return 'idle';"));
+    assert!(script.contains("const IDLE_MS = 600000;"));
+    assert!(
+        function_body(&script, "function ageOf(ms, now) {")
+            .contains("return Math.max(0, now - ms);")
+    );
+    let order = function_body(&script, "function wallOrder(now) {");
+    for needle in [
+        "!(hideIdle && item.latest && ageOf(item.latest.received_ms, now) > IDLE_MS)",
+        "const byName = (a, b) => a.order - b.order;",
+        "if (wallSort === 'name') return items.sort(byName);",
+        "const countOf = (item) => (item.count === null ? -1 : item.count);",
+        "if (wallSort === 'count') return items.sort((a, b) => countOf(b) - countOf(a) || byName(a, b));",
+        "return b.latest.received_ms - a.latest.received_ms || byName(a, b);",
+    ] {
+        assert!(order.contains(needle), "{needle}: {order}");
+    }
+    // The tile's answer: the first code, else the first link, else the
+    // first attachment; an inbox with no mail says so with its address.
+    let code = tile.find("'answer code'").unwrap();
+    let link = tile.find("'answer link'").unwrap();
+    let file = tile.find("'answer file'").unwrap();
+    assert!(code < link && link < file, "{tile}");
+    assert!(tile.contains("'No mail yet'") && tile.contains("emptyAddress(item.name)"));
+    assert!(script.contains("'agent@' + name + '.' + domain"));
+    // The ages move with the clock even without mail.
+    assert!(
+        function_body(&script, "async function tick() {")
+            .contains("if (mode === 'wall') paintWall();")
+    );
+}
+
+/// The wall's empty sentence is the server's, shown on an empty store and
+/// hidden otherwise; with a route domain the page carries it for the
+/// empty-tile address.
+#[tokio::test]
+async fn the_wall_empty_sentence_and_route_domain_come_from_the_server() {
+    let srv = common::start_with(|mut c| {
+        c.smtp.route_domain = Some("swarmail.test".into());
+        c
+    })
+    .await;
+    let (_, page) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert!(
+        page.contains(r#"<div class="empty" id="wall-empty">No inboxes yet"#),
+        "{page}"
+    );
+    assert!(
+        page.contains(r#"data-route-domain="swarmail.test""#),
+        "{page}"
+    );
+    seed(srv.http_addr, "walled", r#"{"to": "u@x.io"}"#).await;
+    let (_, page) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert!(
+        page.contains(r#"<div class="empty" id="wall-empty" hidden>"#),
+        "{page}"
+    );
+    srv.stop().await;
+}
+
+/// The shared inspector: codes in large type with copy, links as copyable
+/// text, the open inbox's history in receipt order with the time between
+/// stored stamps, the full mail from its existing read.
+#[tokio::test]
+async fn the_inspector_shows_history_gaps_and_copyable_links() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    let line = function_body(&script, "function linkLine(anchor, url, source) {");
+    assert!(line.contains("copyControl(url, 'link')"), "{line}");
+    assert!(line.contains("el('span', 'url', url)"), "{line}");
+    assert!(script.contains("boxed.appendChild(copyControl(code, 'code'));"));
+    let history = function_body(&script, "function historyPanel() {");
+    assert!(
+        history.contains("gapText(email.received_ms - older.received_ms)"),
+        "{history}"
+    );
+    assert!(script.contains("readJson('/api/v1/messages/' + encodeURIComponent(id))"));
+    assert!(script.contains("api('messages?limit=' + want + '&offset=0', history.inbox)"));
+    assert!(script.contains("if (token !== history.token) return;"));
+    // Opening another inbox voids the read still out for the previous one,
+    // so its answer, dropped by the token, cannot leave the loader on.
+    let open = function_body(&script, "function openHistory(name) {");
+    for needle in [
+        "history.loading = false;",
+        "history.again = false;",
+        "history.token++;",
+        // The previous inbox's Clear goes at once.
+        "renderClear();",
+    ] {
+        assert!(open.contains(needle), "{needle}: {open}");
+    }
+    assert!(
+        open.find("history.loading = false;") < open.find("refreshHistory();"),
+        "{open}"
+    );
+    // A refresh asked for while an older page was read runs after it.
+    let older = function_body(&script, "async function olderHistory() {");
+    assert!(
+        older.contains(
+            "if (history.again) {\n    history.again = false;\n    refreshHistory();\n  }"
+        ),
+        "{older}"
+    );
+    assert!(script.contains("'Loading the message…'"));
+    assert!(script.contains("'History unavailable — retrying'"));
+}
+
+/// The standalone message page shows an extracted link as escaped text that
+/// can be selected, never as a link.
+#[tokio::test]
+async fn the_message_page_shows_links_as_text() {
+    let srv = start().await;
+    seed(
+        srv.http_addr,
+        "plain-link",
+        r#"{"to": "u@x.io", "subject": "l", "text": "see https://x.io/a?b=1&c=2"}"#,
+    )
+    .await;
+    let (_, list) = http_json(
+        srv.http_addr,
+        "GET",
+        "/api/v1/inboxes/plain-link/messages",
+        None,
+    )
+    .await;
+    let id = list["emails"][0]["id"].as_str().unwrap();
+    let (_, page) = http_get_text(srv.http_addr, &format!("/ui/message/{id}")).await;
+    assert!(
+        page.contains(r#"<div class="card mono">https://x.io/a?b=1&amp;c=2</div>"#),
+        "{page}"
+    );
+    assert!(!page.contains("<a href=\"https://"), "{page}");
+    assert!(script_elements(&page).is_empty());
+}
+
+/// The wall carries the console's guarantees: the one policy byte for
+/// byte, framing refused by header, nothing loaded from outside, the
+/// favicon, no sandbox token, and a hostile inbox name never reaching it
+/// as markup.
+#[tokio::test]
+async fn the_wall_keeps_every_shell_guarantee() {
+    let srv = start().await;
+    send_headers(
+        srv.smtp_addr,
+        "<img src=x onerror=alert(1)>",
+        &[],
+        "<b>hi</b>",
+    )
+    .await;
+    let (st, page) = http_get_text(srv.http_addr, "/ui/wall").await;
+    assert_eq!(st, 200);
+    assert!(page.contains(&format!(
+        r#"<meta http-equiv="Content-Security-Policy" content="{POLICY}">"#
+    )));
+    assert!(page.contains(r#"<link rel="icon" href="/favicon.svg" type="image/svg+xml">"#));
+    assert_eq!(page.matches("<link").count(), 1);
+    for external in [
+        "http://",
+        "https://",
+        "@import",
+        "url(",
+        "@font-face",
+        "<img",
+        "<b>hi",
+    ] {
+        assert!(!page.contains(external), "the wall contains {external}");
+    }
+    for token in [
+        "allow-scripts",
+        "allow-same-origin",
+        "allow-top-navigation",
+        "allow-popups",
+        "allow-forms",
+    ] {
+        assert!(!page.contains(token));
+    }
+    let (_, head) = http_head_text(srv.http_addr, "/ui/wall").await;
+    assert!(
+        head.lines()
+            .any(|l| l.eq_ignore_ascii_case("x-frame-options: DENY")),
+        "{head}"
+    );
+}
+
+/// The colours the new controls read on are theme tokens defined in both
+/// themes, so the dark theme follows the system for them too: the pressed
+/// filter's ink and the paused control's darker warning ink. Their contrast
+/// is computed in `every_text_colour_reads_at_four_and_a_half_to_one`.
+#[tokio::test]
+async fn the_new_controls_take_their_colours_from_both_themes() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    let css = style_element(&page);
+    let dark = block_after(css, "@media (prefers-color-scheme: dark)");
+    let light = block_after(css, ":root");
+    for token in ["--on-accent:", "--warn-ink:"] {
+        assert!(light.contains(token), "light lacks {token}");
+        assert!(dark.contains(token), "dark lacks {token}");
+    }
+    let squeezed_css = squeezed(css);
+    assert!(squeezed_css.contains(r#".fchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);}"#));
+    assert!(squeezed_css.contains("color:var(--warn-ink);}"));
+}
+
+/// The stylesheet's plain rules, outside any at-rule: selector →
+/// (property → value). A selector list is split, and a later rule for the
+/// same selector overrides an earlier one property by property.
+fn plain_rules(css: &str) -> HashMap<String, HashMap<String, String>> {
+    let mut text = String::new();
+    let mut rest = css;
+    while let Some(open) = rest.find("/*") {
+        text.push_str(&rest[..open]);
+        let close = rest[open..].find("*/").expect("a comment closes");
+        rest = &rest[open + close + 2..];
+    }
+    text.push_str(rest);
+    let mut rules: HashMap<String, HashMap<String, String>> = HashMap::new();
+    let mut rest = text.as_str();
+    while let Some(open) = rest.find('{') {
+        let head = rest[..open].trim();
+        let mut depth = 0usize;
+        let mut close = None;
+        for (i, c) in rest[open..].char_indices() {
+            match c {
+                '{' => depth += 1,
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        close = Some(open + i);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let close = close.unwrap_or_else(|| panic!("{head} never closes"));
+        if !head.starts_with('@') {
+            for selector in head.split(',') {
+                let selector = selector.split_whitespace().collect::<Vec<_>>().join(" ");
+                let props = rules.entry(selector).or_default();
+                for decl in rest[open + 1..close].split(';') {
+                    if let Some((prop, value)) = decl.split_once(':') {
+                        props.insert(prop.trim().to_string(), value.trim().to_string());
+                    }
+                }
+            }
+        }
+        rest = &rest[close + 1..];
+    }
+    rules
+}
+
+/// A colour as red, green, blue (0–255) and alpha (0–1), from `#rrggbb`
+/// or `#rrggbbaa`.
+fn rgba(hex: &str) -> [f64; 4] {
+    let digits = hex
+        .strip_prefix('#')
+        .unwrap_or_else(|| panic!("{hex} is not a hex colour"));
+    assert!(digits.len() == 6 || digits.len() == 8, "{hex}");
+    let byte = |at: usize| f64::from(u8::from_str_radix(&digits[at..at + 2], 16).unwrap());
+    let alpha = if digits.len() == 8 {
+        byte(6) / 255.0
+    } else {
+        1.0
+    };
+    [byte(0), byte(2), byte(4), alpha]
+}
+
+/// WCAG 2 relative luminance of an opaque sRGB colour.
+fn luminance(rgb: [f64; 3]) -> f64 {
+    let linear = |channel: f64| {
+        let v = channel / 255.0;
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2])
+}
+
+/// Criterion 7: every text colour the stream, the wall, their shared
+/// inspector and the status bar use reads at 4.5:1 or more on the
+/// background it actually sits on, in both themes. Each pair names the rule
+/// and property its ink and each background layer come from, so the table
+/// follows the served stylesheet: a renamed rule or a changed token fails
+/// here. A translucent tint is composited, in sRGB as browsers paint it,
+/// over the opaque background of the element that holds it; a transparent
+/// layer shows what is under it. Text with no colour of its own inherits
+/// the body's.
+#[tokio::test]
+async fn every_text_colour_reads_at_four_and_a_half_to_one() {
+    let srv = start().await;
+    let (_, page) = http_get_text(srv.http_addr, "/").await;
+    let css = style_element(&page);
+    let rules = plain_rules(css);
+    let light = rules[":root"].clone();
+    let mut dark = light.clone();
+    dark.extend(
+        plain_rules(block_after(css, "@media (prefers-color-scheme: dark)"))[":root"].clone(),
+    );
+    type Rule = (&'static str, &'static str);
+    const BODY_INK: Rule = ("body", "color");
+    const PAGE: Rule = ("body", "background");
+    const BAR: Rule = (".bar", "background");
+    const PANEL: Rule = (".panel", "background");
+    const FINDING: Rule = (".finding", "background");
+    const ROW: Rule = (".srow", "background");
+    const TILE: Rule = (".tile", "background");
+    const RAIL: Rule = (".rail", "background");
+    const NOTE: Rule = (".search-note", "background");
+    let pairs: &[(&str, Rule, &[Rule])] = &[
+        // the status bar
+        ("status bar text", BODY_INK, &[BAR]),
+        ("listener", (".ep", "color"), &[(".ep", "background")]),
+        (
+            "listener value",
+            (".ep b", "color"),
+            &[(".ep", "background")],
+        ),
+        (
+            "listener ok",
+            (".ep.ok b", "color"),
+            &[(".ep", "background")],
+        ),
+        (
+            "listener degraded",
+            (".ep.degraded b", "color"),
+            &[(".ep", "background")],
+        ),
+        ("counters", (".stats", "color"), &[BAR]),
+        ("counter values", (".stats b", "color"), &[BAR]),
+        ("feed idle", (".live", "color"), &[BAR]),
+        ("feed live", (".live.live-on", "color"), &[BAR]),
+        ("feed reconnecting", (".live.live-retry", "color"), &[BAR]),
+        ("feed offline", (".live.live-off", "color"), &[BAR]),
+        ("chaos off", BODY_INK, &[(".chip", "background")]),
+        (
+            "chaos on",
+            (".chip.chaos-on", "color"),
+            &[BAR, (".chip.chaos-on", "background")],
+        ),
+        (
+            "chaos unknown",
+            (".chip.chaos-unknown", "color"),
+            &[(".chip", "background")],
+        ),
+        (
+            "view switch",
+            (".views a", "color"),
+            &[(".views", "background")],
+        ),
+        (
+            "current view",
+            (".views a[aria-current=\"page\"]", "color"),
+            &[(".views a[aria-current=\"page\"]", "background")],
+        ),
+        ("search label", (".search-label", "color"), &[BAR]),
+        (
+            "search box",
+            (".search input", "color"),
+            &[(".search input", "background")],
+        ),
+        (
+            "search field",
+            (".search select", "color"),
+            &[(".search select", "background")],
+        ),
+        ("search note", (".search-note", "color"), &[NOTE]),
+        (
+            "search refusal",
+            (".search-note .problem", "color"),
+            &[NOTE],
+        ),
+        (
+            "search gap warning",
+            (".search-note .warn", "color"),
+            &[NOTE],
+        ),
+        ("search aside", (".muted", "color"), &[NOTE]),
+        // the stream
+        (
+            "pane title",
+            BODY_INK,
+            &[(".stream .pane-head", "background")],
+        ),
+        (
+            "pane count",
+            (".muted", "color"),
+            &[(".stream .pane-head", "background")],
+        ),
+        ("button", BODY_INK, &[(".btn", "background")]),
+        (
+            "ghost button",
+            (".btn.ghost", "color"),
+            &[PAGE, (".btn.ghost", "background")],
+        ),
+        (
+            "paused",
+            (".pause[aria-pressed=\"true\"]", "color"),
+            &[
+                (".stream .pane-head", "background"),
+                (".pause[aria-pressed=\"true\"]", "background"),
+            ],
+        ),
+        (
+            "pause not yet offered",
+            (".pause:disabled", "color"),
+            &[(".btn", "background")],
+        ),
+        (
+            "filter chip",
+            (".fchip", "color"),
+            &[(".fchip", "background")],
+        ),
+        (
+            "filter chip count",
+            (".muted", "color"),
+            &[(".fchip", "background")],
+        ),
+        (
+            "pressed filter",
+            (".fchip[aria-pressed=\"true\"]", "color"),
+            &[(".fchip[aria-pressed=\"true\"]", "background")],
+        ),
+        (
+            "filter set aside",
+            (".fchip:disabled", "color"),
+            &[(".fchip", "background")],
+        ),
+        (
+            "feed note",
+            (".feed-note", "color"),
+            &[PAGE, (".feed-note", "background")],
+        ),
+        (
+            "directory",
+            (".directory > summary", "color"),
+            &[(".directory", "background")],
+        ),
+        (
+            "directory filter",
+            (".filter input", "color"),
+            &[(".filter input", "background")],
+        ),
+        ("directory row", BODY_INK, &[RAIL]),
+        ("directory row count", (".inbox .count", "color"), &[RAIL]),
+        ("directory row time", (".inbox .when", "color"), &[RAIL]),
+        (
+            "hovered directory row",
+            (".inbox .when", "color"),
+            &[RAIL, (".inbox:hover", "background")],
+        ),
+        (
+            "open inbox",
+            (".inbox[aria-current=\"true\"] .name", "color"),
+            &[RAIL, (".inbox[aria-current=\"true\"]", "background")],
+        ),
+        (
+            "open inbox time",
+            (".inbox .when", "color"),
+            &[RAIL, (".inbox[aria-current=\"true\"]", "background")],
+        ),
+        ("stream row", BODY_INK, &[ROW]),
+        ("row time", (".srow .when", "color"), &[ROW]),
+        ("row sender", (".srow .from", "color"), &[ROW]),
+        ("row size", (".srow .size", "color"), &[ROW]),
+        (
+            "row chip",
+            (".tag", "color"),
+            &[ROW, (".tag", "background")],
+        ),
+        (
+            "row code",
+            (".tag.code", "color"),
+            &[ROW, (".tag.code", "background")],
+        ),
+        (
+            "row link",
+            (".tag.link", "color"),
+            &[ROW, (".tag", "background")],
+        ),
+        (
+            "row attachment",
+            (".tag.file", "color"),
+            &[ROW, (".tag", "background")],
+        ),
+        (
+            "new mark",
+            (".newmark", "color"),
+            &[(".newmark", "background")],
+        ),
+        ("empty state", (".empty", "color"), &[PAGE]),
+        ("problem", (".empty.problem", "color"), &[PAGE]),
+        ("problem in a panel", (".empty.problem", "color"), &[PANEL]),
+        // the wall
+        (
+            "sort",
+            (".sort", "color"),
+            &[(".wall .pane-head", "background")],
+        ),
+        (
+            "sort field",
+            (".sort select", "color"),
+            &[(".sort select", "background")],
+        ),
+        ("tile", BODY_INK, &[TILE]),
+        ("tile sender", (".tile-from", "color"), &[TILE]),
+        (
+            "tile age",
+            (".age", "color"),
+            &[TILE, (".age", "background")],
+        ),
+        (
+            "tile age new",
+            (".age[data-age=\"new\"]", "color"),
+            &[(".age[data-age=\"new\"]", "background")],
+        ),
+        (
+            "tile age idle",
+            (".age", "color"),
+            &[TILE, (".age[data-age=\"idle\"]", "background")],
+        ),
+        ("tile code", (".answer.code", "color"), &[TILE]),
+        ("tile link", (".answer.link", "color"), &[TILE]),
+        ("tile without an answer", (".answer.none", "color"), &[TILE]),
+        ("tile count", (".muted", "color"), &[TILE]),
+        // the shared inspector
+        (
+            "reader inbox",
+            BODY_INK,
+            &[(".reader .pane-head", "background")],
+        ),
+        (
+            "reader note",
+            (".note", "color"),
+            &[(".reader", "background")],
+        ),
+        (
+            "standalone link",
+            ("a", "color"),
+            &[(".reader", "background")],
+        ),
+        (
+            "meta label",
+            (".meta dt", "color"),
+            &[(".reader", "background")],
+        ),
+        ("panel label", (".label", "color"), &[PANEL]),
+        ("panel note", (".note", "color"), &[PANEL]),
+        ("link text", (".link .url", "color"), &[PANEL]),
+        ("attachment detail", (".link .url.plain", "color"), &[PANEL]),
+        ("code box", BODY_INK, &[(".codebox", "background")]),
+        ("history time", (".hist-pick .time", "color"), &[PANEL]),
+        (
+            "hovered history",
+            (".hist-pick .gap", "color"),
+            &[PANEL, (".hist-pick:hover", "background")],
+        ),
+        (
+            "open history mail",
+            (".hist-pick .gap", "color"),
+            &[PANEL, (".hist.current .hist-pick", "background")],
+        ),
+        ("tab", (".tab", "color"), &[PANEL]),
+        (
+            "chosen tab",
+            (".tab[aria-selected=\"true\"]", "color"),
+            &[PANEL],
+        ),
+        ("plain chip", (".sev", "color"), &[(".sev", "background")]),
+        (
+            "error chip",
+            (".sev.error", "color"),
+            &[PANEL, (".sev.error", "background")],
+        ),
+        (
+            "warning chip",
+            (".sev.warning", "color"),
+            &[PANEL, (".sev.warning", "background")],
+        ),
+        (
+            "info chip",
+            (".sev.info", "color"),
+            &[PANEL, (".sev.info", "background")],
+        ),
+        (
+            "clean chip",
+            (".sev.clean", "color"),
+            &[PANEL, (".sev.clean", "background")],
+        ),
+        (
+            "error chip in a finding",
+            (".sev.error", "color"),
+            &[FINDING, (".sev.error", "background")],
+        ),
+        (
+            "warning chip in a finding",
+            (".sev.warning", "color"),
+            &[FINDING, (".sev.warning", "background")],
+        ),
+        (
+            "info chip in a finding",
+            (".sev.info", "color"),
+            &[FINDING, (".sev.info", "background")],
+        ),
+        (
+            "clean chip in a finding",
+            (".sev.clean", "color"),
+            &[FINDING, (".sev.clean", "background")],
+        ),
+        ("finding rule", BODY_INK, &[FINDING]),
+        ("finding location", (".finding .loc", "color"), &[FINDING]),
+        ("snippet", BODY_INK, &[(".snip pre", "background")]),
+        ("toast", (".toast", "color"), &[(".toast", "background")]),
+    ];
+    let mut failures = Vec::new();
+    for (theme, tokens) in [("light", &light), ("dark", &dark)] {
+        // A rule's colour in this theme; `None` for a transparent layer.
+        let colour = |(selector, property): Rule| -> Option<[f64; 4]> {
+            let value = rules
+                .get(selector)
+                .and_then(|props| props.get(property))
+                .unwrap_or_else(|| panic!("no {property} in {selector}"));
+            if value == "transparent" {
+                return None;
+            }
+            let hex = match value.strip_prefix("var(").and_then(|v| v.strip_suffix(')')) {
+                Some(token) => tokens
+                    .get(token)
+                    .unwrap_or_else(|| panic!("{theme} has no {token}")),
+                None => value,
+            };
+            Some(rgba(hex))
+        };
+        let paint = |under: [f64; 3], top: [f64; 4]| -> [f64; 3] {
+            [0, 1, 2].map(|i| top[3] * top[i] + (1.0 - top[3]) * under[i])
+        };
+        for (what, ink, under) in pairs {
+            let mut layers = under.iter().filter_map(|rule| colour(*rule));
+            let base = layers
+                .next()
+                .unwrap_or_else(|| panic!("{what}: no background"));
+            assert_eq!(base[3], 1.0, "{what}: the lowest background must be opaque");
+            let background = layers.fold([base[0], base[1], base[2]], paint);
+            let text = paint(background, colour(*ink).expect("text has a colour"));
+            let (a, b) = (luminance(text), luminance(background));
+            let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
+            if ratio < 4.5 {
+                failures.push(format!("{theme} {what}: {ratio:.2}:1"));
+            }
+        }
+    }
+    assert!(failures.is_empty(), "below 4.5:1: {failures:#?}");
+}
+
+// ---------- mail search in the stream and the wall (issue #507, 2026-12-08) ----------
+
+/// One labelled search box in the status bar of both views, with the field
+/// it searches beside it; an inbox page has none.
+#[tokio::test]
+async fn the_search_box_sits_in_the_status_bar_of_both_views() {
+    let srv = start().await;
+    let controls = r#"<div class="search" role="search"><label class="search-label" for="search-q">Search mail</label><select id="search-kind" aria-label="Search in"><option value="containing">Everything</option><option value="from">Sender</option><option value="to">Recipient</option><option value="subject">Subject</option></select><input id="search-q" type="search" placeholder="Sender, recipient, subject or text" autocomplete="off" spellcheck="false"></div>"#;
+    for path in ["/", "/ui/wall"] {
+        let (_, page) = http_get_text(srv.http_addr, path).await;
+        let bar = page
+            .split_once(r#"<header id="status" class="bar">"#)
+            .and_then(|(_, rest)| rest.split_once("</header>"))
+            .unwrap()
+            .0;
+        assert!(bar.contains(controls), "{path}: {bar}");
+        assert_eq!(page.matches("id=\"search-q\"").count(), 1, "{path}");
+        assert!(
+            page.contains(
+                r#"<div class="search-note" id="search-note" role="status" hidden></div>"#
+            ),
+            "{path}"
+        );
+    }
+    let (_, inbox) = http_get_text(srv.http_addr, "/ui/inbox/searchless").await;
+    assert!(!inbox.contains("id=\"search-q\""));
+    // Its colours are theme tokens (their contrast is computed in
+    // `every_text_colour_reads_at_four_and_a_half_to_one`), and at phone
+    // width it takes a line of its own.
+    let (_, root) = http_get_text(srv.http_addr, "/").await;
+    let css = squeezed(style_element(&root));
+    assert!(css.contains(".search-note{margin:016px10px;padding:8px12px;border-radius:7px;background:var(--surface);border:1pxsolidvar(--accent);color:var(--fg);"), "{css}");
+    assert!(
+        css.contains(".search-note.problem{color:var(--err);"),
+        "{css}"
+    );
+    let phone = squeezed(block_after(
+        style_element(&root),
+        "@media (max-width: 680px)",
+    ));
+    assert!(
+        phone.contains(".search{flex-basis:100%;max-width:none;order:10;}"),
+        "{phone}"
+    );
+    let script = served_script(srv.http_addr).await;
+    assert!(script.contains("if (searchInput) bindSearch();"));
+    let bind = function_body(&script, "function bindSearch() {");
+    assert!(bind.contains("searchInput.addEventListener('input', searchEdited);"));
+    assert!(bind.contains("searchKind.addEventListener('change', searchEdited);"));
+}
+
+/// The box uses the existing route, named once, with every value encoded
+/// by `URLSearchParams`: the trimmed query, the chosen field, the offset,
+/// a 50-mail page and, for a scoped stream, one inbox per request. Requests
+/// are debounced by 250 ms, one is outstanding at a time, one action sends
+/// at most eight, and an answer for an older generation is dropped.
+#[tokio::test]
+async fn the_search_box_sends_bounded_requests_to_the_existing_route() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    assert_eq!(script.matches("/api/v1/search").count(), 1);
+    let url = function_body(&script, "function searchUrl(query, kind, inbox, start) {");
+    for needle in [
+        "const params = new URLSearchParams();",
+        "params.set('kind', kind);",
+        "params.set('query', query);",
+        "params.set('start', String(start));",
+        "params.set('limit', String(SEARCH_PAGE));",
+        "if (inbox !== null) params.set('inbox', inbox);",
+        "return '/api/v1/search?' + params.toString();",
+    ] {
+        assert!(url.contains(needle), "{needle}: {url}");
+    }
+    for needle in [
+        "const SEARCH_DELAY_MS = 250;",
+        "const SEARCH_PAGE = 50;",
+        "const SEARCH_BUDGET = 8;",
+    ] {
+        assert!(script.contains(needle), "{needle}");
+    }
+    let edited = function_body(&script, "function searchEdited() {");
+    for needle in [
+        "clearTimeout(search.timer);",
+        "search.gen++;",
+        "const query = searchInput.value.trim();",
+        "if (!query) {\n    endSearch();\n    return;\n  }",
+        "}, SEARCH_DELAY_MS);",
+    ] {
+        assert!(edited.contains(needle), "{needle}: {edited}");
+    }
+    // The old query's matches go at once, before the debounce, so no stale
+    // row stays painted or clickable under the new query.
+    let voided = edited.find("search.hits = new Map();").expect(edited);
+    assert!(edited.contains("search.byInbox = new Map();"), "{edited}");
+    assert!(voided < edited.find("SEARCH_DELAY_MS").unwrap(), "{edited}");
+    let kick = function_body(&script, "function kickSearch() {");
+    assert!(kick.contains(
+        "if (search.inflight || search.ready !== search.gen || search.started === search.gen) return;"
+    ));
+    assert!(kick.contains("search.scopes = mode === 'stream' && chosen.length ? chosen : [null];"));
+    let drive = function_body(&script, "async function driveSearch(gen) {");
+    for needle in [
+        "if (search.inflight || gen !== search.gen) return;",
+        "let budget = mode === 'wall' ? 1 : SEARCH_BUDGET;",
+        "while (budget > 0 && searchHasMore()) {",
+        "search.inflight = true;",
+        "search.inflight = false;",
+        "if (gen !== search.gen) {\n      kickSearch();\n      return;\n    }",
+    ] {
+        assert!(drive.contains(needle), "{needle}: {drive}");
+    }
+    // The first scan opens the newest mail only when no search is showing
+    // its results: that mail may not be one of them.
+    assert!(function_body(&script, "function onEnd() {").contains(
+        "if (first && mode === 'stream' && selectedId === null && !search.active && members.size) {"
+    ));
+    // Nothing but a person's edit or a click starts a search.
+    for owner in [
+        "function onArrival(s) {",
+        "async function readWall() {",
+        "function onEnd() {",
+    ] {
+        assert!(!function_body(&script, owner).contains("Search"), "{owner}");
+    }
+}
+
+/// Over real SMTP, the existing route answers exactly what the box sends:
+/// a `URLSearchParams` query with `+` for spaces and percent escapes finds
+/// the mail by subject, by text and by the envelope sender; the answer
+/// names each hit's stored id and inbox; a hostile subject comes back as
+/// JSON data; an inbox scope narrows it; and field syntax in a default
+/// search is refused by name, which the box shows as text.
+#[tokio::test]
+async fn the_existing_search_route_answers_what_the_box_sends() {
+    const IMG: &str = "<img src=x onerror=alert(1)>";
+    let srv = start().await;
+    send_headers(srv.smtp_addr, "search-a", &[], &format!("{IMG} Reset & go")).await;
+    send_headers(srv.smtp_addr, "search-b", &[], "Other subject").await;
+    let addr = srv.http_addr;
+    let get = |path: String| async move { http_json(addr, "GET", &path, None).await };
+    // `URLSearchParams` spells "<img src=x" as %3Cimg+src%3Dx.
+    let (st, body) =
+        get("/api/v1/search?kind=containing&query=%3Cimg+src%3Dx&start=0&limit=50".into()).await;
+    assert_eq!(st, 200, "{body}");
+    assert_eq!(body["messages_count"], 1, "{body}");
+    let hit = &body["messages"][0];
+    assert_eq!(hit["Username"], "search-a");
+    assert_eq!(hit["Subject"], format!("{IMG} Reset & go"));
+    let id = hit["ID"].as_str().unwrap().to_string();
+    let (_, stored) = http_json(
+        srv.http_addr,
+        "GET",
+        &format!("/api/v1/messages/{id}"),
+        None,
+    )
+    .await;
+    assert_eq!(stored["inbox"], "search-a", "the hit's ID is the stored id");
+    let (_, subject) =
+        get("/api/v1/search?kind=subject&query=reset+%26+go&start=0&limit=50".into()).await;
+    assert_eq!(subject["messages_count"], 1, "{subject}");
+    let (_, sender) =
+        get("/api/v1/search?kind=from&query=sender%40x.io&start=0&limit=50".into()).await;
+    assert_eq!(sender["messages_count"], 2, "{sender}");
+    let (_, scoped) =
+        get("/api/v1/search?kind=from&query=sender%40x.io&start=0&limit=50&inbox=search-b".into())
+            .await;
+    assert_eq!(scoped["messages_count"], 1, "{scoped}");
+    assert_eq!(scoped["messages"][0]["Username"], "search-b");
+    let (st, refused) =
+        get("/api/v1/search?kind=containing&query=go+to%3Ax&start=0&limit=50".into()).await;
+    assert_eq!(st, 400, "{refused}");
+    assert!(
+        refused["error"]
+            .as_str()
+            .unwrap()
+            .contains("unsupported search prefix")
+    );
+    // The box reads the count and the hits, and shows a refusal by name.
+    let script = served_script(srv.http_addr).await;
+    let take = function_body(&script, "function takeSearchPage(body) {");
+    assert!(
+        take.contains("search.total += body.messages_count;"),
+        "{take}"
+    );
+    assert!(
+        take.contains(
+            "if (!search.byInbox.has(hit.Username)) search.byInbox.set(hit.Username, hit);"
+        )
+    );
+    let drive = function_body(&script, "async function driveSearch(gen) {");
+    assert!(drive.contains("const refused = Boolean(result) && result.status === 400;"));
+    assert!(drive.contains(
+        "search.problem = refused && body && typeof body.error === 'string' ? body.error : '';"
+    ));
+    srv.stop().await;
+}
+
+/// The query, the counts and every returned field reach the page as text:
+/// the label is built from `el` nodes, the rows are the stream's own rows
+/// from stored summaries, and a hit the live list cannot join is counted,
+/// never painted from the search envelope's formatted fields.
+#[tokio::test]
+async fn search_text_is_painted_as_text_only() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    let label = function_body(&script, "function paintSearchNote(found) {");
+    assert!(
+        label.contains("const quoted = '“' + searchInput.value.trim() + '”';"),
+        "{label}"
+    );
+    assert!(label.contains("node.replaceChildren(...parts);"), "{label}");
+    for sink in [
+        "innerHTML",
+        "outerHTML",
+        "insertAdjacentHTML",
+        ".href",
+        "style",
+    ] {
+        assert!(!label.contains(sink), "{sink}: {label}");
+    }
+    let rows = function_body(&script, "function searchRows() {");
+    assert!(rows.contains("const s = summaryOf(hit.ID);"), "{rows}");
+    assert!(rows.contains("else missing++;"), "{rows}");
+    assert!(rows.contains("rows.sort(byReceipt);"), "{rows}");
+    assert!(rows.contains("rows: rows.slice(0, SEARCH_PAGE)"), "{rows}");
+    for state in [
+        "'Searching for ' + quoted + '…'",
+        "' was refused'",
+        "' failed. '",
+        "searchButton('Retry'",
+        "searchButton('Continue'",
+        "' · showing ' + found.rows.length + ' of ' + search.total",
+        "' arrived meanwhile; clear the search to see '",
+        "'No mail matches this search.'",
+        "'No inbox has mail matching this search.'",
+    ] {
+        assert!(script.contains(state), "the script lacks {state}");
+    }
+}
+
+/// Clearing the box returns at once to the live view: the search hold is
+/// released (the list then shows every receipt counted meanwhile, unless
+/// Pause still holds it), the content filters come back as they were, and
+/// on the wall the search's feed is closed and the ordinary tiles return.
+#[tokio::test]
+async fn clearing_the_search_returns_to_the_live_view() {
+    let srv = start().await;
+    let script = served_script(srv.http_addr).await;
+    let end = function_body(&script, "function endSearch() {");
+    for needle in [
+        "clearTimeout(search.timer);",
+        "search.active = false;",
+        "release('search');",
+        "if (mode === 'wall') closeFeed();",
+        "repaintView();",
+    ] {
+        assert!(end.contains(needle), "{needle}: {end}");
+    }
+    // The wall has no feed note: an interrupted search feed says so in the
+    // search note, with the same warning the stream shows (criterion 12).
+    let note = function_body(&script, "function paintSearchNote(found) {");
+    assert!(
+        note.contains("const gap = mode === 'wall' ? feedNoteText() : '';"),
+        "{note}"
+    );
+    assert!(
+        note.contains("if (gap) parts.push(el('span', 'warn', ' ' + gap));"),
+        "{note}"
+    );
+    let feed_note = function_body(&script, "function paintFeedNote() {");
+    assert!(
+        feed_note.contains("const text = feedNoteText();"),
+        "{feed_note}"
+    );
+    assert!(function_body(&script, "function feedNoteText() {").contains("if (interrupted) {"));
+    let paint = function_body(&script, "function paintStream() {");
+    assert!(paint.contains("for (const node of document.querySelectorAll('[data-filter]')) node.disabled = search.active;"));
+    assert!(paint.contains("const all = found ? found.rows : Array.from(source.values()).filter(matches).sort(byReceipt);"));
+    // A change of the stream's inbox chips re-scopes an active search.
+    assert!(script.contains("if (search.active) searchEdited();"));
+    // On the wall a search narrows the tiles to inboxes with a match, each
+    // showing that match, with the inbox's own count and activity.
+    let order = function_body(&script, "function wallOrder(now) {");
+    assert!(
+        order.contains("(search.active ? searchTiles() : wallItems)"),
+        "{order}"
+    );
+    // An inbox the wall list has not shown yet has an unknown count and
+    // activity: never "0 mails", and never the matching mail's age.
+    let tiles = function_body(&script, "function searchTiles() {");
+    assert!(
+        tiles.contains("count: base ? base.count : null,"),
+        "{tiles}"
+    );
+    assert!(
+        tiles.contains("latest: base ? base.latest : null,"),
+        "{tiles}"
+    );
+    let tile = function_body(&script, "function tile(item, now) {");
+    assert!(
+        tile.contains("item.count === null ? 'Count and activity not known yet' : plural(item.count, 'mail', 'mails')"),
+        "{tile}"
+    );
+    assert!(tile.contains("if (item.latest) {"), "{tile}");
+}
+
+// ---- The console script, executed ----
+//
+// The assertions above read the served script and stylesheet as text. The
+// four scenarios under `tests/ui_js/` run the served pages' own script: each
+// starts this crate's `swarmail` binary, sends mail over real SMTP, fetches
+// `/` or `/ui/wall`, builds a stand-in DOM from that page's markup and runs
+// the page's script against it, so a control that is never bound, a filter
+// that keeps the wrong rows or a pause that loses mail fails here. They need
+// Node (standard library only, no package); `SWARMAIL_NODE` names another
+// interpreter. A missing Node fails the test rather than skipping it: a
+// skipped proof would read as a passing one.
+
+fn run_ui_scenario(scenario: &str) {
+    let node = std::env::var("SWARMAIL_NODE").unwrap_or_else(|_| "node".to_string());
+    let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/ui_js")
+        .join(scenario);
+    let out = std::process::Command::new(&node)
+        .arg(&script)
+        .arg(env!("CARGO_BIN_EXE_swarmail"))
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap_or_else(|e| {
+            panic!(
+                "cannot run `{node}` for {scenario}: {e}. These tests need Node.js on PATH \
+                 (or SWARMAIL_NODE naming it)"
+            )
+        });
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(
+        out.status.success(),
+        "{scenario} failed ({}):\n{stdout}\n{stderr}",
+        out.status
+    );
+    assert!(
+        stdout.contains(": all passed") && !stdout.contains("FAIL "),
+        "{scenario} did not report a clean run:\n{stdout}\n{stderr}"
+    );
+}
+
+#[test]
+fn the_stream_runs_its_rows_filters_pause_inspector_and_clear() {
+    run_ui_scenario("stream.js");
+}
+
+#[test]
+fn the_wall_runs_its_tiles_sorts_idle_line_and_side_panel() {
+    run_ui_scenario("wall.js");
+}
+
+#[test]
+fn mail_search_runs_in_both_views_on_the_existing_route() {
+    run_ui_scenario("search.js");
+}
+
+#[test]
+fn the_scripts_ordered_races_hold_when_executed() {
+    run_ui_scenario("races.js");
 }

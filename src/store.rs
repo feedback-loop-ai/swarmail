@@ -43,6 +43,40 @@ use tokio::sync::broadcast::error::RecvError;
 /// the wait loop already performs (decision 0021).
 const WATCHER_CAP: usize = 16;
 
+/// One inbox of [`Store::inbox_newest_page`]: its name, count, the stamp
+/// at the back of its deque, and its newest mail by `(received_ms, id)`.
+pub type InboxNewest = (String, usize, Option<i64>, Option<Arc<Email>>);
+
+/// How many accepted mails a store-wide receiver may fall behind by before
+/// it lags: the webhook dispatcher and every store-wide feed read this one
+/// channel (decision 0148 §2 repairs a lagged feed with a fresh scan).
+const FIREHOSE_CAP: usize = 8192;
+
+#[cfg(test)]
+thread_local! {
+    /// Test seam (decision 0020 rule 4): a smaller firehose for the stores
+    /// built on this thread, so a test can make a store-wide receiver lag
+    /// with a handful of real SMTP deliveries instead of thousands. A
+    /// current-thread `#[tokio::test]` builds its server's store on the
+    /// test's own thread, so no other test sees the setting.
+    pub(crate) static FIREHOSE_CAP_SEAM: std::cell::Cell<Option<usize>> =
+        const { std::cell::Cell::new(None) };
+}
+
+/// The firehose's capacity: [`FIREHOSE_CAP`], or the test seam's.
+fn firehose_cap() -> usize {
+    #[cfg(test)]
+    if let Some(cap) = FIREHOSE_CAP_SEAM.with(std::cell::Cell::get) {
+        return cap;
+    }
+    FIREHOSE_CAP
+}
+
+/// How many store-wide feed scans may enumerate the retained ids at once
+/// (decision 0148 §2). A waiting scan has already subscribed, so waiting
+/// here loses nothing.
+pub const SCAN_JOBS: usize = 2;
+
 /// Test-only count of `Closed`-arm hits in `wait_for` — the deterministic
 /// no-spin instrument: one hit per release, hundreds of thousands under a
 /// reintroduced spin. Compiled out of the shipping binary like the seam.
@@ -205,6 +239,10 @@ pub struct Store {
     /// and the persist mutex already order commits, 0014), so a slow fsync
     /// never starves the parse of the next mail.
     parse_gate: Arc<tokio::sync::Semaphore>,
+    /// Admission to the store-wide feed's id enumeration (decision 0148
+    /// §2): [`SCAN_JOBS`] at once, on the blocking pool, so many browsers
+    /// reconnecting together cannot all walk a large store at once.
+    scan_gate: Arc<tokio::sync::Semaphore>,
     /// Test instrument: how many `parse_permit` calls found the gate full
     /// and so had to wait. A test reads it to know a session has reached the
     /// wait, rather than sleeping and hoping.
@@ -291,7 +329,7 @@ impl Store {
     }
 
     pub fn new(max_per_inbox: usize) -> Self {
-        let (global_tx, _) = broadcast::channel(8192);
+        let (global_tx, _) = broadcast::channel(firehose_cap());
         Self {
             reports: Service::default(),
             inboxes: DashMap::new(),
@@ -300,6 +338,7 @@ impl Store {
             global_tx,
             mutation: std::sync::Mutex::new(()),
             parse_gate: Arc::new(tokio::sync::Semaphore::new(parse_width())),
+            scan_gate: Arc::new(tokio::sync::Semaphore::new(SCAN_JOBS)),
             #[cfg(test)]
             parse_waits: std::sync::atomic::AtomicUsize::new(0),
             max_per_inbox,
@@ -982,27 +1021,84 @@ impl Store {
         out
     }
 
-    /// `(inbox, count, last_received_ms)` sorted by name (decision 0134 §7).
-    /// The stamp is the `received_ms` of the mail most recently stored, the
-    /// back of the deque: inserts push back and pruning pops the front, so
-    /// it is one O(1) read per inbox under the same shard lock `inboxes`
-    /// takes. `None` only if the inbox is empty at the read. It is the
-    /// server's ingest stamp, never a header date, and is never persisted.
-    pub fn inbox_summaries(&self) -> Vec<(String, usize, Option<i64>)> {
-        let mut out: Vec<(String, usize, Option<i64>)> = self
-            .inboxes
-            .iter()
-            .map(|e| {
-                let mails = e.value();
-                (
-                    e.key().clone(),
-                    mails.len(),
-                    mails.back().map(|mail| mail.received_ms),
-                )
+    /// The ids of every retained mail, in no particular order (decision
+    /// 0148 §2): the store-wide feed's scan list. Only the ids are cloned —
+    /// no mail is pinned while the feed later resolves them in batches, so
+    /// a mail removed meanwhile is simply not found. The walk takes the
+    /// index's shard read guards one at a time and holds none on return.
+    pub fn retained_ids(&self) -> Vec<String> {
+        self.index.iter().map(|entry| entry.key().clone()).collect()
+    }
+
+    /// [`Store::retained_ids`] for the store-wide feed: admitted by the
+    /// scan gate and run on the blocking pool, so a large store's walk never
+    /// occupies an async worker.
+    ///
+    /// The permit travels into the blocking closure and is released when the
+    /// walk ends, not when this future is dropped: a blocking task cannot be
+    /// cancelled, so a browser that disconnects mid-walk leaves the walk
+    /// running, and the gate must go on counting it. Otherwise repeated
+    /// disconnects could run more than [`SCAN_JOBS`] walks at once.
+    pub async fn retained_ids_offloaded(self: Arc<Self>) -> Vec<String> {
+        let permit = self
+            .scan_gate
+            .clone()
+            .acquire_owned()
+            .await
+            .expect("the scan gate is never closed");
+        Self::offload(move || {
+            let ids = self.retained_ids();
+            drop(permit);
+            ids
+        })
+        .await
+    }
+
+    /// Test seam: the store-wide feed's scan gate, so a test can hold every
+    /// scan after its feed subscribed and before it enumerates.
+    #[cfg(test)]
+    pub(crate) fn scan_gate(&self) -> Arc<tokio::sync::Semaphore> {
+        self.scan_gate.clone()
+    }
+
+    /// One page of the name-sorted inbox list with, per inbox, its count,
+    /// the stamp at the back of its deque (decision 0134 §7) and its newest
+    /// mail by `(received_ms, id)` (decision 0148 §5). The names are listed
+    /// and sorted first; each inbox is then read under one shard guard, so
+    /// its count, tail stamp and winner are one observation and only the
+    /// winner's `Arc` is cloned. An inbox emptied between the two reads is
+    /// left out, as a later listing would leave it out (0032), and the page
+    /// fills from the names after it: a page shorter than `limit` still
+    /// means the list has ended.
+    pub fn inbox_newest_page(&self, limit: usize, offset: usize) -> Vec<InboxNewest> {
+        let mut names: Vec<String> = self.inboxes.iter().map(|e| e.key().clone()).collect();
+        names.sort();
+        self.newest_of_names(names, limit, offset)
+    }
+
+    /// [`Store::inbox_newest_page`] over a given sorted name list, so a test
+    /// can name an inbox that no longer exists — the state a concurrent
+    /// clear leaves between the listing and the read.
+    fn newest_of_names(&self, names: Vec<String>, limit: usize, offset: usize) -> Vec<InboxNewest> {
+        names
+            .into_iter()
+            .skip(offset)
+            .filter_map(|name| {
+                self.inboxes.get(&name).map(|list| {
+                    let winner = list
+                        .iter()
+                        .max_by(|a, b| (a.received_ms, &a.id).cmp(&(b.received_ms, &b.id)))
+                        .cloned();
+                    (
+                        name.clone(),
+                        list.len(),
+                        list.back().map(|mail| mail.received_ms),
+                        winner,
+                    )
+                })
             })
-            .collect();
-        out.sort();
-        out
+            .take(limit)
+            .collect()
     }
 
     /// Whether `name` is a live inbox — one map lookup (issue #86). POP3's
@@ -1303,57 +1399,182 @@ mod tests {
         assert!(!store.has_inbox("pop"));
     }
 
-    /// The inbox summary carries the stamp of the mail most recently
-    /// stored (decision 0134 §7): after two inserts the second's, under a
-    /// cap of 1 the survivor's, and after a clear the inbox is absent.
+    /// `(name, count, tail stamp)` of every inbox, from the paged list.
+    fn tails(store: &Store) -> Vec<(String, usize, Option<i64>)> {
+        store
+            .inbox_newest_page(usize::MAX, 0)
+            .into_iter()
+            .map(|(name, count, tail, _)| (name, count, tail))
+            .collect()
+    }
+
+    /// The inbox list carries the stamp of the mail most recently stored
+    /// (decision 0134 §7): after two inserts the second's, under a cap of 1
+    /// the survivor's, and after a clear the inbox is absent.
     #[test]
-    fn inbox_summaries_carry_the_newest_retained_stamp() {
+    fn the_inbox_list_carries_the_newest_retained_stamp() {
         let store = Store::new(1);
-        assert!(store.inbox_summaries().is_empty());
+        assert!(tails(&store).is_empty());
         let mut first = email("1", "box", "a@x.io");
         first.received_ms = 100;
         let _ = store.insert(first);
-        assert_eq!(
-            store.inbox_summaries(),
-            vec![("box".to_string(), 1, Some(100))]
-        );
+        assert_eq!(tails(&store), vec![("box".to_string(), 1, Some(100))]);
         let mut second = email("2", "box", "a@x.io");
         second.received_ms = 200;
         let _ = store.insert(second);
         assert_eq!(
-            store.inbox_summaries(),
+            tails(&store),
             vec![("box".to_string(), 1, Some(200))],
             "the cap evicted the oldest; the survivor's stamp is served"
         );
         let mut other = email("3", "aaa", "a@x.io");
         other.received_ms = 50;
         let _ = store.insert(other);
-        let names: Vec<_> = store
-            .inbox_summaries()
-            .into_iter()
-            .map(|(name, _, _)| name)
-            .collect();
+        let names: Vec<_> = tails(&store).into_iter().map(|(name, _, _)| name).collect();
         assert_eq!(names, ["aaa", "box"], "sorted by name");
         store.clear("box").unwrap();
         store.clear("aaa").unwrap();
-        assert!(store.inbox_summaries().is_empty());
+        assert!(tails(&store).is_empty());
     }
 
     /// Under a roomy cap the deque holds both mails, so the stamp must come
     /// from the newest (back), not the oldest (front): a cap of 1 cannot
     /// tell the two apart.
     #[test]
-    fn inbox_summaries_stamp_is_the_newest_of_several_retained() {
+    fn the_inbox_list_stamp_is_the_newest_of_several_retained() {
         let store = Store::new(10);
         for (id, ms) in [("1", 100), ("2", 200)] {
             let mut mail = email(id, "box", "a@x.io");
             mail.received_ms = ms;
             let _ = store.insert(mail);
         }
+        assert_eq!(tails(&store), vec![("box".to_string(), 2, Some(200))]);
+    }
+
+    /// An inbox emptied between the name listing and its read (a concurrent
+    /// clear) is left out and the page fills from the names after it, so a
+    /// short page still means the end of the list. The name list is handed
+    /// in with the vanished name still on it, the state that clear leaves.
+    #[test]
+    fn a_vanished_inbox_does_not_shorten_its_page() {
+        let store = Store::new(0);
+        for (id, inbox) in [("1", "a"), ("2", "c"), ("3", "d")] {
+            store.insert(email(id, inbox, "x@x.io")).unwrap();
+        }
+        let listed: Vec<String> = ["a", "b", "c", "d"].map(String::from).to_vec();
+        let names = |page: Vec<InboxNewest>| -> Vec<String> {
+            page.into_iter().map(|(name, ..)| name).collect()
+        };
         assert_eq!(
-            store.inbox_summaries(),
-            vec![("box".to_string(), 2, Some(200))]
+            names(store.newest_of_names(listed.clone(), 2, 0)),
+            ["a", "c"]
         );
+        assert_eq!(
+            names(store.newest_of_names(listed.clone(), 2, 1)),
+            ["c", "d"]
+        );
+        assert_eq!(
+            names(store.newest_of_names(listed, 2, 2)),
+            ["c", "d"],
+            "the names after the offset fill the page"
+        );
+    }
+
+    /// Decision 0148 §5: the winner is the greatest `(received_ms, id)`,
+    /// not the deque's tail — inserted out of stamp order and with a tie —
+    /// while the tail stamp stays 0134's; count, tail and winner come from
+    /// one read, the page is by name, and an empty store pages nothing.
+    #[test]
+    fn the_newest_page_picks_the_greatest_stamp_and_id() {
+        let store = Store::new(0);
+        assert!(store.inbox_newest_page(10, 0).is_empty());
+        for (id, inbox, ms) in [
+            ("b-2", "beta", 500),
+            ("b-1", "beta", 100),
+            ("a-1", "alpha", 300),
+            ("a-3", "alpha", 300),
+            ("a-2", "alpha", 200),
+        ] {
+            let mut mail = email(id, inbox, "a@x.io");
+            mail.received_ms = ms;
+            store.insert(mail).unwrap();
+        }
+        let page = store.inbox_newest_page(10, 0);
+        let shape: Vec<(&str, usize, Option<i64>, &str)> = page
+            .iter()
+            .map(|(name, count, tail, winner)| {
+                (
+                    name.as_str(),
+                    *count,
+                    *tail,
+                    winner.as_ref().unwrap().id.as_str(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            shape,
+            [
+                ("alpha", 3, Some(200), "a-3"),
+                ("beta", 2, Some(100), "b-2"),
+            ]
+        );
+        let second = store.inbox_newest_page(1, 1);
+        assert_eq!(second.len(), 1);
+        assert_eq!(second[0].0, "beta");
+        assert!(store.inbox_newest_page(0, 0).is_empty());
+        assert!(store.inbox_newest_page(5, 9).is_empty());
+    }
+
+    /// The scan list names every retained mail once and forgets removed
+    /// and evicted mail (decision 0148 §2).
+    #[test]
+    fn retained_ids_follow_inserts_deletes_and_pruning() {
+        let store = Store::new(2);
+        assert!(store.retained_ids().is_empty());
+        for (id, inbox) in [("1", "a"), ("2", "a"), ("3", "a"), ("4", "b")] {
+            store.insert(email(id, inbox, "x@x.io")).unwrap();
+        }
+        store.delete("4").unwrap();
+        let mut ids = store.retained_ids();
+        ids.sort();
+        assert_eq!(ids, ["2", "3"], "1 was evicted by the cap, 4 deleted");
+    }
+
+    /// A scan keeps its admission until its walk ends, even when the feed
+    /// that asked for it is dropped (decision 0148 §2). A blocking walk
+    /// cannot be cancelled, so a permit released with the future would let
+    /// repeated disconnects run more than `SCAN_JOBS` walks at once.
+    /// Deterministic: the test write-locks the index shard of the one
+    /// stored mail, so the walk cannot finish until the test lets it.
+    #[tokio::test]
+    async fn a_dropped_scan_keeps_its_permit_until_the_walk_ends() {
+        let store = Arc::new(Store::new(0));
+        store.insert(email("held", "box", "x@x.io")).unwrap();
+        let shard = store.index.get_mut("held").expect("the mail is indexed");
+        let mut scan = Box::pin(store.clone().retained_ids_offloaded());
+        // One poll admits the scan and hands its walk to the blocking pool,
+        // where it waits for the shard the test holds.
+        tokio::select! {
+            biased;
+            _ = &mut scan => panic!("the walk cannot finish past the held shard"),
+            () = std::future::ready(()) => {}
+        }
+        assert_eq!(store.scan_gate.available_permits(), SCAN_JOBS - 1);
+        drop(scan);
+        assert_eq!(
+            store.scan_gate.available_permits(),
+            SCAN_JOBS - 1,
+            "the abandoned walk still counts against the gate"
+        );
+        drop(shard);
+        let all = tokio::time::timeout(
+            Duration::from_secs(10),
+            store.scan_gate.acquire_many(SCAN_JOBS as u32),
+        )
+        .await
+        .expect("the walk ends and returns its permit")
+        .expect("the scan gate is never closed");
+        drop(all);
     }
 
     /// Pruning follows acceptance order, never the timestamp (decision

@@ -366,9 +366,10 @@ naming the target and the cause), and a shutdown's undelivered backlog in
   mail is re-keyed once on the next request, no migration.
 - `GET /api/v1/inboxes/{inbox}/feed` — server-sent events, one `threads` event
   per change carrying the full thread view as JSON (the first event is the
-  snapshot; a lagging watcher is repaired with a recomputed view). The web UI
-  is built on these: `/ui/inbox/{inbox}` and `/ui/inbox/{inbox}/thread/{key}`
-  update live, no manual refresh.
+  snapshot; a lagging watcher is repaired with a recomputed view). The web
+  UI's inbox pages are built on these: `/ui/inbox/{inbox}` and
+  `/ui/inbox/{inbox}/thread/{key}` update live, no manual refresh. The
+  stream at `/` is built on `GET /api/v1/feed`, the wall on the inbox list.
 - `GET /api/v1/messages/{id}/projection` — a read-only projection for the web
   UI's run console (decision 0134): `{id, smtp_client_ip, smtp_helo,
   links, attachments}`, always those five members. `links` is `null` when the
@@ -381,6 +382,19 @@ naming the target and the cause), and a shutdown's undelivered backlog in
   `emails_dropped_total` (the `/metrics` counters) and each
   `GET /api/v1/inboxes` item carries `last_received_ms`, the server's stamp of
   the inbox's most recently stored mail.
+- `GET /api/v1/feed` — one server-sent feed across every inbox (decision 0148,
+  proposed), for the web UI's live stream at `/`: a `begin` event
+  (`{"reason":"initial"}`, or `{"reason":"lag"}` when the receiver fell
+  behind), every retained mail as `rows` events of at most 200 summaries,
+  `end` (`{}`), then one `arrival` event per accepted mail. A summary is
+  exactly `{id, inbox, received_ms, size, sender, subject, codes, links,
+  attachment_count, first_attachment}`: display strings are
+  `{text, truncated}` cut to 256 bytes, `codes` and `links` are
+  `{total, items}` with the first three. Keep one row per id: a mail accepted
+  while you connect may come in the scan and as an arrival. Mail removed
+  before you observed it is not replayed. Each `GET /api/v1/inboxes` item also
+  carries `newest`, the same summary of the inbox's latest-stamped mail (null
+  when it holds none) — what the inbox wall at `/ui/wall` paints per tile.
 - `GET /ui/message/{id}/preview[?remote=1]` — the run console's HTML preview
   document (decision 0135), for humans, not agents: the stored HTML
   as its own `text/html` page under its own CSP response header with a
