@@ -221,3 +221,9 @@ Accepted by the operator on 2026-11-17 ([0135](0135-preview-images.md), acceptan
 ## Dated pointer — 2026-12-08 (proposed 0148)
 
 Proposed [0148](0148-inbox-stream-wall.md) §5–§6 adds `newest` to every `GET /api/v1/inboxes` item beside §7's `last_received_ms`, which keeps its meaning (the stamp at the back of the inbox's deque), and adds the store-wide feed `GET /api/v1/feed`. Both carry a ten-member receipt summary of stored fields; the projection route's five members are unchanged. It also replaces the presentation assertions of the console's root page that 0148 lists, since `/` becomes the live stream. It is a proposal until the operator accepts it; this record's ruling stands as written until then.
+
+## Dated pointer — 2026-12-10 (0148 accepted)
+
+The operator accepted [0148](0148-inbox-stream-wall.md) on 2026-12-10. The
+extension of this record that the 2026-12-08 pointer above describes is now in
+force, limited to the two receipt summaries 0148 names.

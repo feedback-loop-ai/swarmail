@@ -67,6 +67,13 @@ bash scripts/seal-branch-test.sh       # the seal tool's keyless proof (0056)
 cargo deny check licenses              # permissive-only tree
 ```
 
+`cargo test --workspace --locked` needs Node.js 18 or later on PATH, or
+`SWARMAIL_NODE` naming one (accepted decision 0148): `tests/ui.rs` runs the
+four `tests/ui_js/` scenarios, which execute each served console page's own
+script against the candidate binary over real SMTP and HTTP. They use Node's
+standard library only, with no package and no lockfile, and a missing Node
+fails them rather than skipping them. Both CI test runners ship Node.
+
 ### Required status checks on main
 
 The operator's assistant read main branch protection through the GitHub API on 2026-10-24. That dated observation reports strict required checks, enforce_admins enabled, linear history required, and main CI green at dc1822a. The nine status check contexts required before a pull request merges to main are:

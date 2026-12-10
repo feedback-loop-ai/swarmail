@@ -298,3 +298,9 @@ Accepted by the operator on 2026-11-17 ([0135](0135-preview-images.md), acceptan
 ## Dated pointer — 2026-12-08 (proposed 0148)
 
 Proposed [0148](0148-inbox-stream-wall.md) §6 extends §7 of this record, as accepted 0134 did, for two read-only metadata summaries only: the store-wide feed `GET /api/v1/feed` and the `newest` member of `GET /api/v1/inboxes` may carry a mail's stored attachment count and its first listed part's filename (or content type when it has none). They carry no bytes, no hash and no calendar detail, and `Email.attachments` stays `#[serde(skip)]`. It is a proposal until the operator accepts it; this record's ruling stands as written until then.
+
+## Dated pointer — 2026-12-10 (0148 accepted)
+
+The operator accepted [0148](0148-inbox-stream-wall.md) on 2026-12-10. The
+extension of §7 of this record that the 2026-12-08 pointer above describes is now in
+force, limited to the two receipt summaries 0148 names.

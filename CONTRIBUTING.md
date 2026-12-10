@@ -20,6 +20,10 @@ copy of the check list, so it cannot drift from house rules.
 
 - Tests speak the real protocol against real servers — `tests/common/mod.rs`
   boots them; no mocks in the loop. Extend the suite that proves the code.
+- `cargo test` needs Node.js 18 or later on PATH (or `SWARMAIL_NODE` naming
+  one): `tests/ui.rs` runs the console's own script under Node's standard
+  library, and a missing Node fails those tests rather than skipping them
+  (decision 0148).
 - The coverage floor (`scripts/coverage-gate.sh`) is exactly 100% of lines,
   branches **and** functions — every missed count zero — and may rise, never
   fall; `coverage(off)` attributes are forbidden.

@@ -1,6 +1,6 @@
 # 0148 — A store-wide receipt feed and the newest mail on each inbox summary
 
-- **Status:** proposed
+- **Status:** accepted (operator, 2026-12-10 — "yes, accept 0148 with the Node requirement", given in chat in answer to the dispatcher's question whether the operator accepts this record, the Node test requirement included)
 - **Date:** 2026-12-08
 - **Scope:** Part of #507. The operator selected the stream and wall layouts. Acceptance of their server contracts belongs to the operator.
 - **Specification:** [Live stream and inbox wall](../../specs/inbox-stream-wall/spec.md), [plan](../../specs/inbox-stream-wall/plan.md), [tasks](../../specs/inbox-stream-wall/tasks.md).
@@ -44,3 +44,24 @@ The status-bar box consumes the existing Mailpit search envelope. Its default co
 A page holds up to 50 matches. The UI reads one page at a time and at most eight per user action. A scoped search uses one first page per selected inbox. Each request may scan its whole scope. The match count comes from messages_count. Reads at different offsets or in different inboxes have no common snapshot. Wall offers continuation so an older matching inbox behind a full page is reachable. It uses stored receipt summaries keyed by the matching ID for the tile’s answer.
 
 In the partial implementation’s `each_view_opens_at_most_one_feed`, extend the stream-only global-path assertion to allow Wall while a mail query is active. Ordinary Wall still polls without a feed. Wall search opens one global feed to recover historical summaries without a detail read per matching tile. Clear or navigation releases it. Preserve the single construction site and the existing inbox feed. The additional cost during Wall search is one scan and retained client summaries. Prove the connection count across repeated edits and verify an older hit uses its own stored answer.
+
+## Acceptance, 2026-12-10
+
+The operator accepted this decision on 2026-12-10 (status line above). The
+text above is as proposed and reads in the proposal's voice.
+
+Once the delivery pull request (#509) was open, the dispatcher asked
+"do you accept 0148, including the requirement that `cargo test` needs Node?" and recommended yes. The stated alternative was to run the four Node
+scenarios in CI only, at the cost of a local run not checking the page's
+script. The operator answered "yes, accept 0148 with the Node requirement".
+
+Acceptance therefore takes the ruling proposed above, the UI assertions it
+displaces and the mail search clarification, with one test requirement:
+`cargo test --workspace --locked` needs Node.js 18 or later on PATH, or
+`SWARMAIL_NODE` naming one, because `tests/ui.rs` runs the four
+`tests/ui_js/` scenarios that execute each served console page's own script.
+They use Node's standard library only, so no package, lockfile or crate
+enters the tree, and a missing Node fails them rather than skipping them. The
+house rules' Gates section and the contributor docs state the requirement.
+0110 §7 and 0134 are extended only as §6 states; no other accepted text
+changes.
