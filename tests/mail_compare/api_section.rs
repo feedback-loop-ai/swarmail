@@ -6793,6 +6793,31 @@ async fn destructive_cells(target: &str, lie: Lie, ops: &[Operation]) -> Destroy
 
 const BOTH: [Operation; 2] = [Operation::Delete, Operation::Clear];
 
+/// A cell as a failed check shows it: each row's phase, outcome, start
+/// and end on the run's clock in milliseconds, then the postcheck's
+/// findings. A row that timed out at the cell's five-second deadline is
+/// told apart from a wrong store this way (#510).
+fn rows_seen(rec: &api::CellRecord) -> String {
+    let rows = rec
+        .warmup
+        .iter()
+        .chain([&rec.measured])
+        .flat_map(|ran| &ran.rows)
+        .map(|r| {
+            format!(
+                "{:?}#{} {:?} {}..{} ms",
+                r.phase,
+                r.index,
+                r.outcome,
+                r.start_ns / 1_000_000,
+                r.end_ns / 1_000_000
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("; ");
+    format!("rows: {rows}; postcheck: {:?}", rec.postcheck)
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
     // The honest stores: every delete removed exactly its victim, and the
@@ -6859,13 +6884,19 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
             assert!(rec.postcheck.is_empty(), "{target} {lie:?} {}", rec.cell);
         }
         for rec in recs.iter().filter(lying) {
-            assert!(!rec.postcheck.is_empty(), "{target} {lie:?} {}", rec.cell);
+            assert!(
+                !rec.postcheck.is_empty(),
+                "{target} {lie:?} {}: {}",
+                rec.cell,
+                rows_seen(rec)
+            );
             let s = api::stats(&rec.measured, None);
             assert_eq!(
                 (s.exact, s.p50_ns),
                 (0, None),
-                "{target} {lie:?} {}",
-                rec.cell
+                "{target} {lie:?} {}: {}",
+                rec.cell,
+                rows_seen(rec)
             );
             // Every success the store answered is a wrong result; a later
             // victim a neighbour's collateral already took is a refusal.
@@ -6874,16 +6905,18 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
                     x.outcome,
                     Outcome::WrongResult { .. } | Outcome::Failed { .. }
                 )),
-                "{target} {lie:?} {}",
-                rec.cell
+                "{target} {lie:?} {}: {}",
+                rec.cell,
+                rows_seen(rec)
             );
             assert!(
                 rec.measured
                     .rows
                     .iter()
                     .any(|x| matches!(x.outcome, Outcome::WrongResult { .. })),
-                "{target} {lie:?} {}",
-                rec.cell
+                "{target} {lie:?} {}: {}",
+                rec.cell,
+                rows_seen(rec)
             );
         }
     }
