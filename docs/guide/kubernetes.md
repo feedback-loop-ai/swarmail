@@ -8,18 +8,20 @@ the chart packages the same binary with no configuration language of its own
 *accepted*). Install the published chart:
 
 ```
-helm install swarmail oci://ghcr.io/feedback-loop-ai/charts/swarmail --version 0.5.1 \
+helm install swarmail oci://ghcr.io/feedback-loop-ai/charts/swarmail --version 0.6.0 \
   --namespace swarmail --create-namespace
 helm test swarmail -n swarmail        # the /healthz hook, from a curl pod
 ```
 
-It runs the `:0.5.1` image. Chart `0.5.1` and its image exist once the
-`v0.5.1` tag's release run has published them. Until then, install from a
-checkout of `main` (below), which has carried the fix since 2026-12-07,
-rather than an earlier chart: v0.5.0 and every earlier release lock a JSON
-parser that a crafted MCP request can crash (RUSTSEC-2026-0650, see the
-[v0.5.1 notes](../releases/v0.5.1.md)).
-To track `main`, install from a checkout:
+It runs the `:0.6.0` image. Chart `0.6.0` and its image exist once the
+`v0.6.0` tag's release run has published them
+([v0.6.0 notes](../releases/v0.6.0.md)). Until then, install from a
+checkout of `main` (below), or chart `0.5.1`, which lacks the new console.
+Do not fall back to chart `0.5.0` or earlier: those releases lock a JSON
+parser that a crafted MCP request can crash (RUSTSEC-2026-0650,
+see the [v0.5.1 notes](../releases/v0.5.1.md)).
+To track `main`, the continuous build that moves with every change to the
+main branch, install from a checkout:
 
 ```
 git clone https://github.com/feedback-loop-ai/swarmail && cd swarmail
@@ -30,13 +32,13 @@ helm test swarmail -n swarmail        # the /healthz hook, from a curl pod
 
 The published charts are OCI `0.1.0`, which predates the startupProbe, the
 TLS settings, `networkPolicy.ingressPeers` and the listen configuration, and
-`0.2.0`, `0.3.0` and `0.4.0`, joined by `0.5.0` and `0.5.1` when the
-`v0.5.0` and `v0.5.1` release runs publish them; `0.1.1`, `0.1.2` and
-`0.1.3` were prepared and never published, and the publish guard never
-republishes a version (decision 0019). Charts `0.2.0` to `0.5.0` carry the
-`appVersion` of their own number, and the tree's chart `0.5.1` carries
-`appVersion` `0.5.1`, each aligned with the crate (decision 0051). The
-checkout install sets `image.tag=main` explicitly — and
+`0.2.0`, `0.3.0` and `0.4.0`, joined by `0.5.0`, `0.5.1` and `0.6.0` when
+the `v0.5.0`, `v0.5.1` and `v0.6.0` release runs publish them; `0.1.1`,
+`0.1.2` and `0.1.3` were prepared and never published, and the publish
+guard never republishes a version (decision 0019). Charts `0.2.0` to
+`0.5.1` carry the `appVersion` of their own number, and the tree's chart
+`0.6.0` carries `appVersion` `0.6.0`, each aligned with the crate (decision
+0051). The checkout install sets `image.tag=main` explicitly — and
 `image.pullPolicy=Always`, because `:main` moves: under the chart's default
 `IfNotPresent` a node that cached an older `:main` would keep running it.
 

@@ -35,8 +35,9 @@ updates live — no manual refresh, zero frontend dependencies.
 
 ## The stream and the wall
 
-The console has two views across every inbox, under the proposed decision
-[0148](../decisions/0148-inbox-stream-wall.md). The status bar links them.
+The console has two views across every inbox, under decision
+[0148](../decisions/0148-inbox-stream-wall.md), accepted on 2026-12-10. The
+status bar links them.
 
 **Stream**, at `/`, lists every mail in every inbox, newest first, and
 updates live. A row shows the time, the inbox, the sender, the subject, the
