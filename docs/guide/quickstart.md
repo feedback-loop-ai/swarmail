@@ -28,9 +28,9 @@ crafted MCP request can crash (RUSTSEC-2026-0650); v0.5.1 and later fix it
 ([v0.5.1 notes](../releases/v0.5.1.md)).
 
 **The continuous build.** `:main` is rebuilt from the main branch each
-time a change lands there and CI passes. Use it when you want the newest change and accept that the
-image under that tag moves; pin `:sha-<commit>` (or build locally) when you
-need the same build again:
+time a change lands there and CI passes. Use it when you want the newest
+change and accept that the image under that tag moves; pin `:sha-<commit>`
+(or build locally) when you need the same build again:
 
 ```
 docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:main

@@ -10,12 +10,12 @@ a minor release. The operator asked for it on 2026-12-12: "prepare v0.6.0".
 This is launch checklist item 6: a newcomer's first command should start a
 released, versioned image, not the rolling `:main` build.
 
-The release is cut from `main` at `a835e06` (#512): `v0.1.0` through
-`v0.5.1` are all on main's first-parent history, and main is the only line
-CI proves. No release branch was created. #510 (test-only) had not reached
-`origin/main` when this branch was prepared; if it lands before this
-merges, main is merged in (never rebased) and the notes' test-only
-paragraph is updated to name it.
+The release is cut from `main`: `v0.1.0` through `v0.5.1` are all on
+main's first-parent history, and main is the only line CI proves. No
+release branch was created. The branch was prepared on `a835e06` (#512);
+#514 (part of #510, test-only) landed while it was in review, so main
+(`ade9401`) is merged in, not rebased, and the notes name #514 with the
+other test-only work.
 
 ## What changes
 
@@ -24,8 +24,9 @@ paragraph is updated to name it.
   (`version`, `appVersion` and the Artifact Hub image), both client packages
   (`clients/playwright`, `clients/pytest`), both version labels on the
   landing page and the MCP `initialize` example. The served
-  `src/static/llms.txt` is unchanged: it names no release (the v0.5.1 review
-  removed the release line it would otherwise need). No dependency,
+  `src/static/llms.txt` names no release (the v0.5.1 review removed the
+  release line it would otherwise need), so its only change is the status
+  word below. No dependency,
   `evals/`, allowlist, script or workflow file changes. Receipts that
   recorded `0.5.0`, and `openapi.json`'s own `0.1.0`, stay as they are.
 - **The quickstart is pinned to the release.** Every first `docker run`
@@ -53,8 +54,8 @@ paragraph is updated to name it.
   stream, the old directory is behind a disclosure on it, the old deep
   links work), the Node.js 18 requirement for contributors, and, kept
   apart from product changes, the token publication (#503), the rulings on
-  #438 and #439 (#504), the results page (#508, 0147) and the test fix
-  (#512). Known limits name #511 for the open console follow-ups. It
+  #438 and #439 (#504), the results page (#508, 0147) and the test-only
+  work (#512, #514). Known limits name #511's open console follow-ups. It
   states the four unchanged guarantees (0001, 0002, 0003, 0005), the two
   decisions accepted since v0.5.1 (0147, 0148), the dated additions to
   0110, 0132, 0134, 0136 and 0146, and the three still proposed (0131,
@@ -62,47 +63,42 @@ paragraph is updated to name it.
 - **`docs/releases/v0.5.1.md`** stays append-only: its earlier bytes are an
   exact prefix of the new file. It gains a dated "Release cut — v0.6.0"
   pointer.
-- **Two guides corrected:** `docs/guide/rest-api.md` and
-  `docs/guide/threads-and-ui.md` called 0148 proposed; it was accepted on
-  2026-12-10.
+- **Three documents corrected:** `docs/guide/rest-api.md`,
+  `docs/guide/threads-and-ui.md` and the served `src/static/llms.txt` called
+  0148 proposed; it was accepted on 2026-12-10.
 
 ## Checks
 
-Run locally on this branch's tree (preparation commit `1c9e83f`, on
-`a835e06`), on 2026-12-12, on a shared host at load 40–57:
+**On the reviewed head** `87fddab` (tree `381e84a`, on `a835e06`):
+- The delivery run's verify step passed every house gate: fmt and clippy,
+  the full workspace tests with Node.js on `PATH` (so the four
+  `tests/ui_js/` console scenarios ran), the evals suites against the
+  candidate binary, every recipe compile with the pinned `brokkr`,
+  coverage at exactly 100% of lines, branches and functions with its
+  selftest, the publish-guard and seal proofs, and `cargo deny` licenses.
+- Five review members (correctness, guarantees, security, tests and an
+  independent one) found no defect in a frozen guarantee and no security
+  concern. Their low findings are fixed in the final commit: this body's
+  record, the preview route and 0148 §5's one-observation rule in the
+  notes, the polling sentence, the `src/` list, and `llms.txt`'s status
+  word for 0148.
+- The correctness member also ran `chart-verify.sh selftest`,
+  `positioning` and `verify` (the Helm render, including the README's
+  `:main` line) and `cargo publish --dry-run --locked`; all passed.
 
-- passed: `cargo fmt --check` (root and `evals/`), `cargo clippy
-  --workspace --all-targets --locked -D warnings`, the `--locked` binary
-  build, and the eval workspace's clippy and tests (780 passed) against that
-  binary through `SWARMAIL_BIN`;
-- passed: `cargo test --workspace --locked`, with Node.js 22 on PATH, so
-  the four `tests/ui_js/` console scenarios ran (`tests/ui.rs`, 74 passed).
-  The first full run failed two loopback tests in
-  `tests/link_reachability.rs` (a redirect probe read as unreachable at host
-  load 57). That suite then passed three times alone, and a second full run
-  passed every binary. Nothing in this branch touches that code;
-- passed: the exact coverage gate (100/100/100 lines, branches and
-  functions) and its selftest, the publish-guard and seal-branch proofs,
-  `cargo deny check licenses`, and the absence of `native-tls`;
-- passed: `chart-verify.sh selftest`, `chart-verify.sh history` against
-  `a835e06` (chart 0.5.1 -> 0.6.0), `positioning` (description, bump and
-  coherence) and the chart metadata read (`version=0.6.0`, `app=0.6.0`);
-- passed: `cargo package --locked --offline` packaged and built 0.6.0.
-
-**Not run here:** this sandbox has no network, no `helm` and no `brokkr`.
-That leaves three checks: `cargo publish --dry-run --locked` (it needs the
-crates.io index), the Helm render of `chart-verify.sh` (including the
-README's `:main` line), and every recipe compile with the pinned `brokkr`
-0.12.0. No gate or CI job runs the publish dry run, so as for v0.5.1 it
-needs to run on the operator's host on the final tree. The platform tests,
-port-80 test, Docker smoke and RustSec audit are CI's. Every required check
-must be green before merge.
+**On the final head**, after main (#514) was merged in and the review
+findings fixed, every house gate above runs again before the branch is
+pushed, together with `chart-verify.sh verify` and `cargo publish
+--dry-run --locked`. The platform tests, port-80 test, Docker smoke and
+RustSec audit are CI's, and every required check must be green before
+merge.
 
 ## After merge: the operator's release act
 
-The tag is not part of this PR, and the v0.5.1 delegation does not extend
-to it. **The operator signs the `v0.6.0` tag at this PR's merge commit on
-`main` and pushes it.**
+The tag is not part of this PR. On 2026-12-12 the operator asked for it to
+follow the merge ("ok, tag v0.6.0 when it's merged"): **the `v0.6.0` tag is
+signed with the operator's key at this PR's merge commit on `main` and
+pushed directly after the merge.**
 
 Merging creates a gap: from the merge until the tag run publishes, the
 README, the landing page and the guides tell newcomers to run
