@@ -6,12 +6,13 @@
 
 | Verb | What it does |
 |---|---|
-| `GET /api/v1/inboxes` | the live inbox list, sorted by name — `limit` (default 100, ≤ 250, refused above) and `offset` page it |
+| `GET /api/v1/inboxes` | the live inbox list, sorted by name — `limit` (default 100, ≤ 250, refused above) and `offset` page it; each item is `name`, `count`, `last_received_ms` and `newest` (below) |
 | `GET/DELETE /api/v1/inboxes/{inbox}/messages` | list newest-first (add `view=compact` for the compact agent view without bodies — see below); wipe the inbox |
 | `GET /api/v1/inboxes/{inbox}/await` | **block until arrival** — `to`/`from`/`subject`/`since_ms` filters, `count` (minimum one, even `count=0`), `limit`/`count` ≤ 250 (refused, never clamped), `timeout_ms` (≤ 60000: refused with 400 above, never clamped; a stopping server answers 503 `shutting down` instead of parking) |
 | `GET /api/v1/inboxes/{inbox}/assert` | exact-count assertion — `count=0` asserts an empty filter; never clamped — 200 or a named failure |
 | `GET /api/v1/inboxes/{inbox}/threads[/{key}]` | conversations, oldest first, stable keys |
 | `GET /api/v1/inboxes/{inbox}/feed` | SSE: one snapshot, then one event per accepted mail |
+| `GET /api/v1/feed` | SSE across every inbox: a scan of the retained mail, then one event per accepted mail (below) |
 | `POST /api/v1/inboxes/{inbox}/seed` | a fixture without SMTP — full parse + extraction; `html` preserved verbatim (supersedes `text`), CR/LF/NUL envelope fields refused |
 | `PUT /api/v1/inboxes/{inbox}/dns` | declare this inbox's offline DNS map (TXT records and temporary-failure names for DKIM, SPF and DMARC checks; decision 0120); replaces the server map for this inbox; see [deliverability](deliverability.md) |
 | `DELETE /api/v1/inboxes/{inbox}/dns` | clear it (idempotent); echoes the fallback, the server map else the default |
@@ -43,6 +44,38 @@ parentheses, IPv6 brackets and interior commas are kept while trailing
 sentence punctuation and unmatched closers are trimmed.
 `GET /api/v1/inboxes/{inbox}/count` is the exact-count read;
 `/openapi.json` serves the whole contract (3.1).
+
+## The store-wide feed and the newest mail per inbox
+
+Both are under the proposed decision
+[0148](../decisions/0148-inbox-stream-wall.md). They back the web UI's live
+stream and inbox wall (see [Threads and the live UI](threads-and-ui.md)).
+
+`GET /api/v1/feed` is one server-sent feed across every inbox. A connection
+first scans the store. The scan opens with a `begin` event whose data is
+`{"reason":"initial"}`. It sends every retained mail as `rows` events, each
+an array of at most 200 summaries, in no particular order. It closes with
+`end`, whose data is `{}`. After the scan, each accepted mail is one
+`arrival` event carrying its summary. The feed subscribes before it scans,
+so a mail accepted while you connect comes in the scan, as an arrival, or
+both: keep one row per id. A receiver that falls behind gets a fresh scan,
+opened by `{"reason":"lag"}`. Mail deleted, evicted or lost to a restart
+before you saw it is not replayed. The route takes no query key (400). It
+answers `GET`, and `HEAD` with the headers only; any other method gets 405.
+
+A summary has exactly `id`, `inbox`, `received_ms`, `size`, `sender`,
+`subject`, `codes`, `links`, `attachment_count` and `first_attachment`.
+`sender`, `subject` and `first_attachment` are `{"text": …, "truncated": …}`
+or null, and the text is at most 256 bytes. `first_attachment` is the first
+part's filename, else its content type. `codes` and `links` are
+`{"total": n, "items": […]}` with the first three. `attachment_count` is
+null when the attachment list is unknown and 0 when it is known to be empty.
+A summary carries no body, raw source, hash or analysis.
+
+Each item of `GET /api/v1/inboxes` carries `newest`: the same summary for
+the inbox's newest mail by `received_ms`, then id, or null when it holds
+none. It can name another mail than `last_received_ms` stamps, which is the
+one stored last.
 
 **Request bodies are capped at 2 MiB.** Every REST body — the seed, the
 webhook PUT, chaos, the shims' `DELETE /api/v1/messages` — is read through

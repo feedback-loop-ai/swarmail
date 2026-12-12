@@ -14,7 +14,7 @@
 mod preview;
 
 use crate::api::{
-    ApiError, AppState, DEFAULT_LIST_LIMIT, InboxPageQuery, bad_request, inbox_page, parse_query,
+    ApiError, AppState, DEFAULT_LIST_LIMIT, InboxPageQuery, bad_request, parse_query,
 };
 use crate::model::validate_inbox;
 use axum::Router;
@@ -99,28 +99,128 @@ fn page(title: &str, body: String) -> Html<String> {
 /// The run console's logo, inline (the page loads nothing from outside).
 const LOGO: &str = r##"<svg viewBox="0 0 150 150" aria-hidden="true"><rect x="6" y="6" width="138" height="138" rx="14" fill="none" stroke="#f0a232" stroke-width="8"/><rect x="35" y="47" width="80" height="56" rx="8" fill="none" stroke="#f0a232" stroke-width="9"/><path d="M35 63l40 26 40-26" fill="none" stroke="#f0a232" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="47" cy="30" r="7" fill="#7c5cff"/><circle cx="75" cy="30" r="7" fill="#7c5cff"/><circle cx="103" cy="30" r="8" fill="#f0a232"/></svg>"##;
 
-/// The run console (issue #355): one page for `/`, the inbox view and the
-/// thread view. No mail is rendered server-side. The `data-*` attributes are
-/// the only state the script needs (`#view` names the inbox and thread,
-/// `#inbox-rows` the page of the inbox list, `#panes` the pane to show before
-/// any script runs); everything else comes from the JSON API and the feed.
-/// `rail` is the first paint of the inbox pane, already escaped.
-fn console(title: &str, pane: &str, view_attrs: &str, open: &str, rail: String) -> Html<String> {
-    let title = esc(title);
-    let open = esc(open);
-    // `/` has no feed to follow; an inbox route connects as soon as the
-    // script runs. The script, never this text, says "Live".
-    let live = if pane == "inboxes" {
-        "Idle"
-    } else {
-        "Connecting"
+/// Which console a page is (issue #507): the live stream across every inbox
+/// at `/`, the inbox wall at `/ui/wall`, or one inbox and its conversations
+/// at the older deep links.
+#[derive(Clone, Copy, PartialEq)]
+enum View {
+    Stream,
+    Wall,
+    Inbox,
+}
+
+/// The status bar's view switch: ordinary links, so a reload or Back keeps
+/// the view, with the current one marked. An inbox page marks neither.
+fn view_links(view: View) -> String {
+    let mark = |this: View| {
+        if this == view {
+            r#" aria-current="page""#
+        } else {
+            ""
+        }
     };
+    format!(
+        r#"<nav class="views" aria-label="Views"><a href="/"{}>Stream</a><a href="/ui/wall"{}>Wall</a></nav>"#,
+        mark(View::Stream),
+        mark(View::Wall)
+    )
+}
+
+/// The status bar's mail search (issue #507), on the stream and the wall:
+/// one labelled box and the field it searches. The script sends the query
+/// to the existing `GET /api/v1/search`; an inbox page has no box.
+fn search_controls(view: View) -> &'static str {
+    match view {
+        View::Inbox => "",
+        View::Stream | View::Wall => {
+            r#"<div class="search" role="search"><label class="search-label" for="search-q">Search mail</label><select id="search-kind" aria-label="Search in"><option value="containing">Everything</option><option value="from">Sender</option><option value="to">Recipient</option><option value="subject">Subject</option></select><input id="search-q" type="search" placeholder="Sender, recipient, subject or text" autocomplete="off" spellcheck="false"></div>"#
+        }
+    }
+}
+
+/// The run console's page: one status bar over the panes of `main`. No mail
+/// is rendered server-side. The `data-*` attributes are the only state the
+/// script needs (`#view` names the view and, on an inbox page, the inbox and
+/// thread; `#inbox-rows` the page of the inbox list; `#panes` the pane to
+/// show before any script runs); everything else comes from the JSON API
+/// and the feed. `main` is already escaped.
+fn shell(title: &str, view: View, main: String) -> Html<String> {
+    let title = esc(title);
+    let views = view_links(view);
+    let search = search_controls(view);
     Html(format!(
         r#"<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="{CSP}"><title>{title} · Swarmail</title><link rel="icon" href="/favicon.svg" type="image/svg+xml"><style>{CSS}</style></head>
-<body class="app"><header id="status" class="bar"><div class="brand">{LOGO}Swarmail</div><div class="muted">Built for a program waiting on mail. · <a href="/">inboxes</a> · <a href="/llms.txt">llms.txt</a> · <a href="/openapi.json">openapi</a></div><div class="endpoints" aria-label="Listeners"><span class="ep" id="listener-smtp">SMTP <b>unknown</b></span><span class="ep" id="listener-pop3">POP3 <b>unknown</b></span><span class="ep" id="listener-http">HTTP <b>unknown</b></span></div><div class="stats tnum"><span title="Mail accepted over the store's lifetime"><b id="count-accepted">–</b> accepted (lifetime)</span><span class="dropped" title="Mail evicted by the per-inbox cap over the store's lifetime"><b id="count-dropped">–</b> dropped (evicted by cap, lifetime)</span></div><span class="spacer"></span><span class="chip chaos-unknown" id="chaos">Chaos unknown</span><span class="live" id="live"><span class="pulse"></span><span>{live}</span></span></header>
-<main id="panes" data-pane="{pane}">{rail}<section id="stream" class="pane stream" aria-label="Messages"><div class="pane-head"><button class="btn ghost back-rail" id="back-rail" type="button" aria-label="Back to inboxes">←</button><span class="stream-title" id="stream-title">{open}</span><span class="muted tnum" id="stream-count"></span><span class="spacer"></span><span id="clear-slot"></span></div><div id="view" class="msgs" {view_attrs}></div></section><section id="reader" class="pane reader" aria-label="Message"><div class="pane-head"><button class="btn ghost back" id="back" type="button">← Messages</button></div><div class="reader-body" id="reader-body"></div></section></main>
+<body class="app"><header id="status" class="bar"><div class="brand">{LOGO}Swarmail</div>{views}{search}<div class="muted">Built for a program waiting on mail. · <a href="/">inboxes</a> · <a href="/llms.txt">llms.txt</a> · <a href="/openapi.json">openapi</a></div><div class="endpoints" aria-label="Listeners"><span class="ep" id="listener-smtp">SMTP <b>unknown</b></span><span class="ep" id="listener-pop3">POP3 <b>unknown</b></span><span class="ep" id="listener-http">HTTP <b>unknown</b></span></div><div class="stats tnum"><span title="Mail accepted over the store's lifetime"><b id="count-accepted">–</b> accepted (lifetime)</span><span class="dropped" title="Mail evicted by the per-inbox cap over the store's lifetime"><b id="count-dropped">–</b> dropped (evicted by cap, lifetime)</span></div><span class="spacer"></span><span class="chip chaos-unknown" id="chaos">Chaos unknown</span><span class="live" id="live"><span class="pulse"></span><span>Connecting</span></span></header>
+{main}
 <div class="toast" id="toast" hidden></div><noscript><div class="card muted">This console is live and needs JavaScript; the JSON API works without it.</div></noscript><script>{SCRIPT}</script></body></html>"#
     ))
+}
+
+/// The reader pane every view shares. On the stream and the wall its head
+/// names the open mail's inbox and holds that inbox's Clear control.
+fn reader(view: View) -> &'static str {
+    match view {
+        View::Inbox => {
+            r#"<section id="reader" class="pane reader" aria-label="Message"><div class="pane-head"><button class="btn ghost back" id="back" type="button">← Messages</button></div><div class="reader-body" id="reader-body"></div></section>"#
+        }
+        View::Stream => {
+            r#"<section id="reader" class="pane reader" aria-label="Message"><div class="pane-head"><button class="btn ghost back" id="back" type="button">← Stream</button><span class="reader-inbox" id="reader-inbox"></span><span class="spacer"></span><span id="clear-slot"></span></div><div class="reader-body" id="reader-body"></div></section>"#
+        }
+        View::Wall => {
+            r#"<section id="reader" class="pane reader side" aria-label="Inbox"><div class="pane-head"><button class="btn ghost back" id="back" type="button" aria-label="Close the inbox and return to the wall">← Wall</button><span class="reader-inbox" id="reader-inbox"></span><span class="spacer"></span><span id="clear-slot"></span></div><div class="reader-body" id="reader-body"></div></section>"#
+        }
+    }
+}
+
+/// An inbox page (issue #355): the rail, the inbox's live thread list and
+/// the reader. `view_attrs` and `open` name the inbox; `rail` is the first
+/// paint of the inbox pane, already escaped.
+fn console(title: &str, view_attrs: &str, open: &str, rail: String) -> Html<String> {
+    let open = esc(open);
+    let reader = reader(View::Inbox);
+    shell(
+        title,
+        View::Inbox,
+        format!(
+            r#"<main id="panes" data-pane="stream">{rail}<section id="stream" class="pane stream" aria-label="Messages"><div class="pane-head"><button class="btn ghost back-rail" id="back-rail" type="button" aria-label="Back to inboxes">←</button><span class="stream-title" id="stream-title">{open}</span><span class="muted tnum" id="stream-count"></span><span class="spacer"></span><span id="clear-slot"></span></div><div id="view" class="msgs" {view_attrs}></div></section>{reader}</main>"#
+        ),
+    )
+}
+
+/// The stream (issue #507): every inbox's mail in one list, newest first,
+/// with its filters, the Live/Paused control and the paged inbox directory
+/// behind a disclosure, open when the request asked for a page of it.
+fn stream_console(rail: String, directory_open: bool) -> Html<String> {
+    let open = if directory_open { " open" } else { "" };
+    let reader = reader(View::Stream);
+    shell(
+        "stream",
+        View::Stream,
+        format!(
+            r#"<main id="panes" data-pane="stream" data-view="stream"><section id="stream" class="pane stream" aria-label="Every inbox"><div class="pane-head"><span class="stream-title">Every inbox</span><span class="muted tnum" id="stream-count"></span><span class="spacer"></span><button class="btn pause" id="pause" type="button" aria-pressed="false" disabled><span class="pulse"></span><span>Live</span></button></div><div class="filters"><div class="fgroup" id="inbox-chips" role="group" aria-label="Inboxes"></div><div class="fgroup" role="group" aria-label="Contents"><button class="fchip" type="button" data-filter="code" aria-pressed="false">Has a code</button><button class="fchip" type="button" data-filter="link" aria-pressed="false">Has a link</button><button class="fchip" type="button" data-filter="attachment" aria-pressed="false">Has an attachment</button><button class="btn ghost" id="clear-filters" type="button">Show all</button></div></div><div class="feed-note" id="feed-note" role="status" hidden></div><div class="search-note" id="search-note" role="status" hidden></div><details class="directory" id="directory"{open}><summary>Inbox directory</summary>{rail}</details><div id="view" class="srows" data-inbox="" data-view="stream"></div><div class="more" id="more-slot"></div></section>{reader}</main>"#
+        ),
+    )
+}
+
+/// The wall (issue #507): one tile per inbox, its sort and idle controls,
+/// and the side panel with the shared reader. The server chooses the empty
+/// sentence; the script only shows or hides it. The route domain, when one
+/// is configured, lets an empty tile show its routed address (0112).
+fn wall_console(state: &AppState) -> Html<String> {
+    let hidden = if state.store.inboxes().is_empty() {
+        ""
+    } else {
+        " hidden"
+    };
+    let domain = esc(state.route_domain.as_deref().unwrap_or(""));
+    let reader = reader(View::Wall);
+    shell(
+        "wall",
+        View::Wall,
+        format!(
+            r#"<main id="panes" data-pane="wall" data-view="wall" data-open="false"><section id="wall" class="pane wall" aria-label="Inbox wall"><div class="pane-head"><span class="stream-title">Inbox wall</span><span class="muted tnum" id="wall-total"></span><span class="spacer"></span><label class="sort">Sort <select id="wall-sort"><option value="latest">Latest activity</option><option value="name">Name</option><option value="count">Most mail</option></select></label><button class="fchip" type="button" id="hide-idle" aria-pressed="false">Hide idle</button></div><div class="empty" id="wall-empty"{hidden}>No inboxes yet — point SMTP at this server and send something.</div><div class="empty problem" id="wall-note" hidden></div><div class="search-note" id="search-note" role="status" hidden></div><div id="view" class="tiles" data-inbox="" data-view="wall" data-route-domain="{domain}"></div></section>{reader}</main>"#
+        ),
+    )
 }
 
 /// The inbox pane's first paint: one link per inbox of the page, the open one
@@ -129,13 +229,15 @@ fn console(title: &str, pane: &str, view_attrs: &str, open: &str, rail: String) 
 /// name would otherwise be read as a fragment or query, and `a#b` would link
 /// to `a`); the visible text stays escaped HTML.
 fn rail(state: &AppState, limit: usize, offset: usize, open: &str) -> String {
-    let total = state.store.inboxes().len();
+    // The rail's first paint needs names and counts only: the cheap read,
+    // never the per-inbox newest-mail walk of the JSON list.
+    let all = state.store.inboxes();
+    let total = all.len();
     let mut rows = String::new();
-    for summary in inbox_page(&state.store, limit, offset) {
-        let href = utf8_percent_encode(&summary.name, NON_ALPHANUMERIC);
-        let label = esc(&summary.name);
-        let count = summary.count;
-        let current = if summary.name == open {
+    for (name, count) in all.into_iter().skip(offset).take(limit) {
+        let href = utf8_percent_encode(&name, NON_ALPHANUMERIC);
+        let label = esc(&name);
+        let current = if name == open {
             r#" aria-current="true""#
         } else {
             ""
@@ -165,6 +267,7 @@ fn rail(state: &AppState, limit: usize, offset: usize, open: &str) -> String {
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(index))
+        .route("/ui/wall", get(wall))
         .route("/ui/inbox/{inbox}", get(inbox_view))
         .route("/ui/inbox/{inbox}/thread/{key}", get(thread_view))
         .route("/ui/message/{id}", get(message_view))
@@ -327,20 +430,25 @@ fn preview_response(
     }
 }
 
-/// The console on `/`, paged like `/api/v1/inboxes` (decision 0044 §3, issue
-/// #91): the same closed `limit`/`offset` query, the same default and cap.
-/// An empty store says so; an empty page beyond the end says only that. No
-/// inbox is open, so the stream pane says to pick one.
+/// The stream on `/`. Its inbox directory is paged like `/api/v1/inboxes`
+/// (decision 0044 §3, issue #91): the same closed `limit`/`offset` query,
+/// the same default and cap. An empty store says so; an empty page beyond
+/// the end says only that. Paging the directory never limits the stream.
 async fn index(State(state): State<AppState>, raw: RawQuery) -> Result<Html<String>, ApiError> {
-    let q: InboxPageQuery = parse_query(raw.0.as_deref().unwrap_or(""), "inboxes")?;
+    let query = raw.0.as_deref().unwrap_or("");
+    let q: InboxPageQuery = parse_query(query, "inboxes")?;
     let (limit, offset) = q.page().map_err(bad_request)?;
-    Ok(console(
-        "inboxes",
-        "inboxes",
-        r#"data-inbox="""#,
-        "",
+    Ok(stream_console(
         rail(&state, limit, offset, ""),
+        !query.is_empty(),
     ))
+}
+
+/// The wall on `/ui/wall`. It takes no query (decision 0048 §4's closed
+/// rule for UI routes that have none).
+async fn wall(State(state): State<AppState>, raw: RawQuery) -> Result<Html<String>, ApiError> {
+    let crate::api::ViewQuery {} = parse_query(raw.0.as_deref().unwrap_or(""), "wall")?;
+    Ok(wall_console(&state))
 }
 
 /// The index's navigation. A positive page links back (saturating at the
@@ -380,7 +488,6 @@ async fn inbox_view(
     validate_inbox(&inbox).map_err(bad_request)?;
     Ok(console(
         &inbox,
-        "stream",
         &format!(r#"data-inbox="{}""#, esc(&inbox)),
         &inbox,
         rail(&state, DEFAULT_LIST_LIMIT, 0, &inbox),
@@ -395,7 +502,6 @@ async fn thread_view(
     validate_inbox(&inbox).map_err(bad_request)?;
     Ok(console(
         "thread",
-        "stream",
         &format!(
             r#"data-inbox="{}" data-thread="{}""#,
             esc(&inbox),
@@ -500,8 +606,9 @@ fn render_message(
         .links
         .iter()
         .map(|l| {
-            let l = esc(l);
-            format!(r#"<div class="card mono"><a href="{l}" rel="noreferrer">{l}</a></div>"#)
+            // Shown and selectable, never a link: the address came from
+            // the mail (decision 0148, as in the console).
+            format!(r#"<div class="card mono">{}</div>"#, esc(l))
         })
         .collect::<String>();
     let codes = email

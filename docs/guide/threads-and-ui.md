@@ -33,6 +33,37 @@ watcher that powers `await`. The human UI at `/ui/inbox/{inbox}` and
 `/ui/inbox/{inbox}/thread/{key}` is a thin shell over these endpoints and
 updates live — no manual refresh, zero frontend dependencies.
 
+## The stream and the wall
+
+The console has two views across every inbox, under the proposed decision
+[0148](../decisions/0148-inbox-stream-wall.md). The status bar links them.
+
+**Stream**, at `/`, lists every mail in every inbox, newest first, and
+updates live. A row shows the time, the inbox, the sender, the subject, the
+stored codes and links, and the size. Mail that arrives after the page
+loaded is marked new. Inbox chips and the code, link and attachment filters
+narrow the list. **Pause** holds the list still while mail keeps arriving
+and counts the new mail; Resume shows each one once, even one removed from
+the store since. After a reconnect the stream says that mail removed while
+it was disconnected may be missing. The stream reads
+[`GET /api/v1/feed`](rest-api.md#the-store-wide-feed-and-the-newest-mail-per-inbox).
+The paged inbox directory sits behind a disclosure.
+
+**Wall**, at `/ui/wall`, shows one tile per inbox, from the `newest` field
+of `GET /api/v1/inboxes`. A tile shows the newest mail's subject and sender,
+and its first code, else its first link, else its first attachment. Its age
+reads "new" under a minute, then minutes up to ten, then "idle". Sort by
+latest activity, name or count, and hide idle inboxes. Outside a search, the
+wall reads the inbox list every two seconds and opens no feed.
+
+A row or a tile opens the same reader, with that inbox's history and the
+time between its mails. The search box in the status bar of both views
+searches the mail itself through the existing `GET /api/v1/search`. While a
+search runs on the wall, it opens the store-wide feed to show each match's
+own code or link. An inbox named `.` or `..` is listed, but a browser cannot
+put that name in a request path, so the reader shows no history or Clear
+for it.
+
 ## The HTML preview and remote content
 
 The reader's **Preview** tab, and the HTML section of the standalone page

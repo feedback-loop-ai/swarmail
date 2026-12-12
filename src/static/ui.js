@@ -9,6 +9,10 @@ const view = document.getElementById('view');
 const inbox = view.dataset.inbox;
 const threadKey = view.dataset.thread || null;
 const panes = document.getElementById('panes');
+// Which console this page is: the live stream across every inbox (`/`), the
+// inbox wall (`/ui/wall`), or one inbox and its conversations (the older
+// deep links, which keep their own feed and rail).
+const mode = view.dataset.view === 'stream' || view.dataset.view === 'wall' ? view.dataset.view : 'inbox';
 
 const TICK_MS = 2000;
 const CACHE_MAX = 512;
@@ -39,8 +43,23 @@ function button(className, text, onclick) {
   return node;
 }
 
-function api(path) {
-  return '/api/v1/inboxes/' + encodeURIComponent(inbox) + '/' + path;
+// An inbox route: the page's own inbox unless another is named. Every
+// caller first checks that the name is addressable.
+function api(path, name) {
+  return '/api/v1/inboxes/' + encodeURIComponent(name === undefined ? inbox : name) + '/' + path;
+}
+
+// Whether the browser can send a request whose path names this inbox. An
+// inbox may be named "." or "..", and the browser resolves such a path
+// segment (percent-encoded or not) before it sends the request, which would
+// then reach another route. Such an inbox is listed and its mail can be
+// read by id, but the console reads no history for it and offers no Clear.
+function addressable(name) {
+  return name !== '.' && name !== '..';
+}
+
+function unaddressableNote(name) {
+  return 'A browser cannot send a request for an inbox named “' + name + '”. Its history and Clear are not shown here.';
 }
 
 function chip(severity, text) {
@@ -56,6 +75,12 @@ function toast(message) {
   toastTimer = setTimeout(() => {
     node.hidden = true;
   }, 1800);
+}
+
+// A two-state control (a filter, or Live/Paused): its state is the
+// pressed attribute, which assistive technology reads as a toggle.
+function setPressed(node, on) {
+  node.setAttribute('aria-pressed', String(on));
 }
 
 function copyControl(text, what) {
@@ -215,6 +240,7 @@ function setLive(state) {
     ['retry', ['live live-retry', 'Reconnecting']],
     ['off', ['live live-off', 'Offline']],
     ['idle', ['live', 'Idle']],
+    ['polled', ['live live-on', 'Live · every 2 s']],
   ]);
   const [className, text] = states.get(state);
   const node = $('live');
@@ -224,12 +250,15 @@ function setLive(state) {
 
 // ---------- inboxes ----------
 
+// The paged inbox rail: a pane of its own on an inbox page, and the inbox
+// directory behind a disclosure on the stream. The wall has none.
 const railRows = $('inbox-rows');
 const railEmpty = $('inbox-empty');
 const railNote = $('inbox-note');
 const railFilter = $('inbox-filter');
-const railLimit = railRows.dataset.limit;
-const railOffset = railRows.dataset.offset;
+const railLimit = railRows ? railRows.dataset.limit : null;
+const railOffset = railRows ? railRows.dataset.offset : null;
+const directory = $('directory');
 
 let railList = [];
 let polled = false;
@@ -348,7 +377,13 @@ function applyPoll(list) {
   saveSeen();
   railNote.hidden = true;
   renderRail();
-  paintHeader();
+  if (mode === 'inbox') paintHeader();
+}
+
+// The rail is read while it can be seen: always on an inbox page, and on
+// the stream only while its directory is open.
+function railWanted() {
+  return Boolean(railRows) && (mode === 'inbox' || (directory !== null && directory.open));
 }
 
 async function readInboxes() {
@@ -363,9 +398,16 @@ async function readInboxes() {
   }
 }
 
-railFilter.addEventListener('input', () => {
-  if (polled) renderRail();
-});
+if (railFilter) {
+  railFilter.addEventListener('input', () => {
+    if (polled) renderRail();
+  });
+}
+if (directory) {
+  directory.addEventListener('toggle', () => {
+    if (directory.open) readInboxes();
+  });
+}
 
 // ---------- enrichment: projection and report, one request at a time ----------
 
@@ -518,20 +560,39 @@ function paintHeader() {
 }
 
 let clearKey = null;
+// The inbox the armed confirmation names. A confirmation is for that inbox
+// only: if the open inbox changes before it is confirmed, it lapses.
+let clearTarget = null;
+
+// The inbox a Clear would empty: this page's inbox, or on the stream and
+// the wall the inbox of the open mail. None for an inbox the browser cannot
+// put in a request path, so no Clear is offered or sent for it.
+function clearScope() {
+  const scope = mode === 'inbox' ? inbox : history.inbox;
+  return scope !== null && addressable(scope) ? scope : null;
+}
+
+// How many mails the scope holds, as far as this page knows.
+function scopeCount() {
+  if (mode !== 'inbox') return history.total === null ? 0 : history.total;
+  const total = inboxCounts.get(inbox);
+  return typeof total === 'number' ? total : heldCount();
+}
 
 function renderClear() {
   const slot = $('clear-slot');
-  if (!inbox || heldCount() === 0) {
+  const scope = clearScope();
+  const n = scopeCount();
+  if (!scope || (mode === 'inbox' ? heldCount() === 0 : n === 0)) {
     clearState = 'idle';
+    clearTarget = null;
     if (clearKey !== 'none') slot.replaceChildren();
     clearKey = 'none';
     return;
   }
-  const total = inboxCounts.get(inbox);
-  const n = typeof total === 'number' ? total : heldCount();
   // The poll repaints the header every tick: keep the buttons (and the
   // focus on them) unless what they say changed.
-  const key = clearState + ':' + n;
+  const key = clearState + ':' + n + ':' + scope;
   if (key === clearKey) return;
   clearKey = key;
   slot.replaceChildren();
@@ -539,11 +600,12 @@ function renderClear() {
     slot.appendChild(el('span', 'muted', 'Clearing…'));
   } else if (clearState === 'armed') {
     const confirm = el('span', 'confirm');
-    confirm.appendChild(el('span', 'muted', 'Clear ' + n + '?'));
+    confirm.appendChild(el('span', 'muted', 'Clear ' + n + (mode === 'inbox' ? '' : ' from ' + scope) + '?'));
     confirm.appendChild(button('btn', 'Clear', clearInbox));
     confirm.appendChild(
       button('btn ghost', 'Keep', () => {
         clearState = 'idle';
+        clearTarget = null;
         renderClear();
       })
     );
@@ -553,19 +615,28 @@ function renderClear() {
     slot.appendChild(
       button('btn ghost', 'Clear inbox', () => {
         clearState = 'armed';
+        clearTarget = scope;
         renderClear();
       })
     );
   }
 }
 
-// The only write the console makes. The stream is repainted from the
-// server's next answer, never optimistically.
+// The only write the console makes, to the inbox the confirmation named
+// and only while that inbox is still the open one. The views are repainted
+// from the server's next answer, never optimistically.
 async function clearInbox() {
+  const target = clearTarget;
+  if (target === null || target !== clearScope()) {
+    clearState = 'idle';
+    clearTarget = null;
+    renderClear();
+    return;
+  }
   clearState = 'busy';
   renderClear();
   try {
-    const response = await fetch(api('messages'), { method: 'DELETE' });
+    const response = await fetch(api('messages', target), { method: 'DELETE' });
     if (!response.ok) throw new Error('clear');
   } catch (e) {
     clearState = 'failed';
@@ -573,7 +644,13 @@ async function clearInbox() {
     return;
   }
   clearState = 'idle';
-  await load();
+  clearTarget = null;
+  if (mode === 'inbox') {
+    await load();
+  } else {
+    refreshHistory();
+    if (mode === 'wall') readWall();
+  }
 }
 
 function notice(text, problem) {
@@ -702,6 +779,10 @@ function paintStreamNote(text, problem) {
 let paintSeq = 0;
 
 async function load() {
+  if (!addressable(inbox)) {
+    paintStreamNote(unaddressableNote(inbox), true);
+    return;
+  }
   const seen = paintSeq;
   let result;
   try {
@@ -758,9 +839,202 @@ function select(id, show) {
     if (rowId === id) row.classList.remove('fresh');
   }
   if (show) panes.dataset.pane = 'reader';
+  if (mode !== 'inbox') {
+    newIds.delete(id);
+    const known = summaryOf(id);
+    if (known) openHistory(known.inbox);
+    readMail(id);
+    schedulePaint();
+  }
   enrich(id, true);
   pump();
   paintReader();
+}
+
+// ---------- the open mail and its inbox's history (stream and wall) ----------
+
+const HISTORY_PAGE = 100;
+const MAIL_MAX = 256;
+const goneIds = new Set();
+const mailFailed = new Set();
+let mailReading = null;
+
+// The whole stored mail for the reader, read once by id from the existing
+// message route. A 404 is final; anything else is retried on the tick.
+async function readMail(id) {
+  if (mailById.has(id) || goneIds.has(id) || mailReading === id) return;
+  mailReading = id;
+  try {
+    const result = await readJson('/api/v1/messages/' + encodeURIComponent(id));
+    if (result.status === 404) {
+      goneIds.add(id);
+      mailFailed.delete(id);
+    } else if (result.status === 200 && result.body && result.body.id === id) {
+      keepMail(result.body);
+      mailFailed.delete(id);
+    } else {
+      mailFailed.add(id);
+    }
+  } catch (e) {
+    mailFailed.add(id);
+  } finally {
+    if (mailReading === id) mailReading = null;
+  }
+  if (id === selectedId) paintReader();
+}
+
+// A bounded cache of whole mails; the open one is never evicted.
+function keepMail(email) {
+  mailById.delete(email.id);
+  mailById.set(email.id, email);
+  const open = mailById.get(selectedId);
+  while (mailById.size > MAIL_MAX) mailById.delete(mailById.keys().next().value);
+  if (open && !mailById.has(selectedId)) mailById.set(selectedId, open);
+}
+
+// One inbox's stored mail, newest first, in bounded pages of its existing
+// message list. `token` makes a late answer for an earlier inbox (or an
+// earlier refresh) harmless.
+const history = { inbox: null, items: [], total: null, failed: false, loading: false, again: false, token: 0 };
+
+function openHistory(name) {
+  if (history.inbox === name) return;
+  history.inbox = name;
+  history.items = [];
+  history.total = null;
+  history.failed = false;
+  // A read still out for the previous inbox is void: the token drops its
+  // answer, so it must not hold the loader or the queued refresh either.
+  history.loading = false;
+  history.again = false;
+  history.token++;
+  clearState = 'idle';
+  clearTarget = null;
+  // The previous inbox's Clear goes at once; this inbox's comes with its
+  // history.
+  renderClear();
+  $('reader-inbox').textContent = name;
+  refreshHistory();
+}
+
+function byReceipt(a, b) {
+  if (a.received_ms !== b.received_ms) return b.received_ms - a.received_ms;
+  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+}
+
+// Re-read the pages already shown (at least one, at most the list's cap) and
+// replace the history with the answer; a refresh asked for while one runs
+// runs once more after it.
+async function refreshHistory() {
+  if (history.inbox === null || !addressable(history.inbox)) return;
+  if (history.loading) {
+    history.again = true;
+    return;
+  }
+  history.loading = true;
+  const token = history.token;
+  const want = Math.min(LIST_CAP, Math.max(HISTORY_PAGE, history.items.length));
+  try {
+    const result = await readJson(api('messages?limit=' + want + '&offset=0', history.inbox));
+    if (token !== history.token) return;
+    if (result.status !== 200 || !result.body || !Array.isArray(result.body.emails)) throw new Error('history');
+    history.items = result.body.emails.filter((email) => email && typeof email.id === 'string').sort(byReceipt);
+    history.total = typeof result.body.total === 'number' ? result.body.total : history.items.length;
+    history.failed = false;
+    for (const email of history.items) keepMail(email);
+    noticeRemoved();
+  } catch (e) {
+    if (token === history.token) history.failed = true;
+  } finally {
+    if (token === history.token) history.loading = false;
+  }
+  if (token !== history.token) return;
+  renderClear();
+  // A mail the refresh found removed gets the reader's not-found state; an
+  // open mail repaints only its top, keeping the preview frame.
+  if (topZone && mailById.has(selectedId)) paintTop();
+  else if (selectedId !== null) paintReader();
+  if (history.again) {
+    history.again = false;
+    refreshHistory();
+  }
+}
+
+// The next page of older mail, merged by id.
+async function olderHistory() {
+  if (history.inbox === null || !addressable(history.inbox) || history.loading) return;
+  history.loading = true;
+  const token = history.token;
+  try {
+    const result = await readJson(api('messages?limit=' + HISTORY_PAGE + '&offset=' + history.items.length, history.inbox));
+    if (token !== history.token) return;
+    if (result.status !== 200 || !result.body || !Array.isArray(result.body.emails)) throw new Error('history');
+    const merged = new Map(history.items.map((email) => [email.id, email]));
+    for (const email of result.body.emails) if (email && typeof email.id === 'string') merged.set(email.id, email);
+    history.items = Array.from(merged.values()).sort(byReceipt);
+    if (typeof result.body.total === 'number') history.total = result.body.total;
+    history.failed = false;
+  } catch (e) {
+    if (token === history.token) history.failed = true;
+  } finally {
+    if (token === history.token) history.loading = false;
+  }
+  if (token !== history.token) return;
+  if (topZone && mailById.has(selectedId)) paintTop();
+  // A refresh asked for while this page was read runs now.
+  if (history.again) {
+    history.again = false;
+    refreshHistory();
+  }
+}
+
+// A complete history that no longer holds the open mail means the mail was
+// removed: the reader says so instead of showing a stale copy.
+function noticeRemoved() {
+  if (selectedId === null || history.total === null || history.items.length < history.total) return;
+  const open = summaryOf(selectedId) || mailById.get(selectedId);
+  if (!open || open.inbox !== history.inbox) return;
+  if (!history.items.some((email) => email.id === selectedId)) {
+    mailById.delete(selectedId);
+    goneIds.add(selectedId);
+  }
+}
+
+function gapText(ms) {
+  if (ms < 1000) return '+' + ms + ' ms';
+  if (ms < 60000) return '+' + (ms / 1000).toFixed(1) + ' s';
+  if (ms < 3600000) return '+' + Math.floor(ms / 60000) + ' min ' + Math.floor((ms % 60000) / 1000) + ' s';
+  return '+' + (ms / 3600000).toFixed(1) + ' h';
+}
+
+function historyPanel() {
+  const box = panel('This inbox, newest first');
+  const head = box.firstChild;
+  head.appendChild(el('span', 'muted tnum', history.total === null ? '' : plural(history.total, 'mail', 'mails')));
+  const body = el('div', 'panel-body');
+  if (!addressable(history.inbox)) body.appendChild(note(unaddressableNote(history.inbox)));
+  else if (history.failed && !history.items.length) body.appendChild(note('History unavailable — retrying'));
+  else if (history.total === null) body.appendChild(note('Loading this inbox…'));
+  const list = el('ol', 'history');
+  history.items.forEach((email, i) => {
+    const item = el('li', 'hist' + (email.id === selectedId ? ' current' : ''));
+    const pick = button('hist-pick', null, () => select(email.id, false));
+    pick.setAttribute('aria-current', String(email.id === selectedId));
+    pick.appendChild(el('span', 'time tnum', clock(email.received_ms)));
+    pick.appendChild(el('span', 'subj', email.subject || '(no subject)'));
+    const older = history.items[i + 1];
+    // The time between this mail and the one stored before it, from the
+    // stored receipt stamps; unknown for the oldest one loaded.
+    pick.appendChild(el('span', 'gap tnum', older ? gapText(email.received_ms - older.received_ms) : ''));
+    item.appendChild(pick);
+    list.appendChild(item);
+  });
+  if (history.items.length) body.appendChild(list);
+  if (history.total !== null && history.items.length < history.total) {
+    body.appendChild(button('btn', 'Show older mail (' + history.items.length + ' of ' + history.total + ')', olderHistory));
+  }
+  box.appendChild(body);
+  return box;
 }
 
 function stateOf(id, part) {
@@ -782,7 +1056,9 @@ function linkLine(anchor, url, source) {
   const src = el('span', 'src');
   if (source) src.appendChild(el('span', 'tag', source));
   if (/^http:/i.test(url)) src.appendChild(chip('warning', 'http'));
+  src.appendChild(copyControl(url, 'link'));
   line.appendChild(src);
+  // Shown and copyable, never a link: the address came from the mail.
   line.appendChild(el('span', 'url', url));
   return line;
 }
@@ -925,6 +1201,7 @@ function paintTop() {
 
   nodes.push(el('h1', 'subject', email.subject || '(no subject)'));
   const meta = el('dl', 'meta');
+  if (mode !== 'inbox') metaRow(meta, 'Inbox', email.inbox);
   metaRow(meta, 'From', address(email.from));
   metaRow(meta, 'To', (email.to || []).map(address).join(', ') || '—');
   const sender = email.envelope_from;
@@ -939,6 +1216,7 @@ function paintTop() {
   metaRow(meta, 'Client', client);
   nodes.push(meta);
   nodes.push(extractedPanel(email, projection));
+  if (mode !== 'inbox') nodes.push(historyPanel());
   nodes.push(authRow(report));
   topZone.replaceChildren(...nodes);
 }
@@ -1017,9 +1295,10 @@ function snippet(title, text) {
 }
 
 function testsTab(email, projection) {
-  const base = location.origin + '/api/v1/inboxes/' + shellSegment(inbox);
-  const held = inboxCounts.has(inbox) ? inboxCounts.get(inbox) : heldCount();
-  const args = { inbox: inbox, timeout_ms: 10000 };
+  const box = email.inbox;
+  const base = location.origin + '/api/v1/inboxes/' + shellSegment(box);
+  const held = mode === 'inbox' ? (inboxCounts.has(box) ? inboxCounts.get(box) : heldCount()) : scopeCount();
+  const args = { inbox: box, timeout_ms: 10000 };
   let tool = 'swarmail_wait_for_email';
   let title = 'Agent: wait for mail (MCP)';
   if (email.codes && email.codes.length) {
@@ -1081,6 +1360,12 @@ function paintReader() {
     return;
   }
   const projection = stateOf(selectedId, 'projection');
+  if (mode !== 'inbox' && readerMissing && !goneIds.has(selectedId) && !(projection && projection.state === 'gone')) {
+    // Not read yet, or the read failed and the tick retries it.
+    if (!mailFailed.has(selectedId)) readMail(selectedId);
+    body.appendChild(notice(mailFailed.has(selectedId) ? 'Message unavailable — retrying' : 'Loading the message…', mailFailed.has(selectedId)));
+    return;
+  }
   if (readerMissing || (projection && projection.state === 'gone')) {
     body.appendChild(notice('Message not found (pruned or cleared).', true));
     return;
@@ -1129,11 +1414,866 @@ function refreshReader() {
 }
 
 $('back').addEventListener('click', () => {
-  panes.dataset.pane = 'stream';
+  if (mode === 'wall') {
+    panes.dataset.pane = 'wall';
+    panes.dataset.open = 'false';
+    paintWall();
+  } else {
+    panes.dataset.pane = 'stream';
+  }
 });
-$('back-rail').addEventListener('click', () => {
-  panes.dataset.pane = 'inboxes';
-});
+if ($('back-rail')) {
+  $('back-rail').addEventListener('click', () => {
+    panes.dataset.pane = 'inboxes';
+  });
+}
+
+// ---------- the live stream across every inbox (`/`) ----------
+//
+// The store-wide feed sends a scan — `begin`, `rows` chunks, `end` — and then
+// one `arrival` per accepted mail. A scan is staged by id and published only
+// at its `end`, so an interrupted scan never replaces the last complete
+// view. Rows are kept by id everywhere: a mail seen in a scan and again as
+// an arrival is one row, and a repeated notification never reorders it.
+
+const STREAM_PAGE = 200;
+const IDLE_MS = 600000;
+const PALETTE = 8;
+let members = new Map();
+let staged = null;
+let begins = 0;
+let baseline = false;
+let interrupted = false;
+// Two independent holds keep the painted list still: the Live/Paused
+// control and an active mail search. The first hold takes the baseline
+// (`frozen`); receipts observed while either holds are counted once in
+// `pending` and painted only when both have ended.
+let manualPause = false;
+let searchHold = false;
+let frozen = null;
+let pausedInterrupted = false;
+const pending = new Map();
+const newIds = new Set();
+const chosenInboxes = new Set();
+const predicates = new Set();
+let shownRows = STREAM_PAGE;
+let paintQueued = false;
+let streamRowsKey = null;
+let chipsKey = null;
+const rowNodes = new Map();
+
+// A stable palette slot per inbox name (FNV-1a over its UTF-16 units): the
+// colour is a class from a fixed table; the name is always shown as text.
+function paletteOf(name) {
+  let hash = 2166136261;
+  for (let i = 0; i < name.length; i++) {
+    hash ^= name.charCodeAt(i);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return 'ib-' + (hash % PALETTE);
+}
+
+function inboxTag(name) {
+  const tag = el('span', 'ibox');
+  tag.appendChild(el('span', 'dot ' + paletteOf(name)));
+  tag.appendChild(el('span', 'ibox-name', name));
+  return tag;
+}
+
+// A display string from a summary: its text, marked when the server cut it.
+function shown(display, fallback) {
+  if (!display || typeof display.text !== 'string') return fallback;
+  return display.truncated ? display.text + '…' : display.text;
+}
+
+function validSummary(s) {
+  return Boolean(s) && typeof s.id === 'string' && typeof s.inbox === 'string' && typeof s.received_ms === 'number';
+}
+
+function summaryOf(id) {
+  return (frozen && frozen.get(id)) || members.get(id) || pending.get(id) || wallSummary(id) || null;
+}
+
+// The membership the list paints: the frozen one while held.
+function painted() {
+  return frozen !== null ? frozen : members;
+}
+
+function held() {
+  return manualPause || searchHold;
+}
+
+// Take a hold. Before the first complete scan there is no baseline yet:
+// that scan's end takes it, so initial history is never counted as new.
+function hold(kind) {
+  const first = !held();
+  if (kind === 'pause') manualPause = true;
+  else searchHold = true;
+  if (first && baseline) freeze();
+}
+
+function freeze() {
+  frozen = new Map(members);
+  pending.clear();
+  pausedInterrupted = false;
+}
+
+// End a hold. When neither holds any more, every receipt observed meanwhile
+// joins the list once, marked new — including ones the store has removed
+// since. A repair scan still running publishes its own membership at its
+// end, so each released receipt joins that scan too: one the store removed
+// since is not in the scan, and would vanish again just after it was shown.
+function release(kind) {
+  if (kind === 'pause') manualPause = false;
+  else searchHold = false;
+  if (held() || frozen === null) return;
+  for (const [id, s] of pending) {
+    if (!members.has(id)) members.set(id, s);
+    if (staged !== null && !staged.has(id)) staged.set(id, s);
+    newIds.add(id);
+  }
+  pending.clear();
+  frozen = null;
+  pausedInterrupted = false;
+}
+
+function matches(s) {
+  if (chosenInboxes.size && !chosenInboxes.has(s.inbox)) return false;
+  if (predicates.has('code') && !(s.codes && s.codes.total > 0)) return false;
+  if (predicates.has('link') && !(s.links && s.links.total > 0)) return false;
+  if (predicates.has('attachment') && !(s.attachment_count > 0)) return false;
+  return true;
+}
+
+function schedulePaint() {
+  if (paintQueued) return;
+  paintQueued = true;
+  requestAnimationFrame(() => {
+    paintQueued = false;
+    if (mode === 'wall') paintWall();
+    else paintStream();
+  });
+}
+
+function streamRow(s) {
+  let row = rowNodes.get(s.id);
+  if (!row) {
+    row = el('button', 'srow');
+    row.type = 'button';
+    row.appendChild(el('span', 'when tnum', clock(s.received_ms)));
+    row.appendChild(inboxTag(s.inbox));
+    row.appendChild(el('span', 'from', shown(s.sender, '(no sender)')));
+    const subject = el('span', 'subj');
+    subject.appendChild(el('span', 'newmark', 'new'));
+    subject.appendChild(el('span', 'subj-text', shown(s.subject, '(no subject)')));
+    row.appendChild(subject);
+    const chips = el('span', 'chips');
+    const codes = s.codes && Array.isArray(s.codes.items) ? s.codes : { total: 0, items: [] };
+    const links = s.links && Array.isArray(s.links.items) ? s.links : { total: 0, items: [] };
+    for (const code of codes.items) chips.appendChild(el('span', 'tag code', shown(code, '')));
+    if (codes.total > codes.items.length) chips.appendChild(el('span', 'tag', '+' + (codes.total - codes.items.length) + ' codes'));
+    if (links.items.length) chips.appendChild(el('span', 'tag link', shown(links.items[0], '')));
+    if (links.total > 1) chips.appendChild(el('span', 'tag', '+' + (links.total - 1) + ' links'));
+    if (s.attachment_count > 0) chips.appendChild(el('span', 'tag file', shown(s.first_attachment, plural(s.attachment_count, 'attachment', 'attachments'))));
+    row.appendChild(chips);
+    row.appendChild(el('span', 'size tnum', bytes(s.size)));
+    row.addEventListener('click', () => select(s.id, true));
+    rowNodes.set(s.id, row);
+  }
+  row.classList.toggle('is-new', newIds.has(s.id));
+  row.setAttribute('aria-current', String(s.id === selectedId));
+  return row;
+}
+
+function paintChips(source) {
+  const slot = $('inbox-chips');
+  const counts = new Map();
+  for (const s of source.values()) counts.set(s.inbox, (counts.get(s.inbox) || 0) + 1);
+  for (const name of chosenInboxes) if (!counts.has(name)) counts.set(name, 0);
+  // Code-unit order, as the server sorts names: never the browser's locale.
+  const names = Array.from(counts.keys()).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const key = JSON.stringify(names.map((name) => [name, counts.get(name), chosenInboxes.has(name)]));
+  if (key === chipsKey) return;
+  chipsKey = key;
+  slot.replaceChildren();
+  for (const name of names) {
+    const chip = button('fchip', null, () => {
+      if (chosenInboxes.has(name)) chosenInboxes.delete(name);
+      else chosenInboxes.add(name);
+      shownRows = STREAM_PAGE;
+      if (search.active) searchEdited();
+      paintStream();
+    });
+    setPressed(chip, chosenInboxes.has(name));
+    chip.appendChild(el('span', 'dot ' + paletteOf(name)));
+    chip.appendChild(el('span', 'ibox-name', name));
+    chip.appendChild(el('span', 'muted tnum', String(counts.get(name))));
+    slot.appendChild(chip);
+  }
+}
+
+function paintPause() {
+  const node = $('pause');
+  node.disabled = !baseline;
+  setPressed(node, manualPause);
+  let text = 'Live';
+  if (manualPause) text = 'Paused · ' + (pausedInterrupted ? 'at least ' : '') + pending.size + ' new';
+  node.lastChild.textContent = text;
+  node.setAttribute('title', manualPause ? 'Resume to show the mail that arrived while paused' : 'Pause to hold the list still while reading');
+}
+
+// What the feed's state means for what is shown: a repair still running,
+// and a history the feed may have missed part of. The stream shows it above
+// its list; the wall, whose feed runs only during a search, in the search
+// note.
+function feedNoteText() {
+  let text = '';
+  if (staged !== null && baseline) text = 'Catching up with the store…';
+  if (interrupted) {
+    text = (text ? text + ' ' : '') + 'The feed was interrupted: every mail still stored is listed, but mail deleted, evicted or lost to a restart while disconnected may be missing.';
+  }
+  return text;
+}
+
+function paintFeedNote() {
+  const node = $('feed-note');
+  const text = feedNoteText();
+  node.textContent = text;
+  node.hidden = !text;
+}
+
+function paintStream() {
+  paintPause();
+  paintFeedNote();
+  const source = painted();
+  paintChips(source);
+  // The content filters are set aside while a search shows its results,
+  // and come back as they were when it is cleared.
+  for (const node of document.querySelectorAll('[data-filter]')) node.disabled = search.active;
+  const found = search.active ? searchRows() : null;
+  const all = found ? found.rows : Array.from(source.values()).filter(matches).sort(byReceipt);
+  const count = $('stream-count');
+  count.textContent = baseline && !found ? plural(source.size, 'mail', 'mails') + (all.length < source.size ? ' · ' + all.length + ' shown' : '') : '';
+  const page = found ? all : all.slice(0, shownRows);
+  paintSearchNote(found);
+  // Rebuild only when the rows or their marks changed: a fresh node per
+  // paint would drop focus and swallow a click that straddles it.
+  const key = JSON.stringify([page.map((s) => [s.id, newIds.has(s.id)]), selectedId, baseline, streamFailed, source.size, found ? search.state : null]);
+  if (key !== streamRowsKey) {
+    streamRowsKey = key;
+    const nodes = page.map(streamRow);
+    if (found) {
+      if (!page.length && search.state === 'done') nodes.push(notice('No mail matches this search.'));
+    } else if (!baseline) {
+      nodes.push(streamFailed ? notice('Stream unavailable — retrying', true) : notice('Connecting to the live feed…'));
+    } else if (!source.size) {
+      nodes.push(notice('Empty and live. Send mail to any inbox and it appears here as it is accepted.'));
+    } else if (!all.length) {
+      nodes.push(notice('No mail matches these filters. Clear a filter to see more.'));
+    }
+    view.replaceChildren(...nodes);
+    for (const id of Array.from(rowNodes.keys())) if (!source.has(id) && !pending.has(id)) rowNodes.delete(id);
+  }
+  const more = $('more-slot');
+  more.replaceChildren();
+  if (!found && all.length > page.length) {
+    more.appendChild(
+      button('btn', 'Show ' + Math.min(STREAM_PAGE, all.length - page.length) + ' more of ' + (all.length - page.length), () => {
+        shownRows += STREAM_PAGE;
+        paintStream();
+      })
+    );
+  }
+}
+
+// A receipt seen while held that the frozen list does not hold: counted,
+// kept, and shown on release even if the store has removed it since.
+function observe(s) {
+  if (frozen !== null && !frozen.has(s.id) && !pending.has(s.id)) pending.set(s.id, s);
+}
+
+function onBegin(data) {
+  begins++;
+  if (begins > 1 || (data && data.reason === 'lag')) {
+    interrupted = true;
+    if (frozen !== null) pausedInterrupted = true;
+  }
+  staged = new Map();
+  streamFailed = false;
+  schedulePaint();
+}
+
+function onRows(list) {
+  if (staged === null || !Array.isArray(list)) return;
+  for (const s of list) {
+    if (!validSummary(s)) continue;
+    staged.set(s.id, s);
+    if (baseline) observe(s);
+  }
+  if (frozen !== null) schedulePaint();
+}
+
+function onEnd() {
+  if (staged === null) return;
+  const before = members;
+  members = staged;
+  staged = null;
+  // Mail first seen in a repair scan arrived while the feed was behind; a
+  // mark on mail the store no longer holds is dropped.
+  if (baseline && frozen === null) for (const id of members.keys()) if (!before.has(id)) newIds.add(id);
+  for (const id of Array.from(newIds)) if (!members.has(id)) newIds.delete(id);
+  const first = !baseline;
+  baseline = true;
+  // A hold taken while the first scan ran starts from that scan.
+  if (first && held()) freeze();
+  if (history.inbox !== null) refreshHistory();
+  // The first complete scan opens the newest mail on the stream, as an
+  // inbox page does; on a phone the list stays in front until a row is
+  // chosen. While a search shows its results, the newest mail may not be
+  // one of them, so nothing is opened for the reader.
+  if (first && mode === 'stream' && selectedId === null && !search.active && members.size) {
+    select(Array.from(members.values()).sort(byReceipt)[0].id, false);
+  }
+  schedulePaint();
+}
+
+function onArrival(s) {
+  if (!validSummary(s)) return;
+  if (staged !== null) staged.set(s.id, s);
+  if (members.has(s.id)) return;
+  members.set(s.id, s);
+  if (!baseline) return;
+  if (frozen !== null) {
+    observe(s);
+    schedulePaint();
+  } else {
+    newIds.add(s.id);
+    schedulePaint();
+  }
+  if (s.inbox === history.inbox) refreshHistory();
+}
+
+function togglePause() {
+  if (!baseline) return;
+  if (manualPause) release('pause');
+  else hold('pause');
+  paintStream();
+}
+
+function bindStreamControls() {
+  $('pause').addEventListener('click', togglePause);
+  for (const node of document.querySelectorAll('[data-filter]')) {
+    node.addEventListener('click', () => {
+      const name = node.dataset.filter;
+      if (predicates.has(name)) predicates.delete(name);
+      else predicates.add(name);
+      setPressed(node, predicates.has(name));
+      shownRows = STREAM_PAGE;
+      paintStream();
+    });
+  }
+  $('clear-filters').addEventListener('click', () => {
+    const scoped = chosenInboxes.size > 0;
+    chosenInboxes.clear();
+    predicates.clear();
+    for (const node of document.querySelectorAll('[data-filter]')) setPressed(node, false);
+    shownRows = STREAM_PAGE;
+    if (search.active && scoped) searchEdited();
+    paintStream();
+  });
+}
+
+// ---------- the inbox wall (`/ui/wall`) ----------
+//
+// One tile per inbox, from the paged inbox list: each item carries the
+// inbox's newest mail as a summary, so the wall never asks per tile. A walk
+// reads every page and is published only when complete; a failed walk
+// keeps the last good wall.
+
+const WALL_PAGE = 250;
+let wallItems = [];
+let wallLoaded = false;
+let wallFailed = false;
+let wallBusy = false;
+let wallKey = null;
+let wallSort = 'latest';
+let hideIdle = false;
+let wallOpen = null;
+let wallOpenSeen = null;
+
+function wallSummary(id) {
+  for (const item of wallItems) if (item.newest && item.newest.id === id) return item.newest;
+  return null;
+}
+
+async function readWall() {
+  if (wallBusy) return;
+  wallBusy = true;
+  const seen = new Map();
+  try {
+    let offset = 0;
+    for (;;) {
+      const result = await readJson('/api/v1/inboxes?limit=' + WALL_PAGE + '&offset=' + offset);
+      if (result.status !== 200 || !Array.isArray(result.body)) throw new Error('wall');
+      for (const item of result.body) {
+        if (item && typeof item.name === 'string' && typeof item.count === 'number' && !seen.has(item.name)) {
+          const newest = validSummary(item.newest) ? item.newest : null;
+          seen.set(item.name, { name: item.name, count: item.count, newest: newest, latest: newest, order: seen.size });
+        }
+      }
+      if (result.body.length < WALL_PAGE) break;
+      offset += WALL_PAGE;
+    }
+    wallItems = Array.from(seen.values());
+    wallLoaded = true;
+    wallFailed = false;
+  } catch (e) {
+    wallFailed = true;
+  } finally {
+    wallBusy = false;
+  }
+  followOpenInbox();
+  paintWall();
+}
+
+// The open side panel follows its inbox: new mail, a clear or a removal
+// refreshes its history.
+function followOpenInbox() {
+  if (wallOpen === null) return;
+  const item = wallItems.find((entry) => entry.name === wallOpen);
+  const seen = item ? item.count + ':' + (item.newest ? item.newest.id : '') : 'gone';
+  if (seen !== wallOpenSeen) {
+    wallOpenSeen = seen;
+    refreshHistory();
+  }
+}
+
+// How old a stamp is at one clock reading; a stamp in the future is zero.
+function ageOf(ms, now) {
+  return Math.max(0, now - ms);
+}
+
+// "new" under a minute, minutes up to and including ten, "idle" beyond.
+function ageLabel(age) {
+  if (age < 60000) return 'new';
+  if (age <= IDLE_MS) return Math.floor(age / 60000) + ' min ago';
+  return 'idle';
+}
+
+// Hide idle drops only inboxes whose newest mail is more than ten minutes
+// old; an inbox with no mail has no age and stays. Ties break by the
+// server's name order.
+function wallOrder(now) {
+  const items = (search.active ? searchTiles() : wallItems).filter((item) => !(hideIdle && item.latest && ageOf(item.latest.received_ms, now) > IDLE_MS));
+  const byName = (a, b) => a.order - b.order;
+  // An unknown count (a search tile not yet in the wall list) sorts last.
+  const countOf = (item) => (item.count === null ? -1 : item.count);
+  if (wallSort === 'name') return items.sort(byName);
+  if (wallSort === 'count') return items.sort((a, b) => countOf(b) - countOf(a) || byName(a, b));
+  return items.sort((a, b) => {
+    if (a.latest && b.latest) return b.latest.received_ms - a.latest.received_ms || byName(a, b);
+    if (a.latest) return -1;
+    if (b.latest) return 1;
+    return byName(a, b);
+  });
+}
+
+// The address an empty tile shows: a routed address when this server has a
+// route domain and the name is a routable label (decision 0112), else the
+// inbox's own name.
+function emptyAddress(name) {
+  const domain = view.dataset.routeDomain;
+  return domain && /^[a-z0-9-]{1,63}$/.test(name) ? 'agent@' + name + '.' + domain : name;
+}
+
+function tile(item, now) {
+  const node = el('button', 'tile');
+  node.type = 'button';
+  node.setAttribute('aria-current', String(item.name === wallOpen));
+  const head = el('span', 'tile-head');
+  head.appendChild(inboxTag(item.name));
+  const s = item.newest;
+  if (item.latest) {
+    const label = ageLabel(ageOf(item.latest.received_ms, now));
+    const age = el('span', 'age', label);
+    age.dataset.age = label === 'new' || label === 'idle' ? label : 'recent';
+    head.appendChild(age);
+  }
+  node.appendChild(head);
+  if (s) {
+    node.appendChild(el('span', 'tile-subj', shown(s.subject, '(no subject)')));
+    node.appendChild(el('span', 'tile-from', shown(s.sender, '(no sender)')));
+    if (s.codes && s.codes.total > 0) node.appendChild(el('span', 'answer code', shown(s.codes.items[0], '')));
+    else if (s.links && s.links.total > 0) node.appendChild(el('span', 'answer link', shown(s.links.items[0], '')));
+    else if (s.attachment_count > 0) node.appendChild(el('span', 'answer file', shown(s.first_attachment, plural(s.attachment_count, 'attachment', 'attachments'))));
+    else if (s.joined === false) node.appendChild(el('span', 'answer none', baseline ? 'This mail is no longer stored' : 'Loading its code or link…'));
+    else node.appendChild(el('span', 'answer none', 'No code, link or attachment'));
+  } else {
+    node.appendChild(el('span', 'answer none', 'No mail yet'));
+    node.appendChild(el('span', 'tile-from', emptyAddress(item.name)));
+  }
+  // Only a search tile can lack a count: its inbox is not in the wall list
+  // yet, and the next refresh fills it in.
+  node.appendChild(el('span', 'tile-count muted tnum', item.count === null ? 'Count and activity not known yet' : plural(item.count, 'mail', 'mails')));
+  node.addEventListener('click', () => openTile(item));
+  return node;
+}
+
+function openTile(item) {
+  wallOpen = item.name;
+  wallOpenSeen = item.count + ':' + (item.newest ? item.newest.id : '');
+  panes.dataset.open = 'true';
+  panes.dataset.pane = 'reader';
+  openHistory(item.name);
+  if (item.newest) {
+    select(item.newest.id, true);
+  } else {
+    selectedId = null;
+    paintReader();
+  }
+  paintWall();
+}
+
+function paintWall(nowArg) {
+  if (mode !== 'wall') return;
+  const now = typeof nowArg === 'number' ? nowArg : Date.now();
+  const items = wallOrder(now);
+  paintSearchNote(null);
+  $('wall-empty').hidden = !wallLoaded || wallItems.length > 0 || search.active;
+  const problem = $('wall-note');
+  problem.hidden = !wallFailed;
+  problem.textContent = wallFailed ? 'Wall unavailable — retrying; showing the last good answer.' : '';
+  $('wall-total').textContent = wallLoaded ? plural(wallItems.length, 'inbox', 'inboxes') : '';
+  const key = JSON.stringify([
+    wallOpen,
+    items.map((item) => [
+      item.name,
+      item.count,
+      item.newest ? item.newest.id : null,
+      item.newest ? item.newest.joined !== false : null,
+      item.latest ? ageLabel(ageOf(item.latest.received_ms, now)) : null,
+    ]),
+    wallLoaded,
+    search.active ? [search.state, baseline] : null,
+  ]);
+  if (key === wallKey) return;
+  wallKey = key;
+  const nodes = items.map((item) => tile(item, now));
+  if (search.active) {
+    if (!items.length && search.state === 'done') nodes.push(notice('No inbox has mail matching this search.'));
+  } else if (wallLoaded && wallItems.length && !items.length) {
+    nodes.push(notice('Every inbox has been idle for more than ten minutes. Show idle inboxes to see them.'));
+  }
+  if (!wallLoaded && !wallFailed) nodes.push(notice('Loading the wall…'));
+  view.replaceChildren(...nodes);
+}
+
+function bindWallControls() {
+  const sort = $('wall-sort');
+  sort.addEventListener('change', () => {
+    wallSort = sort.value;
+    paintWall();
+  });
+  const idle = $('hide-idle');
+  idle.addEventListener('click', () => {
+    hideIdle = !hideIdle;
+    setPressed(idle, hideIdle);
+    paintWall();
+  });
+}
+
+// ---------- mail search (stream and wall) ----------
+//
+// One box in the status bar finds stored mail through the existing search
+// route (named once, in searchUrl). One owner holds the debounce timer, the generation
+// and the request: an edit, a field change or a scope change invalidates
+// the generation at once; at most one request is outstanding; an answer
+// for an older generation is dropped, never painted; and one action sends
+// at most eight requests. Query, labels and returned fields reach the page
+// as text only.
+
+const SEARCH_DELAY_MS = 250;
+const SEARCH_PAGE = 50;
+const SEARCH_BUDGET = 8;
+const searchInput = $('search-q');
+const searchKind = $('search-kind');
+const search = {
+  gen: 0,
+  ready: -1,
+  started: -1,
+  timer: 0,
+  inflight: false,
+  active: false,
+  query: '',
+  kind: 'containing',
+  // The stream's scopes (inbox names, or null for every inbox) and the
+  // next one to read; the wall's next offset into one global search.
+  scopes: [],
+  next: 0,
+  start: 0,
+  exhausted: false,
+  // Stream: every hit read, by id. Wall: the first (newest) hit per inbox.
+  hits: new Map(),
+  byInbox: new Map(),
+  total: 0,
+  changed: false,
+  state: 'idle',
+  problem: '',
+};
+
+function searchUrl(query, kind, inbox, start) {
+  const params = new URLSearchParams();
+  params.set('kind', kind);
+  params.set('query', query);
+  params.set('start', String(start));
+  params.set('limit', String(SEARCH_PAGE));
+  if (inbox !== null) params.set('inbox', inbox);
+  return '/api/v1/search?' + params.toString();
+}
+
+function validHit(hit) {
+  return Boolean(hit) && typeof hit.ID === 'string' && typeof hit.Username === 'string';
+}
+
+// An edit of the box or the field, or a change of the stream's inbox
+// chips: the old generation is void at once; a blank box returns to the
+// live view at once; anything else is searched after a quiet 250 ms.
+function searchEdited() {
+  clearTimeout(search.timer);
+  search.gen++;
+  const query = searchInput.value.trim();
+  if (!query) {
+    endSearch();
+    return;
+  }
+  if (!search.active) {
+    search.active = true;
+    hold('search');
+    if (mode === 'wall') openFeed(STORE_FEED);
+  }
+  search.state = 'loading';
+  // The previous query's matches are void at once: none stays painted, or
+  // clickable, under the new query while its request waits.
+  search.hits = new Map();
+  search.byInbox = new Map();
+  search.total = 0;
+  search.changed = false;
+  const gen = search.gen;
+  search.timer = setTimeout(() => {
+    search.ready = gen;
+    kickSearch();
+  }, SEARCH_DELAY_MS);
+  repaintView();
+}
+
+function endSearch() {
+  clearTimeout(search.timer);
+  if (!search.active) return;
+  search.active = false;
+  search.state = 'idle';
+  search.hits = new Map();
+  search.byInbox = new Map();
+  release('search');
+  if (mode === 'wall') closeFeed();
+  repaintView();
+}
+
+function repaintView() {
+  if (mode === 'wall') paintWall();
+  else paintStream();
+}
+
+// Start the ready generation once nothing is outstanding. A request that
+// settles for an older generation calls this again.
+function kickSearch() {
+  if (search.inflight || search.ready !== search.gen || search.started === search.gen) return;
+  search.started = search.gen;
+  search.query = searchInput.value.trim();
+  search.kind = searchKind.value;
+  const chosen = Array.from(chosenInboxes).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  search.scopes = mode === 'stream' && chosen.length ? chosen : [null];
+  search.next = 0;
+  search.start = 0;
+  search.exhausted = false;
+  search.hits = new Map();
+  search.byInbox = new Map();
+  search.total = 0;
+  search.changed = false;
+  driveSearch(search.gen);
+}
+
+function searchHasMore() {
+  return mode === 'wall' ? !search.exhausted : search.next < search.scopes.length;
+}
+
+// Read pages for one action: on the stream until its scopes are done, a
+// request fails, or eight requests have gone out; on the wall one page of
+// the global search. A Continue control then asks for more.
+async function driveSearch(gen) {
+  if (search.inflight || gen !== search.gen) return;
+  search.state = 'loading';
+  search.problem = '';
+  repaintView();
+  let budget = mode === 'wall' ? 1 : SEARCH_BUDGET;
+  while (budget > 0 && searchHasMore()) {
+    budget--;
+    const scope = mode === 'wall' ? null : search.scopes[search.next];
+    const start = mode === 'wall' ? search.start : 0;
+    search.inflight = true;
+    let result = null;
+    try {
+      result = await readJson(searchUrl(search.query, search.kind, scope, start));
+    } catch (e) {
+      result = null;
+    }
+    search.inflight = false;
+    if (gen !== search.gen) {
+      kickSearch();
+      return;
+    }
+    const body = result ? result.body : null;
+    if (!result || result.status !== 200 || !body || !Array.isArray(body.messages) || typeof body.messages_count !== 'number') {
+      const refused = Boolean(result) && result.status === 400;
+      search.state = refused ? 'refused' : 'failed';
+      search.problem = refused && body && typeof body.error === 'string' ? body.error : '';
+      repaintView();
+      return;
+    }
+    takeSearchPage(body);
+  }
+  search.state = searchHasMore() ? 'more' : 'done';
+  repaintView();
+}
+
+function takeSearchPage(body) {
+  const hits = body.messages.filter(validHit);
+  if (mode !== 'wall') {
+    for (const hit of hits) search.hits.set(hit.ID, hit);
+    // The scopes are disjoint inboxes, so their counts add up.
+    search.total += body.messages_count;
+    search.next++;
+    return;
+  }
+  if (search.start > 0 && body.messages_count !== search.total) search.changed = true;
+  search.total = body.messages_count;
+  for (const hit of hits) {
+    if (!search.hits.has(hit.ID)) {
+      search.hits.set(hit.ID, hit);
+      if (!search.byInbox.has(hit.Username)) search.byInbox.set(hit.Username, hit);
+    }
+  }
+  search.start += body.messages.length;
+  if (!body.messages.length || search.start >= body.messages_count) search.exhausted = true;
+}
+
+// The stream's results: every hit joined to its stored receipt summary,
+// newest first, at most 50. A hit the live list does not hold (removed
+// since, or not yet seen) is counted, not guessed.
+function searchRows() {
+  const rows = [];
+  let missing = 0;
+  for (const hit of search.hits.values()) {
+    const s = summaryOf(hit.ID);
+    if (s) rows.push(s);
+    else missing++;
+  }
+  rows.sort(byReceipt);
+  return { rows: rows.slice(0, SEARCH_PAGE), missing: missing };
+}
+
+// The wall's tiles while searching: one per inbox with a match, showing
+// that match and its own stored answer, with the inbox's actual count and
+// latest activity for sorting and idle hiding. An inbox the wall list has
+// not shown yet has neither: its count and activity are unknown (null), not
+// zero mails or the matching mail's age.
+function searchTiles() {
+  const items = [];
+  for (const [name, hit] of search.byInbox) {
+    const base = wallItems.find((item) => item.name === name);
+    const summary = summaryOf(hit.ID);
+    const newest = summary
+      ? summary
+      : {
+          id: hit.ID,
+          inbox: name,
+          received_ms: null,
+          sender: hit.From && typeof hit.From.Address === 'string' ? { text: hit.From.Address, truncated: false } : null,
+          subject: typeof hit.Subject === 'string' ? { text: hit.Subject, truncated: false } : null,
+          joined: false,
+        };
+    items.push({
+      name: name,
+      count: base ? base.count : null,
+      newest: newest,
+      latest: base ? base.latest : null,
+      order: base ? base.order : wallItems.length + items.length,
+    });
+  }
+  return items;
+}
+
+function searchButton(text, onclick) {
+  return button('btn', text, () => {
+    if (!search.inflight) onclick();
+  });
+}
+
+// The label over the results: the query, how many mails matched and how
+// many are shown, progress and its Continue control, a refusal or a failure
+// with Retry, and the new mail counted meanwhile.
+function paintSearchNote(found) {
+  const node = $('search-note');
+  if (!search.active) {
+    node.hidden = true;
+    node.replaceChildren();
+    return;
+  }
+  const quoted = '“' + searchInput.value.trim() + '”';
+  const parts = [];
+  if (search.state === 'loading') {
+    parts.push(el('span', null, 'Searching for ' + quoted + '…'));
+  } else if (search.state === 'refused') {
+    parts.push(el('span', 'problem', 'The search for ' + quoted + ' was refused' + (search.problem ? ': ' + search.problem : '.')));
+  } else if (search.state === 'failed') {
+    parts.push(el('span', 'problem', 'The search for ' + quoted + ' failed. '));
+    parts.push(searchButton('Retry', () => driveSearch(search.gen)));
+  } else if (mode === 'wall') {
+    const tiles = search.byInbox.size;
+    let text = plural(search.total, 'mail matches', 'mails match') + ' ' + quoted + ' · ' + plural(tiles, 'inbox', 'inboxes') + ' shown';
+    if (search.state === 'more') text += ' · ' + search.start + ' of ' + search.total + ' matches read';
+    parts.push(el('span', null, text));
+    if (search.state === 'more') parts.push(searchButton('Continue', () => driveSearch(search.gen)));
+    if (search.changed) {
+      parts.push(el('span', 'problem', ' The matches changed while they were read. '));
+      parts.push(searchButton('Refresh', searchEdited));
+    }
+  } else if (search.state === 'more') {
+    parts.push(el('span', null, 'Searched ' + search.next + ' of ' + plural(search.scopes.length, 'inbox', 'inboxes') + ' for ' + quoted + ' · ' + search.hits.size + ' found so far '));
+    parts.push(searchButton('Continue', () => driveSearch(search.gen)));
+  } else {
+    let text = plural(search.total, 'mail matches', 'mails match') + ' ' + quoted;
+    if (found && found.rows.length < search.total) text += ' · showing ' + found.rows.length + ' of ' + search.total;
+    parts.push(el('span', null, text));
+  }
+  if (found && found.missing && search.state !== 'loading') {
+    parts.push(el('span', 'problem', baseline ? ' ' + plural(found.missing, 'match is', 'matches are') + ' no longer stored. ' : ' Waiting for the live list… '));
+    if (baseline) parts.push(searchButton('Refresh', searchEdited));
+  }
+  if (mode === 'stream' && predicates.size) parts.push(el('span', 'muted', ' The code, link and attachment filters are set aside while searching.'));
+  if (pending.size && !manualPause) {
+    parts.push(el('span', 'muted', ' ' + (pausedInterrupted ? 'At least ' : '') + plural(pending.size, 'new mail', 'new mails') + ' arrived meanwhile; clear the search to see ' + (pending.size === 1 ? 'it' : 'them') + '.'));
+  }
+  // The wall has no feed note of its own: its search carries the warning.
+  const gap = mode === 'wall' ? feedNoteText() : '';
+  if (gap) parts.push(el('span', 'warn', ' ' + gap));
+  node.replaceChildren(...parts);
+  node.hidden = false;
+}
+
+function bindSearch() {
+  searchInput.addEventListener('input', searchEdited);
+  searchKind.addEventListener('change', searchEdited);
+}
 
 // ---------- boot ----------
 
@@ -1142,30 +2282,109 @@ async function tick() {
   ticking = true;
   tickCount++;
   try {
-    await Promise.all([readHealth(), readChaos(), readInboxes()]);
-    if (inbox && streamFailed) load();
+    await Promise.all([readHealth(), readChaos(), railWanted() ? readInboxes() : null, mode === 'wall' ? readWall() : null]);
+    if (mode === 'inbox' && inbox && streamFailed) load();
+    if (mode !== 'inbox') {
+      if (selectedId !== null && mailFailed.has(selectedId)) readMail(selectedId);
+      if (history.failed) refreshHistory();
+    }
+    // The wall's ages move with the clock even when no mail arrives.
+    if (mode === 'wall') paintWall();
     requeueFailures();
   } finally {
     ticking = false;
   }
 }
 
+// The store-wide receipt feed (decision 0148), named once.
+const STORE_FEED = '/api/v1/feed';
+
+// The one live connection a page opens at boot: the store-wide feed on the
+// stream, the inbox's own feed on an inbox page; the wall reads the paged
+// list on the tick instead, and opens the store-wide feed only while a mail
+// search runs.
+function feedPath() {
+  if (mode === 'stream') return STORE_FEED;
+  if (mode === 'inbox' && inbox && addressable(inbox)) return api('feed');
+  return null;
+}
+
+function frameData(event) {
+  try {
+    return JSON.parse(event.data);
+  } catch (e) {
+    return null;
+  }
+}
+
 paintReader();
-if (inbox) {
-  load();
-  // Live: the feed pushes the full thread view on every accepted mail, so the
-  // page never polls the stream and never needs a manual refresh.
-  const feed = new EventSource(api('feed'));
-  feed.onopen = () => setLive('live');
-  feed.onerror = () => setLive(feed.readyState === EventSource.CLOSED ? 'off' : 'retry');
-  feed.addEventListener('threads', (event) => {
-    paintSeq++;
-    const threads = JSON.parse(event.data);
-    paint(threadKey ? threads.filter((thread) => thread.key === threadKey) : threads);
+if (mode === 'inbox' && inbox) load();
+if (mode === 'stream') {
+  bindStreamControls();
+  paintStream();
+}
+if (mode === 'wall') {
+  bindWallControls();
+  setLive('polled');
+  paintWall();
+}
+// The page's one live connection: opened at boot on the stream and an inbox
+// page, and on the wall only while a mail search needs the stored answers
+// of older matches. Callbacks of a closed connection are ignored.
+let feed = null;
+
+function openFeed(path) {
+  const source = new EventSource(path);
+  feed = source;
+  const mine = (handler) => (event) => {
+    if (feed === source) handler(event);
+  };
+  source.onopen = mine(() => setLive('live'));
+  source.onerror = mine(() => {
+    setLive(source.readyState === EventSource.CLOSED ? 'off' : 'retry');
+    if (mode === 'stream' && !baseline) {
+      streamFailed = true;
+      schedulePaint();
+    }
   });
-} else {
+  source.addEventListener(
+    'threads',
+    mine((event) => {
+      paintSeq++;
+      const threads = JSON.parse(event.data);
+      paint(threadKey ? threads.filter((thread) => thread.key === threadKey) : threads);
+    })
+  );
+  source.addEventListener('begin', mine((event) => onBegin(frameData(event))));
+  source.addEventListener('rows', mine((event) => onRows(frameData(event))));
+  source.addEventListener('end', mine(() => onEnd()));
+  source.addEventListener('arrival', mine((event) => onArrival(frameData(event))));
+}
+
+// The wall's search feed ends with its search: the receipts it gathered
+// go with it, and the wall polls as before.
+function closeFeed() {
+  if (feed === null) return;
+  feed.close();
+  feed = null;
+  members = new Map();
+  staged = null;
+  begins = 0;
+  baseline = false;
+  interrupted = false;
+  frozen = null;
+  pending.clear();
+  setLive('polled');
+}
+
+if (searchInput) bindSearch();
+const path = feedPath();
+if (path !== null) {
+  // Live: the feed pushes on every accepted mail, so the page never polls
+  // the stream and never needs a manual refresh.
+  openFeed(path);
+} else if (mode === 'inbox') {
   setLive('idle');
-  view.appendChild(notice('Pick an inbox to watch its mail.'));
 }
 tick();
 setInterval(tick, TICK_MS);
