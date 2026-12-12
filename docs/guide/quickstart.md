@@ -5,7 +5,7 @@
 One binary, three ports, no config. **Docker:**
 
 ```
-docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:main
+docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.6.0
 ```
 
 `--rm` takes the container's anonymous `/data` volume with it: the image
@@ -13,30 +13,39 @@ declares `VOLUME /data`, so a run without `--rm` leaves one volume behind
 per container even after `docker rm -f`. `--stop-timeout 30` gives the
 graceful drain room (see *Stopping* below).
 
-`:main` is the continuous build of the main branch — mutable, so pin
-`:sha-<commit>` (or build locally) when you need a reproducible image.
-`:v0.1.0` was never published, and `:0.1.0` is the 2026-10-12 first
-build. A release tag publishes both `:v<version>` and `:<version>`: the
-`v0.2.0` release run published `:v0.2.0` and `:0.2.0` on 2026-11-02, the
-`v0.3.0` release run published `:v0.3.0` and `:0.3.0` on 2026-11-03, the
-`v0.4.0` release run published `:v0.4.0` and `:0.4.0` on 2026-11-06, the
-`v0.5.0` tag (2026-11-17) publishes `:v0.5.0` and `:0.5.0` when its release
-run passes, and the `v0.5.1` tag publishes `:v0.5.1` and `:0.5.1` once its
-release run passes (see [Kubernetes](kubernetes.md) for the conditions).
-v0.5.0 and every earlier release lock a JSON parser that a crafted MCP
-request can crash (RUSTSEC-2026-0650); v0.5.1 fixes it, and `:main` has
-carried the fix since 2026-12-07 ([v0.5.1 notes](../releases/v0.5.1.md)).
+`:0.6.0` is the v0.6.0 release. It exists once the signed `v0.6.0` tag's
+release run has published it ([v0.6.0 notes](../releases/v0.6.0.md));
+until then use `:main` or a checkout. A release tag publishes both
+`:v<version>` and `:<version>`: the `v0.2.0` release run published
+`:v0.2.0` and `:0.2.0` on 2026-11-02, the `v0.3.0` release run published
+`:v0.3.0` and `:0.3.0` on 2026-11-03, the `v0.4.0` release run published
+`:v0.4.0` and `:0.4.0` on 2026-11-06, and the `v0.5.0` tag (2026-11-17),
+the `v0.5.1` tag (2026-12-08) and the `v0.6.0` tag publish theirs when
+their release runs pass (see [Kubernetes](kubernetes.md) for the
+conditions). `:v0.1.0` was never published, and `:0.1.0` is the 2026-10-12
+first build. v0.5.0 and every earlier release lock a JSON parser that a
+crafted MCP request can crash (RUSTSEC-2026-0650); v0.5.1 and later fix it
+([v0.5.1 notes](../releases/v0.5.1.md)).
+
+**The continuous build.** `:main` is rebuilt from the main branch each
+time a change lands there and CI passes. Use it when you want the newest
+change and accept that the image under that tag moves; pin `:sha-<commit>`
+(or build locally) when you need the same build again:
+
+```
+docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:main
+```
 
 **Persistence in Docker:** set `SWARMAIL_DATA_FILE` and mount a named
 volume at `/data`. The image ships `/data` owned by its runtime uid 65532,
 so a fresh named volume is writable (`:main` carries it, as do `:0.2.0`,
-`:0.3.0`, `:0.4.0` and every later release image; the 2026-10-12 `:0.1.0`
-build predates it):
+`:0.3.0`, `:0.4.0` and every later release image, `:0.6.0` included; the
+2026-10-12 `:0.1.0` build predates it):
 
 ```
 docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 \
   -v swarmail-data:/data -e SWARMAIL_DATA_FILE=/data/swarmail.db \
-  ghcr.io/feedback-loop-ai/swarmail:main
+  ghcr.io/feedback-loop-ai/swarmail:0.6.0
 ```
 
 The named volume outlives the container — that is the point — so remove

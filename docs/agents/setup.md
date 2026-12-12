@@ -12,7 +12,7 @@ against the real `swarmail` binary on the transport it declares; the section
 
 <!-- not-executed: needs a network pull of the published image -->
 ```sh
-docker run --rm --stop-timeout 30 -p 127.0.0.1:1025:1025 -p 127.0.0.1:1110:1110 -p 127.0.0.1:8025:8025 ghcr.io/feedback-loop-ai/swarmail:main
+docker run --rm --stop-timeout 30 -p 127.0.0.1:1025:1025 -p 127.0.0.1:1110:1110 -p 127.0.0.1:8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.6.0
 ```
 
 <!-- not-executed: builds from a checkout, which CI already built -->
