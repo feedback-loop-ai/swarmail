@@ -6150,18 +6150,26 @@ impl FakeStore {
     }
 }
 
+impl FakeStore {
+    /// A store holding `msgs`, answering as `lie` says, that has seen
+    /// nothing yet.
+    fn new(family: Family, msgs: Vec<Msg>, lie: Lie) -> FakeStore {
+        FakeStore {
+            family,
+            msgs,
+            seen: Vec::new(),
+            lie,
+            mutated: false,
+            status: None,
+            reply: None,
+            raws: Default::default(),
+            read: Read::Honest,
+        }
+    }
+}
+
 async fn fake_store(family: Family, msgs: Vec<Msg>, lie: Lie) -> (std::net::SocketAddr, Shared) {
-    let store = Arc::new(std::sync::Mutex::new(FakeStore {
-        family,
-        msgs,
-        seen: Vec::new(),
-        lie,
-        mutated: false,
-        status: None,
-        reply: None,
-        raws: Default::default(),
-        read: Read::Honest,
-    }));
+    let store = Arc::new(std::sync::Mutex::new(FakeStore::new(family, msgs, lie)));
     let shared = store.clone();
     let app = axum::Router::new().fallback(move |req: axum::extract::Request| {
         let store = shared.clone();
@@ -6727,6 +6735,69 @@ async fn mailslurper_clear_on_the_wire(target: &str) {
 /// The recipient of a fixture store's background mail, which no cell reads.
 const BACKGROUND: &str = "background@elsewhere.invalid";
 
+/// One target's fake store and its 32 workers' keep-alive clients, kept
+/// across the cases of one test (#510).
+///
+/// Each loopback connection a case opens and closes keeps an entry in the
+/// kernel's connection-tracking table for two minutes after the close,
+/// whichever side closed first. A fresh store and pool per case
+/// reconnected every worker, about 73 connections a run of the mutation
+/// proof. Eight copies in parallel opened about 2,900 a second, more than
+/// the host's 262,144 entries can hold for two minutes. While the table
+/// is full the kernel drops every new connection's SYN, so a delete
+/// waited 1 s and then 2 s more for its handshake, and some rows reached
+/// the five-second cell deadline. Kept, each worker's connection carries
+/// over from case to case. Each case still gets its own seeded store, lie,
+/// request log and ledger.
+struct Rig {
+    addr: std::net::SocketAddr,
+    store: Shared,
+    pool: Arc<Vec<clients::Client>>,
+    /// Requests the store answered in this rig's earlier cases.
+    answered: u64,
+}
+
+/// A test's [`Rig`]s, one per target.
+#[derive(Default)]
+struct Rigs {
+    by_target: std::collections::BTreeMap<String, Rig>,
+}
+
+impl Rigs {
+    /// `target`'s rig, its store now holding only `msgs` and answering as
+    /// `lie` says. The store and clients are reused only when the store
+    /// answered every request the clients sent: a request still on its way
+    /// could otherwise change the new case's store. If any is unanswered,
+    /// a new store and pool replace them.
+    async fn take(&mut self, target: &str, msgs: Vec<Msg>, lie: Lie) -> &Rig {
+        let family = Family::of(target).unwrap();
+        let drained = self.by_target.get_mut(target).is_some_and(|rig| {
+            let store = rig.store.lock().unwrap();
+            let answered = rig.answered + store.seen.len() as u64;
+            let sent: u64 = rig.pool.iter().map(|c| c.conn.requests()).sum();
+            rig.answered = answered;
+            sent == answered
+        });
+        if drained {
+            let rig = &self.by_target[target];
+            *rig.store.lock().unwrap() = FakeStore::new(family, msgs, lie);
+        } else {
+            let (addr, store) = fake_store(family, msgs, lie).await;
+            let pool = (0..32)
+                .map(|_| clients::Client::new(target, addr).unwrap())
+                .collect();
+            let rig = Rig {
+                addr,
+                store,
+                pool: Arc::new(pool),
+                answered: 0,
+            };
+            self.by_target.insert(target.to_owned(), rig);
+        }
+        &self.by_target[target]
+    }
+}
+
 /// What [`destructive_cells`] ran, and against what.
 struct Destroyed {
     run: Result<(Vec<api::CellRecord>, Option<String>), String>,
@@ -6739,8 +6810,14 @@ struct Destroyed {
 /// The real destructive cells of `target`'s native table (`ops` of them),
 /// run by the shared scheduler over the shared clients against a fixture
 /// store seeded with every authored fixture across its recipients, and
-/// background mail of a recipient no fixture uses.
-async fn destructive_cells(target: &str, lie: Lie, ops: &[Operation]) -> Destroyed {
+/// background mail of a recipient no fixture uses. The store and clients
+/// are `rigs`' for `target`, reset for this case.
+async fn destructive_cells(
+    rigs: &mut Rigs,
+    target: &str,
+    lie: Lie,
+    ops: &[Operation],
+) -> Destroyed {
     let family = Family::of(target).unwrap();
     let caps = |op| clients::native_capability(target, op);
     let (cells, _) = api::plan_cells(Surface::Native, caps);
@@ -6772,12 +6849,10 @@ async fn destructive_cells(target: &str, lie: Lie, ops: &[Operation]) -> Destroy
     for id in &background {
         seed.push(msg(id.clone(), BACKGROUND));
     }
-    let (addr, store) = fake_store(family, seed, lie).await;
-    let pool = (0..32)
-        .map(|_| clients::Client::new(target, addr).unwrap())
-        .collect();
+    let rig = rigs.take(target, seed, lie).await;
+    let store = rig.store.clone();
     let native = api::NativeSurface {
-        clients: Arc::new(pool),
+        clients: rig.pool.clone(),
         fixtures: Arc::new(fixtures),
     };
     let clock = api::Clock(std::time::Instant::now());
@@ -6820,10 +6895,11 @@ fn rows_seen(rec: &api::CellRecord) -> String {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
+    let mut rigs = Rigs::default();
     // The honest stores: every delete removed exactly its victim, and the
     // one global clear, measured last, emptied the whole store.
     for target in ["mailhog", "mailslurper-source-build", "alkemio-mailslurper"] {
-        let d = destructive_cells(target, Lie::Honest, &BOTH).await;
+        let d = destructive_cells(&mut rigs, target, Lie::Honest, &BOTH).await;
         let (recs, abandoned) = d.run.unwrap();
         let store = d.store;
         assert_eq!(abandoned, None, "{target}");
@@ -6875,7 +6951,7 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
         ("mailslurper-source-build", Lie::KeepOther),
         ("alkemio-mailslurper", Lie::KeepOther),
     ] {
-        let d = destructive_cells(target, lie, &BOTH).await;
+        let d = destructive_cells(&mut rigs, target, lie, &BOTH).await;
         let (recs, _) = d.run.unwrap();
         // Collateral is a delete's lie; that store's clear is honest.
         let lying =
@@ -6923,7 +6999,7 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
     // A store whose listing can no longer be read completely cannot certify
     // a mutation: the run stops unverified, never with a success.
     for target in ["mailhog", "mailslurper-source-build", "alkemio-mailslurper"] {
-        let d = destructive_cells(target, Lie::ShortListing, &BOTH).await;
+        let d = destructive_cells(&mut rigs, target, Lie::ShortListing, &BOTH).await;
         let e = d
             .run
             .expect_err("an incomplete postcheck listing is no verdict");
@@ -6931,7 +7007,7 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
     }
     // Nor can one whose listing page fails after the clear (#432).
     for target in ["mailslurper-source-build", "alkemio-mailslurper"] {
-        let d = destructive_cells(target, Lie::FailListing, &BOTH).await;
+        let d = destructive_cells(&mut rigs, target, Lie::FailListing, &BOTH).await;
         let e = d.run.expect_err("a failed postcheck page is no verdict");
         assert!(e.contains("status_500"), "{target}: {e}");
         assert!(!d.store.lock().unwrap().seen.is_empty());
@@ -6940,7 +7016,13 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
     // cell's postcheck, which reads only its scope; the batch's ledger,
     // read before the global clear, finds the loss and turns every delete
     // success into a wrong result.
-    let mut d = destructive_cells("mailhog", Lie::CollateralOutside, &[Operation::Delete]).await;
+    let mut d = destructive_cells(
+        &mut rigs,
+        "mailhog",
+        Lie::CollateralOutside,
+        &[Operation::Delete],
+    )
+    .await;
     let (mut recs, _) = d.run.unwrap();
     assert!(recs.iter().all(|r| r.postcheck.is_empty()));
     let problems = api::final_ledger(
@@ -6957,7 +7039,7 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
         assert_eq!(api::stats(&rec.measured, None).exact, 0, "{}", rec.cell);
     }
     // The honest deletes keep the ledger whole, id for id.
-    d = destructive_cells("mailhog", Lie::Honest, &[Operation::Delete]).await;
+    d = destructive_cells(&mut rigs, "mailhog", Lie::Honest, &[Operation::Delete]).await;
     let (mut recs, _) = d.run.unwrap();
     let problems = api::final_ledger(
         &d.native.clients[0],
@@ -6969,6 +7051,64 @@ async fn the_new_mutations_are_exact_only_when_the_store_shows_their_effect() {
     )
     .await;
     assert!(problems.is_empty(), "{problems:?}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_targets_later_cases_reuse_its_store_and_clients_and_keep_their_own_state() {
+    // #510: a store and pool per case reconnected every worker, and eight
+    // parallel runs of the mutation proof filled the kernel's
+    // connection-tracking table, which then dropped new SYNs. A target's
+    // later cases run on the listener and keep-alive clients of its first
+    // case, over the same store reset to the case's own seed, lie and
+    // request log.
+    let sent = |d: &Destroyed| -> u64 { d.native.clients.iter().map(|c| c.conn.requests()).sum() };
+    let mut rigs = Rigs::default();
+    let first = destructive_cells(&mut rigs, "mailhog", Lie::Honest, &BOTH).await;
+    let addr = rigs.by_target["mailhog"].addr;
+    let pool = first.native.clients.clone();
+    let before = sent(&first);
+    let (recs, _) = first.run.unwrap();
+    assert!(recs.iter().all(|r| r.postcheck.is_empty()));
+    assert!(first.store.lock().unwrap().msgs.is_empty());
+    // A lying case: the same listener and clients, a store seeded again,
+    // and a request log holding only this case's requests.
+    let second = destructive_cells(&mut rigs, "mailhog", Lie::KeepVictim, &BOTH).await;
+    assert_eq!(rigs.by_target["mailhog"].addr, addr);
+    assert!(Arc::ptr_eq(&second.native.clients, &pool));
+    assert!(Arc::ptr_eq(&second.store, &first.store));
+    let after = sent(&second);
+    let (recs, _) = second.run.unwrap();
+    assert_eq!(recs.len(), 4);
+    for rec in &recs {
+        assert!(
+            !rec.postcheck.is_empty(),
+            "{}: {}",
+            rec.cell,
+            rows_seen(rec)
+        );
+    }
+    {
+        let store = second.store.lock().unwrap();
+        assert_eq!(store.lie, Lie::KeepVictim);
+        assert_eq!(store.seen.len() as u64, after - before);
+        // The lying clear kept a message of the reseeded store.
+        assert!(!store.msgs.is_empty());
+    }
+    // Honest again after the lie: every row exact against a full store.
+    let third = destructive_cells(&mut rigs, "mailhog", Lie::Honest, &BOTH).await;
+    assert!(Arc::ptr_eq(&third.native.clients, &pool));
+    let last = sent(&third);
+    let (recs, abandoned) = third.run.unwrap();
+    assert_eq!(abandoned, None);
+    for rec in &recs {
+        assert_eq!(rec.status, api::CellStatus::Measured, "{}", rec.cell);
+        assert!(rec.postcheck.is_empty(), "{}: {}", rec.cell, rows_seen(rec));
+        let s = api::stats(&rec.measured, None);
+        assert!(s.started > 0 && s.exact == s.started, "{}", rec.cell);
+    }
+    let store = third.store.lock().unwrap();
+    assert!(store.msgs.is_empty());
+    assert_eq!(store.seen.len() as u64, last - after);
 }
 
 #[test]
