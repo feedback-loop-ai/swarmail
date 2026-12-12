@@ -47,9 +47,9 @@ sentence punctuation and unmatched closers are trimmed.
 
 ## The store-wide feed and the newest mail per inbox
 
-Both are under the proposed decision
-[0148](../decisions/0148-inbox-stream-wall.md). They back the web UI's live
-stream and inbox wall (see [Threads and the live UI](threads-and-ui.md)).
+Both are under decision [0148](../decisions/0148-inbox-stream-wall.md),
+accepted on 2026-12-10. They back the web UI's live stream and inbox wall
+(see [Threads and the live UI](threads-and-ui.md)).
 
 `GET /api/v1/feed` is one server-sent feed across every inbox. A connection
 first scans the store. The scan opens with a `begin` event whose data is
