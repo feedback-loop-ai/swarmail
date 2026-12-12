@@ -2492,8 +2492,73 @@ mod tests {
             std::fs::remove_file(path).unwrap();
         }
     }
+    /// Set only in the child the driver-path proof runs, which holds the
+    /// proof's report pipe at [`crate::runner::LAUNCH_FD`].
+    const DRIVER_PATH_CHILD: &str = "WRAPPERS_TEST_DRIVER_PATH_CHILD";
+
+    /// With the launch-report flag, `run` reports each refusal on
+    /// descriptor 3 itself, as the wrapper process it stands for does. In
+    /// the shared test process descriptor 3 is whatever another test opened
+    /// last: the report once landed in the capture tests' sockets and
+    /// files, so the proof runs in a child of this binary that holds a pipe
+    /// of its own there (issues #510, #421).
     #[test]
     fn the_driver_path_is_checked_before_every_read() {
+        use std::io::Read as _;
+        use std::os::fd::AsRawFd as _;
+        use std::os::unix::process::CommandExt as _;
+        let (mut reports, writer) = std::io::pipe().unwrap();
+        let w = writer.as_raw_fd();
+        let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+        child
+            .args([
+                "--exact",
+                "wrappers::tests::driver_path_child",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env(DRIVER_PATH_CHILD, "1")
+            .stdin(std::process::Stdio::null());
+        // SAFETY: async-signal-safe calls only, between fork and exec.
+        unsafe {
+            child.pre_exec(move || {
+                let fd = crate::runner::LAUNCH_FD;
+                let placed = if w == fd {
+                    libc::fcntl(w, libc::F_SETFD, 0) == 0
+                } else {
+                    libc::dup2(w, fd) == fd
+                };
+                if placed {
+                    Ok(())
+                } else {
+                    Err(std::io::Error::last_os_error())
+                }
+            });
+        }
+        let running = child
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        drop(child);
+        drop(writer);
+        let output = running.wait_with_output().unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let ran = String::from_utf8_lossy(&output.stdout);
+        assert!(ran.contains("1 passed"), "the child ran no proof: {ran}");
+        let mut reported = String::new();
+        reports.read_to_string(&mut reported).unwrap();
+        // One `unstarted` per refusal under the flag; none without it.
+        assert_eq!(reported, "unstarted\n".repeat(3));
+    }
+
+    /// The child half of the driver-path proof: does anything only when the
+    /// test above runs this binary for it, with its own pipe at descriptor 3.
+    #[test]
+    fn driver_path_child() {
+        if std::env::var_os(DRIVER_PATH_CHILD).is_none() {
+            return;
+        }
         let root = crate::runner::private_tempdir("wrapper-proof-").unwrap();
         let plain = root.path().join("not-executable");
         std::fs::write(&plain, b"#!/bin/sh\n").unwrap();

@@ -665,25 +665,59 @@ mod tests {
         (addr, hits)
     }
 
-    /// One keep-alive request on a raw connection: `true` once the whole
-    /// reply has been read, `false` when the forwarder closes it instead.
-    async fn exchange(stream: &mut tokio::net::TcpStream) -> bool {
+    /// What one keep-alive request on a raw connection came to.
+    #[derive(Debug, PartialEq)]
+    enum Reply {
+        /// One whole `200` reply carrying the upstream's `ok`, the
+        /// connection left open for the next request.
+        Served,
+        /// Closed, by end of file or reset, before a single reply byte.
+        Closed,
+    }
+
+    /// One keep-alive request on a raw connection, its reply read by its
+    /// own framing. Anything but [`Reply`]'s two shapes (another status, a
+    /// partial reply, an I/O error after bytes arrived) fails the test with
+    /// the bytes seen, rather than waiting out the timeout or passing for a
+    /// close.
+    async fn exchange(stream: &mut tokio::net::TcpStream) -> Reply {
         // A write into a connection already closed fails; the read says so.
         let _ = stream
             .write_all(b"GET /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n")
             .await;
         let mut got = Vec::new();
         let mut buf = [0u8; 4096];
-        while !got.ends_with(b"\r\n\r\nok") {
+        loop {
+            let head = got.windows(4).position(|w| w == b"\r\n\r\n");
+            if let Some(end) = head {
+                let text = String::from_utf8_lossy(&got[..end]).to_ascii_lowercase();
+                let length = text
+                    .lines()
+                    .find_map(|l| l.strip_prefix("content-length:"))
+                    .and_then(|v| v.trim().parse::<usize>().ok());
+                let body = end + 4;
+                if let Some(length) = length.filter(|n| got.len() >= body + n) {
+                    let whole = &got[..body + length];
+                    assert!(
+                        text.starts_with("http/1.1 200 ok") && &whole[body..] == b"ok",
+                        "an unexpected reply: {:?}",
+                        String::from_utf8_lossy(&got)
+                    );
+                    assert_eq!(whole.len(), got.len(), "bytes after the reply");
+                    return Reply::Served;
+                }
+            }
             match tokio::time::timeout(std::time::Duration::from_secs(10), stream.read(&mut buf))
                 .await
                 .expect("the forwarder answers or closes")
             {
-                Ok(0) | Err(_) => return false,
+                Ok(0) | Err(_) if got.is_empty() => return Reply::Closed,
+                Ok(0) | Err(_) => {
+                    panic!("a partial reply: {:?}", String::from_utf8_lossy(&got))
+                }
                 Ok(n) => got.extend_from_slice(&buf[..n]),
             }
         }
-        true
     }
 
     async fn bounded_forwarder() -> (Capture, SocketAddr, Arc<AtomicUsize>) {
@@ -702,17 +736,17 @@ mod tests {
         let mut held = Vec::new();
         for _ in 0..CONNECTION_LIMIT {
             let mut s = tokio::net::TcpStream::connect(own).await.unwrap();
-            assert!(exchange(&mut s).await);
+            assert_eq!(exchange(&mut s).await, Reply::Served);
             held.push(s);
         }
         assert_eq!(reason(&c), None);
         // One over: closed unserved, never forwarded, the trial withheld.
         let mut over = tokio::net::TcpStream::connect(own).await.unwrap();
-        assert!(!exchange(&mut over).await, "closed unserved");
+        assert_eq!(exchange(&mut over).await, Reply::Closed, "closed unserved");
         assert_eq!(reason(&c), Some(Refusal::TrialTooLarge));
         assert_eq!(hits.load(Ordering::SeqCst), CONNECTION_LIMIT);
         // The connections already held are served on as before.
-        assert!(exchange(&mut held[0]).await);
+        assert_eq!(exchange(&mut held[0]).await, Reply::Served);
         assert_eq!(hits.load(Ordering::SeqCst), CONNECTION_LIMIT + 1);
     }
 
@@ -722,11 +756,11 @@ mod tests {
         let mut s = tokio::net::TcpStream::connect(own).await.unwrap();
         // Exactly at the cap: every request observed, the record kept.
         for _ in 0..REQUEST_LIMIT {
-            assert!(exchange(&mut s).await);
+            assert_eq!(exchange(&mut s).await, Reply::Served);
         }
         assert_eq!(reason(&c), None);
         // One over: still forwarded and answered, but the trial is withheld.
-        assert!(exchange(&mut s).await);
+        assert_eq!(exchange(&mut s).await, Reply::Served);
         assert_eq!(hits.load(Ordering::SeqCst), REQUEST_LIMIT + 1);
         assert_eq!(reason(&c), Some(Refusal::TrialTooLarge));
     }
@@ -817,7 +851,7 @@ mod tests {
             .parse()
             .unwrap();
         let mut s = tokio::net::TcpStream::connect(own).await.unwrap();
-        assert!(exchange(&mut s).await);
+        assert_eq!(exchange(&mut s).await, Reply::Served);
         let (log, overflowed) = observer.seal();
         assert!(!overflowed);
         assert_eq!(
