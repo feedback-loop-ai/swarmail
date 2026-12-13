@@ -7742,17 +7742,77 @@ async fn a_host_proofs_seed_wait_reads_a_store_still_storing_again_until_it_show
     assert_eq!(listed_once(&c, d).await.unwrap(), BTreeSet::new());
 }
 
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+/// `exchange`, a real loopback exchange, run to its end while the test's
+/// paused clock stands still. Tokio does not auto-advance a paused
+/// current-thread runtime while a `spawn_blocking` task is pending, so a
+/// blocking guard, entered before the exchange starts and released (its
+/// sender dropped) and joined only after it ends, keeps the clock from
+/// jumping to the exchange's deadline while the runtime waits on the
+/// kernel. A round trip then takes no time on the clock its bound is
+/// measured on, however slow the host is (#510). The guard gives up by
+/// itself after [`SEED_WAIT`] of real time, and the test then fails saying
+/// so, so a broken fixture cannot hang the suite.
+async fn unhurried<T>(exchange: impl std::future::Future<Output = T>) -> T {
+    let (entered_tx, entered) = tokio::sync::oneshot::channel();
+    let (release, held) = std::sync::mpsc::channel::<()>();
+    let guard = tokio::task::spawn_blocking(move || {
+        entered_tx.send(()).unwrap();
+        held.recv_timeout(SEED_WAIT)
+    });
+    entered.await.unwrap();
+    let at = tokio::time::Instant::now();
+    let out = exchange.await;
+    assert_eq!(
+        tokio::time::Instant::now(),
+        at,
+        "the paused clock moved during a guarded exchange"
+    );
+    drop(release);
+    assert_eq!(
+        guard.await.unwrap(),
+        Err(std::sync::mpsc::RecvTimeoutError::Disconnected),
+        "the exchange outlasted its guard"
+    );
+    out
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_host_proofs_seed_wait_fails_at_its_bound_on_a_listing_that_never_completes() {
     // Whatever the number of reads the bound allows, a listing whose page
-    // never matches its count fails, saying so.
+    // never matches its count fails, saying so. The wait is [`seeded_ids`]
+    // over the real client and a real MailSlurper-shaped page, with the
+    // bound on the test's paused clock: each read is a whole real exchange
+    // that takes no time on it ([`unhurried`]), and only the wait's own
+    // SETTLE_POLL sleeps advance it. On a real clock a first read slower
+    // than the bound (a loaded host under the instrumented suite, #510)
+    // ended in Timeout, which no earlier answer could stand in for.
     let (c, reads) = seeding_store(|_| (9, 10)).await;
     let d = tokio::time::Instant::now() + Duration::from_millis(300);
-    let e = seeded_ids(&c, 10, d).await.unwrap_err();
+    let decoded = std::cell::Cell::new(0u64);
+    let (client, count) = (&c, &decoded);
+    let e = seeded(&c.target, 10, d, move || async move {
+        let got = unhurried(client.all_ids(d)).await;
+        // Every read is the incomplete page, decoded: never a timeout the
+        // settle rule would hide behind an earlier answer.
+        assert_eq!(
+            got,
+            Err(clients::OpError::Incomplete),
+            "read {}",
+            count.get()
+        );
+        count.set(count.get() + 1);
+        got
+    })
+    .await
+    .unwrap_err();
     assert_eq!(
         e,
         "alkemio-mailslurper: the listing of 10 seeded messages stayed incomplete within the bound"
     );
+    // Read at 0, 100 and 200 ms: at the third, another poll would reach
+    // the bound. Tied to SETTLE_POLL's cadence on purpose: two would mean
+    // a polling chance was lost.
+    assert_eq!(decoded.get(), 3);
     assert!(reads.load(std::sync::atomic::Ordering::SeqCst) >= 1);
     assert!(tokio::time::Instant::now() >= d - api::SETTLE_POLL);
 }
