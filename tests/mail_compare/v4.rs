@@ -7774,9 +7774,11 @@ case "$1" in
     mkdir -p "$out"
     if [ "$how" = wait ]; then
       # A driver that is running: it says so, and ends as the real one does
-      # on a signal (exit 2, nothing sealed).
-      echo "$chunk" > "$FAKE_MARKER"
+      # on a signal (exit 2, nothing sealed). The trap goes in before the
+      # marker: the test signals as soon as the marker appears, and a TERM
+      # that came first would end this shell without its interrupt path.
       trap 'echo terminated > "$FAKE_MARKER.done"; exit 2' TERM
+      echo "$chunk" > "$FAKE_MARKER"
       while :; do command -p sleep 0.05; done
     fi
     [ "$how" = noindex ] || echo '{}' > "$out/index.json"
