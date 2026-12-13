@@ -207,11 +207,15 @@ jobs:
   # just main. The gate never auto-installs a toolchain and refuses without
   # one: it probes `nightly` first and uses it when that toolchain carries
   # `llvm-tools`, else falls back to an installed dated `nightly-*` that
-  # does (the resolution CI satisfies below by installing nightly with the
-  # component). `dtolnay/rust-toolchain` with the `nightly` toolchain pin
-  # supplies exactly that. The gate measures with --locked and preserves the
-  # full lcov + summary under target/coverage/ even on refusal, so the
-  # artifact below is burn-down evidence, not just a green check. The gate's
+  # does. CI installs one dated nightly with the component and no `nightly`
+  # alias, so the gate measures with exactly that build. The date is pinned
+  # because branch counts are the compiler's: on 2026-12-13 a new nightly
+  # (rustc fb83c26bd) counted three branches of an or-pattern match guard in
+  # src/deliverability/html.rs as unhit, with every line hit as before, and
+  # the gate went red on unchanged source. Moving the pin is a change of its
+  # own, made with the gate green on the new build. The gate measures with
+  # --locked and preserves the full lcov + summary under target/coverage/
+  # even on refusal, so the artifact below is burn-down evidence, not just a green check. The gate's
   # verdict is untrusted without its selftest (the gate's own header), so
   # CI runs it here as the verify seat does (issue #104).
   coverage:
@@ -223,6 +227,9 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: dtolnay/rust-toolchain@f0d5300ba8908d942c808f4d31c08471d7798ba3 # nightly
         with:
+          # rustc cb1dc3302 (2026-12-11), the build main's last green run
+          # (9c39f392) measured with.
+          toolchain: nightly-2026-12-12
           components: llvm-tools-preview
       - uses: taiki-e/install-action@1168f6810a3cb30a3514bf5756a3b7f0422c6df8 # v2
         with:
