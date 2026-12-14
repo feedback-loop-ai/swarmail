@@ -1,0 +1,16 @@
+# Make the seed-wait diagnosis independent of loopback latency
+
+A newcomer running the full suite should get the same diagnosis for the same MailSlurper page under load. On December 12 and 13 the instrumented suite reported a timeout in the test for an incomplete listing. Both reruns passed. The reports give host load averages of 60–100 on 128 hardware threads and contain no first-read timings.
+
+The test gives the wait and its HTTP reads one deadline. Nine IDs on a single page claiming ten records give the client an incomplete listing only once it has decoded the reply. A timeout on a later read preserves the previous answer. A timeout on the first read is itself the only answer. The responder increments its counter while preparing the reply, so even one recorded request is consistent with either diagnosis.
+
+The wire test will give each real exchange time to finish and measure the polling bound on the test runtime's clock. This is a change to the proof of the existing settle rule. The integration suite owns the wire proof under [decision 0020](../../docs/decisions/0020-concurrency-tests-and-the-coverage-gate.md). The host comparison follows [decision 0132](../../docs/decisions/0132-mail-comparison-protocol-v4.md).
+
+## Acceptance Criteria
+
+1. Before fixing the test, withhold the first loopback reply through the deadline, establish that request one reached the responder, and observe exactly `alkemio-mailslurper: the wait for 10 seeded messages failed: Timeout` through the baseline seed wait. Record the command and observation, then restore the original fixture for the baseline load run.
+2. Keep the existing named test, real client and HTTP responder. Every poll requests the actual single MailSlurper page showing nine IDs and ten total records, decodes it as `Incomplete` and passes that answer to the existing wait. Prove repeated completed reads and retain the responder's at-least-one-request check.
+3. Give every read the wait's one absolute deadline, 300 ms after the start on the test clock. The wait ends no earlier than that deadline minus `api::SETTLE_POLL` and reports exactly `alkemio-mailslurper: the listing of 10 seeded messages stayed incomplete within the bound`. Scheduling delay during real I/O cannot consume this polling budget.
+4. Compare the exact test in parallel copies before and after the edit, repeating the instrumented configuration if the plain baseline stays green. Report the commands and counts alongside host load, including zero failures and any unfinished invocations. The fixed batches pass. Each proof uses at most 32 workers total and finishes within ten minutes including cleanup.
+5. Inventory other real loopback tests under `tests/` that select a diagnosis under a roughly subsecond real deadline. Identify each test, bound and diagnosis in the PR. A sibling edit requires a reproduction of the same failure in that sibling.
+6. Limit implementation to tests. Preserve every existing assertion and exercise the named test normally. Add no retry, skip, dependency, lockfile change or synchronization sleep. Verify the complete house gate inventory on the final implementation. The PR records the evidence and says “Part of #510”, leaving the issue open.
