@@ -1742,21 +1742,32 @@ fn the_corrected_release_and_runtime_claims_stay_corrected() {
     );
 }
 
-/// What each page that offers the binaries must say, and what none may:
-/// `text` is whitespace-normalized, HTML escapes undone.
-fn release_binary_doc_problems(path: &str, text: &str) -> Vec<String> {
+/// What a page that offers the binaries must say. The check below and the test
+/// that drops each phrase both read this one list, so a phrase added here is
+/// proved to be required; that the list names everything worth saying is a
+/// reader's judgment, not a test's.
+fn release_binary_required_phrases(path: &str) -> Vec<&'static str> {
     let everywhere = [
         "https://github.com/feedback-loop-ai/swarmail/releases",
         "v0.6.0 and earlier have none",
         "not signed or notarized",
     ];
-    // The commands the script's selftest runs, one per system.
-    let commands = [
-        "sha256sum -c --ignore-missing SHA256SUMS",
-        "grep \"  $archive$\" SHA256SUMS | shasum -a 256 -c -",
-        "&& tar -xzf \"$archive\"",
-        "\"${archive%.tar.gz}/swarmail\" serve",
-    ];
+    // The checksum, unpack and run commands each page prints. The script's
+    // selftest executes the two checksum commands and no others. The guides
+    // print a whole block per system, pinned whole: apart, the last two
+    // commands would be found in the other system's block.
+    let commands: &[&str] = match path {
+        "docs/guide/quickstart.md" | "docs/guide/publishing.md" => &[
+            "sha256sum -c --ignore-missing SHA256SUMS && tar -xzf \"$archive\" \"${archive%.tar.gz}/swarmail\" serve",
+            "grep \"  $archive$\" SHA256SUMS | shasum -a 256 -c - && tar -xzf \"$archive\" \"${archive%.tar.gz}/swarmail\" serve",
+        ],
+        _ => &[
+            "sha256sum -c --ignore-missing SHA256SUMS",
+            "grep \"  $archive$\" SHA256SUMS | shasum -a 256 -c -",
+            "&& tar -xzf \"$archive\"",
+            "\"${archive%.tar.gz}/swarmail\" serve",
+        ],
+    };
     let own: &[&str] = match path {
         "docs/guide/quickstart.md" => &[
             "**Binaries start with the next release: v0.6.0 and earlier have none.**",
@@ -1779,6 +1790,11 @@ fn release_binary_doc_problems(path: &str, text: &str) -> Vec<String> {
             "Do not also run `gh release create`",
             "**lacks its files for a while**",
             "a release without it is incomplete",
+            "is marked as a prerelease",
+            "until the job is green or you have cleaned up",
+            "**even if `SHA256SUMS` is already on the release**",
+            "**no other run for the tag is still running or already green**",
+            "**Two runs for one tag.** Nothing makes them wait for each other",
             "The job never overwrites or deletes anything",
             "choose **Re-run failed jobs**. Do not choose \"Re-run all jobs\"",
             "**What only a tag run proves.**",
@@ -1787,18 +1803,21 @@ fn release_binary_doc_problems(path: &str, text: &str) -> Vec<String> {
         ],
         _ => &["start with the next release"],
     };
-    let mut wanted: Vec<&str> = own.to_vec();
-    if path == "docs/guide/publishing.md" {
-        wanted.extend(&everywhere[1..]);
-    } else {
-        wanted.extend(everywhere);
-        wanted.extend(commands);
-    }
-    let mut problems: Vec<String> = wanted
+    [own, &everywhere, commands].concat()
+}
+
+fn release_binary_missing(path: &str, phrase: &str) -> String {
+    format!("{path} must state: {phrase:?}")
+}
+
+/// What a page that offers the binaries fails to say, and what it says that
+/// none may: `text` is whitespace-normalized, HTML escapes undone.
+fn release_binary_doc_problems(path: &str, text: &str) -> Vec<String> {
+    let mut problems: Vec<String> = release_binary_required_phrases(path)
         .iter()
         // Runs of blanks are folded in `text`, so in the phrase too.
         .filter(|phrase| !text.contains(&doc_text(phrase)))
-        .map(|phrase| format!("{path} must state: {phrase:?}"))
+        .map(|phrase| release_binary_missing(path, phrase))
         .collect();
     // Neither form resolves today: v0.6.0 carries no binary, and it is what
     // `latest` names until the next release.
@@ -1817,7 +1836,8 @@ fn release_binary_doc_problems(path: &str, text: &str) -> Vec<String> {
 
 /// Issue #522, proposed 0159: the four pages say how to get, check and run a
 /// release binary, promise no file that does not exist, and name what a
-/// reader on macOS meets. Each required phrase is shown to be required.
+/// reader on macOS meets. Each phrase of the required list is dropped in turn
+/// and missed by name.
 #[test]
 fn the_release_binaries_are_documented_as_they_ship() {
     let page = |path: &str| {
@@ -1837,9 +1857,11 @@ fn the_release_binaries_are_documented_as_they_ship() {
             release_binary_doc_problems(path, &text),
             Vec::<String>::new()
         );
-        for gone in ["v0.6.0 and earlier have none", "not signed or notarized"] {
+        for gone in release_binary_required_phrases(path) {
+            let dropped = text.replace(&doc_text(gone), "");
             assert!(
-                !release_binary_doc_problems(path, &text.replace(gone, "")).is_empty(),
+                release_binary_doc_problems(path, &dropped)
+                    .contains(&release_binary_missing(path, gone)),
                 "{path} may drop {gone:?}"
             );
         }
@@ -1861,8 +1883,23 @@ fn the_release_binaries_are_documented_as_they_ship() {
         ],
     );
     // Folding hides the two blanks that keep the pattern to a whole name.
-    for path in ["README.md", "docs/guide/quickstart.md", "docs/index.html"] {
+    for path in [
+        "README.md",
+        "docs/guide/quickstart.md",
+        "docs/guide/publishing.md",
+        "docs/index.html",
+    ] {
         states(&raw(path), path, &["grep \"  $archive$\" SHA256SUMS"]);
+    }
+    // A macOS block that stops after its check is missed, although the Linux
+    // block still unpacks and runs.
+    for path in ["docs/guide/quickstart.md", "docs/guide/publishing.md"] {
+        let check = "shasum -a 256 -c -";
+        let rest = " && tar -xzf \"$archive\" \"${archive%.tar.gz}/swarmail\" serve";
+        let text = page(path);
+        let cut = text.replace(&format!("{check}{rest}"), check);
+        assert!(cut.contains(rest), "{path}: the Linux block went too");
+        assert_eq!(release_binary_doc_problems(path, &cut).len(), 1, "{path}");
     }
     refuses_in_user_docs(&["releases/latest/download/", "both publish jobs"]);
     refuses(
@@ -1877,6 +1914,8 @@ fn the_release_binaries_are_documented_as_they_ship() {
             "only by a tag run",
             "smoke under Rosetta",
             "`macos-15-intel` runner label",
+            "**No `concurrency` group.** Accepted 0019 refused",
+            "**Overlapping runs are not serialized (known limit).**",
         ],
     );
 }

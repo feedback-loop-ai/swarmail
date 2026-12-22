@@ -153,6 +153,11 @@ index row are already committed with the design (proposed; AC14).
   complete path (package, header check, live smoke, receipt) was also run once
   by hand on a static glibc build of this tree, and passed.
 
+- **T7/T9, the group.** The `concurrency:` group these two tasks name was
+  removed by T19: accepted 0019 had refused it.
+- **T9/T12, the scope assertion.** They name a Rust scope assertion that was
+  not written, for the reason above. AC13 now says so (T21).
+
 ## Review-revision tasks (closing the first review of `a6095abe`)
 
 Ordered. Each task names the test that proves it and the finding it
@@ -163,7 +168,7 @@ the review's fifteen findings require. The plan's RV1–RV7 rulings govern.
 Mutant checks are run by hand on a temporary copy and must end as a
 reported **FAIL**, never a hang.
 
-- [ ] **T14 — Refuse dot-only `--repo` segments (security).** Answers
+- [x] **T14 — Refuse dot-only `--repo` segments (security).** Answers
   `release-binaries.repo-dot-segment-traversal` (low, security). In
   `GitHub.__init__` (`scripts/release-binaries.py`), beside the existing
   regex, refuse any owner/name segment that is only dots:
@@ -180,7 +185,7 @@ reported **FAIL**, never a hang.
   new arms; the old-regex mutant goes red (attach proceeds, the raw record
   is non-empty and the needle is wrong) (AC8, RV1).
 
-- [ ] **T15 — Prove the readiness poll.** Answers
+- [x] **T15 — Prove the readiness poll.** Answers
   `smoke-readiness-poll-unproved` (low). No production change to
   `connect_when_ready`. In `FAKE_SERVER`, add `healthz`/`noops` counters
   and three defects: `healthz503` (always 503 on `/healthz`), `noop451`
@@ -198,7 +203,7 @@ reported **FAIL**, never a hang.
   reported FAIL (the no-deadline mutant via the alarm, never a hang)
   (AC5, RV2/RV3).
 
-- [ ] **T16 — Prove the `SHA256SUMS` upload answer and read-back; state
+- [x] **T16 — Prove the `SHA256SUMS` upload answer and read-back; state
   the red-job contract.** Answers `sums-upload-checks-unproved` (low) and
   `sums-upload-failure-can-leave-name` (info). In `FAKE_GH`, add
   answer-corrupting faults `answer-short`/`answer-starter`/`answer-digest`
@@ -225,7 +230,7 @@ reported **FAIL**, never a hang.
   mutants each go red; `store_contract_docs.rs` publishing pin (AC9,
   AC12, RV4).
 
-- [ ] **T17 — Mark a prerelease version's draft `prerelease`.** Answers
+- [x] **T17 — Mark a prerelease version's draft `prerelease`.** Answers
   `prerelease-draft-not-flagged` (info). `create_draft(self, tag, commit,
   body, prerelease)` sends `"prerelease": prerelease` and validates
   `field(answer, "prerelease", bool) is not prerelease` beside `tag_name`
@@ -245,7 +250,7 @@ reported **FAIL**, never a hang.
   mutants go red; `the_release_binaries_script_stands_on_the_standard_library`
   stays green (no `(0|[1-9]` grammar) (AC9, RV7).
 
-- [ ] **T18 — `publishing.md` commands, per-system pins, honest doc-test
+- [x] **T18 — `publishing.md` commands, per-system pins, honest doc-test
   comments.** Answers `publishing-md-no-verify-steps` (low) and
   `doc-test-comments-overclaim` (info). Add the Linux and macOS
   check/unpack/run blocks to `docs/guide/publishing.md` (the same commands
@@ -266,7 +271,7 @@ reported **FAIL**, never a hang.
   (`the_release_binaries_are_documented_as_they_ship`); a macOS block cut
   after `shasum` goes red; the full drop-red loop (AC12, RV5).
 
-- [ ] **T19 — Remove the `concurrency:` group; honor accepted 0019.**
+- [x] **T19 — Remove the `concurrency:` group; honor accepted 0019.**
   Answers `0159-silent-on-0019-refused-concurrency` (low). Delete the
   3-line `concurrency:` block from `release-binaries-attach` in
   `.github/workflows/ci.yml`. In `tests/delivery_constitution.rs`: remove
@@ -288,7 +293,7 @@ reported **FAIL**, never a hang.
   workflow-level concurrency mutants red; `bash scripts/publish-guard-test.sh`
   stays green (AC7, AC9, RV6).
 
-- [ ] **T20 — Align the decision index's merge condition with 0159.**
+- [x] **T20 — Align the decision index's merge condition with 0159.**
   Answers `0159-merge-condition-contradicts-index` (low). In
   `docs/decisions/README.md`'s 0159 row, change "holds nothing: compatible
   work under 0045 §8" to "the delivery PR merges only after the operator
@@ -298,7 +303,7 @@ reported **FAIL**, never a hang.
   proposed, one Status header, index row resolves); no spec/record/index
   contradiction (AC14).
 
-- [ ] **T21 — Correct AC13 to name the proof that shipped.** Answers
+- [x] **T21 — Correct AC13 to name the proof that shipped.** Answers
   `ac13-names-absent-scope-test`, `ac13-scope-proof-shipped-as-branch-diff`,
   `ac13-scope-assertion-absent` (info ×3). In spec.md, plan.md and
   tasks.md, AC13 names the per-change branch diff (`git diff --name-only
@@ -311,7 +316,7 @@ reported **FAIL**, never a hang.
   *Proves:* the AC13 text matches the committed tests and the branch diff;
   `design-check.sh`; the criterion is not weakened (AC13).
 
-- [ ] **T22 — Widen the stand-in server's environment check.** Answers
+- [x] **T22 — Widen the stand-in server's environment check.** Answers
   `smoke-env-detector-is-denylist` (info). In `FAKE_SERVER`, replace the
   denylist with a prefix check: refuse any inherited `SWARMAIL_*` beyond
   the three listeners (`SWARMAIL_SMTP_LISTEN`, `SWARMAIL_POP3_LISTEN`,
@@ -326,7 +331,7 @@ reported **FAIL**, never a hang.
   *Proves:* selftest `case_live_smoke` env arms; the old-denylist mutant
   goes red as a reported FAIL via the timeout, never a hang (AC5, RV2).
 
-- [ ] **T23 — Correct the one `docs/house-rules.md` word.** Answers
+- [x] **T23 — Correct the one `docs/house-rules.md` word.** Answers
   `house-rules-0051-still-proposed` (info). At `docs/house-rules.md:125`,
   change "(proposed 0051)" to "(accepted 0051)" in the sentence this
   branch extended. Leave every other occurrence (e.g. pre-existing
@@ -334,7 +339,7 @@ reported **FAIL**, never a hang.
   *Proves:* the doc pin / a targeted grep shows that one word corrected
   and no other place changed (AC12).
 
-- [ ] **T24 — Rosetta fallback stays a documented follow-up (no change).**
+- [x] **T24 — Rosetta fallback stays a documented follow-up (no change).**
   Answers `rosetta-fallback-named-not-shipped` (info). No code change:
   `macos-15-intel` remains native-first and fail-closed; 0159 and
   `publishing.md` keep naming the Rosetta cross-build fallback as a
@@ -342,7 +347,7 @@ reported **FAIL**, never a hang.
   *Proves:* 0159 / `publishing.md` text unchanged on this point; no
   `--rosetta` code ships (AC15).
 
-- [ ] **T25 — Gates, scope and commit (revision).** Run the full
+- [x] **T25 — Gates, scope and commit (revision).** Run the full
   inventory: `cargo fmt --check`, `cargo clippy --workspace --all-targets
   --locked -D warnings`, `cargo test --workspace --locked`, `cargo build
   --locked --bin swarmail`, the evals fmt/clippy/test against the
@@ -361,6 +366,39 @@ reported **FAIL**, never a hang.
   coverage gate + selftest; git history (the first design and
   implementation commits preserved, the revision on top) (AC13, AC15).
 
+## Notes from the revision
+
+- **Mutants (T14-T18, T22).** Sixteen one-line mutants of the script were run
+  on copies, without `--binary`. Each ended as a reported `FAIL`, none by
+  hanging: any `healthz` status accepted; any `NOOP` reply accepted; no retry;
+  no deadline; no final `read_back`; no `same_asset` in `upload`; the old
+  `--repo` check; only `..` refused; every dotted name refused; `prerelease`
+  omitted, always false, always true, or not checked in the answer; the
+  parent's `SWARMAIL_*` names passed on; the old environment list; the
+  sibling-run warning dropped. The workflow and document mutants are
+  committed tests.
+- **T14.** The dotted names go through the command line too: each reaches
+  the stand-in once, with its own `repos/<owner>/<name>`, and is recorded
+  although the stand-in does not know it. That is the positive control.
+- **T15.** The readiness arms are a case of their own, `case_live_smoke_readiness`,
+  and the alarm stands at 60 s, not 40, to leave a loaded host more room. The
+  environment arms (T22) are `case_live_smoke_environment`.
+- **T16.** The new arms are `case_attach_checks_the_checksum_file`. The file
+  missing from the read-back is a fault that loses the stored file (`lost`),
+  so that the refusal names `SHA256SUMS`; with an empty listing it would name
+  the first archive.
+- **T17.** The prerelease arm is a second `Selftest` built for `9.8.7-rc.1`,
+  not a `make_fixture` helper: the constructor already made the fixture, and
+  now takes its version. The arms are `case_attach_marks_a_prerelease`.
+- **T25, the evals suite.** The host was loaded far past its cores by other
+  work. Two whole runs each lost one process-inspection test, a different one
+  each time, and a third hit a 28-minute limit with nothing red. Every evals
+  test binary then passed on this tree: up to `recipe` in that third run,
+  from `report` on in a fourth. This change touches nothing under `evals/`.
+- **Not proved here.** The runners (`macos-15-intel` above all), the macOS
+  builds, the arm64 smoke, the live upload, GitHub's refusal of a taken name
+  and the delay of its release list. Only a tag run proves them.
+
 ## Review disposition (a6095abe)
 
 Every finding of `.brokkr/state/review-a6095abe/review.json` (the first
@@ -371,7 +409,7 @@ has a disposition. Severity and security flag are as the panel reported.
 |---|---|---|---|---|---|
 | 1 | `release-binaries.repo-dot-segment-traversal` | low | yes | Fix: dot-only segment refused in `GitHub.__init__`; command-line refusals with zero recorded `gh` calls + positive control; dotted names pass | T14 |
 | 2 | `smoke-readiness-poll-unproved` | low | no | Fix: `healthz503`/`noop451`/`slow` stand-ins; retry, deadline refusal and both conditions proved; four mutants red as FAIL | T15 |
-| 3 | `sums-upload-checks-unproved` | low | no | Fix: upload-5 answer faults (`answer-short`/`starter`/`digest`, `truncated`/`exit`) + listing + unreadable read-back; no-final-`read_back` and no-`same_asset` mutants red | T16 |
+| 3 | `sums-upload-checks-unproved` | low | no | Fix: upload-5 answer faults (`answer-short`/`starter`/`digest`, `truncated`/`empty`/`error`/`exit`) + stored-file faults (`short`/`starter`/`digest`/`lost`) + unreadable read-back; no-final-`read_back` and no-`same_asset` mutants red | T16 |
 | 4 | `sums-upload-failure-can-leave-name` | info | no | Fix: red-job-with-`SHA256SUMS` contract (green-not-red, one-way rule, check-before-deleting) in the refusal text, `publishing.md`, 0159 §5/§8, spec/plan; pinned | T16 |
 | 5 | `prerelease-draft-not-flagged` | info | no | Fix: `prerelease: "-" in version` in `create_draft`, both cases proved + a create-flip red arm; existing releases keep their flag | T17 |
 | 6 | `publishing-md-no-verify-steps` | low | no | Fix: Linux/macOS command blocks on `publishing.md`; exemption dropped; per-system block pins + raw two-space check | T18 |

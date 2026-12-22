@@ -2313,14 +2313,12 @@ const BUILD_KEYS: [(&str, &str); 6] = [
     ("permissions", "\n  contents: read"),
     ("steps", ""),
 ];
-const ATTACH_KEYS: [(&str, &str); 6] = [
+/// No `concurrency` among them: accepted 0019 refused a group that serializes
+/// releases, and a key that is not listed is a refusal.
+const ATTACH_KEYS: [(&str, &str); 5] = [
     ("name", "release binaries attach (tags only)"),
     ("runs-on", "ubuntu-latest"),
     ("timeout-minutes", "15"),
-    (
-        "concurrency",
-        "\n  group: release-binaries-${{ github.ref }}\n  cancel-in-progress: false",
-    ),
     ("permissions", "\n  contents: write\n  packages: read"),
     ("steps", ""),
 ];
@@ -2347,11 +2345,11 @@ fn release_binary_problems(ci: &str) -> Vec<String> {
         .expect("the docker job reads the version");
 
     for (job, needs, pinned, steps) in [
-        (BINARY_JOBS[0], &gates, &BUILD_KEYS, &BUILD_STEPS[..]),
+        (BINARY_JOBS[0], &gates, &BUILD_KEYS[..], &BUILD_STEPS[..]),
         (
             BINARY_JOBS[1],
             &attach_needs,
-            &ATTACH_KEYS,
+            &ATTACH_KEYS[..],
             &ATTACH_STEPS[..],
         ),
     ] {
@@ -2450,6 +2448,10 @@ fn release_binary_problems(ci: &str) -> Vec<String> {
         "ci: the release is written from one step".into(),
     );
     check(!ci.contains("\ndefaults:"), "ci: a default shell".into());
+    check(
+        !ci.contains("\nconcurrency:"),
+        "ci: a concurrency group over the whole workflow".into(),
+    );
     for (name, _) in &jobs {
         if !BINARY_JOBS.contains(&name.as_str()) {
             check(
@@ -2642,9 +2644,9 @@ fn ci_attaches_release_binaries_only_behind_every_gate() {
     mutant(attach, "packages: read", "packages: write", "permissions");
     mutant(
         attach,
-        "cancel-in-progress: false",
-        "cancel-in-progress: true",
-        "concurrency",
+        "    timeout-minutes: 15\n",
+        "    timeout-minutes: 15\n    concurrency:\n      group: release-binaries-${{ github.ref }}\n      cancel-in-progress: false\n",
+        "job keys",
     );
     mutant(
         attach,
@@ -2717,6 +2719,15 @@ fn ci_attaches_release_binaries_only_behind_every_gate() {
             1,
         ),
         "a default shell".into(),
+    ));
+    mutants.push((
+        "every run for a ref in one queue".into(),
+        ci.replacen(
+            "\njobs:\n",
+            "\nconcurrency: {group: '${{ github.ref }}'}\njobs:\n",
+            1,
+        ),
+        "a concurrency group over the whole workflow".into(),
     ));
 
     // The guard moved after what it guards: the same steps in another order.

@@ -122,7 +122,7 @@ portless_bridge_pings_port_eighty, run with the Linux unprivileged port floor
 lowered and as root on macOS — decision 0047 §4). The tag-only
 release-rate-5k proof gates every publish job. A tag publishes the image
 before the chart: the chart job needs the image job's success and preflights
-the image it names (proposed 0051). The release binaries follow the image the
+the image it names (accepted 0051). The release binaries follow the image the
 same way (proposed 0159). The verify seat runs offline and installs
 nothing. Main and tag image publication, tag-only chart publication, the
 tag-only release binaries and the tag-only rate proof are separate from the required pull-request contexts.

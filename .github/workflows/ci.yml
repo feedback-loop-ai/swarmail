@@ -900,15 +900,14 @@ jobs:
   # chart does, so binaries never go out for a tag whose image did not; the
   # script then refuses a tag that names another commit, an unproved or
   # incomplete set, an asset name that is taken and any answer it cannot
-  # read. SHA256SUMS goes last: a release without it is incomplete, and
-  # docs/guide/publishing.md says how to recover.
+  # read. SHA256SUMS goes last: a release without it is incomplete, and one
+  # that has it is complete only when this job is green.
+  # docs/guide/publishing.md says how to recover, and what two overlapping
+  # runs for one tag can leave: nothing serializes them (decision 0019).
   release-binaries-attach:
     name: release binaries attach (tags only)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    concurrency:
-      group: release-binaries-${{ github.ref }}
-      cancel-in-progress: false
     needs: [quality, test, coverage, deny, dependency-audit, brokkr-compile, release-rate-5k, chart-verify, docker-smoke, docker, release-binaries-build]
     if: >-
       github.event_name == 'push'

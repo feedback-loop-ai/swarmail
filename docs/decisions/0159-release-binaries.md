@@ -74,20 +74,49 @@ than inventing a second builder or a second version checker.
    and the existing exact-ref/semver/leading-zero/`+` refusals are reused
    without a second checker. `attach` refuses unless the tag resolves
    (`repos/{repo}/commits/{tag}`) to the checkout `HEAD` and passes
-   `target_commitish` when creating a draft. `publish-guard.sh`, its shim
-   and its pinned proof are untouched.
+   `target_commitish` when creating a draft. `--repo` refuses an owner or
+   a name that is dots alone, so no authenticated call can leave
+   `repos/{owner}/{repo}`. `publish-guard.sh`, its shim and its pinned
+   proof are untouched.
 5. **Publication.** List releases including drafts (never
    `/releases/tags/{tag}`): 0 → create a DRAFT (body from
    `docs/releases/v<version>.md` when present); 1 → add files; >1 →
-   refuse. An existing asset name, an unreadable/malformed/non-zero
-   answer, or a timeout is a refusal, never an overwrite; every `gh` call
-   has a subprocess timeout. The four archives upload sorted,
+   refuse. The draft of a version with a prerelease part is marked
+   `prerelease`, so publishing it does not make it the latest release; the
+   guard has already judged the version, so a hyphen in it is enough to
+   tell. An existing release keeps the flag its author gave it. An existing
+   asset name, an unreadable/malformed/non-zero answer, or a timeout is a
+   refusal, never an overwrite; every `gh` call has a subprocess timeout. The four archives upload sorted,
    `SHA256SUMS` strictly last, after a read-back by id (one asset each,
    `state == "uploaded"`, `size` equal to local, equal `digest` when
    returned) and a re-list (exactly one release for the tag). Any failure
-   aborts before `SHA256SUMS`; the script never deletes. A `concurrency`
-   group keyed on the ref, `cancel-in-progress: false`, serializes runs.
-   A published release may briefly lack files; the docs say so.
+   before the last upload leaves no `SHA256SUMS`. The answer to that last
+   upload is checked and the release is read back once more after it; a
+   failure there can leave `SHA256SUMS` on the release while the job is not
+   green. So the rule runs one way: a release without `SHA256SUMS` is
+   incomplete, and one that has it is complete only when the job is green.
+   The script never deletes. A published release may briefly lack files; the
+   docs say so. These read-backs belong to this new channel; they do not
+   reopen the registry digest verification that accepted 0019 refused.
+
+   **No `concurrency` group.** Accepted 0019 refused "a `concurrency:` group
+   serializing releases" by name, and this record does not reopen that: the
+   attach job has none, and the workflow test refuses one on the job and
+   over the whole workflow. Four things stand between two overlapping
+   attach runs for one tag:
+   - the image comes first: each run needs its own `docker` job, whose guard
+     refuses a version that is already published, so both runs get this far
+     only if both guards looked before either image was pushed (the race
+     0019 names);
+   - the taken-name refusal: a name already on the release refuses before
+     anything is written, and GitHub itself refuses a second file of the same
+     name. The upload order is fixed, so both runs begin with the same name
+     and the one that comes second stops there with nothing stored;
+   - the one-release re-list, after creating a draft and again before
+     `SHA256SUMS`;
+   - the read-back, which refuses a set that is not wholly this run's.
+
+   What is left is under Costs.
 6. **Least privilege.** Only `attach` holds `contents: write` (plus
    `packages: read` for the guard probe); build/smoke keep
    `contents: read`. Values reach `run:` through `env:`, never spliced
@@ -100,12 +129,16 @@ than inventing a second builder or a second version checker.
    `tests/delivery_constitution.rs` on both OSes and the verify seat.
    `tests/store_contract_docs.rs` pins the doc claims. No new required
    status context.
-8. **Recovery (operator procedure).** A release without `SHA256SUMS` is
-   incomplete — do not use its files. Delete the partial assets or the
-   partial draft by hand, then **"Re-run failed jobs"** (not "all jobs",
-   which `docker` would refuse as a republish). Publish the draft the job
-   made; do not also `gh release create`. Artifact retention is 7 days so
-   a Friday failure can be re-run on Monday.
+8. **Recovery (operator procedure).** Until the attach job is green, or the
+   operator has cleaned up, the release's files are not to be used, whether
+   or not `SHA256SUMS` is among them; a cancelled or timed-out job is not
+   green. First make sure that no other run for the tag is still running or
+   already green, because the files may be that run's. Then delete the
+   partial assets, `SHA256SUMS` included, or the partial draft by hand, and
+   choose **"Re-run failed jobs"** (not "all jobs", which `docker` would
+   refuse as a republish). Publish the draft the job made; do not also
+   `gh release create`. Artifact retention is 7 days so a Friday failure can
+   be re-run on Monday.
 
 ## Costs
 
@@ -117,6 +150,22 @@ than inventing a second builder or a second version checker.
 - **No atomic publication.** Several files cannot be added to a
   published release at once; `SHA256SUMS`-last is the contract and the
   docs state the brief-incomplete window.
+- **Overlapping runs are not serialized (known limit).** Two attach runs
+  that both find no release can each create a draft. Then either both see
+  the other's and stop, leaving two drafts without `SHA256SUMS`; or one
+  finishes green before the other's draft appears, and the other stops and
+  leaves an empty draft; or the release list lags and shows neither run the
+  other's draft, and two complete drafts result. All of these are drafts: nothing is
+  published until the operator does it. The unsafe step is the cleanup: an
+  operator who follows the losing run's message while the other run is
+  uploading, or after it went green, deletes good files, perhaps from a
+  published release. Recovery: wait until no run for the tag is active, keep
+  one draft whose job is green and delete any other; if no job is green,
+  delete the drafts, or the partial files, and re-run the failed jobs of one
+  run.
+- **A good set may have to be removed.** If only the last read-back fails,
+  all five files may be sound, yet a re-run refuses their names. The operator
+  then deletes them first. This is the price of never overwriting.
 - **Integrity, not origin.** Checksums on the same page prove integrity,
   not who built the file; signing/notarization are out of scope. The
   macOS binaries are unsigned and unnotarized, and the docs give the
@@ -138,7 +187,9 @@ than inventing a second builder or a second version checker.
   published release should be refused by GitHub; that fails closed.
 
 The real runners, the macOS builds, the arm64 smoke and the live upload
-can be proved **only by a tag run**. The offline proofs cover the
+can be proved **only by a tag run**. So can GitHub's refusal of a second
+file of the same name and the delay of its release list, on which the
+argument about overlapping runs rests. The offline proofs cover the
 script's logic, the refusals and the CI wiring; they do not stand in for
 a tag run.
 

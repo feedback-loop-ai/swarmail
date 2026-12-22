@@ -502,7 +502,9 @@ class GitHub:
     """`gh api`, every call bounded, every unexpected answer a refusal."""
 
     def __init__(self, repo, command="gh", api_timeout=API_TIMEOUT):
-        if not re.match(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z", repo):
+        # A segment of dots alone would walk out of repos/{owner}/{name}.
+        if (not re.match(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z", repo)
+                or any(not segment.strip(".") for segment in repo.split("/"))):
             raise Refusal("%r is not an owner/name repository" % repo)
         self.repo, self.command, self.api_timeout = repo, str(command), api_timeout
 
@@ -549,12 +551,15 @@ class GitHub:
         found = self.pages("repos/%s/releases" % self.repo)
         return [release for release in found if field(release, "tag_name", str) == tag]
 
-    def create_draft(self, tag, commit, body):
+    def create_draft(self, tag, commit, body, prerelease):
         payload = json.dumps({"tag_name": tag, "target_commitish": commit, "name": tag,
-                              "body": body, "draft": True}).encode()
+                              "body": body, "draft": True, "prerelease": prerelease}).encode()
         answer = self.call("POST", "repos/%s/releases" % self.repo, dict, ("--input", "-"), payload)
         if field(answer, "tag_name", str) != tag or field(answer, "draft", bool) is not True:
             raise Refusal("the created release is not a draft of %s" % tag)
+        if field(answer, "prerelease", bool) is not prerelease:
+            raise Refusal("the created draft of %s has prerelease %s, not %s"
+                          % (tag, answer["prerelease"], prerelease))
         return field(answer, "id", int)
 
     def assets(self, release):
@@ -629,11 +634,18 @@ def attach(directory, root, env, github):
             raise Refusal("the %s release already has %s; nothing is overwritten" % (tag, ", ".join(taken)))
     # From here on GitHub is written to. Whatever stops the run before the
     # last upload leaves no SHA256SUMS, which is how an incomplete set reads.
+    # A failure of the last upload, or of the read-back after it, can leave
+    # one: only a green job says that the set is complete. Nothing serializes
+    # two runs for one tag (decision 0019 refused that). The upload order is
+    # what keeps them apart on one release: both start with the same name,
+    # and GitHub takes a name once.
     try:
         if not found:
             notes = pathlib.Path(root) / "docs" / "releases" / (tag + ".md")
             body = read_regular(notes).decode("utf-8") if os.path.lexists(notes) else ""
-            release = github.create_draft(tag, commit, body)
+            # The guard has judged the version before this: it refuses build
+            # metadata, so a hyphen can only start a prerelease part.
+            release = github.create_draft(tag, commit, body, "-" in version)
             only_release(github, tag, release, time.monotonic() + RELIST_DEADLINE)
         for asset in archives:
             github.upload(release, asset, "application/gzip")
@@ -646,8 +658,10 @@ def attach(directory, root, env, github):
             github.upload(release, sums, "text/plain")
             read_back(github, release, archives + [sums])
     except Refusal as error:
-        raise Refusal("%s\nThe %s release may now be incomplete. Without a %s its files must not be used: "
-                      "delete the partial files, or the partial draft, by hand and re-run the failed jobs "
+        raise Refusal("%s\nThe %s release may now be incomplete. Even if it has a %s, its files must not be used "
+                      "until this job is green or you have cleaned up. First check that no other run for this tag "
+                      "is still running or already green: the files may be that run's. Then delete the partial "
+                      "files, or the partial draft, by hand and re-run the failed jobs "
                       "(docs/guide/publishing.md)." % (error, tag, SUMS))
     return "added to the existing release" if found else "created a draft", names
 
@@ -664,10 +678,14 @@ VERIFY_COMMANDS = {
 
 # A stand-in `gh`: GitHub's answers from state.json, every call recorded, and
 # one planned fault. Flags and endpoints it does not know are an error, so the
-# script cannot drift from what is proved here.
+# script cannot drift from what is proved here. `started` records each start
+# before anything is judged; `calls` only what was understood. The `answer-*`
+# faults spoil what an upload answers, `short` to `lost` what is stored.
 FAKE_GH = r'''
 import hashlib, json, os, pathlib, re, signal, sys
 here = pathlib.Path(__file__).resolve().parent
+with open(here / "started", "a") as started:
+    started.write(json.dumps(sys.argv[1:]) + "\n")
 state = json.loads((here / "state.json").read_text())
 args = sys.argv[1:]
 assert args[:2] == ["api", "--method"], args
@@ -688,13 +706,14 @@ def page(items):
 def release(number):
     return next(r for r in state["releases"] if r["id"] == int(number))
 kind, answer = None, None
-if method == "GET" and path == repo + "/commits/v9.8.7":
+if method == "GET" and path == repo + "/commits/" + state["tag"]:
     kind, answer = "commit", {"sha": state["commit"]}
 elif method == "GET" and path == repo + "/releases":
     kind, answer = "list", page(state["releases"])
 elif method == "POST" and path == repo + "/releases":
     kind, body = "create", json.load(sys.stdin)
-    answer = {"id": 77, "tag_name": body["tag_name"], "draft": body["draft"], "assets": [], "request": body}
+    answer = {"id": 77, "tag_name": body["tag_name"], "draft": body["draft"],
+              "prerelease": body["prerelease"], "assets": [], "request": body}
     state["releases"].insert(0, answer)
     if state.get("rival"):
         state["releases"].insert(0, {"id": 78, "tag_name": body["tag_name"], "draft": False, "assets": []})
@@ -723,8 +742,13 @@ if do == "hang": signal.pause()
 if do == "short": owner["assets"][-1]["size"] = 1
 if do == "starter": owner["assets"][-1]["state"] = "starter"
 if do == "digest": owner["assets"][-1]["digest"] = "sha256:" + "0" * 64
+if do == "lost": owner["assets"].pop()
+if do == "answer-short": answer = dict(answer, size=1)
+if do == "answer-starter": answer = dict(answer, state="starter")
+if do == "answer-digest": answer = dict(answer, digest="sha256:" + "0" * 64)
 if do == "vanish": answer = []
 if do == "published": answer = dict(answer, draft=False)
+if do == "flipped": answer = dict(answer, prerelease=not answer["prerelease"])
 (here / "state.json").write_text(json.dumps(state))
 text = json.dumps(answer)
 sys.stdout.write({"empty": "", "truncated": text[: len(text) // 2], "error": '{"message": "Bad credentials"}',
@@ -738,12 +762,14 @@ import http.server, json, os, signal, socketserver, sys, threading
 defect = "DEFECT"
 if sys.argv[1:] == ["--version"]:
     print("swarmail 9.8.7"); sys.exit(0)
-leaked = {"SWARMAIL_DATA_FILE", "GH_TOKEN", "http_proxy", "PATH", "HOME"} & set(os.environ)
+listeners = {"SWARMAIL_SMTP_LISTEN", "SWARMAIL_POP3_LISTEN", "SWARMAIL_HTTP_LISTEN"}
+leaked = {name for name in os.environ if name.startswith("SWARMAIL_")} - listeners
+leaked |= {"GH_TOKEN", "http_proxy", "PATH", "HOME"} & set(os.environ)
 if leaked or os.listdir("."):
     sys.exit("inherited %s, found %s" % (sorted(leaked), os.listdir(".")))
 if defect == "dies":
     sys.exit("cannot start")
-mails, reads = [], []
+mails, reads, polls, noops = [], [], [], []
 class Smtp(socketserver.StreamRequestHandler):
     def handle(self):
         def say(text): self.wfile.write(text.encode() + b"\r\n")
@@ -753,6 +779,9 @@ class Smtp(socketserver.StreamRequestHandler):
             if verb == b"EHLO": say("250-stand-in\r\n250 AUTH PLAIN")
             elif verb == b"AUTH": say("235 ok")
             elif verb == b"QUIT": say("221 bye"); return
+            elif verb == b"NOOP":
+                noops.append(1)
+                say("451 later" if defect == "noop451" or (defect == "slow" and len(noops) == 1) else "250 ok")
             elif verb == b"DATA":
                 say("354 go")
                 for body in self.rfile:
@@ -762,12 +791,15 @@ class Smtp(socketserver.StreamRequestHandler):
             else: say("250 ok")
 class Http(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
-        body = b"ok"
-        if self.path != "/healthz":
+        status, body = 200, b"ok"
+        if self.path == "/healthz":
+            polls.append(1)
+            if defect == "healthz503" or (defect == "slow" and len(polls) == 1): status = 503
+        else:
             reads.append(1)
             seen = [] if defect == "loses" or (defect == "late" and len(reads) == 1) else mails
             body = json.dumps({"emails": [{"subject": s} for s in seen]}).encode()
-        self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers()
+        self.send_response(status); self.send_header("Content-Length", str(len(body))); self.end_headers()
         self.wfile.write(body)
     def log_message(self, *args): pass
 class Server(socketserver.ThreadingTCPServer):
@@ -821,20 +853,20 @@ def refused(needle, action, *args, **kwargs):
 
 
 class Selftest:
-    TAG_ENV = {"GITHUB_REF": "refs/tags/v9.8.7", "GITHUB_REF_NAME": "v9.8.7"}
-
-    def __init__(self, scratch, root, binary):
+    def __init__(self, scratch, root, binary, version="9.8.7"):
         self.scratch, self.root, self.binary = pathlib.Path(scratch), pathlib.Path(root), binary
+        self.version, self.tag = version, "v" + version
+        self.tag_env = {"GITHUB_REF": "refs/tags/" + self.tag, "GITHUB_REF_NAME": self.tag}
         self.counter = 0
         # A repository of its own, so no arm depends on the checkout's state.
         self.fixture = self.directory("fixture")
         (self.fixture / "Cargo.toml").write_text(
-            '[workspace]\nmembers = []\n[package]\nname = "swarmail"\nversion = "9.8.7"\n'
-            '[dependencies]\nx = { version = "1" }\n')
+            '[workspace]\nmembers = []\n[package]\nname = "swarmail"\nversion = "%s"\n'
+            '[dependencies]\nx = { version = "1" }\n' % version)
         for name in DOC_FILES:
             (self.fixture / name).write_text(name + " text\n" * 40)
         (self.fixture / "docs/releases").mkdir(parents=True)
-        (self.fixture / "docs/releases/v9.8.7.md").write_text("# v9.8.7: notes\n")
+        (self.fixture / "docs/releases" / (self.tag + ".md")).write_text("# %s: notes\n" % self.tag)
         env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
         env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
         who = ["-c", "user.name=selftest", "-c", "user.email=selftest@invalid", "-c", "commit.gpgsign=false"]
@@ -873,7 +905,7 @@ class Selftest:
 
     def case_check_tag(self):
         assert cargo_version(self.fixture) == "9.8.7"
-        assert check_tag("9.8.7", self.TAG_ENV) == "v9.8.7"
+        assert check_tag("9.8.7", self.tag_env) == "v9.8.7"
         for ref, name in (("refs/tags/v9.8.8", "v9.8.8"), ("refs/tags/9.8.7", "9.8.7"),
                           ("refs/tags/v9.8.7-rc.1", "v9.8.7-rc.1"), ("refs/heads/v9.8.7", "v9.8.7"),
                           ("refs/heads/main", "main"), ("", "")):
@@ -1014,6 +1046,45 @@ class Selftest:
         refused("no startup line", live_smoke, server("silent"), "9.8.7", start_deadline=1)
         refused("still running", live_smoke, server("stays"), "9.8.7", stop_deadline=1)
 
+    @staticmethod
+    def bounded(seconds, action, *args, **kwargs):
+        """Run `action`, and fail when it is not over in time: a wait that lost
+        its deadline must fail its case, not hang it. The alarm raises an
+        AssertionError because the readiness poll retries on an OSError."""
+        def expired(*_):
+            raise AssertionError("still going after %d s: the deadline did not hold" % seconds)
+
+        before = signal.signal(signal.SIGALRM, expired)
+        signal.setitimer(signal.ITIMER_REAL, seconds)
+        try:
+            return action(*args, **kwargs)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, before)
+
+    def case_live_smoke_readiness(self):
+        # Not ready twice, once for each condition, and then ready.
+        live_smoke(self.server("slow"), "9.8.7")
+        # Never ready, once for each condition. The deadline also covers the
+        # stand-in's own start, so it leaves a loaded host room for that.
+        for defect, seen in (("healthz503", "/healthz answered 503"), ("noop451", "NOOP was not answered 250")):
+            self.bounded(60, refused, "not ready within the deadline: " + seen,
+                         live_smoke, self.server(defect), "9.8.7", start_deadline=10)
+
+    def case_live_smoke_environment(self):
+        # The stand-in refuses a SWARMAIL_ name nobody listed ...
+        name = "SWARMAIL_LEAK_PROBE"
+        done = subprocess.run([str(self.server()), "serve"], env={name: "1"}, cwd=str(self.directory("empty")),
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        assert done.returncode == 1 and ("inherited ['%s']" % name) in done.stdout.decode(), done
+        # ... so a smoke that passes while the parent holds it leaked nothing.
+        assert name not in os.environ
+        os.environ[name] = "1"
+        try:
+            live_smoke(self.server(), "9.8.7")
+        finally:
+            del os.environ[name]
+
     def case_smoke_receipt_is_earned(self):
         def attempt(needle, target, binary):
             path = self.add(self.directory("smoke"), target, binary, receipt=False)
@@ -1058,12 +1129,14 @@ class Selftest:
     def release(self, **state):
         """A stand-in GitHub in `state`, as the path of its `gh`."""
         gh = self.script("gh", FAKE_GH)
-        (gh.parent / "state.json").write_text(json.dumps({"commit": self.head, "releases": [], **state}))
-        (gh.parent / "calls").write_text("")
+        state = {"commit": self.head, "tag": self.tag, "releases": [], **state}
+        (gh.parent / "state.json").write_text(json.dumps(state))
+        for record in ("calls", "started"):
+            (gh.parent / record).write_text("")
         return gh
 
     def attach(self, gh, directory=None, env=None, timeout=API_TIMEOUT):
-        return attach(directory or self.smoked, self.fixture, env or self.TAG_ENV, GitHub("o/r", gh, timeout))
+        return attach(directory or self.smoked, self.fixture, env or self.tag_env, GitHub("o/r", gh, timeout))
 
     @staticmethod
     def calls(gh, *kinds):
@@ -1074,7 +1147,16 @@ class Selftest:
         return [call.split("name=")[1] for call in self.calls(gh, "upload")]
 
     def names(self):
-        return sorted(archive_name("9.8.7", target) for target in TARGETS)
+        return sorted(archive_name(self.version, target) for target in TARGETS)
+
+    @staticmethod
+    def started(gh):
+        return (gh.parent / "started").read_text().splitlines()
+
+    @staticmethod
+    def on_github(gh):
+        """The first release the stand-in holds, as it holds it."""
+        return json.loads((gh.parent / "state.json").read_text())["releases"][0]
 
     def case_smoked_set(self):
         assets = smoked_set(self.smoked, self.fixture)
@@ -1121,13 +1203,31 @@ class Selftest:
         done, names = self.attach(gh)
         assert done == "created a draft" and self.uploaded(gh) == names == self.names() + [SUMS]
         assert len(self.calls(gh, "create")) == 1
-        made = json.loads((gh.parent / "state.json").read_text())["releases"][0]
+        made = self.on_github(gh)
         assert made["request"] == {"tag_name": "v9.8.7", "target_commitish": self.head, "name": "v9.8.7",
-                                   "body": "# v9.8.7: notes\n", "draft": True}, made
+                                   "body": "# v9.8.7: notes\n", "draft": True, "prerelease": False}, made
         text = sums_text(smoked_set(self.smoked, self.fixture))
         assert made["assets"][-1]["digest"] == "sha256:" + sha256(text.encode())
         # The release list may lag behind the draft.
         assert self.attach(self.release(fault={"on": "list", "do": "vanish", "nth": 2}))[0] == "created a draft"
+
+    def case_attach_marks_a_prerelease(self):
+        candidate = Selftest(self.directory("prerelease"), self.root, None, "9.8.7-rc.1")
+        for suite, prerelease in ((self, False), (candidate, True)):
+            gh = suite.release()
+            done, names = suite.attach(gh)
+            assert done == "created a draft" and names == suite.names() + [SUMS]
+            request = suite.on_github(gh)["request"]
+            assert request["tag_name"] == suite.tag and request["prerelease"] is prerelease, request
+            # An answer that says otherwise is refused before any file goes up.
+            gh = suite.release(fault={"on": "create", "do": "flipped"})
+            refused("has prerelease %s, not %s" % (not prerelease, prerelease), suite.attach, gh)
+            assert not suite.uploaded(gh), suite.calls(gh)
+        # A release that exists keeps the flag its author gave it.
+        ours = {"id": 5, "tag_name": candidate.tag, "draft": False, "prerelease": False, "assets": []}
+        gh = candidate.release(releases=[ours])
+        assert candidate.attach(gh)[0] == "added to the existing release" and not candidate.calls(gh, "create")
+        assert candidate.on_github(gh)["prerelease"] is False
 
     def case_attach_adds_to_a_release(self):
         other = {"name": "hand-made.txt", "state": "uploaded", "size": 1}
@@ -1165,7 +1265,8 @@ class Selftest:
         self.refuses_unwritten("not an object", releases=[ours], fault={"on": "list", "do": "scalar"})
         self.refuses_unwritten("no answer within the timeout", timeout=1, fault={"on": "commit", "do": "hang"})
         refused("gh did not run", self.attach, self.scratch / "no-such-gh")
-        refused("not an owner/name", GitHub, "o/r/../x")
+        for repo in ("o/r/../x", "o", "/r", "o/", "o/...", ".../r"):
+            refused("not an owner/name", GitHub, repo)
 
     def case_attach_failure_leaves_no_checksums(self):
         for needle, uploads, state in (
@@ -1184,11 +1285,43 @@ class Selftest:
             ("not only 77", 4, {"fault": {"on": "list", "do": "vanish", "nth": 3}}),
         ):
             gh = self.release(**state)
-            message = refused(needle, self.attach, gh)
-            assert "may now be incomplete" in message, message
+            self.says_how_to_recover(refused(needle, self.attach, gh))
             assert SUMS not in self.uploaded(gh) and len(self.uploaded(gh)) == uploads, self.calls(gh)
-        # The checksum file's own upload failing is a failure too.
-        refused("gh exited 1", self.attach, self.release(fault={"on": "upload", "do": "exit", "nth": 5}))
+
+    @staticmethod
+    def says_how_to_recover(message):
+        for words in ("may now be incomplete. Even if it has a SHA256SUMS, its files must not be used until this "
+                      "job is green or you have cleaned up",
+                      "First check that no other run for this tag is still running or already green"):
+            assert words in message, message
+
+    def case_attach_checks_the_checksum_file(self):
+        # The fifth upload is SHA256SUMS. Its own answer and the read-back
+        # after it are two checks; each meets here what the other cannot see.
+        # `stored` is what the release is left with: often a SHA256SUMS, which
+        # is why the documents do not take one for proof of a complete set.
+        for on, nth, do, needle, stored in (
+            # What the upload answers, while the stored file is whole.
+            ("upload", 5, "answer-short", "holds SHA256SUMS as 'uploaded' with 1 bytes", True),
+            ("upload", 5, "answer-starter", "holds SHA256SUMS as 'starter'", True),
+            ("upload", 5, "answer-digest", "GitHub's digest of SHA256SUMS", True),
+            ("upload", 5, "truncated", "not JSON", True),
+            ("upload", 5, "empty", "not JSON", True),
+            ("upload", 5, "error", "'name' is None", True),
+            ("upload", 5, "exit", "gh exited 1", False),
+            # What is stored, behind a clean answer.
+            ("upload", 5, "short", "holds SHA256SUMS as 'uploaded' with 1 bytes", True),
+            ("upload", 5, "starter", "holds SHA256SUMS as 'starter'", True),
+            ("upload", 5, "digest", "GitHub's digest of SHA256SUMS", True),
+            ("upload", 5, "lost", "holds 0 assets named SHA256SUMS", False),
+            # The second listing of the files is the read-back after it.
+            ("assets", 2, "exit", "gh exited 1", True),
+            ("assets", 2, "truncated", "not JSON", True),
+        ):
+            gh = self.release(fault={"on": on, "nth": nth, "do": do})
+            self.says_how_to_recover(refused(needle, self.attach, gh))
+            assert self.uploaded(gh) == self.names() + [SUMS], self.calls(gh)
+            assert (SUMS in [asset["name"] for asset in self.on_github(gh)["assets"]]) is stored, do
 
     # -- the outside --
 
@@ -1200,8 +1333,8 @@ class Selftest:
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             return done.returncode, done.stdout.decode()
 
-        assert run("check-tag", env=self.TAG_ENV)[0] == 0
-        code, text = run("check-tag", env={**self.TAG_ENV, "GITHUB_REF": "refs/heads/main"})
+        assert run("check-tag", env=self.tag_env)[0] == 0
+        code, text = run("check-tag", env={**self.tag_env, "GITHUB_REF": "refs/heads/main"})
         assert code == 1 and "release-binaries: refusing: GITHUB_REF" in text, text
         target, out = "x86_64-unknown-linux-musl", self.directory("out") / "new"
         source = self.built(fake_elf(62, interpreter=True))
@@ -1209,11 +1342,28 @@ class Selftest:
         code, text = run("smoke", "--archive", out / archive_name("9.8.7", target), "--target", target)
         assert code == 1 and "not static" in text and len(os.listdir(out)) == 1, text
         gh = self.release()
-        env = {**self.TAG_ENV, "PATH": str(gh.parent) + os.pathsep + os.environ["PATH"]}
+        env = {**self.tag_env, "PATH": str(gh.parent) + os.pathsep + os.environ["PATH"]}
         code, text = run("attach", "--dir", self.smoked, "--repo", "o/r", env=env)
         assert code == 0 and self.uploaded(gh)[-1] == SUMS and "created a draft" in text, text
         code, text = run("attach", "--dir", self.smoked, "--repo", "o/r", env=env)
         assert code == 1 and "nothing is overwritten" in text and len(self.uploaded(gh)) == 5, text
+
+        def attach_to(repo):
+            gh = self.release()
+            env["PATH"] = str(gh.parent) + os.pathsep + os.environ["PATH"]
+            return run("attach", "--dir", self.smoked, "--repo", repo, env=env), self.started(gh)
+
+        # A --repo that would leave repos/{owner}/{name} never reaches gh.
+        for repo in ("../r", "o/..", "./.", "../.."):
+            (code, text), started = attach_to(repo)
+            assert not started, "%s reached gh: %s" % (repo, started)
+            assert code == 1 and "is not an owner/name repository" in text, text
+        # An ordinary name with a dot does. The stand-in does not know that
+        # repository, so this also shows that it records what it refuses.
+        for repo in ("o.1/r.2", "o/.github"):
+            (code, text), started = attach_to(repo)
+            assert code == 1 and "HTTP 404" in text and len(started) == 1, (text, started)
+            assert json.loads(started[0])[-1] == "repos/%s/commits/v9.8.7" % repo, started
 
     def case_documented_verification(self):
         ran = []

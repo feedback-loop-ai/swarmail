@@ -11,8 +11,8 @@ Decision: 0159 — [0159-release-binaries.md](../../docs/decisions/0159-release-
 ## Review revision — closing the first review of `a6095abe`
 
 The first delivery run (`attach-ready-to-run-swarmail-bin-2d951d54`) passed
-VERIFY on `a6095abe` and its four-member review ended in a **security hold**
-on one low security finding, beside six low and eight info findings
+VERIFY on `a6095abe` and its five-member review ended in a **security hold**
+on one low security finding, beside five low and nine info findings
 (`.brokkr/state/review-a6095abe/review.json`, issue #522). The review is an
 issue inventory, not an approval. This revision closes **every one of its
 fifteen findings**; it is a correction, not a redesign. The contrarian panel
