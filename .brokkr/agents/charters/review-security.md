@@ -29,7 +29,8 @@ The threat model of a dev-tool mail server that tests *trust*:
    reason and a permissive license; no credential, token or key path in
    any committed artifact.
 
-Result: `clean` with `inputs: {"fixes_applied": false, "spec_defect": false}` · `residual`
+Result: `clean` with `inputs: {"max_residual_severity": "none",
+"has_security_residual": false, "fixes_applied": false, "spec_defect": false}` · `residual`
 with `inputs: {"max_residual_severity": "<severity>",
 "has_security_residual": true, "fixes_applied": false, "spec_defect": false}` for shippable
 findings, each named with file:line in `notes` · `security-hold` — a

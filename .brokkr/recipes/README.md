@@ -194,21 +194,18 @@ Pass its absolute path to boxed checks; a sibling worktree's binary or the
 launcher `PATH` is not visible inside the candidate. Treat a missing or
 mismatched binary as a setup block and resolve it before provider dispatch.
 
-The source identity includes the ordered checksummed tooling patches.
-Apply them with `python3 scripts/apply-brokkr-patches.py <clean-source>`
-before building the recorded source commit with its locked dependencies.
-CI repeats that operation and the engine aggregation tests. The review patches preserve unknown member safety, scope and edit facts,
-reject contradictory clean verdicts, and bind review and shipping to the
-journal's verified commit and tree. Candidate checks explicitly include
-untracked source regardless of Git's display settings. These are declared
-dependency fixes with regression tests and checksummed source patches.
+The release pin identifies the stock upstream 0.20.0 source and lists no
+local patches. CI checks the release archive and the extracted executable
+against their separate SHA-256 digests before running it. The upstream
+review and evidence regression tests cover the behavior previously supplied
+by the local patch stack.
 
 ```bash
 export PATH="$PWD/.brokkr/state/bin:$PATH"
 # Every directory on the shelf, as CI and the verify seat do (no list of names).
 # The house rules' line, verbatim and chained: a refused compile stops the rest.
-(for r in .brokkr/recipes/*/; do brokkr compile --bundle "${r%/}" || exit 1; done) \
-  && brokkr recipes show codex-fast \
+(for r in .brokkr/recipes/*/; do brokkr library compile --bundle "${r%/}" || exit 1; done) \
+  && brokkr library recipes show codex-fast \
   && brokkr run --recipe codex-fast \
     --feature 'Implement one scoped story from epic #192'
 ```
@@ -286,7 +283,7 @@ and a business replay outside what the row agrees with is `score_mismatch`):
 
 ```bash
 export PATH="$PWD/.brokkr/state/bin:$PATH"
-brokkr compile --bundle .brokkr/recipes/eval
+brokkr library compile --bundle .brokkr/recipes/eval
 E=evals/target/debug/swarmail-evals
 $E matrix --brokkr "$PWD/.brokkr/state/bin/brokkr" --tasks signup \
   --agents controls.json --trials 1 --artifacts-dir "$PWD/.brokkr/state/eval/controls" > controls.jsonl

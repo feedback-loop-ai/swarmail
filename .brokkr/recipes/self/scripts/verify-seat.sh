@@ -135,9 +135,9 @@ for dir in .brokkr/recipes/*/; do
   if [ ! -f "$recipe/bundle.json" ] || [ -L "$recipe/bundle.json" ]; then
     fail_now "verify-seat: $recipe has no bundle.json; a stray directory is a refusal, never a skip"
   fi
-  run "brokkr compile --bundle $recipe" "$launched_q compile --bundle $(printf '%q' "$recipe")"
+  run "brokkr library compile --bundle $recipe" "$launched_q library compile --bundle $(printf '%q' "$recipe")"
   if grep -q 'lets the run go on without reading' "$output"; then
-    { printf 'brokkr compile --bundle %s emitted a policy-sweep warning:\n' "$recipe"; grep 'lets the run go on without reading' "$output"; } >> "$notes"
+    { printf 'brokkr library compile --bundle %s emitted a policy-sweep warning:\n' "$recipe"; grep 'lets the run go on without reading' "$output"; } >> "$notes"
     write_result fail; exit 0
   fi
 done
