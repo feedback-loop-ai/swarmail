@@ -1,7 +1,7 @@
 # Mixed Opus and Terra delivery
 
 For runs requested under the operator's later direction, this recipe selects
-Codex `gpt-6.1-terra` for intake and Claude `claude-opus-5-5` for implementation.
+Codex `gpt-6.1-terra` for intake and Claude `claude-opus-5-6` for implementation.
 It inherits the careful lane's five-member review: official DSH Flash
 correctness and guarantees (separate offices, accepted
 [0098](../../../docs/decisions/0098-review-panel-flash-and-deadline.md)), Claude

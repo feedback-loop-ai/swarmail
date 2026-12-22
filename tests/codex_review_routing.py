@@ -114,7 +114,7 @@ def resolved_matrix(engine, out):
     expected['mixed-opus-terra']['intake'] = ('codex', ['terra61'])
     expected['codex-fast']['triage'] = ('claude', ['opus'])
     wanted_triage = dict(agent='codex-triage', provider='claude', chain=['opus'],
-        models=['opus'], concrete=['claude-opus-5-5'], efforts={'opus': 'medium'},
+        models=['opus'], concrete=['claude-opus-5-6'], efforts={'opus': 'medium'},
         resolution=[('opus', 'claude', 'ok')])
     manifests = {}
     for recipe in expected:
@@ -188,7 +188,7 @@ def resolved_matrix(engine, out):
                     row = bad[key]
                     if mutation == 'sonnet':
                         row.update(provider='claude', chain=['sonnet'], model='sonnet',
-                                   models=['sonnet'], concrete='claude-sonnet-5-5')
+                                   models=['sonnet'], concrete='claude-sonnet-5-6')
                     elif mutation == 'provider':
                         row['provider'] = 'claude'
                     elif mutation == 'concrete':
@@ -258,7 +258,7 @@ def resolved_matrix(engine, out):
                 elif mutation == 'alias':
                     bad['triage']['chain'] = ['sol']
                 elif mutation == 'model':
-                    bad['triage']['concrete'] = ['claude-sonnet-5-5']
+                    bad['triage']['concrete'] = ['claude-sonnet-5-6']
                 elif mutation == 'effort':
                     bad['triage']['efforts'] = {'opus': 'high'}
                 else:
@@ -305,7 +305,7 @@ def resolved_matrix(engine, out):
 # adapter route and office effort for each of its seven model seats.
 MIXED_ROUTE = {
     'intake': ('mixed-terra-intake', 'codex', 'terra61', 'gpt-6.1-terra', None, 'high'),
-    'implement': ('mixed-opus-implementer', 'claude', 'opus', 'claude-opus-5-5', None, 'medium'),
+    'implement': ('mixed-opus-implementer', 'claude', 'opus', 'claude-opus-5-6', None, 'medium'),
     'review:correctness': ('codex-review-astra-correctness', 'dsh', 'flash', 'deepseek-flash',
                            ('deepseek-official', 'uncontracted'), 'high'),
     'review:security': ('codex-review-security', 'dsh', 'flash', 'deepseek-flash',
@@ -395,7 +395,7 @@ def mixed_route(engine, out, manifests):
             bad = copy.deepcopy(observed)
             row = bad[key]
             if mutation == 'model':
-                row['concrete'] = ['claude-sonnet-5-5']
+                row['concrete'] = ['claude-sonnet-5-6']
             elif mutation == 'provider':
                 row['provider'] = 'codex' if row['provider'] != 'codex' else 'claude'
             elif mutation == 'concrete':
@@ -444,11 +444,11 @@ def mixed_route(engine, out, manifests):
 CLAUDE_CAREFUL_ROUTE = {
     'intake': ('claude-intake', 'claude', 'haiku55', 'claude-haiku-5-5', None, 'high', True),
     'design:positions:simplicity': ('claude-position-simplicity', 'claude', 'opus',
-                                    'claude-opus-5-5', None, 'medium', True),
+                                    'claude-opus-5-6', None, 'medium', True),
     'design:positions:robustness': ('dsh-position-robustness', 'dsh', 'flash', 'deepseek-flash',
                                     ('deepseek-official', 'uncontracted'), 'high', False),
     'design:chief': ('claude-chief-architect', 'claude', 'fable', 'claude-fable-5-2', None, 'medium', True),
-    'implement': ('claude-implementer', 'claude', 'sonnet', 'claude-sonnet-5-5', None, 'high', True),
+    'implement': ('claude-implementer', 'claude', 'sonnet', 'claude-sonnet-5-6', None, 'high', True),
     'review:correctness': ('codex-review-correctness', 'claude', 'fable', 'claude-fable-5-2',
                            None, 'medium', False),
     'review:security': ('codex-review-security', 'dsh', 'flash', 'deepseek-flash',
@@ -457,7 +457,7 @@ CLAUDE_CAREFUL_ROUTE = {
                           ('deepseek-official', 'uncontracted'), 'high', False),
     'review:tests': ('codex-review-tests', 'dsh', 'glm-flash', 'spark-glm/GLM-5.3-Flash-EXL3',
                      ('spark-glm', 'local'), None, False),
-    'review:independent': ('claude-review-independent', 'claude', 'opus', 'claude-opus-5-5',
+    'review:independent': ('claude-review-independent', 'claude', 'opus', 'claude-opus-5-6',
                            None, 'medium', False),
 }
 VALIDATOR = ['scripts/design-check.sh', 'scripts/speckit/check-prerequisites.sh',
@@ -783,7 +783,7 @@ def fixture(engine, out, name, roles, outcomes, fallback=False, single=False, re
     dump(case/'adapters/exec.json', exec_adapter)
     models = {role: role for role in roles}
     if fallback:
-        models.update({'qwen-max':'dashscope/qwen4-max','sonnet':'claude-sonnet-5-5'})
+        models.update({'qwen-max':'dashscope/qwen4-max','sonnet':'claude-sonnet-5-6'})
     adapter = dict(provider='controlled', trust_tier='trusted', egress='uncontracted', binary='python3',
         driver=['python3', str(case/'driver.py')], models=models, judges=list(models),
         model_flag='--model', efforts=[], effort_flag='unsupported', tool_permissions='unsupported',
@@ -862,9 +862,9 @@ def main():
     for mode,want in [('fail',True),('clean',True),('high',False),('bad-clean',False),('null',False),('string',False),('absent',False)]:
         row=check('qwen-'+mode,['correctness','security'],{'dashscope/qwen4-max':mode},want,True)
         models=[c['model'] for c in row['calls'] if c['seat']=='review:correctness']
-        assert models==(['dashscope/qwen4-max','claude-sonnet-5-5'] if mode=='fail' else ['dashscope/qwen4-max']),models
-    row=check('exhausted',['correctness','security'],{'dashscope/qwen4-max':'fail','claude-sonnet-5-5':'fail'},False,True)
-    assert [c['model'] for c in row['calls'] if c['seat']=='review:correctness']==['dashscope/qwen4-max','claude-sonnet-5-5','claude-sonnet-5-5']
+        assert models==(['dashscope/qwen4-max','claude-sonnet-5-6'] if mode=='fail' else ['dashscope/qwen4-max']),models
+    row=check('exhausted',['correctness','security'],{'dashscope/qwen4-max':'fail','claude-sonnet-5-6':'fail'},False,True)
+    assert [c['model'] for c in row['calls'] if c['seat']=='review:correctness']==['dashscope/qwen4-max','claude-sonnet-5-6','claude-sonnet-5-6']
     row=check('security-failure',['correctness','security'],{'security':'fail'},False,True)
     assert all(c['model']=='security' for c in row['calls'] if c['seat']=='review:security')
     for roles in [['security'],['correctness','security'],['correctness','security','tests'],
