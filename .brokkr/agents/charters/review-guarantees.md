@@ -33,7 +33,8 @@ Check, in order:
 5. **Documentation honesty**: README, OpenAPI, MCP schema and ADR
    claims that the diff invalidates or fails to fulfill.
 
-Result: `clean` with `inputs: {"fixes_applied": false, "spec_defect": false}` · `residual`
+Result: `clean` with `inputs: {"max_residual_severity": "none",
+"has_security_residual": false, "fixes_applied": false, "spec_defect": false}` · `residual`
 with `inputs: {"max_residual_severity": "<none|info|low|medium|high|critical>",
 "has_security_residual": false, "fixes_applied": false, "spec_defect": false}` listing every
 finding in `notes` with decision references · never `security-hold`
