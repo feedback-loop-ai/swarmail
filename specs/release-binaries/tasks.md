@@ -5,7 +5,7 @@ Ordered. Each task names the test that proves it. "selftest" =
 The decision record `docs/decisions/0159-release-binaries.md` and its
 index row are already committed with the design (proposed; AC14).
 
-- [ ] **T1 — Script core: constants, version reader, `check-tag`,
+- [x] **T1 — Script core: constants, version reader, `check-tag`,
   `package`, strict verifier.** Add `scripts/release-binaries.py`
   (stdlib only) with `TARGETS`/`DOC_FILES`, a `Cargo.toml` version reader
   (no `tomllib`), `check-tag` (string equality, no semver grammar),
@@ -18,7 +18,7 @@ index row are already committed with the design (proposed; AC14).
   bit-flip, trailer cut, tail truncation); double-package byte equality
   (AC1, AC2, AC3, AC8).
 
-- [ ] **T2 — Binary-header proof.** ELF64 parser (`e_machine`, zero
+- [x] **T2 — Binary-header proof.** ELF64 parser (`e_machine`, zero
   `PT_INTERP`, zero `DT_NEEDED` incl. static-PIE) and Mach-O64 parser
   (`cputype`, dylib load-command allowlist `/usr/lib/`,
   `/System/Library/`), with synthetic fixtures.
@@ -26,7 +26,7 @@ index row are already committed with the design (proposed; AC14).
   refusal, wrong-arch refusal, Mach-O pass/refusal, disallowed-dylib
   refusal (AC4).
 
-- [ ] **T3 — `smoke` subcommand.** Unpack+verify, host-arch==target-arch,
+- [x] **T3 — `smoke` subcommand.** Unpack+verify, host-arch==target-arch,
   minimal child env (only three listeners + `RUST_LOG`; no inherited
   `SWARMAIL_*`/`GH_TOKEN`/proxy), temp cwd, raw-fd startup parse
   (`smtp=`/`pop3=`/`http=`), deadline-polled readiness (healthz 200 + SMTP
@@ -38,7 +38,7 @@ index row are already committed with the design (proposed; AC14).
   glibc-candidate non-static refusal under `cfg!(target_env = "gnu")`;
   unsmoked candidate writes no receipt (AC5, AC6).
 
-- [ ] **T4 — `attach` subcommand.** check-tag; require exactly 4 archives
+- [x] **T4 — `attach` subcommand.** check-tag; require exactly 4 archives
   + 4 receipts (no extras); recompute digests + re-check headers (refuse
   missing/mismatch/swapped); build SHA256SUMS from verified digests;
   tag→commit binding (`repos/{repo}/commits/{tag}` == checkout HEAD);
@@ -54,14 +54,14 @@ index row are already committed with the design (proposed; AC14).
   3, short read-back; zero writes on pre-check refusal; SHA256SUMS never
   after a failure) (AC6, AC8, AC9).
 
-- [ ] **T5 — `selftest` wiring.** Assemble every offline arm; optional
+- [x] **T5 — `selftest` wiring.** Assemble every offline arm; optional
   `--binary` adds the live path; host-OS checksum verify command proven
   (Linux `sha256sum -c --ignore-missing`, macOS `grep … | shasum -a 256
   -c -`); gnu-only refusal assertion; no network.
   *Proves:* `python3 scripts/release-binaries.py selftest` exits 0
   offline; with `--binary` runs the live proof (AC11).
 
-- [ ] **T6 — CI `release-binaries-build`.** Add the tag-only job:
+- [x] **T6 — CI `release-binaries-build`.** Add the tag-only job:
   `contents: read`, `timeout-minutes: 45`, needs = docker-build's nine,
   whole `if` (push + `refs/tags/v` + nine explicit `success`, no
   `!cancelled()`), `fail-fast` matrix of four native legs; Linux
@@ -73,7 +73,7 @@ index row are already committed with the design (proposed; AC14).
   permissions, env-only, pins) + `bash scripts/publish-guard-test.sh`
   stays green (AC7, AC10).
 
-- [ ] **T7 — CI `release-binaries-attach`.** Add the tag-only job:
+- [x] **T7 — CI `release-binaries-attach`.** Add the tag-only job:
   `contents: write` + `packages: read`, `timeout-minutes: 15`,
   concurrency keyed on ref (`cancel-in-progress: false`), needs = nine +
   docker + release-binaries-build (live superset), whole `if` with eleven
@@ -87,13 +87,13 @@ index row are already committed with the design (proposed; AC14).
   continue-on-error/defaults/shell/step-if) + mutants;
   `publish-guard-test.sh` green (AC7, AC8, AC10).
 
-- [ ] **T8 — CI `quality` selftest step.** Add
+- [x] **T8 — CI `quality` selftest step.** Add
   `- run: python3 scripts/release-binaries.py selftest` to the existing
   required `quality` job; no new required status context.
   *Proves:* T9 pin of the quality step; existing required-job set
   unchanged (AC11).
 
-- [ ] **T9 — `tests/delivery_constitution.rs` validator + execution.**
+- [x] **T9 — `tests/delivery_constitution.rs` validator + execution.**
   Pure-Rust text-slicing validator for both new jobs (whole normalized
   `if`, live needs-superset over docker-build, exact run bodies,
   permissions, env-only, commit pins, matrix, retention, concurrency,
@@ -104,7 +104,7 @@ index row are already committed with the design (proposed; AC14).
   *Proves:* `cargo test --workspace --locked` (both OSes + verify seat);
   every mutant goes red (AC7, AC8, AC10, AC11, AC13).
 
-- [ ] **T10 — `tests/store_contract_docs.rs` doc pins.** Pin the
+- [x] **T10 — `tests/store_contract_docs.rs` doc pins.** Pin the
   download/verify/run claims and per-OS verify command across README,
   quickstart.md, publishing.md, index.html; "binaries start with the next
   release / v0.6.0 has none"; refuse both 404 URL forms; macOS
@@ -115,14 +115,14 @@ index row are already committed with the design (proposed; AC14).
   three-channel truth (never weaken a sound criterion).
   *Proves:* `cargo test --workspace --locked` (AC12, AC15).
 
-- [ ] **T11 — Docs.** Edit README quickstart, docs/guide/quickstart.md,
+- [x] **T11 — Docs.** Edit README quickstart, docs/guide/quickstart.md,
   docs/guide/publishing.md (third channel, recovery, "Re-run failed
   jobs", brief-incomplete window, limits), docs/index.html and
   docs/house-rules.md ("both publish jobs" → "the publish jobs"),
   docs/guide/testing.md CI table (both new jobs).
   *Proves:* T10 pins (AC12, AC15).
 
-- [ ] **T12 — Gates and scope.** Run the full inventory: `cargo fmt
+- [x] **T12 — Gates and scope.** Run the full inventory: `cargo fmt
   --check`, `cargo clippy --workspace --all-targets --locked -D warnings`,
   `cargo test --workspace --locked`, `cargo build --locked --bin
   swarmail`, the evals fmt/clippy/test against the candidate, every
@@ -132,10 +132,23 @@ index row are already committed with the design (proposed; AC14).
   `pages.yml`/`publish-guard*.sh` diff and 100/100/100 exact.
   *Proves:* all gates green; T9 scope assertion; coverage gate (AC13).
 
-- [ ] **T13 — Commit early, state limits.** Commit the tested
+- [x] **T13 — Commit early, state limits.** Commit the tested
   implementation unsigned on `release-binaries` (never push/tag/publish/
   call GitHub); final notes state plainly that the real runners
   (incl. `macos-15-intel`), macOS builds, arm64 smoke and live upload are
   proved only by a tag run, and name the Rosetta fallback.
   *Proves:* git history (design commit preserved, implementation on top);
   notes + 0159 + publishing.md limits text (AC15).
+
+## Notes from the implementation
+
+- **T9/T12, scope.** The check that no forbidden path changed was made on the
+  branch with `git diff --name-only`, not as a committed test: CI's `test`
+  checkout is shallow and has no base to compare with, and such a test would
+  go red on the first later change to `src/`. The committed test instead pins
+  what must stay true: the script imports the standard library only and holds
+  no version grammar.
+- **T3, the static smoke.** On a glibc host the committed tests show the real
+  candidate refused as not static, and the receipt earned by a stand-in. The
+  complete path (package, header check, live smoke, receipt) was also run once
+  by hand on a static glibc build of this tree, and passed.
