@@ -1,6 +1,6 @@
 # 0159 — Ready-to-run release binaries as a third publication channel
 
-- **Status:** proposed
+- **Status:** accepted (operator, 2026-12-23 — "yes, accept 0159 for the release binaries", given in chat in answer to the dispatcher's summary of this decision)
 - **Date:** 2026-12-22
 - **Scope:** Issue #522, launch-checklist item 7. Adds a GitHub-release
   binary channel beside the container image (0018) and the OCI Helm chart

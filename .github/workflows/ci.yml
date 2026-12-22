@@ -7,7 +7,7 @@ on:
 # Least privilege by default: every job runs with read-only repository
 # access unless it grants itself more (AC52.2). The image and chart publish
 # jobs ask for `packages: write`, and the one job that attaches the release
-# binaries for `contents: write` (proposed 0159) — everything else
+# binaries for `contents: write` (accepted 0159) — everything else
 # inherits this floor, so a compromised action can at most read the tree.
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: bash scripts/publish-guard-test.sh
       # The release binaries' packaging, smoke and upload logic, offline
-      # (proposed 0159): stand-in binaries, a stand-in `gh`, loopback only.
+      # (accepted 0159): stand-in binaries, a stand-in `gh`, loopback only.
       # The `test` jobs run it again with the real candidate.
       - run: python3 scripts/release-binaries.py selftest
       - name: Prove packaged licenses and WHATWG attribution
@@ -807,7 +807,7 @@ jobs:
           helm package charts/swarmail
           helm push swarmail-*.tgz oci://ghcr.io/feedback-loop-ai/charts
 
-  # Ready-to-run binaries on the GitHub release (issue #522, proposed 0159):
+  # Ready-to-run binaries on the GitHub release (issue #522, accepted 0159):
   # a third channel beside the image and the chart, tags only. Nothing the
   # image or the chart needs depends on these two jobs, so a failed leg here
   # never holds them back.

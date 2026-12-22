@@ -46,7 +46,8 @@ promise nothing for v0.6.0, no new required check, and **no change to
 `src/`, `.brokkr/`, Cargo files, `deny.toml`, `Dockerfile`, `pages.yml` or
 `publish-guard.sh` and its proof**. The operator's approval of 2026-12-22
 covers `.github/workflows/ci.yml` and `scripts/` for this feature only.
-0159 stays **proposed**. No signing, package managers, Windows, version
+0159 stayed **proposed** through delivery; the operator accepted it on
+2026-12-23. No signing, package managers, Windows, version
 bump or dependency change. Any load is limited to 16 workers and 10
 minutes.
 

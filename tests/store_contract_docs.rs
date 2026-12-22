@@ -1834,7 +1834,7 @@ fn release_binary_doc_problems(path: &str, text: &str) -> Vec<String> {
     problems
 }
 
-/// Issue #522, proposed 0159: the four pages say how to get, check and run a
+/// Issue #522, accepted 0159: the four pages say how to get, check and run a
 /// release binary, promise no file that does not exist, and name what a
 /// reader on macOS meets. Each phrase of the required list is dropped in turn
 /// and missed by name.

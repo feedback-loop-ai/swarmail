@@ -2162,7 +2162,7 @@ fn ci_runs_both_client_example_suites_in_the_linux_test_job() {
     assert_eq!(numbered(&suite, "def test_"), expected, "pytest examples");
 }
 
-// ---- the release binaries (issue #522, proposed decision 0159) ----
+// ---- the release binaries (issue #522, accepted decision 0159) ----
 
 const BINARY_JOBS: [&str; 2] = ["release-binaries-build", "release-binaries-attach"];
 
@@ -2481,7 +2481,7 @@ fn edit_job(ci: &str, job: &str, from: &str, to: &str) -> String {
     format!("{}{to}{}", &ci[..at], &ci[at + from.len()..])
 }
 
-/// Proposed 0159 §4–§7: the two tag-only jobs are admitted by every gate the
+/// Accepted 0159 §4–§7: the two tag-only jobs are admitted by every gate the
 /// image is, smoke before they attach, reuse the publish guard unchanged and
 /// hold the one `contents: write`. Each weakening below is found by name.
 /// That a real tag run then works is not proved here: no runner, macOS build
