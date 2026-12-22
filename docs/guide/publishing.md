@@ -3,11 +3,13 @@
 [← README](../../README.md) · [Guide index](README.md)
 
 The crate is **not published on crates.io** — no version has ever been
-uploaded, and nothing in CI uploads one. What ships is the container image
+uploaded, and nothing in CI uploads one. Three things ship: the container image
 (`ghcr.io/feedback-loop-ai/swarmail`, one multi-platform image for
 `linux/amd64` and `linux/arm64`, so an Apple-silicon Mac or an arm64 node
-runs it natively; the `v0.4.0` and earlier tags are `linux/amd64` only)
-and the OCI Helm chart; from source,
+runs it natively; the `v0.4.0` and earlier tags are `linux/amd64` only),
+the OCI Helm chart and, starting with the next release, ready-to-run
+[binaries on the GitHub release](#release-binaries) (v0.6.0 and earlier
+have none); from source,
 install with `cargo install --locked --path .` from a checkout. The
 package is prepared for a first upload should the operator choose to make
 one: the packaged file set is curated in `Cargo.toml` (`include`) — the
@@ -40,3 +42,56 @@ issue and commit, and work landed after a tag is recorded in dated
 "Unreleased" sections until the next cut. `docs/releases/v0.1.0.md` has
 been extended this way since its tag; its errata section lists each edit
 and the batch that made it.
+
+## Release binaries
+
+A `v*` tag that is exactly `v<Cargo.toml version>` puts five files on the
+tag's GitHub release (issue #522, proposed decision
+[0159](../decisions/0159-release-binaries.md)): one
+`swarmail-<version>-<target>.tar.gz` for each of
+`x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`,
+`aarch64-apple-darwin` and `x86_64-apple-darwin`, and one `SHA256SUMS` that
+covers all four. The [quickstart](quickstart.md#a-ready-to-run-binary) tells
+a reader how to use them.
+
+- **`release-binaries-build`** builds each binary on a native runner of its
+  own architecture: `ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest` and
+  `macos-15-intel`. Linux uses the image's `Dockerfile`, so the binary is
+  static. The job then unpacks the archive and runs what is inside: one mail
+  over SMTP, the same mail back over HTTP, the version, a clean stop.
+- **`release-binaries-attach`** uploads them. It waits for every gate the
+  image waits for and for the image itself, and it refuses a tag that names
+  another commit, a missing, changed or unproved archive, a file name the
+  release already has, and any answer from GitHub it cannot read.
+
+Both run [`scripts/release-binaries.py`](../../scripts/release-binaries.py).
+A failure in either leaves the image and the chart as they are.
+
+**Cutting a release.** Push the signed tag and wait for the run.
+
+- If the tag has no release yet, the job creates a **draft** with the text
+  of `docs/releases/v<version>.md` and the files attached. Check it and
+  publish it. Do not also run `gh release create`: that makes a second
+  release for the tag.
+- If the tag already has a release, the files are added to it. A release
+  you publish before the run finishes therefore **lacks its files for a
+  while**. `SHA256SUMS` is uploaded last, so a release without it is
+  incomplete.
+
+**When an upload fails.** The job never overwrites or deletes anything, so
+clear the way by hand:
+
+1. Delete the files the failed run left on the release, or the whole draft
+   if the run created it.
+2. In the workflow run, choose **Re-run failed jobs**. Do not choose
+   "Re-run all jobs": the image is already published, and its guard refuses
+   to publish it twice. The built archives are kept for seven days.
+
+**What only a tag run proves.** Pull requests test the script's packing,
+smoke and upload logic with stand-ins, and its smoke with the real
+candidate. The four runners (`macos-15-intel` above all, which nothing else
+here uses), the release builds for macOS, the arm64 smoke and the real
+upload run for the first time on a tag. If the Intel runner turns out to be
+unavailable, no binaries are attached and the image and chart still ship;
+0159 names the fallback, building on Apple silicon and running the result
+under Rosetta. The macOS binaries are not signed or notarized.

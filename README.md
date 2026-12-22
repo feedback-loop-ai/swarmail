@@ -107,6 +107,25 @@ every change to the main branch ([quickstart](docs/guide/quickstart.md)).
 From source: `cargo run -- serve`, or `cargo install --locked --path .` from
 a checkout — the crate is not published on crates.io.
 
+**Without Docker or Rust:** ready-to-run binaries start with the next
+release; v0.6.0 and earlier have none. From then on, take the archive for
+your machine (Linux or macOS, x86_64 or arm64) and `SHA256SUMS` from the
+[Releases page](https://github.com/feedback-loop-ai/swarmail/releases) into
+one directory. Check it, unpack it and run it, with the release's version
+in place of `<version>`:
+
+```
+archive=swarmail-<version>-x86_64-unknown-linux-musl.tar.gz
+sha256sum -c --ignore-missing SHA256SUMS && tar -xzf "$archive"
+"${archive%.tar.gz}/swarmail" serve
+```
+
+On macOS the check is `grep "  $archive$" SHA256SUMS | shasum -a 256 -c -`.
+The macOS binaries are not signed or notarized, so macOS may block one that
+a browser downloaded; the
+[quickstart](docs/guide/quickstart.md#a-ready-to-run-binary) says what you
+see and what to do.
+
 Point any SMTP client at `localhost:1025`. The AUTH username names the
 inbox, so every test gets its own. Then wait for the mail and read the
 extracted fields:

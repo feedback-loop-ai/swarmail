@@ -2161,3 +2161,686 @@ fn ci_runs_both_client_example_suites_in_the_linux_test_job() {
     );
     assert_eq!(numbered(&suite, "def test_"), expected, "pytest examples");
 }
+
+// ---- the release binaries (issue #522, proposed decision 0159) ----
+
+const BINARY_JOBS: [&str; 2] = ["release-binaries-build", "release-binaries-attach"];
+
+/// One mapping of block YAML at `indent`, as (key, value) pairs in file
+/// order. A value is its inline text and its deeper lines, comments and blank
+/// lines dropped, each cut to the mapping's own depth.
+fn yaml_map(text: &str, indent: usize) -> Vec<(String, String)> {
+    let pad = " ".repeat(indent);
+    let mut entries: Vec<(String, String)> = Vec::new();
+    for line in text.lines() {
+        if line.trim().is_empty() || line.trim_start().starts_with('#') {
+            continue;
+        }
+        let Some(own) = line.strip_prefix(&pad) else {
+            break;
+        };
+        if own.starts_with(' ') {
+            let (_, value) = entries.last_mut().expect("a key precedes its lines");
+            value.push('\n');
+            value.push_str(own);
+        } else {
+            let (key, value) = own
+                .split_once(':')
+                .unwrap_or_else(|| panic!("not a mapping line: {line:?}"));
+            entries.push((key.to_string(), value.trim().to_string()));
+        }
+    }
+    entries
+}
+
+fn yaml_get<'a>(map: &'a [(String, String)], key: &str) -> &'a str {
+    map.iter()
+        .find(|(name, _)| name == key)
+        .map_or("", |(_, value)| value)
+}
+
+/// The jobs of a workflow, in file order.
+fn ci_job_map(ci: &str) -> Vec<(String, String)> {
+    let (_, jobs) = ci.split_once("\njobs:\n").expect("ci.yml has a jobs map");
+    yaml_map(jobs, 2)
+}
+
+/// A job's keys; the job text is already cut to two spaces of depth.
+fn job_keys(jobs: &[(String, String)], job: &str) -> Vec<(String, String)> {
+    let text = yaml_get(jobs, job);
+    assert!(!text.is_empty(), "ci.yml has a {job} job");
+    yaml_map(text, 2)
+}
+
+fn job_needs(jobs: &[(String, String)], job: &str) -> Vec<String> {
+    yaml_get(&job_keys(jobs, job), "needs")
+        .trim_matches(['[', ']'])
+        .split(',')
+        .map(|need| need.trim().to_string())
+        .filter(|need| !need.is_empty())
+        .collect()
+}
+
+/// The steps of a job, each as its own mapping text at depth zero.
+fn job_steps(keys: &[(String, String)]) -> Vec<String> {
+    let mut steps: Vec<String> = Vec::new();
+    for line in yaml_get(keys, "steps").lines().skip(1) {
+        // `steps:` is a key of the job, so its items sit two deeper.
+        if let Some(first) = line.strip_prefix("  - ") {
+            steps.push(first.to_string());
+        } else {
+            let step = steps.last_mut().expect("a step precedes its lines");
+            step.push('\n');
+            step.push_str(line.strip_prefix("    ").expect("a step's own depth"));
+        }
+    }
+    steps
+}
+
+/// A step without its display name and its action's commit, which are judged
+/// apart from what the step does.
+fn step_shape(step: &str) -> String {
+    step.lines()
+        .filter(|line| !line.starts_with("name: "))
+        .map(|line| match line.strip_prefix("uses: ") {
+            Some(action) => format!("uses: {}", action.split('@').next().unwrap()),
+            None => line.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+const CHECKOUT_STEP: &str = "uses: actions/checkout\nwith:\n  persist-credentials: false";
+
+/// What the building job does, step by step.
+const BUILD_STEPS: [&str; 7] = [
+    CHECKOUT_STEP,
+    "run: python3 scripts/release-binaries.py check-tag",
+    "uses: dtolnay/rust-toolchain\nif: runner.os == 'macOS'",
+    r#"env:
+  TARGET: ${{ matrix.target }}
+run: |
+  set -euo pipefail
+  case "$TARGET" in
+    *-unknown-linux-musl)
+      docker build --tag swarmail-release-binary .
+      container="$(docker create swarmail-release-binary)"
+      docker cp "$container:/swarmail" "$RUNNER_TEMP/swarmail"
+      docker rm "$container"
+      ;;
+    *-apple-darwin)
+      cargo build --release --locked --bin swarmail --target "$TARGET"
+      cp "target/$TARGET/release/swarmail" "$RUNNER_TEMP/swarmail"
+      ;;
+    *) echo "REFUSAL: no build is known for $TARGET" >&2; exit 1 ;;
+  esac"#,
+    r#"env:
+  TARGET: ${{ matrix.target }}
+run: python3 scripts/release-binaries.py package --binary "$RUNNER_TEMP/swarmail" --target "$TARGET" --out-dir "$RUNNER_TEMP/release""#,
+    r#"env:
+  TARGET: ${{ matrix.target }}
+run: python3 scripts/release-binaries.py smoke --archive "$RUNNER_TEMP"/release/swarmail-*.tar.gz --target "$TARGET""#,
+    "uses: actions/upload-artifact\nwith:\n  name: release-binary-${{ matrix.target }}\n  path: ${{ runner.temp }}/release/*\n  if-no-files-found: error\n  retention-days: 7",
+];
+
+/// What the attaching job does. Its second step is the image job's own
+/// version step, compared with that one rather than written down again.
+const VERSION_STEP: &str = "(the docker job's version step)";
+const ATTACH_STEPS: [&str; 5] = [
+    CHECKOUT_STEP,
+    VERSION_STEP,
+    r#"env:
+  VERSION: ${{ steps.ver.outputs.version }}
+  DOCKER_RESULT: ${{ needs.docker.result }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GH_USER: ${{ github.actor }}
+run: scripts/publish-guard.sh "v$VERSION" feedback-loop-ai/swarmail bare require-present"#,
+    "uses: actions/download-artifact\nwith:\n  path: ${{ runner.temp }}/release\n  pattern: release-binary-*\n  merge-multiple: true",
+    r#"env:
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+run: python3 scripts/release-binaries.py attach --dir "$RUNNER_TEMP/release" --repo "$GITHUB_REPOSITORY""#,
+];
+
+/// Every job key except `needs` and `if`, which follow docker-build's.
+const BUILD_KEYS: [(&str, &str); 6] = [
+    ("name", "release binary (${{ matrix.target }}, tags only)"),
+    ("runs-on", "${{ matrix.runner }}"),
+    ("timeout-minutes", "45"),
+    (
+        "strategy",
+        "\n  fail-fast: true\n  matrix:\n    include:\n      - target: x86_64-unknown-linux-musl\n        runner: ubuntu-latest\n      - target: aarch64-unknown-linux-musl\n        runner: ubuntu-24.04-arm\n      - target: aarch64-apple-darwin\n        runner: macos-latest\n      - target: x86_64-apple-darwin\n        runner: macos-15-intel",
+    ),
+    ("permissions", "\n  contents: read"),
+    ("steps", ""),
+];
+const ATTACH_KEYS: [(&str, &str); 6] = [
+    ("name", "release binaries attach (tags only)"),
+    ("runs-on", "ubuntu-latest"),
+    ("timeout-minutes", "15"),
+    (
+        "concurrency",
+        "\n  group: release-binaries-${{ github.ref }}\n  cancel-in-progress: false",
+    ),
+    ("permissions", "\n  contents: write\n  packages: read"),
+    ("steps", ""),
+];
+
+/// Everything wrong with how `ci` builds, smokes and attaches the release
+/// binaries. The needs are read from docker-build as it stands, so a gate the
+/// image gains is one these jobs must gain too, and each condition is compared
+/// whole: a clause added beside the right ones is as wrong as one missing.
+fn release_binary_problems(ci: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    let mut check = |ok: bool, what: String| {
+        if !ok {
+            problems.push(what);
+        }
+    };
+    let jobs = ci_job_map(ci);
+    let gates = job_needs(&jobs, "docker-build");
+    check(gates.len() >= 9, "docker-build: lost a gate".into());
+    let mut attach_needs = gates.clone();
+    attach_needs.extend(["docker".to_string(), BINARY_JOBS[0].to_string()]);
+    let docker_version = job_steps(&job_keys(&jobs, "docker"))
+        .into_iter()
+        .find(|step| step.contains("\nid: ver\n"))
+        .expect("the docker job reads the version");
+
+    for (job, needs, pinned, steps) in [
+        (BINARY_JOBS[0], &gates, &BUILD_KEYS, &BUILD_STEPS[..]),
+        (
+            BINARY_JOBS[1],
+            &attach_needs,
+            &ATTACH_KEYS,
+            &ATTACH_STEPS[..],
+        ),
+    ] {
+        let keys = job_keys(&jobs, job);
+        let mut found = job_needs(&jobs, job);
+        let mut wanted = needs.clone();
+        found.sort();
+        wanted.sort();
+        check(found == wanted, format!("{job}: needs {found:?}"));
+        // Clause order carries no meaning; everything else does.
+        let clauses = |condition: &str| -> Vec<String> {
+            let folded = condition.split_whitespace().collect::<Vec<_>>().join(" ");
+            let mut clauses: Vec<String> = folded.split(" && ").map(str::to_string).collect();
+            clauses.sort();
+            clauses
+        };
+        let mut wanted = vec![
+            "github.event_name == 'push'".to_string(),
+            "startsWith(github.ref, 'refs/tags/v')".to_string(),
+        ];
+        wanted.extend(
+            needs
+                .iter()
+                .map(|need| format!("needs.{need}.result == 'success'")),
+        );
+        let condition = yaml_get(&keys, "if").trim_start_matches(">-");
+        check(
+            clauses(condition) == clauses(&wanted.join(" && ")),
+            format!("{job}: condition {condition}"),
+        );
+        let mut names: Vec<&str> = keys.iter().map(|(key, _)| key.as_str()).collect();
+        let mut expected: Vec<&str> = pinned.iter().map(|(key, _)| *key).collect();
+        expected.extend(["needs", "if"]);
+        names.sort_unstable();
+        expected.sort_unstable();
+        check(names == expected, format!("{job}: job keys {names:?}"));
+        for (key, value) in pinned.iter().filter(|(key, _)| *key != "steps") {
+            let actual = yaml_get(&keys, key);
+            check(actual == *value, format!("{job}: {key} is {actual:?}"));
+        }
+        let actual = job_steps(&keys);
+        check(
+            actual.len() == steps.len(),
+            format!("{job}: {} steps", actual.len()),
+        );
+        for (step, wanted) in actual.iter().zip(steps) {
+            if *wanted == VERSION_STEP {
+                check(
+                    *step == docker_version,
+                    format!("{job}: its version step is not the docker job's"),
+                );
+            } else {
+                check(
+                    step_shape(step) == *wanted,
+                    format!("{job}: a step does {step}"),
+                );
+            }
+        }
+        for step in &actual {
+            if let Some((_, body)) = step.split_once("run: ") {
+                check(
+                    !body.contains("${{"),
+                    format!("{job}: an expression is spliced into {body}"),
+                );
+            }
+            if let Some(action) = step.lines().find_map(|l| l.strip_prefix("uses: ")) {
+                let (_, commit) = action.split_once('@').unwrap_or(("", ""));
+                let commit = commit.split(' ').next().unwrap();
+                check(
+                    commit.len() == 40 && commit.bytes().all(|b| b.is_ascii_hexdigit()),
+                    format!("{job}: {action} is not pinned by commit"),
+                );
+                let elsewhere = jobs
+                    .iter()
+                    .any(|(name, text)| !BINARY_JOBS.contains(&&**name) && text.contains(action));
+                check(
+                    elsewhere,
+                    format!("{job}: {action} is an action no other job uses"),
+                );
+            }
+        }
+    }
+
+    let active: Vec<&str> = ci
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.starts_with('#'))
+        .collect();
+    let count = |needle: &str| active.iter().filter(|line| line.contains(needle)).count();
+    check(
+        count("contents: write") == 1 && count("write-all") == 0,
+        "ci: more than one job may write contents".into(),
+    );
+    check(
+        count("release-binaries.py attach") == 1,
+        "ci: the release is written from one step".into(),
+    );
+    check(!ci.contains("\ndefaults:"), "ci: a default shell".into());
+    for (name, _) in &jobs {
+        if !BINARY_JOBS.contains(&name.as_str()) {
+            check(
+                !job_needs(&jobs, name)
+                    .iter()
+                    .any(|need| BINARY_JOBS.contains(&need.as_str())),
+                format!("{name}: waits on the release binaries"),
+            );
+        }
+    }
+    check(
+        job_steps(&job_keys(&jobs, "quality"))
+            .iter()
+            .any(|step| step == "run: python3 scripts/release-binaries.py selftest"),
+        "quality: does not run the release binaries' selftest".into(),
+    );
+    problems
+}
+
+/// `ci` with `from` replaced by `to`, once, inside `job`.
+fn edit_job(ci: &str, job: &str, from: &str, to: &str) -> String {
+    let start = ci.find(&format!("\n  {job}:\n")).expect("the job") + 1;
+    let at = start
+        + ci[start..]
+            .find(from)
+            .unwrap_or_else(|| panic!("{job} has no {from:?} to change"));
+    format!("{}{to}{}", &ci[..at], &ci[at + from.len()..])
+}
+
+/// Proposed 0159 §4–§7: the two tag-only jobs are admitted by every gate the
+/// image is, smoke before they attach, reuse the publish guard unchanged and
+/// hold the one `contents: write`. Each weakening below is found by name.
+/// That a real tag run then works is not proved here: no runner, macOS build
+/// or upload exists offline.
+#[test]
+fn ci_attaches_release_binaries_only_behind_every_gate() {
+    let ci = read_text(".github/workflows/ci.yml");
+    assert_eq!(release_binary_problems(&ci), Vec::<String>::new());
+
+    let [build, attach] = BINARY_JOBS;
+    let gates = job_needs(&ci_job_map(&ci), "docker-build");
+    let mut mutants: Vec<(String, String, String)> = Vec::new();
+    let mut mutant = |job: &str, from: &str, to: &str, problem: &str| {
+        mutants.push((
+            format!("{job}: {from:?} -> {to:?}"),
+            edit_job(&ci, job, from, to),
+            problem.to_string(),
+        ));
+    };
+    // Admission: a need or its result dropped, or the whole bypassed.
+    for (job, extra) in [
+        (build, &[][..]),
+        (attach, &["docker", "release-binaries-build"][..]),
+    ] {
+        for need in gates
+            .iter()
+            .map(String::as_str)
+            .chain(extra.iter().copied())
+        {
+            let clause = format!("      && needs.{need}.result == 'success'\n");
+            mutant(job, &clause, "", "condition");
+            mutant(
+                job,
+                &clause,
+                &format!("      && needs.{need}.result != 'failure'\n"),
+                "condition",
+            );
+            let listed = if need == *gates.first().unwrap() {
+                format!("[{need}, ")
+            } else {
+                format!(", {need}")
+            };
+            let kept = if listed.starts_with('[') { "[" } else { "" };
+            mutant(job, &listed, kept, "needs");
+        }
+        let first = "      github.event_name == 'push'\n";
+        mutant(
+            job,
+            first,
+            &format!("      always() || {}", first.trim_start()),
+            "condition",
+        );
+        mutant(
+            job,
+            first,
+            &format!("      !cancelled() && {}", first.trim_start()),
+            "condition",
+        );
+        mutant(
+            job,
+            "      && startsWith(github.ref, 'refs/tags/v')\n",
+            "",
+            "condition",
+        );
+        mutant(
+            job,
+            "    permissions:\n",
+            "      || always()\n    permissions:\n",
+            "condition",
+        );
+        mutant(
+            job,
+            "    permissions:\n",
+            "    continue-on-error: true\n    permissions:\n",
+            "job keys",
+        );
+        mutant(
+            job,
+            "    permissions:\n",
+            "    defaults: {run: {shell: 'bash {0}'}}\n    permissions:\n",
+            "job keys",
+        );
+        mutant(
+            job,
+            "persist-credentials: false",
+            "persist-credentials: true",
+            "a step does",
+        );
+        mutant(
+            job,
+            "actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+            "actions/checkout@v5",
+            "not pinned",
+        );
+        mutant(
+            job,
+            "actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09",
+            "actions/checkout@0000000000000000000000000000000000000000",
+            "no other job uses",
+        );
+    }
+    // The build job: what it builds, where, and that it smokes what it packs.
+    mutant(build, "contents: read", "contents: write", "permissions");
+    mutant(
+        build,
+        "runner: ubuntu-24.04-arm",
+        "runner: ubuntu-latest",
+        "strategy",
+    );
+    mutant(
+        build,
+        "runner: macos-15-intel",
+        "runner: macos-latest",
+        "strategy",
+    );
+    mutant(
+        build,
+        "          - target: x86_64-apple-darwin\n            runner: macos-15-intel\n",
+        "",
+        "strategy",
+    );
+    mutant(build, "--release --locked", "--release", "a step does");
+    mutant(
+        build,
+        "release-binaries.py check-tag",
+        "release-binaries.py check-tag || true",
+        "a step does",
+    );
+    mutant(
+        build,
+        "release-binaries.py smoke",
+        "release-binaries.py smoke-later",
+        "a step does",
+    );
+    mutant(
+        build,
+        "      - name: Unpack the archive and run its binary\n",
+        "      - name: Unpack the archive and run its binary\n        if: runner.os == 'Linux'\n",
+        "a step does",
+    );
+    mutant(
+        build,
+        "      - name: Pack the archive\n",
+        "      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2\n      - name: Pack the archive\n",
+        "8 steps",
+    );
+    mutant(
+        build,
+        "--target \"$TARGET\" --out-dir",
+        "--target \"${{ matrix.target }}\" --out-dir",
+        "spliced",
+    );
+    mutant(
+        build,
+        "if-no-files-found: error",
+        "if-no-files-found: warn",
+        "a step does",
+    );
+    // The attaching job: guard first, no expression in a body, no softening.
+    mutant(attach, "packages: read", "packages: write", "permissions");
+    mutant(
+        attach,
+        "cancel-in-progress: false",
+        "cancel-in-progress: true",
+        "concurrency",
+    );
+    mutant(
+        attach,
+        "\\.(0|[1-9][0-9]*)(-",
+        "\\.[0-9]*(-",
+        "version step",
+    );
+    mutant(attach, "bare require-present", "bare", "a step does");
+    mutant(
+        attach,
+        "bare require-present",
+        "bare require-present || true",
+        "a step does",
+    );
+    mutant(
+        attach,
+        "${{ needs.docker.result }}",
+        "success",
+        "a step does",
+    );
+    mutant(
+        attach,
+        "--repo \"$GITHUB_REPOSITORY\"",
+        "--repo \"${{ github.repository }}\"",
+        "spliced",
+    );
+    mutant(
+        attach,
+        "      - name: Attach the archives, then SHA256SUMS\n",
+        "      - run: tar -xzf \"$RUNNER_TEMP\"/release/*x86_64-unknown-linux-musl.tar.gz && ./swarmail*/swarmail --version\n      - name: Attach the archives, then SHA256SUMS\n",
+        "6 steps",
+    );
+    // Around them: nothing else may write, wait on them or drop the proof.
+    mutant(
+        "quality",
+        "contents: read",
+        "contents: write",
+        "more than one job may write",
+    );
+    mutant(
+        "deny",
+        "contents: read",
+        "write-all",
+        "more than one job may write",
+    );
+    mutant(
+        "docker",
+        "needs: [docker-build]",
+        "needs: [docker-build, release-binaries-build]",
+        "waits on the release binaries",
+    );
+    mutant(
+        "quality",
+        "python3 scripts/release-binaries.py selftest",
+        "python3 scripts/release-binaries.py selftest || true",
+        "does not run the release binaries' selftest",
+    );
+    // A gate the image gains is one the binaries must gain.
+    mutant(
+        "docker-build",
+        "needs: [quality, ",
+        "needs: [quality, new-gate, ",
+        "release-binaries-attach: needs",
+    );
+    mutants.push((
+        "a default shell".into(),
+        ci.replacen(
+            "\njobs:\n",
+            "\ndefaults: {run: {shell: 'bash {0}'}}\njobs:\n",
+            1,
+        ),
+        "a default shell".into(),
+    ));
+
+    // The guard moved after what it guards: the same steps in another order.
+    let guard_at = ci.find("      - name: Guard the release (exact").unwrap();
+    let guard = &ci[guard_at..guard_at + ci[guard_at..].find("      - uses:").unwrap()];
+    mutants.push((
+        "the guard after the upload".into(),
+        format!("{}{guard}", ci.replacen(guard, "", 1)),
+        "a step does".into(),
+    ));
+
+    for (what, text, problem) in &mutants {
+        assert_ne!(*text, ci, "a mutant that changes nothing: {what}");
+        let found = release_binary_problems(text);
+        assert!(
+            found.iter().any(|line| line.contains(problem)),
+            "{what}: wanted {problem:?}, found {found:#?}"
+        );
+    }
+    assert!(mutants.len() > 90, "{} mutants", mutants.len());
+}
+
+/// Run scripts/release-binaries.py from the checkout, offline.
+fn release_binaries(args: &[&str]) -> std::process::Output {
+    Command::new("python3")
+        .arg(Path::new(env!("CARGO_MANIFEST_DIR")).join("scripts/release-binaries.py"))
+        .args(args)
+        .output()
+        .expect("python3 runs")
+}
+
+/// The script's own proof with this candidate in the live part: a real server
+/// on loopback takes one mail with a 250, returns it on the first read and
+/// ends cleanly on SIGTERM.
+#[test]
+fn the_release_binaries_selftest_passes_with_the_real_candidate() {
+    let output = release_binaries(&["selftest", "--binary", env!("CARGO_BIN_EXE_swarmail")]);
+    let text = ci_diagnostics(&output);
+    assert!(output.status.success(), "{text}");
+    assert!(
+        text.contains("live candidate (real server on loopback)"),
+        "{text}"
+    );
+}
+
+/// The candidate through the same two commands a tag runs. Built for glibc it
+/// is not the static binary a musl archive promises, so its smoke refuses and
+/// leaves no receipt. On a host whose own target ships, it passes and earns
+/// one.
+#[test]
+fn a_candidate_earns_a_receipt_only_as_what_its_archive_promises() {
+    let glibc = cfg!(target_env = "gnu");
+    let target = format!(
+        "{}-{}",
+        std::env::consts::ARCH,
+        if cfg!(target_os = "macos") {
+            "apple-darwin"
+        } else {
+            "unknown-linux-musl"
+        }
+    );
+    let out = tempfile::tempdir().unwrap();
+    let dir = out.path().to_str().unwrap();
+    let packed = release_binaries(&[
+        "package",
+        "--binary",
+        env!("CARGO_BIN_EXE_swarmail"),
+        "--target",
+        &target,
+        "--out-dir",
+        dir,
+    ]);
+    assert!(packed.status.success(), "{}", ci_diagnostics(&packed));
+    let archive = format!(
+        "{dir}/swarmail-{}-{target}.tar.gz",
+        env!("CARGO_PKG_VERSION")
+    );
+    let smoked = release_binaries(&["smoke", "--archive", &archive, "--target", &target]);
+    let text = ci_diagnostics(&smoked);
+    assert_eq!(smoked.status.success(), !glibc, "{text}");
+    assert_eq!(text.contains("not static"), glibc, "{text}");
+    let receipt = std::fs::read_to_string(format!("{archive}.sha256")).ok();
+    let earned = (!glibc).then(|| format!("{}\n", sha256_file(&archive)));
+    assert_eq!(receipt, earned);
+}
+
+/// The channel adds no dependency and no second version grammar: the script
+/// imports the standard library alone and leaves semver to publish-guard.sh.
+#[test]
+fn the_release_binaries_script_stands_on_the_standard_library() {
+    let script = read_text("scripts/release-binaries.py");
+    let (module, _) = script.split_once("# ---- selftest ----").unwrap();
+    let imports: Vec<&str> = module
+        .lines()
+        .filter(|line| line.starts_with("import ") || line.starts_with("from "))
+        .map(|line| line.trim_start_matches("import "))
+        .collect();
+    let standard = [
+        "argparse",
+        "collections",
+        "gzip",
+        "hashlib",
+        "http.client",
+        "io",
+        "json",
+        "os",
+        "pathlib",
+        "platform",
+        "posixpath",
+        "re",
+        "shutil",
+        "signal",
+        "smtplib",
+        "stat",
+        "struct",
+        "subprocess",
+        "sys",
+        "tarfile",
+        "tempfile",
+        "threading",
+        "time",
+        "urllib.parse",
+        "zlib",
+    ];
+    assert_eq!(imports, standard);
+    assert!(!module.contains("(0|[1-9]"), "a second semver grammar");
+}

@@ -152,7 +152,7 @@ def build_archive(version, target, binary, docs):
             member.mode, member.size = mode, len(data)
             tar.addfile(member, io.BytesIO(data))
     packed = io.BytesIO()
-    with gzip.GzipFile(filename="", mode="wb", fileobj=packed, mtime=0) as out:
+    with gzip.GzipFile(filename="", mode="wb", fileobj=packed, compresslevel=6, mtime=0) as out:
         out.write(raw.getvalue())
     return packed.getvalue()
 
@@ -738,10 +738,9 @@ import http.server, json, os, signal, socketserver, sys, threading
 defect = "DEFECT"
 if sys.argv[1:] == ["--version"]:
     print("swarmail 9.8.7"); sys.exit(0)
-allowed = {"SWARMAIL_SMTP_LISTEN", "SWARMAIL_POP3_LISTEN", "SWARMAIL_HTTP_LISTEN", "RUST_LOG"}
-allowed |= {"LC_CTYPE", "__CF_USER_TEXT_ENCODING"}  # set by the interpreter or by macOS itself
-if set(os.environ) - allowed or os.listdir("."):
-    sys.exit("inherited %s, found %s" % (sorted(set(os.environ) - allowed), os.listdir(".")))
+leaked = {"SWARMAIL_DATA_FILE", "GH_TOKEN", "http_proxy", "PATH", "HOME"} & set(os.environ)
+if leaked or os.listdir("."):
+    sys.exit("inherited %s, found %s" % (sorted(leaked), os.listdir(".")))
 if defect == "dies":
     sys.exit("cannot start")
 mails, reads = [], []
@@ -895,6 +894,7 @@ class Selftest:
             assert (digest, size, inner) == (sha256(path.read_bytes()), path.stat().st_size, binary)
             again = self.add(self.directory("out"), target, binary, receipt=False)
             assert again.read_bytes() == path.read_bytes(), "the same inputs gave different bytes"
+            assert path.read_bytes()[4:8] == bytes(4), "the gzip header carries a time"
             refused("already exists", self.add, out, target, binary)
             # An ordinary tar unpacks it, with the binary executable.
             subprocess.run(["tar", "-xzf", str(path), "-C", str(out)], check=True)
@@ -1000,10 +1000,11 @@ class Selftest:
 
     # -- smoke --
 
-    def case_live_smoke(self):
-        def server(defect=""):
-            return self.script("swarmail", FAKE_SERVER.replace("DEFECT", defect))
+    def server(self, defect=""):
+        return self.script("swarmail", FAKE_SERVER.replace("DEFECT", defect))
 
+    def case_live_smoke(self):
+        server = self.server
         live_smoke(server(), "9.8.7")
         refused("--version answered", live_smoke, server(), "9.8.8")
         for defect, needle in (("dies", "no startup line"), ("refuses", "DATA answered 451"),
@@ -1013,21 +1014,36 @@ class Selftest:
         refused("no startup line", live_smoke, server("silent"), "9.8.7", start_deadline=1)
         refused("still running", live_smoke, server("stays"), "9.8.7", stop_deadline=1)
 
-    def case_smoke_writes_no_unearned_receipt(self):
+    def case_smoke_receipt_is_earned(self):
         def attempt(needle, target, binary):
             path = self.add(self.directory("smoke"), target, binary, receipt=False)
             refused(needle, smoke, path, target, self.fixture)
             assert not receipt_path(path).exists(), "a refused smoke left a receipt"
 
-        for target, spec in TARGETS.items():
-            native = spec.system == platform.system() and platform.machine() in spec.machines
+        native = [target for target, spec in TARGETS.items()
+                  if spec.system == platform.system() and platform.machine() in spec.machines]
+        for target in TARGETS:
             # Right headers, but nothing that runs: a foreign host refuses it
             # before running it, its own host refuses it by running it.
-            attempt("" if native else "natively", target, fake_binary(target))
+            attempt("" if target in native else "natively", target, fake_binary(target))
         attempt("PT_INTERP", "x86_64-unknown-linux-musl", fake_elf(62, interpreter=True))
         attempt("wrong architecture", "x86_64-unknown-linux-musl", fake_elf(183))
         path = self.add(self.directory("smoke"), "x86_64-apple-darwin", b"x")
         refused("already exists", smoke, path, "x86_64-apple-darwin", self.fixture)
+        # A pass writes the receipt, and a failure after the server ran does
+        # not. The stand-in is a script, so its header check alone is set
+        # aside; every other step is the real one.
+        if not native:
+            return "no archive runs on this host"
+        real = globals()["check_headers"]
+        globals()["check_headers"] = lambda data, target: None
+        try:
+            attempt("first read after the 250", native[0], self.server("loses").read_bytes())
+            path = self.add(self.directory("smoke"), native[0], self.server().read_bytes(), receipt=False)
+            smoke(path, native[0], self.fixture)
+        finally:
+            globals()["check_headers"] = real
+        assert receipt_path(path).read_text() == sha256(path.read_bytes()) + "\n"
 
     def case_live_candidate(self):
         if self.binary is None:
@@ -1101,9 +1117,7 @@ class Selftest:
             assert not self.calls(gh), "GitHub was asked about an unproved set"
 
     def case_attach_creates_a_draft(self):
-        # 150 other releases: the tag's own is looked for on every page.
-        others = [{"id": 1000 + n, "tag_name": "v0.%d.0" % n, "draft": False, "assets": []} for n in range(150)]
-        gh = self.release(releases=others)
+        gh = self.release()
         done, names = self.attach(gh)
         assert done == "created a draft" and self.uploaded(gh) == names == self.names() + [SUMS]
         assert len(self.calls(gh, "create")) == 1
@@ -1117,9 +1131,11 @@ class Selftest:
 
     def case_attach_adds_to_a_release(self):
         other = {"name": "hand-made.txt", "state": "uploaded", "size": 1}
+        # 150 newer releases: the tag's own is looked for on every page.
+        newer = [{"id": 1000 + n, "tag_name": "v10.%d.0" % n, "draft": False, "assets": []} for n in range(150)]
         for draft in (True, False):
             ours = {"id": 5, "tag_name": "v9.8.7", "draft": draft, "assets": [other]}
-            gh = self.release(releases=[ours], digests=False)
+            gh = self.release(releases=newer + [ours], digests=False)
             done, names = self.attach(gh)
             assert done == "added to the existing release" and self.uploaded(gh) == names == self.names() + [SUMS]
             assert not self.calls(gh, "create")

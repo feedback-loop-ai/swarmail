@@ -54,7 +54,9 @@ CI check is green, unless it is held for the operator (decision
 ## Releases
 
 Release notes live at `docs/releases/v<version>.md`; the tag is signed and
-the GitHub Release renders the same text. See
+the GitHub Release renders the same text. If the tag has no release, its CI
+run drafts one with the binaries attached
+([Publishing](docs/guide/publishing.md#release-binaries)). See
 [`docs/releases/v0.1.0.md`](docs/releases/v0.1.0.md) for the shape.
 
 ## License

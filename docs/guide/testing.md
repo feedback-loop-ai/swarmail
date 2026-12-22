@@ -13,7 +13,7 @@ jobs:
 
 | CI job | What it runs |
 |---|---|
-| `quality` | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, the publish guard's proof, the packaged-licenses and WHATWG attribution proof, the shim digests, the design check's selftest and the seal tool's keyless proof |
+| `quality` | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --locked -- -D warnings`, the publish guard's proof, the release binaries' offline selftest, the packaged-licenses and WHATWG attribution proof, the shim digests, the design check's selftest and the seal tool's keyless proof |
 | `test` (ubuntu + macOS) | `cargo test --workspace --locked`, then from `evals/` its fmt, clippy and `cargo test --locked` against the candidate's own `swarmail` binary, then the ignored port-80 bridge proof; on Linux also the Playwright and pytest fixtures' example suites against the built binary |
 | `coverage` | the coverage gate's selftest, the exact gate itself and the delivery-proof test; uploads `target/coverage/` |
 | `deny` | `cargo deny check licenses` and the fail-closed `native-tls` absence proof |
@@ -24,6 +24,8 @@ jobs:
 | `release-rate-5k` (tags only) | `cargo test --release --locked --test rate -- --ignored --nocapture`, the 5000/5000 proof |
 | `docker-build` | main and `v*` tags only, after the jobs above succeed: builds the image for `linux/amd64` and `linux/arm64`, each on a native runner of its own architecture, pushes each by digest with no tag, and runs `scripts/docker-smoke.sh` against that exact pushed digest (`DOCKER_SMOKE_IMAGE`), refusing an image whose platform is not the runner's own |
 | `docker`, `chart-publish` | publication only, after the jobs above succeed (main and `v*` tags for the image, `v*` tags for the chart); `docker` writes the tags as one multi-platform index over both `docker-build` digests and refuses unless it names `linux/amd64` and `linux/arm64` |
+| `release-binaries-build` | `v*` tags only, after the same jobs as `docker-build`: builds the binary for Linux and macOS on x86_64 and arm64, each on a native runner, packs it and runs `scripts/release-binaries.py smoke` on the packed archive |
+| `release-binaries-attach` | `v*` tags only, after every job above except `chart-publish`: checks the four archives against their smoke receipts and puts them, then `SHA256SUMS`, on the GitHub release; the only job that may write to it ([Publishing](publishing.md#release-binaries)) |
 
 The coverage gate is not a percentage to trend upwards. It demands literal
 integer equality — `covered == count` — over **lines, branches and

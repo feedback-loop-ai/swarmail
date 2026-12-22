@@ -12,7 +12,7 @@ frozen guarantees and the rulings behind them are in
 | Page | What it covers |
 |---|---|
 | [Overview](overview.md) | the name, what swarmail does, the five guarantees in full |
-| [Quickstart](quickstart.md) | Docker and source installs, persistence in Docker, the real transcript, one connection per inbox, environment knobs, logging, stopping |
+| [Quickstart](quickstart.md) | Docker, source and ready-to-run binary installs, persistence in Docker, the real transcript, one connection per inbox, environment knobs, logging, stopping |
 | [Network posture](network-posture.md) | loopback binds, Host and Origin checks, forwarded ports, `/metrics`, the no-auth boundary, bounded pages |
 
 ## Surfaces
@@ -42,5 +42,5 @@ frozen guarantees and the rulings behind them are in
 | [Benchmarks](benchmarks.md) | ingest microbenchmarks, the 5000/5000 proof, what they do not measure |
 | [Testing & coverage](testing.md) | the CI jobs, the exact coverage gate, every suite, delivery lanes |
 | [Repo layout and decision culture](repo-layout.md) | where things live, how rulings are made |
-| [Publishing](publishing.md) | crates.io status, the version policy, release notes |
+| [Publishing](publishing.md) | crates.io status, the version policy, release notes, the release binaries |
 | [Roadmap](roadmap.md) | what is done and what is left |
