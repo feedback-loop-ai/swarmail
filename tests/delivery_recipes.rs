@@ -372,7 +372,7 @@ fn reviewers_keep_exact_models_charters_efforts_and_the_only_fallback() {
     let claude = read_json(".brokkr/adapters/claude.json");
     for (model, route) in [
         ("fable", "claude-fable-5-2"),
-        ("sonnet", "claude-sonnet-5-5"),
+        ("sonnet", "claude-sonnet-5-6"),
     ] {
         assert_eq!(claude["models"][model], route);
         assert!(claude["judges"].as_array().unwrap().contains(&json!(model)));
@@ -553,7 +553,7 @@ fn fast_triage_routes_only_bounded_bugs_directly_to_implementation() {
     );
     let claude = read_json(".brokkr/adapters/claude.json");
     assert_eq!(claude["provider"], "claude");
-    assert_eq!(claude["models"]["opus"], "claude-opus-5-5");
+    assert_eq!(claude["models"]["opus"], "claude-opus-5-6");
     assert!(
         claude["efforts"]
             .as_array()
@@ -1003,7 +1003,7 @@ fn mixed_work_route_violations(
             "implement",
             "mixed-opus-implementer",
             "opus",
-            "claude-opus-5-5",
+            "claude-opus-5-6",
         ),
     ] {
         // Only the agent differs from careful's seat record: results and limits are inherited.
@@ -1200,7 +1200,7 @@ const CLAUDE_CAREFUL_ROUTE: [RouteRow; 10] = [
         "position-simplicity",
         "claude",
         "opus",
-        "claude-opus-5-5",
+        "claude-opus-5-6",
         Some("medium"),
         true,
     ),
@@ -1230,7 +1230,7 @@ const CLAUDE_CAREFUL_ROUTE: [RouteRow; 10] = [
         "implementer",
         "claude",
         "sonnet",
-        "claude-sonnet-5-5",
+        "claude-sonnet-5-6",
         Some("high"),
         true,
     ),
@@ -1280,7 +1280,7 @@ const CLAUDE_CAREFUL_ROUTE: [RouteRow; 10] = [
         "review-correctness",
         "claude",
         "opus",
-        "claude-opus-5-5",
+        "claude-opus-5-6",
         Some("medium"),
         false,
     ),

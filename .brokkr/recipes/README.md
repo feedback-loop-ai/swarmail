@@ -71,9 +71,9 @@ they are useful when the operator has already ruled that path necessary:
 | luna      | gpt-6-luna            | Codex CLI                  |
 | astra     | gpt-6.2-astra         | Codex CLI                  |
 | qwen-max  | dashscope/qwen4-max   | DashScope through dsh      |
-| opus      | claude-opus-5-5       | Claude CLI                 |
+| opus      | claude-opus-5-6       | Claude CLI                 |
 | fable     | claude-fable-5-2      | Claude CLI                 |
-| sonnet    | claude-sonnet-5-5     | Claude CLI                 |
+| sonnet    | claude-sonnet-5-6     | Claude CLI                 |
 | haiku55   | claude-haiku-5-5      | Claude CLI                 |
 | flash     | deepseek-flash        | Official DeepSeek platform |
 +-----------+-----------------------+----------------------------+
