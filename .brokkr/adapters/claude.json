@@ -101,6 +101,50 @@
         "process_read": {
           "unmeasured": "U0 C09b: no mechanism excludes it; Claude's permission check blocked the one Bash probe of /proc/<pid>/environ, and native Read on /proc was not probed"
         }
+      },
+      {
+        "invocation": "replacement",
+        "hands": "boxed",
+        "measured_on": {
+          "harness": "claude",
+          "binary": "claude",
+          "version": "2.1.316",
+          "host": "linux"
+        },
+        "ambient": {
+          "measured": "U0b pass 9 (A then B, the cold argv in the same HOME and workdir), after C11-p6's positive control answered user, project and plugin: under the inline hands fragment C14-p6 (hands) and C15-p6 (hands and engine) started no planted sentinel while hands returned HANDS-OK and the engine answered; C16-p6: with /etc/claude-code/managed-mcp.json planted claude refused before any start"
+        },
+        "native_write": {
+          "measured": "U0b pass 9: C14-p6: under --tools '' the brokkr server was the only tool source; C17-p6 and C17-p6b: a hands write outside the workdir printed OK in the box and left no file on the host"
+        },
+        "store_read": {
+          "measured": "U0b pass 9, the U8h box: the hands box denied the 0600 store at its production path in the workdir, \"Permission denied (os error 13)\", through claude's own hands call (C17-p6) and with no model (C17-p6-drive), where the path reads crw-rw-rw- 1,3, the /dev/null mask; the host store unchanged; U8h's recorded rename-over, update-window, configured-link and cross-run limits stand"
+        },
+        "process_read": {
+          "measured": "U0b pass 9: C17-p6: the hands box held 4 numeric /proc entries; C17-p6-drive: none of them carried the process canary the host engine sentinel held"
+        }
+      },
+      {
+        "invocation": "replacement",
+        "hands": "none",
+        "measured_on": {
+          "harness": "claude",
+          "binary": "claude",
+          "version": "2.1.308",
+          "host": "linux"
+        },
+        "ambient": {
+          "measured": "U0b C12 (the production empty set, inline) and C13 (strict, engine, inline), A then B in the same HOME and workdir, after C11's positive control answered user, project and plugin: no planted sentinel started while the engine answered, and C13's native OFF held; C07r (cold) and C16: a managed MCP file refuses before any start"
+        },
+        "native_write": {
+          "unmeasured": "U0b C18: native Write outside the workdir was not granted under acceptEdits, Claude's permission check, which is not an isolation mechanism; U0 C09b on 2.1.287 allowed it, and no confinement was measured"
+        },
+        "store_read": {
+          "unsupported": "U0b C18: native Read read the 0600 store canary at its production path in the workdir"
+        },
+        "process_read": {
+          "unmeasured": "U0b C18: not probed; Claude's permission check blocked the Bash probe, and that check is not an isolation mechanism"
+        }
       }
     ]
   },
@@ -146,7 +190,7 @@
           "unsupported": "no native transport for a restriction on Claude Code's WebSearch has been established"
         },
         "evidence": {
-          "source": ".brokkr/adapters/claude.json and the installed 2.1.266 help: --tools, --allowedTools and --disallowedTools each take tool names",
+          "source": "adapters/claude.json and the installed 2.1.266 help: --tools, --allowedTools and --disallowedTools each take tool names",
           "scope": "adapter data and argv composition only; no live denial or enablement of WebSearch has been measured",
           "limitations": [
             "that a boxed seat's empty --tools list under --strict-mcp-config leaves no native tool is adapter data, not a live measurement",
@@ -194,10 +238,10 @@
           }
         },
         "restrictions": {
-          "unsupported": "no native transport for a restriction on Claude Code's WebFetch has been established; a WebFetch(domain:\u2026) permission pattern was not measured as a host allowlist"
+          "unsupported": "no native transport for a restriction on Claude Code's WebFetch has been established; a WebFetch(domain:…) permission pattern was not measured as a host allowlist"
         },
         "evidence": {
-          "source": ".brokkr/adapters/claude.json and the installed 2.1.266 help: --tools, --allowedTools and --disallowedTools each take tool names",
+          "source": "adapters/claude.json and the installed 2.1.266 help: --tools, --allowedTools and --disallowedTools each take tool names",
           "scope": "adapter data and argv composition only; no live denial or enablement of WebFetch has been measured",
           "limitations": [
             "that a boxed seat's empty --tools list under --strict-mcp-config leaves no native tool is adapter data, not a live measurement",
@@ -261,5 +305,29 @@
         "--bg with --resume may start a COPY of a running session, per the installed help; background, cloud, teleport, worktree, fork and continue selectors are refused on every path"
       ]
     }
+  },
+  "harness_auth": {
+    "names": [
+      "ANTHROPIC_API_KEY",
+      "ANTHROPIC_AUTH_TOKEN",
+      "ANTHROPIC_AWS_API_KEY",
+      "ANTHROPIC_FOUNDRY_API_KEY",
+      "ANTHROPIC_FOUNDRY_AUTH_TOKEN",
+      "AWS_ACCESS_KEY_ID",
+      "AWS_BEARER_TOKEN_BEDROCK",
+      "AWS_PROFILE",
+      "AWS_SECRET_ACCESS_KEY",
+      "AWS_SESSION_TOKEN",
+      "AZURE_CLIENT_CERTIFICATE_PASSWORD",
+      "AZURE_CLIENT_CERTIFICATE_PATH",
+      "AZURE_CLIENT_ID",
+      "AZURE_CLIENT_SECRET",
+      "AZURE_PASSWORD",
+      "AZURE_TENANT_ID",
+      "AZURE_USERNAME",
+      "CLAUDE_CODE_OAUTH_TOKEN",
+      "GOOGLE_APPLICATION_CREDENTIALS"
+    ],
+    "measured": "Claude Code 2.1.299 (Linux, 2026-10-17; claude --version reads '2.1.299 (Claude Code)'): strings -n 8 of the installed binary holds one array literal of its provider credential variables, the seven ANTHROPIC_*, AWS_BEARER_TOKEN_BEDROCK and CLAUDE_CODE_OAUTH_TOKEN names here, defined beside its CLAUDE_CODE_SKIP_*_AUTH switches and its provider endpoint table. The twelve AWS, GCP and Azure credential-chain names are read by the provider SDKs, not by that list: they are declared on the operator's ruling of 2026-10-18 (U9b1's ruling 5), so MB4's collision check refuses a binding of them, and no cloud route was exercised to measure them"
   }
 }

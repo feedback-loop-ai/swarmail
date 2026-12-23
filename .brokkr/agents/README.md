@@ -1,8 +1,8 @@
 # Agents — the council
 
 The seat library (decision 0009): one definition per agent — description,
-charter, model chain, tool allowance, limits. `brokkr agents show <name>`
-reads one back; `brokkr compile --bundle .brokkr/recipes/self` refuses a bundle
+charter, model chain, tool allowance, limits. `brokkr library agents show <name>`
+reads one back; `brokkr library compile --bundle .brokkr/recipes/self` refuses a bundle
 that references a seat the library cannot resolve.
 
 The machine is the hybrid (decision 0009, *accepted*): a contrarian
@@ -94,7 +94,7 @@ The tracked library uses `.brokkr/agents/codex-review-correctness.json` as the
 Codex overlay. It extends `.brokkr/agents/review-correctness.json`, selects the
 singleton `fable` route that accepted 0058 assigns to standard correctness, and
 resolves `.brokkr/agents/charters/review-correctness.md`, whose tracked digest is
-`e6888f7990cfc92a6a0de8b7c6f321c1e69977d9376199696872fe5c9eee3215`.
+`ea9cc39b4a60b57686ef9669b8400efde455028ad48087693ca6370354d8f7f6`.
 Until decision 0102's 2026-10-31 addendum rewrote its spec-defect routing
 paragraph (a spec defect now returns to design), the digest was
 `dd8aa0a7f45b4553dd7606ae7dcab5ea2c650e3e1e3614434311a7793e6cb7ec`.
@@ -102,14 +102,14 @@ Before 0058 the overlay selected `qwen-max`, and the charter digest in the
 #172 candidate of 2026-10-24 was
 `215d6e38a66cbaf16ed7b76f1742a68b48a8e42bb2deeb1e57ec53a099ddb2fa`.
 The required compile target for this realm is
-`brokkr compile --bundle .brokkr/recipes/self`.
+`brokkr library compile --bundle .brokkr/recipes/self`.
 
 Reproduce the candidate-local resolution and digest check with:
 
 ~~~bash
-.brokkr/state/bin/brokkr agents show codex-review-correctness
+.brokkr/state/bin/brokkr library agents show codex-review-correctness
 sha256sum .brokkr/agents/charters/review-correctness.md
-.brokkr/state/bin/brokkr compile --bundle .brokkr/recipes/self
+.brokkr/state/bin/brokkr library compile --bundle .brokkr/recipes/self
 ~~~
 
 At that candidate, `.brokkr/agents` was absent and the recorded engine help

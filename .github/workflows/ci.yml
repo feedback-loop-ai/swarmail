@@ -358,6 +358,10 @@ jobs:
             echo "REFUSAL: $record brokkr.binary_sha256 must be 64 lowercase hexadecimal characters" >&2
             exit 1
           fi
+          if ! jq -e '.brokkr.archive_sha256 | type == "string" and test("\\A[0-9a-f]{64}\\z")' "$record" > /dev/null; then
+            echo "REFUSAL: $record brokkr.archive_sha256 must be 64 lowercase hexadecimal characters" >&2
+            exit 1
+          fi
           if ! jq -e '.brokkr.binary_url | type == "string" and test("\\Ahttps://github\\.com/feedback-loop-ai/brokkr/releases/download/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\\z")' "$record" > /dev/null; then
             echo "REFUSAL: $record brokkr.binary_url must be a single-line HTTPS release asset URL under github.com/feedback-loop-ai/brokkr/releases/download/" >&2
             exit 1
@@ -365,13 +369,14 @@ jobs:
           echo "sha=$(jq -r '.brokkr.sha' "$record")" >> "$GITHUB_OUTPUT"
           echo "version=$(jq -r '.brokkr.version' "$record")" >> "$GITHUB_OUTPUT"
           echo "binary_sha256=$(jq -r '.brokkr.binary_sha256' "$record")" >> "$GITHUB_OUTPUT"
+          echo "archive_sha256=$(jq -r '.brokkr.archive_sha256' "$record")" >> "$GITHUB_OUTPUT"
           echo "binary_url=$(jq -r '.brokkr.binary_url' "$record")" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           repository: feedback-loop-ai/brokkr
           ref: ${{ steps.tooling.outputs.sha }}
           path: brokkr-src
-      - name: Apply the checksummed tooling patches
+      - name: Verify the pinned upstream source checkout
         run: python3 scripts/apply-brokkr-patches.py brokkr-src
       - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
       - name: Prove the engine's review aggregation
@@ -380,21 +385,32 @@ jobs:
           cargo test --locked -p brokkr-core policy::tests
           cargo test --locked -p brokkr-runtime --lib aggregate
           cargo test --locked -p brokkr-runtime --lib candidate_binding_tests
-      # Source tests above prove patch semantics; only the published, admitted
+      # Source tests above exercise the upstream behavior; only the published, admitted
       # executable below compiles the bundles. Live acquisition is CI-owned.
       - name: Admit the published brokkr and compile every recipe
         env:
           BINARY_URL: ${{ steps.tooling.outputs.binary_url }}
           BINARY_SHA256: ${{ steps.tooling.outputs.binary_sha256 }}
+          ARCHIVE_SHA256: ${{ steps.tooling.outputs.archive_sha256 }}
           RECORDED_VERSION: ${{ steps.tooling.outputs.version }}
         run: |
           set -euo pipefail
           engine_dir="$(mktemp -d "$RUNNER_TEMP/brokkr.XXXXXX")"
           trap 'rm -rf "$engine_dir"' EXIT
           artifact="$engine_dir/brokkr"
+          archive="$engine_dir/brokkr.tar.gz"
           if ! curl --fail --location --proto '=https' --proto-redir '=https' \
-              --connect-timeout 10 --max-time 120 --output "$artifact" "$BINARY_URL"; then
+              --connect-timeout 10 --max-time 120 --output "$archive" "$BINARY_URL"; then
             echo "REFUSAL: brokkr binary_url download failed: $BINARY_URL" >&2
+            exit 1
+          fi
+          # Compared as text: macOS's sha256sum has no --check, and the tests run this there.
+          if ! observed="$(sha256sum "$archive")" || [ "${observed%% *}" != "$ARCHIVE_SHA256" ]; then
+            echo "REFUSAL: brokkr archive_sha256 mismatch or unreadable archive" >&2
+            exit 1
+          fi
+          if ! tar -xzOf "$archive" brokkr > "$artifact"; then
+            echo "REFUSAL: published archive does not contain a readable brokkr executable" >&2
             exit 1
           fi
           if ! observed="$(sha256sum "$artifact")"; then
@@ -427,16 +443,16 @@ jobs:
               exit 1
             fi
             output="$engine_dir/$name.log"
-            if "$artifact" compile --bundle "$recipe" > "$output" 2>&1; then
+            if "$artifact" library compile --bundle "$recipe" > "$output" 2>&1; then
               cat "$output"
             else
               status=$?
               cat "$output"
-              echo "REFUSAL: brokkr compile --bundle $recipe failed (exit $status)" >&2
+              echo "REFUSAL: brokkr library compile --bundle $recipe failed (exit $status)" >&2
               exit "$status"
             fi
             if grep -q 'lets the run go on without reading' "$output"; then
-              echo "REFUSAL: brokkr compile --bundle $recipe emitted a policy-sweep warning" >&2
+              echo "REFUSAL: brokkr library compile --bundle $recipe emitted a policy-sweep warning" >&2
               exit 1
             fi
           done

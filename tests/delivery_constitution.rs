@@ -246,11 +246,11 @@ fn only_the_design_check_advances_to_implement() {
         .map(|rule| format!("{} on {}", rule["id"], rule["result"]))
         .collect();
     assert_eq!(to_implement, ["\"DESIGN-OK\" on \"designed\""]);
-    let drafted = rules_from(&policy, "design", "drafted");
-    assert_eq!(drafted.len(), 1);
+    assert!(rules_from(&policy, "design", "drafted").is_empty());
+    let bundle = read_json(".brokkr/recipes/self/bundle.json");
     assert_eq!(
-        (drafted[0]["next"].as_str(), drafted[0]["severity"].as_str()),
-        (Some("stop"), Some("hard"))
+        bundle["seats"]["design"]["results"],
+        json!(["designed", "fail"])
     );
     let fail = rules_from(&policy, "design", "fail");
     let fail_ids: Vec<&str> = fail.iter().map(|r| r["id"].as_str().unwrap()).collect();
@@ -322,7 +322,7 @@ fn verify_runs_the_pinned_gates_and_checks_the_public_shims() {
     // The eval gates sit between the root suite and the bundle compile.
     let at = |needle: &str| seat.find(needle).unwrap_or_else(|| panic!("{needle}"));
     assert!(at("run \"cargo test\"") < at("run \"evals cargo fmt\""));
-    assert!(at("run \"evals cargo test\"") < at("run \"brokkr compile"));
+    assert!(at("run \"evals cargo test\"") < at("run \"brokkr library compile"));
     let preflight = seat
         .split("for resource in")
         .nth(1)
@@ -416,15 +416,15 @@ fn pinned_bundle_shims_and_proof_dispatch_are_digest_bound() {
     for (path, expected) in [
         (
             ".brokkr/recipes/self/bundle.json",
-            "2a5fa3696dac122822102316041022850d1630641987b96156a2f4f784bdb265",
+            "97aaeaa1d4fdfd95ef7fa256509687bf60c7963fd04c6530dfe0cc40d8f13ba3",
         ),
         (
             ".brokkr/recipes/self/policy.json",
-            "2f07ed7d734f67ae43134942fcea028e41904efcab1bdd9839f4f3cceb02ea90",
+            "0ecc34b6cfe9e64eb6f598453fb1405ea892e3fb47a2f4f7098b9ebe85e71942",
         ),
         (
             ".brokkr/recipes/self/tooling.json",
-            "dbd9b411de49e182d719e23eb6adb6aa18f5dd19e32b05cc9613259421e2b2ff",
+            "767635a7224f8e6d5d4a3d3c14188cd60dd9c0939fe7793138932d18a7da7fa3",
         ),
         (
             ".brokkr/recipes/self/scripts/shims.sha256",
@@ -440,7 +440,7 @@ fn pinned_bundle_shims_and_proof_dispatch_are_digest_bound() {
         ),
         (
             ".brokkr/recipes/self/scripts/verify-seat.sh",
-            "dd893db5292691d6849e584691e0a1042a76844506d1222c48c8ca9513694100",
+            "417be89a57759d965f50471f9e00c1aba675ed488e4cf1a7d836957c4309b1a4",
         ),
         (
             ".brokkr/recipes/self/scripts/delivery-proof-test.sh",
@@ -748,8 +748,10 @@ fn codex_correctness_charter_provenance_matches_the_tracked_library() {
     assert_eq!(overlay["extends"], "review-correctness");
     assert_eq!(overlay["models"], json!(["fable"]));
     assert_eq!(base["charter"], "charters/review-correctness.md");
-    assert!(readme.contains("brokkr compile --bundle .brokkr/recipes/self"));
-    assert!(readme.contains(".brokkr/state/bin/brokkr agents show codex-review-correctness"));
+    assert!(readme.contains("brokkr library compile --bundle .brokkr/recipes/self"));
+    assert!(
+        readme.contains(".brokkr/state/bin/brokkr library agents show codex-review-correctness")
+    );
     assert!(readme.contains("historical host copy"));
     assert!(readme.contains("actual review launch"));
 
@@ -877,7 +879,7 @@ impl VerifySeatFixture {
         let engine_script = r#"#!/usr/bin/env bash
 printf 'brokkr\n' >> "$GATE_ORDER"
 printf '%s\n' "$*" >> "$BROKKR_ARGV_MARKER"
-if [ "$3" = "${FAIL_RECIPE:-none}" ]; then
+if [ "$4" = "${FAIL_RECIPE:-none}" ]; then
   case "${COMPILE_MODE:-clean}" in
     warning) printf 'lets the run go on without reading fixture\n' ;;
     failure) printf 'fixture compile failure\n' >&2; exit 23 ;;
@@ -1164,8 +1166,8 @@ fi
     assert_eq!(
         argv.lines().collect::<Vec<_>>(),
         [
-            "compile --bundle .brokkr/recipes/self",
-            "compile --bundle .brokkr/recipes/sentinel"
+            "library compile --bundle .brokkr/recipes/self",
+            "library compile --bundle .brokkr/recipes/sentinel"
         ],
         "every recipe directory is compiled, in glob order"
     );
@@ -1201,13 +1203,13 @@ fn verify_seat_compiles_every_recipe_and_refuses_the_first_problem_by_name() {
     let notes = result["notes"].as_str().unwrap();
     assert!(
         notes.contains(
-            "brokkr compile --bundle .brokkr/recipes/self emitted a policy-sweep warning"
+            "brokkr library compile --bundle .brokkr/recipes/self emitted a policy-sweep warning"
         ),
         "{notes}"
     );
     let argv = std::fs::read_to_string(&fixture.argv_marker).unwrap();
     assert_eq!(
-        argv, "compile --bundle .brokkr/recipes/self\n",
+        argv, "library compile --bundle .brokkr/recipes/self\n",
         "stopped at the first refusal"
     );
     let order = std::fs::read_to_string(&fixture.gate_order).unwrap();
@@ -1226,7 +1228,7 @@ fn verify_seat_compiles_every_recipe_and_refuses_the_first_problem_by_name() {
     assert_eq!(result["result"], "fail");
     let notes = result["notes"].as_str().unwrap();
     assert!(
-        notes.contains("brokkr compile --bundle .brokkr/recipes/sentinel failed"),
+        notes.contains("brokkr library compile --bundle .brokkr/recipes/sentinel failed"),
         "{notes}"
     );
     assert!(notes.contains("fixture compile failure"), "{notes}");
@@ -1255,7 +1257,7 @@ fn verify_seat_compiles_every_recipe_and_refuses_the_first_problem_by_name() {
         );
         let argv = std::fs::read_to_string(&fixture.argv_marker).unwrap();
         assert_eq!(
-            argv, "compile --bundle .brokkr/recipes/self\n",
+            argv, "library compile --bundle .brokkr/recipes/self\n",
             "the engine is not asked about the stray directory, nor past it"
         );
         let order = std::fs::read_to_string(&fixture.gate_order).unwrap();
@@ -1439,9 +1441,11 @@ fn verify_seat_refuses_missing_or_mismatched_engine_identity_before_gates() {
     std::fs::write(script, original).unwrap();
 }
 
-const PUBLISHED_ENGINE_URL: &str = "https://github.com/feedback-loop-ai/brokkr/releases/download/swarmail-engine-a9893b4-p4/brokkr-0.12.0-a9893b4-p4-x86_64-unknown-linux-gnu";
+const PUBLISHED_ENGINE_URL: &str = "https://github.com/feedback-loop-ai/brokkr/releases/download/v0.20.0/brokkr-linux-x86_64.tar.gz";
 const PUBLISHED_ENGINE_DIGEST: &str =
-    "29dc3309925a2556b9713b7a9b5fb8089b8e4610e86215fc89554e75634e7cad";
+    "7ce43bca743c04540cd26044f1d765e599bd6f600d6859e0aaf5b68e9016eb86";
+const PUBLISHED_ARCHIVE_DIGEST: &str =
+    "45eadbac39f56f760322b8d167ebb4b736eff60979b937b67f69cac8874522ee";
 const READ_TOOLING_STEP: &str = "Read the pinned brokkr record (fail closed)";
 const ADMIT_ENGINE_STEP: &str = "Admit the published brokkr and compile every recipe";
 
@@ -1449,34 +1453,14 @@ const ADMIT_ENGINE_STEP: &str = "Admit the published brokkr and compile every re
 fn published_engine_record_matches_the_operator_release() {
     let record = read_json(".brokkr/recipes/self/tooling.json");
     let engine = &record["brokkr"];
-    assert_eq!(engine["sha"], "a9893b4dfb67417edc99d91f941a9bac3856f138");
-    assert_eq!(engine["version"], "0.12.0");
+    assert_eq!(engine["sha"], "3e21fb6d671a8a106fe2a4b184d7cee8a2b23fcd");
+    assert_eq!(engine["version"], "0.20.0");
     assert_eq!(engine["binary_url"], PUBLISHED_ENGINE_URL);
     assert_eq!(engine["binary_sha256"], PUBLISHED_ENGINE_DIGEST);
-    assert_eq!(
-        engine["patches"],
-        json!([
-            {"path": "tooling-patches/0001-preserve-review-residual-facts.patch", "sha256": "5d4da2217135c5a2ca14354ae9907623cf67ff0076b078277cb77a09ad3020b5"},
-            {"path": "tooling-patches/0002-preserve-review-scope-and-fixes.patch", "sha256": "361272eff344a5d5e05b832281407a99c3f1a77fc1fbc5216e19fb4ce7487173"},
-            {"path": "tooling-patches/0003-bind-verified-candidate.patch", "sha256": "4098228e7649d1bda8961bb491aa29d982b462c420470e265f8b9acf0a148d96"},
-            {"path": "tooling-patches/0004-raise-hands-command-timeout.patch", "sha256": "73bea06793febaed05edb23338e8963087ef6227888fe28cdd29337a418c15d6"}
-        ])
-    );
-    for patch in engine["patches"].as_array().unwrap() {
-        assert_eq!(
-            sha256_file(&format!(
-                ".brokkr/recipes/self/{}",
-                patch["path"].as_str().unwrap()
-            )),
-            patch["sha256"].as_str().unwrap()
-        );
-    }
+    assert_eq!(engine["archive_sha256"], PUBLISHED_ARCHIVE_DIGEST);
+    assert_eq!(engine["patches"], json!([]));
     let provenance = engine["binary_provenance"].as_str().unwrap();
-    assert!(provenance.contains("source base a9893b4dfb67417edc99d91f941a9bac3856f138 plus"));
-    assert!(provenance.contains("four checksum-pinned patches"));
-    assert!(provenance.contains(
-        "https://github.com/feedback-loop-ai/brokkr/releases/tag/swarmail-engine-a9893b4-p4"
-    ));
+    assert!(provenance.contains("https://github.com/feedback-loop-ai/brokkr/releases/tag/v0.20.0"));
     assert!(!provenance.contains(".forge/"));
 }
 
@@ -1535,6 +1519,7 @@ fn brokkr_ci_body(name: &str) -> String {
 fn ci_transports_artifact_fields_through_env_and_retains_source_tests() {
     let step = brokkr_ci_step(ADMIT_ENGINE_STEP);
     for line in [
+        "          ARCHIVE_SHA256: ${{ steps.tooling.outputs.archive_sha256 }}",
         "          BINARY_URL: ${{ steps.tooling.outputs.binary_url }}",
         "          BINARY_SHA256: ${{ steps.tooling.outputs.binary_sha256 }}",
         "          RECORDED_VERSION: ${{ steps.tooling.outputs.version }}",
@@ -1581,7 +1566,7 @@ fn real_shelf_names() -> Vec<String> {
 fn expected_compiles(fixture_names: &[String]) -> Vec<String> {
     fixture_names
         .iter()
-        .map(|name| format!("compile --bundle .brokkr/recipes/{name}"))
+        .map(|name| format!("library compile --bundle .brokkr/recipes/{name}"))
         .collect()
 }
 
@@ -1603,7 +1588,7 @@ impl BrokkrCiFixture {
         let bin = root.path().join("transport commands");
         let marker = root.path().join("engine execution.txt");
         let github_output = root.path().join("github output.txt");
-        let engine = root.path().join("published bytes");
+        let engine = root.path().join("brokkr");
         let runner_temp = root.path().join("runner temp");
         std::fs::create_dir_all(&bin).unwrap();
         std::fs::create_dir_all(&runner_temp).unwrap();
@@ -1635,9 +1620,11 @@ impl BrokkrCiFixture {
             r#"#!/usr/bin/env bash
 printf '%s\n' "$*" >> "$ENGINE_MARKER"
 if [ "$*" = --version ]; then
-  printf 'brokkr %s\n' "${FIXTURE_VERSION:-0.12.0}"
+  printf 'brokkr %s\n' "${FIXTURE_VERSION:-0.20.0}"
   exit 0
 fi
+[ "$1" = library ] || exit 93
+shift
 [ "$1" = compile ] && [ "$2" = --bundle ] || exit 93
 case "$3" in .brokkr/recipes/*/*|.brokkr/recipes/) exit 94 ;; .brokkr/recipes/?*) ;; *) exit 94 ;; esac
 if [ "$3" = "${FAIL_RECIPE:-none}" ]; then
@@ -1664,6 +1651,14 @@ while [ "$#" -gt 0 ]; do
 done
 cp "$FIXTURE_ASSET" "$destination"
 "#,
+        );
+        assert!(
+            Command::new("tar")
+                .current_dir(fixture.root.path())
+                .args(["-czf", "asset.tar.gz", "brokkr"])
+                .status()
+                .unwrap()
+                .success()
         );
         fixture
     }
@@ -1701,8 +1696,12 @@ cp "$FIXTURE_ASSET" "$destination"
             .env("RUNNER_TEMP", &self.runner_temp)
             .env("BINARY_URL", PUBLISHED_ENGINE_URL)
             .env("BINARY_SHA256", self.digest())
-            .env("RECORDED_VERSION", "0.12.0")
-            .env("FIXTURE_ASSET", &self.engine)
+            .env("RECORDED_VERSION", "0.20.0")
+            .env("FIXTURE_ASSET", self.root.path().join("asset.tar.gz"))
+            .env(
+                "ARCHIVE_SHA256",
+                sha256_file(self.root.path().join("asset.tar.gz").to_str().unwrap()),
+            )
             .env("ENGINE_MARKER", &self.marker)
             .env("LC_ALL", "C")
             .env("CURL_ARGS", self.root.path().join("curl args.txt"))
@@ -1733,7 +1732,7 @@ fn ci_record_reader_refuses_bad_fields_before_exporting_any_output() {
     let valid = read_json(".brokkr/recipes/self/tooling.json");
     for (field, invalids) in [
         ("sha", vec![json!("0".repeat(40) + "\n"), json!(7)]),
-        ("version", vec![json!("0.12.0\n"), json!("v0.12.0")]),
+        ("version", vec![json!("0.20.0\n"), json!("v0.20.0")]),
         (
             "binary_sha256",
             vec![
@@ -1745,6 +1744,14 @@ fn ci_record_reader_refuses_bad_fields_before_exporting_any_output() {
                 json!("A".repeat(64)),
                 json!(format!("{PUBLISHED_ENGINE_DIGEST}\n")),
                 json!(format!("{PUBLISHED_ENGINE_DIGEST}\0")),
+            ],
+        ),
+        (
+            "archive_sha256",
+            vec![
+                Value::Null,
+                json!("g".repeat(64)),
+                json!(format!("{PUBLISHED_ARCHIVE_DIGEST}\\n")),
             ],
         ),
         (
@@ -1808,7 +1815,7 @@ fn ci_record_reader_refuses_bad_fields_before_exporting_any_output() {
     assert_eq!(
         std::fs::read_to_string(&fixture.github_output).unwrap(),
         format!(
-            "sha=a9893b4dfb67417edc99d91f941a9bac3856f138\nversion=0.12.0\nbinary_sha256={PUBLISHED_ENGINE_DIGEST}\nbinary_url={PUBLISHED_ENGINE_URL}\n"
+            "sha=3e21fb6d671a8a106fe2a4b184d7cee8a2b23fcd\nversion=0.20.0\nbinary_sha256={PUBLISHED_ENGINE_DIGEST}\narchive_sha256={PUBLISHED_ARCHIVE_DIGEST}\nbinary_url={PUBLISHED_ENGINE_URL}\n"
         )
     );
     assert!(!fixture.marker.exists());
@@ -1818,6 +1825,15 @@ fn ci_record_reader_refuses_bad_fields_before_exporting_any_output() {
 fn ci_admits_digest_before_executing_and_compiles_every_recipe() {
     let body = brokkr_ci_body(ADMIT_ENGINE_STEP);
     let fixture = BrokkrCiFixture::new();
+    let archive_mismatch = fixture
+        .command(&body)
+        .env("ARCHIVE_SHA256", PUBLISHED_ARCHIVE_DIGEST)
+        .output()
+        .unwrap();
+    assert!(!archive_mismatch.status.success());
+    assert!(ci_diagnostics(&archive_mismatch).contains("archive_sha256 mismatch"));
+    assert!(!fixture.marker.exists(), "an unverified archive executed");
+    fixture.assert_cleaned();
     let mismatch = fixture
         .command(&body)
         .env("BINARY_SHA256", PUBLISHED_ENGINE_DIGEST)
@@ -1928,7 +1944,7 @@ fn ci_refuses_failed_download_or_hash_before_execution() {
         let expected = if failure == "download" {
             "binary_url download failed"
         } else {
-            "binary_sha256 could not be checked"
+            "archive_sha256 mismatch or unreadable archive"
         };
         assert!(
             ci_diagnostics(&output).contains(expected),
@@ -1976,7 +1992,7 @@ fn ci_refuses_warning_on_either_stream_and_preserves_compile_failure_status() {
             };
             assert!(diagnostics.contains(expected), "{diagnostics}");
             let marker = std::fs::read_to_string(&fixture.marker).unwrap();
-            assert!(marker.ends_with(&format!("compile --bundle {recipe}\n")));
+            assert!(marker.ends_with(&format!("library compile --bundle {recipe}\n")));
             assert_eq!(
                 marker.lines().count(),
                 position + 2,
