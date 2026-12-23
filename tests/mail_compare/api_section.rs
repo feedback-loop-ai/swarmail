@@ -2610,22 +2610,17 @@ async fn a_fill_that_runs_out_of_time_is_not_reached_and_says_how_far_it_got() {
     // No terminator is ever acknowledged: each session's first send is in
     // flight at the bound, counted ambiguous, never retried, and nothing
     // after it is sent. The same path FILL_DEADLINE bounds.
+    // The bound leaves every session time to reach its first terminator on a
+    // loaded host: at 500 ms none of the eight had.
+    let bound = Duration::from_secs(5);
     let (smtp, seen) = fill_smtp(true).await;
     let client = clients::Client::new("mailpit", listing_of(0).await).unwrap();
-    let (rec, _) = api::fill_within(
-        smtp,
-        &client,
-        (163, "t"),
-        1_000,
-        clock(),
-        Duration::from_millis(500),
-    )
-    .await;
+    let (rec, _) = api::fill_within(smtp, &client, (163, "t"), 1_000, clock(), bound).await;
     assert!(!rec.reached);
     assert_eq!(rec.accepted, 0);
     assert_eq!(rec.ambiguous, api::FILL_SESSIONS as u64);
     assert_eq!(seen.lock().unwrap().len(), api::FILL_SESSIONS);
-    assert!(rec.elapsed_ns >= 500_000_000);
+    assert!(u128::from(rec.elapsed_ns) >= bound.as_nanos());
 }
 
 /// An Inbucket-shaped store: mailbox `<local>` lists `held(local)` messages,
