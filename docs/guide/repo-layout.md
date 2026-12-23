@@ -15,6 +15,7 @@
 | [`docs/house-rules.md`](../house-rules.md) | the realm charter — frozen guarantees, gates, dependency policy |
 | [`assets/logo.svg`](../../assets/logo.svg) | the brand mark, and `social-preview.png`, the repository's link card |
 | [`scripts/coverage-gate.sh`](../../scripts/coverage-gate.sh) | the exact-coverage gate: literal 100% line/branch/function, or refusal |
+| [`scripts/release-binaries.py`](../../scripts/release-binaries.py) | packs, smokes and attaches the [release binaries](publishing.md#release-binaries), with its own offline selftest |
 | [`clients/`](../../clients/) | the Playwright and pytest fixtures — thin REST clients, versioned with the server, not yet published |
 | [`charts/swarmail/`](../../charts/swarmail/) | the Helm chart — verified offline by [`scripts/chart-verify.sh`](../../scripts/chart-verify.sh), published as OCI |
 

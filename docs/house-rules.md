@@ -120,11 +120,12 @@ in the build context), the network-backed RustSec advisory audit, and the
 test jobs' real port-80 bridge exchange (the ignored
 portless_bridge_pings_port_eighty, run with the Linux unprivileged port floor
 lowered and as root on macOS — decision 0047 §4). The tag-only
-release-rate-5k proof gates both publish jobs. A tag publishes the image
+release-rate-5k proof gates every publish job. A tag publishes the image
 before the chart: the chart job needs the image job's success and preflights
-the image it names (proposed 0051). The verify seat runs offline and installs
-nothing. Main and tag image publication, tag-only chart publication and the
-tag-only rate proof are separate from the required pull-request contexts.
+the image it names (accepted 0051). The release binaries follow the image the
+same way (accepted 0159). The verify seat runs offline and installs
+nothing. Main and tag image publication, tag-only chart publication, the
+tag-only release binaries and the tag-only rate proof are separate from the required pull-request contexts.
 
 Tests are part of every change. Extend the suite that proves the code —
 `tests/burst.rs`, `tests/p2.rs`, `tests/rate.rs` or the unit tests — and run

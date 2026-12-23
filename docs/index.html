@@ -336,6 +336,29 @@
   </div>
 </section>
 
+<section id="binaries" style="padding-top: 8px;">
+  <div class="wrap">
+    <div class="sec-label">Ready to run</div>
+    <h2>No Docker, no Rust</h2>
+    <p class="sub">Ready-to-run binaries for Linux and macOS, on x86_64 and arm64, start with the next release; v0.6.0 and earlier have none. From then on, take the archive for your machine and <code>SHA256SUMS</code> from the <a href="https://github.com/feedback-loop-ai/swarmail/releases" style="color:var(--amber)">Releases page</a> into one directory, then check, unpack and run it, with the release's version in place of <code>&lt;version&gt;</code>.</p>
+    <div class="duo">
+      <div class="codeblock">
+        <div class="cb-bar"><span>Linux</span></div>
+        <pre><span class="p1">$</span> archive=swarmail-&lt;version&gt;-x86_64-unknown-linux-musl.tar.gz
+<span class="p1">$</span> sha256sum -c --ignore-missing SHA256SUMS &amp;&amp; tar -xzf "$archive"
+<span class="p1">$</span> "${archive%.tar.gz}/swarmail" serve</pre>
+      </div>
+      <div class="codeblock">
+        <div class="cb-bar"><span>macOS</span></div>
+        <pre><span class="p1">$</span> archive=swarmail-&lt;version&gt;-aarch64-apple-darwin.tar.gz
+<span class="p1">$</span> grep "  $archive$" SHA256SUMS | shasum -a 256 -c - &amp;&amp; tar -xzf "$archive"
+<span class="p1">$</span> "${archive%.tar.gz}/swarmail" serve</pre>
+      </div>
+    </div>
+    <p class="sub" style="margin-top:18px; margin-bottom:0; font-size:14px">The macOS binaries are not signed or notarized, so macOS may block one that a browser downloaded. The <a href="https://github.com/feedback-loop-ai/swarmail/blob/main/docs/guide/quickstart.md#a-ready-to-run-binary" style="color:var(--amber)">quickstart</a> says what you see and what to do once the checksum matched.</p>
+  </div>
+</section>
+
 <section id="features" style="padding-top: 8px;">
   <div class="wrap">
     <div class="sec-label">What's inside</div>
@@ -455,7 +478,7 @@
     </div>
     <p class="sub" style="margin-top:16px; margin-bottom:0; font-size:13px">
       Methodology: the 5000-mail figure is <code style="font-family:var(--mono)">tests/rate.rs</code> (release, fresh SMTP session per mail —
-      the Ory Kratos courier pattern); the µs/mail figure is <code style="font-family:var(--mono)">cargo bench</code> on the pure ingest path. Only the first is asserted in CI — the tag-only <code style="font-family:var(--mono)">release-rate-5k</code> job, which both publish jobs need; the µs/mail figure is a dated criterion median measured locally, and no CI job runs <code style="font-family:var(--mono)">cargo bench</code>.
+      the Ory Kratos courier pattern); the µs/mail figure is <code style="font-family:var(--mono)">cargo bench</code> on the pure ingest path. Only the first is asserted in CI — the tag-only <code style="font-family:var(--mono)">release-rate-5k</code> job, which the image, the chart and the release binaries all wait for; the µs/mail figure is a dated criterion median measured locally, and no CI job runs <code style="font-family:var(--mono)">cargo bench</code>.
     </p>
   </div>
 </section>

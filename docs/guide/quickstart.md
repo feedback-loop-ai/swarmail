@@ -57,7 +57,64 @@ swarmail-data`. A volume an older image created is owned by root;
 vendored), or `cargo install --locked --path .` from a checkout — the
 crate is not published on crates.io.
 
-**Then loop.** This transcript is real — a stock `smtplib` delivering, the
+## A ready-to-run binary
+
+Neither Docker nor Rust is needed for this one. **Binaries start with the
+next release: v0.6.0 and earlier have none.** From then on, each release on
+the [Releases page](https://github.com/feedback-loop-ai/swarmail/releases)
+carries four archives and one `SHA256SUMS`:
+
+| Your machine | Archive |
+|---|---|
+| Linux, x86_64 | `swarmail-<version>-x86_64-unknown-linux-musl.tar.gz` |
+| Linux, arm64 | `swarmail-<version>-aarch64-unknown-linux-musl.tar.gz` |
+| macOS, Apple silicon | `swarmail-<version>-aarch64-apple-darwin.tar.gz` |
+| macOS, Intel | `swarmail-<version>-x86_64-apple-darwin.tar.gz` |
+
+The Linux binaries are static, so they need nothing from the distribution.
+Download your archive and `SHA256SUMS` into one directory. If a release has
+archives but no `SHA256SUMS`, its upload has not finished: do not use its
+files yet.
+
+**Linux:** check the archive, unpack it, run the binary. Put the release's
+version in place of `<version>`, here and below.
+
+```
+archive=swarmail-<version>-x86_64-unknown-linux-musl.tar.gz
+sha256sum -c --ignore-missing SHA256SUMS && tar -xzf "$archive"
+"${archive%.tar.gz}/swarmail" serve
+```
+
+**macOS:** the same steps. Its `shasum` cannot skip the archives you did
+not download, so `grep` picks your line out first.
+
+```
+archive=swarmail-<version>-aarch64-apple-darwin.tar.gz
+grep "  $archive$" SHA256SUMS | shasum -a 256 -c - && tar -xzf "$archive"
+"${archive%.tar.gz}/swarmail" serve
+```
+
+Go on only if the check prints the archive's name and `OK`. It proves that
+the archive arrived whole, not who built it: nothing here is signed.
+
+**The macOS binaries are not signed or notarized.** Browsers mark what they
+download as quarantined, and if the binary carries that mark, macOS refuses
+to run it and says it could not verify the developer or check it for
+malware. A file fetched with `curl` usually has no such mark and simply
+runs. If yours is blocked, first make sure the checksum matched, then
+remove the mark from that one file:
+
+```
+xattr -d com.apple.quarantine "${archive%.tar.gz}/swarmail"
+```
+
+The archive also holds both license texts, `NOTICE` and the README. Run
+this way, Swarmail listens on loopback only and keeps mail in memory; the
+settings are under [Configuration](#configuration).
+
+## The first loop
+
+This transcript is real — a stock `smtplib` delivering, the
 REST surface answering:
 
 ```
@@ -100,6 +157,8 @@ followed by `s.login('b', 'x')` on one `SMTP` object files *both* tests'
 mail under `a`. Open a fresh connection per inbox (a new `smtplib.SMTP`
 per test); only a successful STARTTLS resets the identity on an open
 connection.
+
+## Configuration
 
 Environment knobs: `SWARMAIL_SMTP_LISTEN` (default `127.0.0.1:1025`),
 `SWARMAIL_POP3_LISTEN` (`127.0.0.1:1110`), `SWARMAIL_HTTP_LISTEN`

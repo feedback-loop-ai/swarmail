@@ -1742,6 +1742,184 @@ fn the_corrected_release_and_runtime_claims_stay_corrected() {
     );
 }
 
+/// What a page that offers the binaries must say. The check below and the test
+/// that drops each phrase both read this one list, so a phrase added here is
+/// proved to be required; that the list names everything worth saying is a
+/// reader's judgment, not a test's.
+fn release_binary_required_phrases(path: &str) -> Vec<&'static str> {
+    let everywhere = [
+        "https://github.com/feedback-loop-ai/swarmail/releases",
+        "v0.6.0 and earlier have none",
+        "not signed or notarized",
+    ];
+    // The checksum, unpack and run commands each page prints. The script's
+    // selftest executes the two checksum commands and no others. The guides
+    // print a whole block per system, pinned whole: apart, the last two
+    // commands would be found in the other system's block.
+    let commands: &[&str] = match path {
+        "docs/guide/quickstart.md" | "docs/guide/publishing.md" => &[
+            "sha256sum -c --ignore-missing SHA256SUMS && tar -xzf \"$archive\" \"${archive%.tar.gz}/swarmail\" serve",
+            "grep \"  $archive$\" SHA256SUMS | shasum -a 256 -c - && tar -xzf \"$archive\" \"${archive%.tar.gz}/swarmail\" serve",
+        ],
+        _ => &[
+            "sha256sum -c --ignore-missing SHA256SUMS",
+            "grep \"  $archive$\" SHA256SUMS | shasum -a 256 -c -",
+            "&& tar -xzf \"$archive\"",
+            "\"${archive%.tar.gz}/swarmail\" serve",
+        ],
+    };
+    let own: &[&str] = match path {
+        "docs/guide/quickstart.md" => &[
+            "**Binaries start with the next release: v0.6.0 and earlier have none.**",
+            "no `SHA256SUMS`, its upload has not finished: do not use its files yet",
+            "swarmail-<version>-x86_64-unknown-linux-musl.tar.gz",
+            "swarmail-<version>-aarch64-unknown-linux-musl.tar.gz",
+            "swarmail-<version>-aarch64-apple-darwin.tar.gz",
+            "swarmail-<version>-x86_64-apple-darwin.tar.gz",
+            "not who built it: nothing here is signed",
+            "if the binary carries that mark, macOS refuses to run it",
+            "first make sure the checksum matched, then remove the mark",
+            "xattr -d com.apple.quarantine",
+        ],
+        "docs/guide/publishing.md" => &[
+            "Three things ship",
+            "starting with the next release, ready-to-run",
+            "exactly `v<Cargo.toml version>`",
+            "`ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest` and `macos-15-intel`",
+            "**draft**",
+            "Do not also run `gh release create`",
+            "**lacks its files for a while**",
+            "a release without it is incomplete",
+            "is marked as a prerelease",
+            "until the job is green or you have cleaned up",
+            "**even if `SHA256SUMS` is already on the release**",
+            "**no other run for the tag is still running or already green**",
+            "**Two runs for one tag.** Nothing makes them wait for each other",
+            "The job never overwrites or deletes anything",
+            "choose **Re-run failed jobs**. Do not choose \"Re-run all jobs\"",
+            "**What only a tag run proves.**",
+            "the real upload run for the first time on a tag",
+            "under Rosetta",
+        ],
+        _ => &["start with the next release"],
+    };
+    [own, &everywhere, commands].concat()
+}
+
+fn release_binary_missing(path: &str, phrase: &str) -> String {
+    format!("{path} must state: {phrase:?}")
+}
+
+/// What a page that offers the binaries fails to say, and what it says that
+/// none may: `text` is whitespace-normalized, HTML escapes undone.
+fn release_binary_doc_problems(path: &str, text: &str) -> Vec<String> {
+    let mut problems: Vec<String> = release_binary_required_phrases(path)
+        .iter()
+        // Runs of blanks are folded in `text`, so in the phrase too.
+        .filter(|phrase| !text.contains(&doc_text(phrase)))
+        .map(|phrase| release_binary_missing(path, phrase))
+        .collect();
+    // Neither form resolves today: v0.6.0 carries no binary, and it is what
+    // `latest` names until the next release.
+    for claim in [
+        "releases/download/",
+        "releases/latest/download/",
+        "both publish jobs",
+        "What ships is the container image",
+    ] {
+        if text.contains(claim) {
+            problems.push(format!("{path} still claims: {claim:?}"));
+        }
+    }
+    problems
+}
+
+/// Issue #522, accepted 0159: the four pages say how to get, check and run a
+/// release binary, promise no file that does not exist, and name what a
+/// reader on macOS meets. Each phrase of the required list is dropped in turn
+/// and missed by name.
+#[test]
+fn the_release_binaries_are_documented_as_they_ship() {
+    let page = |path: &str| {
+        doc(path)
+            .replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&amp;", "&")
+    };
+    for path in [
+        "README.md",
+        "docs/guide/quickstart.md",
+        "docs/guide/publishing.md",
+        "docs/index.html",
+    ] {
+        let text = page(path);
+        assert_eq!(
+            release_binary_doc_problems(path, &text),
+            Vec::<String>::new()
+        );
+        for gone in release_binary_required_phrases(path) {
+            let dropped = text.replace(&doc_text(gone), "");
+            assert!(
+                release_binary_doc_problems(path, &dropped)
+                    .contains(&release_binary_missing(path, gone)),
+                "{path} may drop {gone:?}"
+            );
+        }
+        for url in [
+            "https://github.com/feedback-loop-ai/swarmail/releases/download/v0.6.0/swarmail-0.6.0-x86_64-unknown-linux-musl.tar.gz",
+            "https://github.com/feedback-loop-ai/swarmail/releases/latest/download/SHA256SUMS",
+        ] {
+            assert!(!release_binary_doc_problems(path, &format!("{text} {url}")).is_empty());
+        }
+    }
+    // The commands the pages print are the ones the script proves.
+    let script = raw("scripts/release-binaries.py");
+    states(
+        &script,
+        "scripts/release-binaries.py",
+        &[
+            "\"sha256sum -c --ignore-missing SHA256SUMS\"",
+            "'grep \"  $archive$\" SHA256SUMS | shasum -a 256 -c -'",
+        ],
+    );
+    // Folding hides the two blanks that keep the pattern to a whole name.
+    for path in [
+        "README.md",
+        "docs/guide/quickstart.md",
+        "docs/guide/publishing.md",
+        "docs/index.html",
+    ] {
+        states(&raw(path), path, &["grep \"  $archive$\" SHA256SUMS"]);
+    }
+    // A macOS block that stops after its check is missed, although the Linux
+    // block still unpacks and runs.
+    for path in ["docs/guide/quickstart.md", "docs/guide/publishing.md"] {
+        let check = "shasum -a 256 -c -";
+        let rest = " && tar -xzf \"$archive\" \"${archive%.tar.gz}/swarmail\" serve";
+        let text = page(path);
+        let cut = text.replace(&format!("{check}{rest}"), check);
+        assert!(cut.contains(rest), "{path}: the Linux block went too");
+        assert_eq!(release_binary_doc_problems(path, &cut).len(), 1, "{path}");
+    }
+    refuses_in_user_docs(&["releases/latest/download/", "both publish jobs"]);
+    refuses(
+        &doc("docs/house-rules.md"),
+        "docs/house-rules.md",
+        &["both publish jobs"],
+    );
+    states(
+        &doc("docs/decisions/0159-release-binaries.md"),
+        "0159",
+        &[
+            "only by a tag run",
+            "smoke under Rosetta",
+            "`macos-15-intel` runner label",
+            "**No `concurrency` group.** Accepted 0019 refused",
+            "**Overlapping runs are not serialized (known limit).**",
+        ],
+    );
+}
+
 // Issue #182: keep each documented claim tied to its complete owning clause.
 fn issue_182_normalized(text: &str) -> String {
     text.split_whitespace()

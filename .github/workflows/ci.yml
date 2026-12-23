@@ -5,8 +5,9 @@ on:
   pull_request:
 
 # Least privilege by default: every job runs with read-only repository
-# access unless it grants itself more (AC52.2). The publish jobs ask for
-# `packages: write` — everything else
+# access unless it grants itself more (AC52.2). The image and chart publish
+# jobs ask for `packages: write`, and the one job that attaches the release
+# binaries for `contents: write` (accepted 0159) — everything else
 # inherits this floor, so a compromised action can at most read the tree.
 permissions:
   contents: read
@@ -17,7 +18,7 @@ env:
 jobs:
   # Style and lint once, on the fast runner. --locked: a stale Cargo.lock is
   # a red gate, never a silent dependency resolve. The publish guard's proof
-  # rides this job because both publish jobs `needs:` it (decision 0018 §6):
+  # rides this job because every publish job `needs:` it (decision 0018 §6):
   # a publish step may not execute guard logic that is red (decision 0019).
   quality:
     name: format, clippy, publish guard
@@ -33,6 +34,10 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: bash scripts/publish-guard-test.sh
+      # The release binaries' packaging, smoke and upload logic, offline
+      # (accepted 0159): stand-in binaries, a stand-in `gh`, loopback only.
+      # The `test` jobs run it again with the real candidate.
+      - run: python3 scripts/release-binaries.py selftest
       - name: Prove packaged licenses and WHATWG attribution
         id: package-attribution
         run: |
@@ -459,11 +464,11 @@ jobs:
 
   # The 5k delivery-bound proof at release optimization, tag-scoped: a slow
   # release run must never block a PR or a main push, but a tag that cannot
-  # survive its own rate proof does not publish — both publish jobs list it
-  # in `needs:` and require `success` on a tag ref (issue #104). On main it
-  # is skipped by its own `if:`, and the publishers admit exactly that
-  # `skipped` result there and nowhere else. No `needs:` of its own — it
-  # rides the same push as the gates without waiting on them.
+  # survive its own rate proof does not publish — every publish job waits on
+  # it, and the image and binary builds require its `success` on a tag ref
+  # (issue #104). On main it is skipped by its own `if:`, and the image build
+  # admits exactly that `skipped` result there and nowhere else. No `needs:`
+  # of its own — it rides the same push as the gates without waiting on them.
   release-rate-5k:
     name: release rate 5k (tags only)
     runs-on: ubuntu-latest
@@ -802,3 +807,164 @@ jobs:
         run: |
           helm package charts/swarmail
           helm push swarmail-*.tgz oci://ghcr.io/feedback-loop-ai/charts
+
+  # Ready-to-run binaries on the GitHub release (issue #522, accepted 0159):
+  # a third channel beside the image and the chart, tags only. Nothing the
+  # image or the chart needs depends on these two jobs, so a failed leg here
+  # never holds them back.
+  #
+  # Each archive is built, packed and smoked on a native runner of its own
+  # architecture. Linux uses the image's own digest-pinned Dockerfile, so the
+  # binary is static; macOS uses the toolchain the `test` job uses, with no
+  # cache, because these bytes are published. The smoke unpacks the archive,
+  # runs what is inside and writes `<archive>.sha256` last; that receipt
+  # travels with the archive. `macos-15-intel` is unproved until a tag runs.
+  #
+  # The condition names no status function, so the implicit success() stands
+  # beside the explicit results: on a tag nothing here is allowed to skip.
+  release-binaries-build:
+    name: release binary (${{ matrix.target }}, tags only)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-latest
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+          - target: aarch64-apple-darwin
+            runner: macos-latest
+          - target: x86_64-apple-darwin
+            runner: macos-15-intel
+    needs: [quality, test, coverage, deny, dependency-audit, brokkr-compile, release-rate-5k, chart-verify, docker-smoke]
+    if: >-
+      github.event_name == 'push'
+      && startsWith(github.ref, 'refs/tags/v')
+      && needs.quality.result == 'success'
+      && needs.test.result == 'success'
+      && needs.coverage.result == 'success'
+      && needs.deny.result == 'success'
+      && needs.dependency-audit.result == 'success'
+      && needs.brokkr-compile.result == 'success'
+      && needs.release-rate-5k.result == 'success'
+      && needs.chart-verify.result == 'success'
+      && needs.docker-smoke.result == 'success'
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Refuse a tag that is not v<Cargo version>
+        run: python3 scripts/release-binaries.py check-tag
+      - uses: dtolnay/rust-toolchain@686976e191b89faba57d3206551f0f330d8cb249 # stable
+        if: runner.os == 'macOS'
+      - name: Build the binary
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          case "$TARGET" in
+            *-unknown-linux-musl)
+              docker build --tag swarmail-release-binary .
+              container="$(docker create swarmail-release-binary)"
+              docker cp "$container:/swarmail" "$RUNNER_TEMP/swarmail"
+              docker rm "$container"
+              ;;
+            *-apple-darwin)
+              cargo build --release --locked --bin swarmail --target "$TARGET"
+              cp "target/$TARGET/release/swarmail" "$RUNNER_TEMP/swarmail"
+              ;;
+            *) echo "REFUSAL: no build is known for $TARGET" >&2; exit 1 ;;
+          esac
+      - name: Pack the archive
+        env:
+          TARGET: ${{ matrix.target }}
+        run: python3 scripts/release-binaries.py package --binary "$RUNNER_TEMP/swarmail" --target "$TARGET" --out-dir "$RUNNER_TEMP/release"
+      - name: Unpack the archive and run its binary
+        env:
+          TARGET: ${{ matrix.target }}
+        run: python3 scripts/release-binaries.py smoke --archive "$RUNNER_TEMP"/release/swarmail-*.tar.gz --target "$TARGET"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-binary-${{ matrix.target }}
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          # Long enough to re-run a failed attach after a weekend.
+          retention-days: 7
+
+  # The only job that may write to the repository's contents. It runs no
+  # downloaded binary and keeps no git credential. It needs the image job and
+  # asks the unchanged publish guard for the same version's image, as the
+  # chart does, so binaries never go out for a tag whose image did not; the
+  # script then refuses a tag that names another commit, an unproved or
+  # incomplete set, an asset name that is taken and any answer it cannot
+  # read. SHA256SUMS goes last: a release without it is incomplete, and one
+  # that has it is complete only when this job is green.
+  # docs/guide/publishing.md says how to recover, and what two overlapping
+  # runs for one tag can leave: nothing serializes them (decision 0019).
+  release-binaries-attach:
+    name: release binaries attach (tags only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [quality, test, coverage, deny, dependency-audit, brokkr-compile, release-rate-5k, chart-verify, docker-smoke, docker, release-binaries-build]
+    if: >-
+      github.event_name == 'push'
+      && startsWith(github.ref, 'refs/tags/v')
+      && needs.quality.result == 'success'
+      && needs.test.result == 'success'
+      && needs.coverage.result == 'success'
+      && needs.deny.result == 'success'
+      && needs.dependency-audit.result == 'success'
+      && needs.brokkr-compile.result == 'success'
+      && needs.release-rate-5k.result == 'success'
+      && needs.chart-verify.result == 'success'
+      && needs.docker-smoke.result == 'success'
+      && needs.docker.result == 'success'
+      && needs.release-binaries-build.result == 'success'
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      # The image job's own version step, word for word (a test compares them).
+      - name: Read the crate version (the chart's appVersion must resolve)
+        id: ver
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$'
+          if ! [[ "$version" =~ $semver ]]; then
+            echo "REFUSAL: Cargo.toml version '$version' is not the semver publish-guard.sh accepts" >&2
+            exit 1
+          fi
+          if [[ "$version" = *-* ]]; then
+            IFS=. read -r -a identifiers <<<"${version#*-}"
+            for id in "${identifiers[@]}"; do
+              if [[ "$id" =~ ^0[0-9]+$ ]]; then
+                echo "REFUSAL: numeric prerelease identifier has a leading zero" >&2
+                exit 1
+              fi
+            done
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Guard the release (exact ref match; this version's image is published)
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          DOCKER_RESULT: ${{ needs.docker.result }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.actor }}
+        run: scripts/publish-guard.sh "v$VERSION" feedback-loop-ai/swarmail bare require-present
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: ${{ runner.temp }}/release
+          pattern: release-binary-*
+          merge-multiple: true
+      - name: Attach the archives, then SHA256SUMS
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/release-binaries.py attach --dir "$RUNNER_TEMP/release" --repo "$GITHUB_REPOSITORY"
