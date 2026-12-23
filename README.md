@@ -55,7 +55,7 @@ your tests can produce it.
 > with a data file, already on disk. There is no async gap where mail can
 > vanish, because there is no async gap.
 
-[The landing page](docs/index.html) · machine-readable surfaces:
+[The landing page](https://feedback-loop-ai.github.io/swarmail/) · machine-readable surfaces:
 [`/openapi.json`](http://localhost:8025/openapi.json) ·
 [`/llms.txt`](http://localhost:8025/llms.txt) · `/metrics` · `/healthz`
 

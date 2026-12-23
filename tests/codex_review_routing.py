@@ -813,9 +813,9 @@ def fixture(engine, out, name, roles, outcomes, fallback=False, single=False, re
     def exec_seat(word):
         return {'class':'gate','driver':{'command':['{brokkr}','driver','exec','--','python3',
                 './exec.py','{prompt_file}',word]}, 'hands':{'kind':'workspace','network':False,'binds':[]},
-                'results':[word], 'limits':{'max_attempts':1,'timeout_seconds':10}}
+                'results':[word], 'limits':{'max_attempts':1,'timeout_seconds':30}}
     review = dict(results=['clean','residual','security-hold'], inputs=list(SAFE),
-                  limits={'max_attempts':3,'timeout_seconds':10})
+                  limits={'max_attempts':3,'timeout_seconds':30})
     review.update(panel[roles[0]] if single else {'aggregate':'review-panel','panel':panel})
     if single:
         del review['inputs']

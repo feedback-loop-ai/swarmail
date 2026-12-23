@@ -409,7 +409,8 @@ jobs:
             echo "REFUSAL: brokkr binary_url download failed: $BINARY_URL" >&2
             exit 1
           fi
-          if ! printf '%s  %s\n' "$ARCHIVE_SHA256" "$archive" | sha256sum --check --strict --status; then
+          # Compared as text: macOS's sha256sum has no --check, and the tests run this there.
+          if ! observed="$(sha256sum "$archive")" || [ "${observed%% *}" != "$ARCHIVE_SHA256" ]; then
             echo "REFUSAL: brokkr archive_sha256 mismatch or unreadable archive" >&2
             exit 1
           fi
