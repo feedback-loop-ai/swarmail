@@ -35,14 +35,6 @@
       "reason": "Spec committed and structurally validated by the deterministic check (the sequence's final exec step, scripts/design-check.sh from the pinned bundle); only its 'designed' advances."
     },
     {
-      "id": "DESIGN-DRAFTED-STOP",
-      "from": "design",
-      "result": "drafted",
-      "next": "stop",
-      "severity": "hard",
-      "reason": "'drafted' is the chief's intermediate step result; the deterministic check's verdict is the phase result. A phase-level 'drafted' means the check did not rule, so it never advances (decision 0050 \u00a73)."
-    },
-    {
       "id": "DESIGN-FAIL-TWICE",
       "from": "design",
       "result": "fail",

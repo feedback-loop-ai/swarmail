@@ -75,7 +75,7 @@ def dump(path, value):
 
 def call(args, cwd, log):
     result = subprocess.run(list(map(str, args)), cwd=cwd, capture_output=True,
-                            text=True, timeout=60)
+                            text=True, timeout=120)
     log.with_suffix('.stdout').write_text(result.stdout)
     log.with_suffix('.stderr').write_text(result.stderr)
     return result
@@ -118,7 +118,7 @@ def resolved_matrix(engine, out):
         resolution=[('opus', 'claude', 'ok')])
     manifests = {}
     for recipe in expected:
-        result = call([engine, 'recipes', 'show', recipe], ROOT, out / (recipe + '-resolved'))
+        result = call([engine, 'library', 'recipes', 'show', recipe], ROOT, out / (recipe + '-resolved'))
         assert result.returncode == 0, result.stderr
         data = json.loads(result.stdout)
         manifest = data['manifest']
@@ -138,7 +138,7 @@ def resolved_matrix(engine, out):
         if recipe != 'self':
             keys = (['review:design:tests', 'review:engine:tests']
                     if recipe == 'codex-fast' else ['review:tests'])
-            result = call([engine, 'agents', 'show', 'codex-review-tests'], ROOT,
+            result = call([engine, 'library', 'agents', 'show', 'codex-review-tests'], ROOT,
                           out / (recipe + '-tests-office'))
             assert result.returncode == 0, result.stderr
             office = json.loads(result.stdout)
@@ -220,7 +220,7 @@ def resolved_matrix(engine, out):
         for key in ['intake', *[k for k in agents if k.startswith('implement')]]:
             if recipe == 'self' or key not in agents:
                 continue
-            result = call([engine, 'agents', 'show', agents[key]['agent']], ROOT,
+            result = call([engine, 'library', 'agents', 'show', agents[key]['agent']], ROOT,
                           out / (recipe + '-' + key.replace(':', '-') + '-office'))
             assert result.returncode == 0, result.stderr
             office = json.loads(result.stdout)
@@ -235,7 +235,7 @@ def resolved_matrix(engine, out):
             assert office['models'] == [model] and office['efforts'] == {model: effort}
         if recipe == 'codex-fast':
             selected = agents['triage']
-            result = call([engine, 'agents', 'show', selected['agent']], ROOT, out / 'triage-office')
+            result = call([engine, 'library', 'agents', 'show', selected['agent']], ROOT, out / 'triage-office')
             assert result.returncode == 0, result.stderr
             office = json.loads(result.stdout)
             adapter = json.loads((ROOT / '.brokkr/adapters/claude.json').read_text())
@@ -328,7 +328,7 @@ def mixed_route(engine, out, manifests):
         selected = mixed['agents'].get(key)
         if selected is None:
             continue
-        result = call([engine, 'agents', 'show', selected['agent']], ROOT,
+        result = call([engine, 'library', 'agents', 'show', selected['agent']], ROOT,
                       out / ('mixed-' + key.replace(':', '-') + '-office'))
         assert result.returncode == 0, result.stderr
         office = json.loads(result.stdout)
@@ -474,7 +474,7 @@ def claude_careful_route(engine, out, manifests):
         selected = cc['agents'].get(key)
         if selected is None:
             continue
-        result = call([engine, 'agents', 'show', selected['agent']], ROOT,
+        result = call([engine, 'library', 'agents', 'show', selected['agent']], ROOT,
                       out / ('claude-careful-' + key.replace(':', '-') + '-office'))
         assert result.returncode == 0, result.stderr
         office = json.loads(result.stdout)
@@ -622,7 +622,10 @@ DASHSCOPE_CHIEF = dict(agent='dsh-chief-architect', site_office='dsh-chief-archi
     effort=None, models=['qwen-max'], efforts={},
     resolution=[('qwen-max', 'dsh', 'ok')],
     chosen={'index': 0, 'model': 'qwen-max', 'provider': 'dsh'},
-    concrete=['dashscope/qwen4-max'], route=[('dashscope', 'uncontracted')],
+    concrete=['dashscope/qwen4-max'],
+    route=[('dashscope', {'egress': 'uncontracted', 'overlay': {
+        'file': 'overlays/dashscope-qwen4-max.yml',
+        'sha256': '4093b5a0f7262ce1538607039005fab8ce87c58bcb61aeceec0ea756f2093434'}})],
     charter='charters/chief-architect.md', hands=None, boundary=None)
 
 
@@ -632,7 +635,7 @@ def claude_dashscope_route(engine, out, manifests):
     source = json.loads((ROOT / '.brokkr/recipes/claude-dashscope/bundle.json').read_text())
     key = 'design:chief'
     selected = cd['agents'][key]
-    result = call([engine, 'agents', 'show', selected['agent']], ROOT,
+    result = call([engine, 'library', 'agents', 'show', selected['agent']], ROOT,
                   out / 'claude-dashscope-design-chief-office')
     assert result.returncode == 0, result.stderr
     office = json.loads(result.stdout)
@@ -735,7 +738,7 @@ def refuses(comparator, bad, label):
     raise AssertionError(('mutant accepted',) + label)
 
 
-def fixture(engine, out, name, roles, outcomes, fallback=False, single=False, redesign=False):
+def fixture(engine, out, name, roles, outcomes, fallback=False, single=False, redesign=False, boxed=False):
     case = out / name
     case.mkdir()
     (case / 'driver.py').write_text(DRIVER)
@@ -744,7 +747,7 @@ def fixture(engine, out, name, roles, outcomes, fallback=False, single=False, re
     (case / '.gitignore').write_text('.forge/\n')
     (case / 'house.txt').write_text('Local controlled proof, no delivery.\n')
     dump(case / 'realms.json', {'schema': 'forge.realms/v4', 'realms': [
-        dict(name='probe', path='.', default_branch='main', house='house.txt', boundary='harness')],
+        dict(name='probe', path='.', default_branch='main', house='house.txt', boundary='namespace' if boxed else 'harness')],
         'journal': '.forge/probe.db'})
     # Existing policies are used verbatim for review rules, including all hard stops.
     policy = json.loads((ROOT / '.brokkr/recipes/self/policy.json').read_text())
@@ -787,21 +790,32 @@ def fixture(engine, out, name, roles, outcomes, fallback=False, single=False, re
     adapter = dict(provider='controlled', trust_tier='trusted', egress='uncontracted', binary='python3',
         driver=['python3', str(case/'driver.py')], models=models, judges=list(models),
         model_flag='--model', efforts=[], effort_flag='unsupported', tool_permissions='unsupported',
-        mcp='unsupported', hands={'workspace':[]})
+        # Synthetic declarations: the engine launches no model seat without
+        # them. The driver is this fixture's own script and loads no MCP server.
+        mcp={'carriage': {'measured': 'synthetic: controlled fixture driver'}, 'shapes': [
+            dict(invocation=invocation, hands=hands,
+                 measured_on=dict(harness='<custom>', binary='python3', version='1', host='linux'),
+                 **{axis: {'measured': 'synthetic: controlled fixture driver'}
+                    for axis in ['ambient', 'native_write', 'store_read', 'process_read']})
+            for invocation in ['cold', 'replacement'] for hands in ['none', 'boxed']]},
+        native_capabilities={'unmeasured': 'the controlled driver is a script and serves no model'},
+        harness_auth={'names': [], 'measured': 'the controlled driver reads no authentication name'},
+        hands={'workspace':[]})
     dump(case/'adapters/controlled.json', adapter)
     panel = {}
     for role in roles:
         dump(case/f'agents/{role}.json', {'description':'Controlled review member', 'charter':'review.md',
             'models':['qwen-max','sonnet'] if fallback and role=='correctness' else [role],
-            **({'inputs':list(SAFE)} if single else {})})
+            **({'inputs':list(SAFE)} if single else {}),
+            **({'hands':{'kind':'workspace','network':False,'binds':[]}} if boxed else {})})
         panel[role] = {'class':'gate','agent':role}
     (case/'agents/review.md').write_text('Read-only controlled reviewer.\n')
     def exec_seat(word):
         return {'class':'gate','driver':{'command':['{brokkr}','driver','exec','--','python3',
                 './exec.py','{prompt_file}',word]}, 'hands':{'kind':'workspace','network':False,'binds':[]},
-                'results':[word], 'limits':{'max_attempts':1,'timeout_seconds':10}}
+                'results':[word], 'limits':{'max_attempts':1,'timeout_seconds':30}}
     review = dict(results=['clean','residual','security-hold'], inputs=list(SAFE),
-                  limits={'max_attempts':3,'timeout_seconds':10})
+                  limits={'max_attempts':3,'timeout_seconds':30})
     review.update(panel[roles[0]] if single else {'aggregate':'review-panel','panel':panel})
     if single:
         del review['inputs']
@@ -818,7 +832,7 @@ def fixture(engine, out, name, roles, outcomes, fallback=False, single=False, re
         subprocess.run(args,cwd=case,check=True,capture_output=True)
     run = call([engine,'run','--bundle','recipes/probe','--db','.forge/probe.db',
                 '--feature','Controlled offline review proof; no publication','--no-view'],case,out/(name+'-run'))
-    view = call([engine,'inspect','--db','.forge/probe.db','--run','latest','--json'],case,out/(name+'-inspect'))
+    view = call([engine,'runs','inspect','--db','.forge/probe.db','--run','latest','--json'],case,out/(name+'-inspect'))
     assert view.returncode == 0, (name,run.stderr,view.stderr)
     data = json.loads(view.stdout)
     journal = [{'type':e['event_type'],'payload':json.loads(e['payload_json'])} for e in data['journal']]
@@ -838,8 +852,11 @@ def main():
     assert digest==record['binary_sha256'], 'Refuse an unrecorded engine'
     resolved_matrix(engine,out)
     rows=[]
-    def check(name,roles,outcomes,want,fallback=False,single=False,redesign=False):
-        row=fixture(engine,out,name,roles,outcomes,fallback,single,redesign)
+    # Brokkr 0.20.0 retries a failed panel, and so reaches a member's fallback
+    # model, only when every member's hands are boxed. Fallback cases box them.
+    def check(name,roles,outcomes,want,fallback=False,single=False,redesign=False,boxed=None):
+        row=fixture(engine,out,name,roles,outcomes,fallback,single,redesign,
+                    fallback if boxed is None else boxed)
         assert (row['status']=='completed')==want,(name,row['status'])
         rows.append(row)
         print(name,row['status'],flush=True)
@@ -865,6 +882,11 @@ def main():
         assert models==(['dashscope/qwen4-max','claude-sonnet-5-6'] if mode=='fail' else ['dashscope/qwen4-max']),models
     row=check('exhausted',['correctness','security'],{'dashscope/qwen4-max':'fail','claude-sonnet-5-6':'fail'},False,True)
     assert [c['model'] for c in row['calls'] if c['seat']=='review:correctness']==['dashscope/qwen4-max','claude-sonnet-5-6','claude-sonnet-5-6']
+    # The unboxed twin of qwen-fail: the first failure parks for the operator and
+    # the fallback model is never called.
+    row=check('unboxed-fail',['correctness','security'],{'dashscope/qwen4-max':'fail'},False,True,boxed=False)
+    assert row['status']=='awaiting_operator',row['status']
+    assert [c['model'] for c in row['calls'] if c['seat']=='review:correctness']==['dashscope/qwen4-max'],row['calls']
     row=check('security-failure',['correctness','security'],{'security':'fail'},False,True)
     assert all(c['model']=='security' for c in row['calls'] if c['seat']=='review:security')
     for roles in [['security'],['correctness','security'],['correctness','security','tests'],

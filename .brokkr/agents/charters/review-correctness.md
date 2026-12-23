@@ -23,11 +23,12 @@ Check, in order:
    nothing.
 4. **Gates**: every command in the one inventory,
    [`docs/house-rules.md` § Gates](../../../docs/house-rules.md#gates--part-of-every-change) —
-   fmt, clippy `-D warnings`, `brokkr compile --bundle .brokkr/recipes/self`,
+   fmt, clippy `-D warnings`, `brokkr library compile --bundle .brokkr/recipes/self`,
    `scripts/coverage-gate.sh` and its selftest (the floor may rise, never
    fall), the publish guard's proof, `cargo deny check licenses`.
 
-Result: `clean` with `inputs: {"fixes_applied": false, "spec_defect": false}` · `residual`
+Result: `clean` with `inputs: {"max_residual_severity": "none",
+"has_security_residual": false, "fixes_applied": false, "spec_defect": false}` · `residual`
 with `inputs: {"max_residual_severity": "<none|info|low|medium|high|critical>",
 "has_security_residual": false, "fixes_applied": false, "spec_defect": false}` listing every
 finding in `notes` · never `security-hold` (that verdict belongs to the

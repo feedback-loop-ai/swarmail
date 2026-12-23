@@ -31,7 +31,7 @@ ledger="$(git rev-parse --path-format=absolute --git-path "brokkr-ledger/$run_id
 if [ "$rule_id" != "SHIP-READY" ]; then
   [ -n "$journal" ] || { echo "ship-seat: prompt lacks journal path" >&2; exit 2; }
   dirty="$(git status --porcelain 2>&1 || true)"
-  output="$("$brokkr" ledger --run "$run_id" --db "$journal" 2>&1)"; status=$?
+  output="$("$brokkr" stats ledger --run "$run_id" --db "$journal" 2>&1)"; status=$?
   [ "$status" -eq 0 ] || { printf 'ship-seat: ledger generation failed: %s\n' "$output" >&2; exit "$status"; }
   mkdir -p "$(dirname "$ledger")" || exit 2
   printf '%s\n' "$output" > "$ledger" || exit 2

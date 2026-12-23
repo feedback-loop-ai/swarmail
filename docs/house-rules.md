@@ -8,7 +8,7 @@ Everything brokkr reads or writes lives in one folder, `.brokkr/`
 beside them, and the folder's own `bundle.json`, which extends
 `claude-careful`. The delivery constitution is the shelf recipe
 `.brokkr/recipes/self/` (`bundle.json` + `policy.json`), compiled with
-`brokkr compile --bundle .brokkr/recipes/self`. Runtime state stands under
+`brokkr library compile --bundle .brokkr/recipes/self`. Runtime state stands under
 `.brokkr/state/` and is ignored by `.brokkr/.gitignore`: the journal
 `.brokkr/state/forge.db` (append-only), results, ledgers and run worktrees.
 Earlier journals (`.brokkr/state/forge.db` before 2026-10-23, then
@@ -59,7 +59,7 @@ cargo build --locked --bin swarmail    # the candidate's binary the eval suite r
 cd evals && cargo fmt --all -- --check
 cd evals && cargo clippy --all-targets --locked -- -D warnings
 cd evals && SWARMAIL_BIN=<the candidate's swarmail> cargo test --locked
-(for r in .brokkr/recipes/*/; do brokkr compile --bundle "${r%/}" || exit 1; done)   # every recipe directory, as CI and the verify seat do; the brokkr pinned in .brokkr/recipes/self/tooling.json
+(for r in .brokkr/recipes/*/; do brokkr library compile --bundle "${r%/}" || exit 1; done)   # every recipe directory, as CI and the verify seat do; the brokkr pinned in .brokkr/recipes/self/tooling.json
 bash scripts/coverage-gate.sh          # the floor may rise, never fall
 bash scripts/coverage-gate.sh selftest # the gate's verdict is untrusted without it
 bash scripts/publish-guard-test.sh     # the publish guard's proof

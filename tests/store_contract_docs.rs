@@ -1460,7 +1460,7 @@ fn section<'a>(text: &'a str, from: &str) -> &'a str {
 /// verbatim, chained with `&&`, so a refused compile can never fall through
 /// to `recipes show` and `run` (`break` leaves the loop with status 0).
 const SHELF_COMPILE_LINE: &str =
-    "(for r in .brokkr/recipes/*/; do brokkr compile --bundle \"${r%/}\" || exit 1; done)";
+    "(for r in .brokkr/recipes/*/; do brokkr library compile --bundle \"${r%/}\" || exit 1; done)";
 
 /// #148 review return (F2): the recipe guide's compile example is the house
 /// rules' line verbatim, chained, and never `|| break`.
@@ -1477,7 +1477,7 @@ fn the_recipe_guide_compiles_the_shelf_with_the_house_line_and_never_breaks() {
         &text,
         ".brokkr/recipes/README.md",
         &[&format!(
-            "{SHELF_COMPILE_LINE} && brokkr recipes show codex-fast && brokkr run --recipe codex-fast"
+            "{SHELF_COMPILE_LINE} && brokkr library recipes show codex-fast && brokkr run --recipe codex-fast"
         )],
     );
     assert!(
@@ -1511,7 +1511,7 @@ fn the_gate_inventory_has_one_home_and_everyone_points_at_it() {
             "cd evals && cargo fmt --all -- --check",
             "cd evals && cargo clippy --all-targets --locked -- -D warnings",
             "cd evals && SWARMAIL_BIN=<the candidate's swarmail> cargo test --locked",
-            "for r in .brokkr/recipes/*/; do brokkr compile --bundle \"${r%/}\"",
+            "for r in .brokkr/recipes/*/; do brokkr library compile --bundle \"${r%/}\"",
             "has no `bundle.json` is a refusal",
             // Each check is attributed to the surface that performs it (#148
             // review return): the hand line only compiles.
@@ -1531,7 +1531,7 @@ fn the_gate_inventory_has_one_home_and_everyone_points_at_it() {
     refuses(
         &inventory,
         "house rules' Gates",
-        &["\nbrokkr compile --bundle .brokkr/recipes/self"],
+        &["\nbrokkr library compile --bundle .brokkr/recipes/self"],
     );
     for (path, prefix) in [
         ("README.md", ""),

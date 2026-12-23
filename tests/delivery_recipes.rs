@@ -355,7 +355,7 @@ fn reviewers_keep_exact_models_charters_efforts_and_the_only_fallback() {
             .is_some_and(|s| s.contains("not applicable"))
     );
     assert_eq!(dsh["tool_permissions"], "unsupported");
-    assert_eq!(dsh["mcp"], "unsupported");
+    assert!(dsh_mcp_evidence_matches(&dsh));
     assert_eq!(dsh["models"]["qwen-max"], "dashscope/qwen4-max");
     assert_eq!(dsh["models"]["flash"], "deepseek-flash");
     assert_eq!(dsh["credentials"]["deepseek-official"], "DEEPSEEK_API_KEY");
@@ -386,6 +386,30 @@ fn reviewers_keep_exact_models_charters_efforts_and_the_only_fallback() {
 /// Proposed 0098: the two full-panel members that left Astra take exactly
 /// security's official DeepSeek Flash route and effort, as separate offices
 /// with their own charters; the comparison refuses each one-fault drift.
+fn dsh_mcp_evidence_matches(adapter: &Value) -> bool {
+    let mcp = &adapter["mcp"];
+    let Some(shapes) = mcp["shapes"].as_array() else {
+        return false;
+    };
+    mcp["carriage"]["measured"].is_string()
+        && shapes.len() == 4
+        && ["cold", "replacement"].iter().all(|invocation| {
+            ["none", "boxed"].iter().all(|hands| {
+                shapes.iter().any(|shape| {
+                    shape["invocation"] == *invocation
+                        && shape["hands"] == *hands
+                        && shape["measured_on"]["host"] == "linux"
+                        && shape["ambient"]["measured"].is_string()
+                        && (if (*invocation, *hands) == ("cold", "boxed") {
+                            shape["native_write"]["measured"].is_string()
+                        } else {
+                            shape["native_write"]["unmeasured"].is_string()
+                        })
+                })
+            })
+        })
+}
+
 fn flash_panel_member_violations(office: &dyn Fn(&str) -> Value) -> Vec<String> {
     let mut bad = Vec::new();
     let security = office("codex-review-security");
@@ -393,7 +417,7 @@ fn flash_panel_member_violations(office: &dyn Fn(&str) -> Value) -> Vec<String> 
     if dsh["models"]["flash"] != "deepseek-flash"
         || dsh["routes"]["deepseek-official"] != "uncontracted"
         || dsh["tool_permissions"] != "unsupported"
-        || dsh["mcp"] != "unsupported"
+        || !dsh_mcp_evidence_matches(&dsh)
     {
         bad.push("dsh flash route or declared capabilities".into());
     }
@@ -1491,7 +1515,7 @@ fn claude_careful_violations(
     if dsh["routes"]["deepseek-official"] != "uncontracted"
         || dsh["routes"]["spark-glm"] != "local"
         || dsh["tool_permissions"] != "unsupported"
-        || dsh["mcp"] != "unsupported"
+        || !dsh_mcp_evidence_matches(&dsh)
         || !dsh["effortless_routes"]["spark-glm"].is_string()
     {
         bad.push("dsh routes or declared capabilities".into());
@@ -1772,7 +1796,8 @@ fn claude_dashscope_defect(
         "qwen-max is Qwen 4.0 Max",
     )?;
     expect(
-        dsh["routes"]["dashscope"] == "uncontracted",
+        dsh["routes"]["dashscope"]["egress"] == "uncontracted"
+            && dsh["routes"]["dashscope"]["overlay"]["file"] == "overlays/dashscope-qwen4-max.yml",
         "DashScope route",
     )?;
     Ok(())

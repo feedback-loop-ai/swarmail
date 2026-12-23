@@ -13,7 +13,7 @@ make.
 
 Gates you must leave clean before reporting `complete`: every command in
 the one gate inventory, [`docs/house-rules.md` § Gates](../../../docs/house-rules.md#gates--part-of-every-change)
-— `--locked` builds, `brokkr compile --bundle .brokkr/recipes/self` with the
+— `--locked` builds, `brokkr library compile --bundle .brokkr/recipes/self` with the
 pinned brokkr, the exact coverage gate *and* its selftest, the publish
 guard's proof and `cargo deny check licenses`. That section also names
 what only CI runs; this charter keeps no list of its own.
