@@ -1770,7 +1770,7 @@ fn release_binary_required_phrases(path: &str) -> Vec<&'static str> {
     };
     let own: &[&str] = match path {
         "docs/guide/quickstart.md" => &[
-            "**Binaries start with the next release: v0.6.0 and earlier have none.**",
+            "**Binaries start with v0.7.0: v0.6.0 and earlier have none.**",
             "no `SHA256SUMS`, its upload has not finished: do not use its files yet",
             "swarmail-<version>-x86_64-unknown-linux-musl.tar.gz",
             "swarmail-<version>-aarch64-unknown-linux-musl.tar.gz",
@@ -1783,7 +1783,7 @@ fn release_binary_required_phrases(path: &str) -> Vec<&'static str> {
         ],
         "docs/guide/publishing.md" => &[
             "Three things ship",
-            "starting with the next release, ready-to-run",
+            "starting with v0.7.0, ready-to-run",
             "exactly `v<Cargo.toml version>`",
             "`ubuntu-latest`, `ubuntu-24.04-arm`, `macos-latest` and `macos-15-intel`",
             "**draft**",
@@ -1801,7 +1801,7 @@ fn release_binary_required_phrases(path: &str) -> Vec<&'static str> {
             "the real upload run for the first time on a tag",
             "under Rosetta",
         ],
-        _ => &["start with the next release"],
+        _ => &["start with v0.7.0"],
     };
     [own, &everywhere, commands].concat()
 }
@@ -1819,8 +1819,8 @@ fn release_binary_doc_problems(path: &str, text: &str) -> Vec<String> {
         .filter(|phrase| !text.contains(&doc_text(phrase)))
         .map(|phrase| release_binary_missing(path, phrase))
         .collect();
-    // Neither form resolves today: v0.6.0 carries no binary, and it is what
-    // `latest` names until the next release.
+    // Neither form resolves before the v0.7.0 release is published: v0.6.0
+    // carries no binary, and it is what `latest` names until then.
     for claim in [
         "releases/download/",
         "releases/latest/download/",

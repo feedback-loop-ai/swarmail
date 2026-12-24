@@ -29,7 +29,7 @@ checks); agents drive the same store over MCP; existing MailHog/Mailpit
 clients work through the shims; a human watches the inbox update itself.
 
 ```
-docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.6.0
+docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.7.0
 swarmail serve                 # or: cargo run -- serve — same ports on localhost
 swarmail mcp                   # the stdio MCP bridge
 swarmail gen-cert --domain localhost --out ./certs
