@@ -89,7 +89,7 @@ impl Reconciliation {
 }
 
 fn per_second(count: u64, window_ns: u64) -> Option<f64> {
-    (window_ns > 0).then(|| count as f64 * 1e9 / window_ns as f64)
+    (window_ns > 0).then_some(count as f64 * 1e9 / window_ns as f64)
 }
 
 /// Nearest-rank median with the extremes beside it, over repetitions of one

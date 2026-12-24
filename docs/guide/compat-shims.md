@@ -85,7 +85,7 @@ accepted and later evicted.
 swarmail serve --mailslurper-listen 127.0.0.1:4437     # or SWARMAIL_MAILSLURPER_LISTEN
 MAIL_SLURPER_ENDPOINT=http://localhost:4437/mail npm test     # the consumer, unchanged
 docker run --rm --stop-timeout 30 -p 1025:1025 -p 8025:8025 -p 4437:4437 \
-  -e SWARMAIL_MAILSLURPER_LISTEN=0.0.0.0:4437 ghcr.io/feedback-loop-ai/swarmail:0.6.0
+  -e SWARMAIL_MAILSLURPER_LISTEN=0.0.0.0:4437 ghcr.io/feedback-loop-ai/swarmail:0.7.0
 ```
 
 **Where it is served.** `--mailslurper-listen <host:port>`

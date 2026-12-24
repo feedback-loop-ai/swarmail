@@ -5,7 +5,7 @@
 One binary, three ports, no config. **Docker:**
 
 ```
-docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.6.0
+docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.7.0
 ```
 
 `--rm` takes the container's anonymous `/data` volume with it: the image
@@ -13,15 +13,15 @@ declares `VOLUME /data`, so a run without `--rm` leaves one volume behind
 per container even after `docker rm -f`. `--stop-timeout 30` gives the
 graceful drain room (see *Stopping* below).
 
-`:0.6.0` is the v0.6.0 release. It exists once the signed `v0.6.0` tag's
-release run has published it ([v0.6.0 notes](../releases/v0.6.0.md));
+`:0.7.0` is the v0.7.0 release. It exists once the signed `v0.7.0` tag's
+release run has published it ([v0.7.0 notes](../releases/v0.7.0.md));
 until then use `:main` or a checkout. A release tag publishes both
 `:v<version>` and `:<version>`: the `v0.2.0` release run published
 `:v0.2.0` and `:0.2.0` on 2026-11-02, the `v0.3.0` release run published
 `:v0.3.0` and `:0.3.0` on 2026-11-03, the `v0.4.0` release run published
 `:v0.4.0` and `:0.4.0` on 2026-11-06, and the `v0.5.0` tag (2026-11-17),
-the `v0.5.1` tag (2026-12-08) and the `v0.6.0` tag publish theirs when
-their release runs pass (see [Kubernetes](kubernetes.md) for the
+the `v0.5.1` tag (2026-12-08), the `v0.6.0` tag (2026-12-13) and the
+`v0.7.0` tag publish theirs when their release runs pass (see [Kubernetes](kubernetes.md) for the
 conditions). `:v0.1.0` was never published, and `:0.1.0` is the 2026-10-12
 first build. v0.5.0 and every earlier release lock a JSON parser that a
 crafted MCP request can crash (RUSTSEC-2026-0650); v0.5.1 and later fix it
@@ -39,13 +39,13 @@ docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io
 **Persistence in Docker:** set `SWARMAIL_DATA_FILE` and mount a named
 volume at `/data`. The image ships `/data` owned by its runtime uid 65532,
 so a fresh named volume is writable (`:main` carries it, as do `:0.2.0`,
-`:0.3.0`, `:0.4.0` and every later release image, `:0.6.0` included; the
+`:0.3.0`, `:0.4.0` and every later release image, `:0.7.0` included; the
 2026-10-12 `:0.1.0` build predates it):
 
 ```
 docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 \
   -v swarmail-data:/data -e SWARMAIL_DATA_FILE=/data/swarmail.db \
-  ghcr.io/feedback-loop-ai/swarmail:0.6.0
+  ghcr.io/feedback-loop-ai/swarmail:0.7.0
 ```
 
 The named volume outlives the container — that is the point — so remove
@@ -59,8 +59,8 @@ crate is not published on crates.io.
 
 ## A ready-to-run binary
 
-Neither Docker nor Rust is needed for this one. **Binaries start with the
-next release: v0.6.0 and earlier have none.** From then on, each release on
+Neither Docker nor Rust is needed for this one. **Binaries start with
+v0.7.0: v0.6.0 and earlier have none.** From v0.7.0 on, each release on
 the [Releases page](https://github.com/feedback-loop-ai/swarmail/releases)
 carries four archives and one `SHA256SUMS`:
 
