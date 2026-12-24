@@ -996,6 +996,155 @@ pub fn replay_exit(rows: &[ReplayRow]) -> i32 {
     else {0}
 }
 
+// The historical bare-state reader retains its nullable-field tolerance.
+// New envelopes require every key while constructing the same Snapshot type.
+#[derive(Deserialize)]
+#[serde(remote = "crate::state::Event", deny_unknown_fields)]
+struct EventWire {
+    seq: u64,
+    #[serde(deserialize_with = "nullable")]
+    claimed: Option<String>,
+    #[serde(deserialize_with = "nullable")]
+    flow: Option<crate::state::Flow>,
+    action: String,
+    accepted: bool,
+    #[serde(deserialize_with = "nullable")]
+    category: Option<crate::state::FailureClass>,
+}
+#[derive(Deserialize)]
+struct EventItem(#[serde(with = "EventWire")] crate::state::Event);
+fn strict_events<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Vec<crate::state::Event>, D::Error> {
+    Ok(Vec::<EventItem>::deserialize(d)?
+        .into_iter()
+        .map(|e| e.0)
+        .collect())
+}
+#[derive(Deserialize)]
+#[serde(remote = "Snapshot", deny_unknown_fields)]
+struct SnapshotWire {
+    schema_version: u32,
+    trial_id: String,
+    task: String,
+    frozen: bool,
+    identities: Vec<crate::state::IdentityState>,
+    deliveries: Vec<crate::state::Delivery>,
+    #[serde(deserialize_with = "strict_events")]
+    events: Vec<crate::state::Event>,
+}
+fn strict_snapshot(bytes: &[u8]) -> Result<Snapshot, String> {
+    depth(bytes)?;
+    let mut d = serde_json::Deserializer::from_slice(bytes);
+    let s = SnapshotWire::deserialize(&mut d).map_err(|_| "invalid retained snapshot")?;
+    d.end().map_err(|_| "trailing snapshot data")?;
+    Ok(s)
+}
+
+/// All generated matrix/trial leaves share the existing private publication
+/// primitive. `trials` holds the retained leaves; `slots` holds the brokkr
+/// mode's per-trial request and result files (decision 0119); `transcripts`
+/// holds the report's selected value-bearing transcripts (0119 §4).
+pub fn create_private_dir(root: &Path, name: &str) -> Result<PathBuf, String> {
+    safe_root(root)?;
+    if !matches!(name, "trials" | "slots" | "transcripts") && !generated_id(name) {
+        return Err("invalid_generated_identity".into());
+    }
+    crate::runner::create_private_artifact_dir(root, name)
+}
+
+/// The one leaf's transcript, proved and ready to emit: the exact bytes the
+/// metadata binds, read once, verified against the leaf's row and roster.
+/// Refusals are finite labels; nothing of the document travels in them.
+pub fn export_transcript(leaf: &Path) -> Result<Vec<u8>, String> {
+    export_transcript_under(leaf, AUTHORITY)
+}
+/// [`export_transcript`] under an explicit authority.
+pub fn export_transcript_under(leaf: &Path, authority: Authority) -> Result<Vec<u8>, String> {
+    let v = trial_under(leaf, authority)?;
+    match v.transcript {
+        TranscriptEvidence::LegacyNotRecorded => Err("legacy_not_recorded".into()),
+        TranscriptEvidence::Recorded(t) if !crate::transcript::diagnostic(&t) => {
+            Err("transcript_unavailable".into())
+        }
+        // The verifier proved the bytes canonical: this encoding is them.
+        TranscriptEvidence::Recorded(t) => crate::transcript::encode(&t).map_err(String::from),
+    }
+}
+/// `publish-transcript --trial-dir LEAF`: write the proved bytes to `out`
+/// only after the proof passes; otherwise return the named refusal and
+/// write nothing.
+pub fn publish_transcript(
+    trial_dir: &Path,
+    authority: Authority,
+    out: &mut impl std::io::Write,
+) -> Result<(), String> {
+    let bytes = resolve_root(trial_dir).and_then(|r| export_transcript_under(&r, authority))?;
+    out.write_all(&bytes)
+        .and_then(|()| out.flush())
+        .map_err(|_| "stdout_write".into())
+}
+/// The cohort's selection candidates: every committed leaf under `root`,
+/// either a matrix root (validated in one walk of its bound plan, which
+/// also supplies the candidates) or a `trial --artifacts-dir` root whose
+/// children are leaves. A leaf that fails its read refuses the cohort; it
+/// never drops out silently.
+pub fn transcript_cohort(root: &Path) -> Result<Vec<crate::transcript::Candidate>, String> {
+    transcript_cohort_under(root, AUTHORITY)
+}
+/// [`transcript_cohort`] under an explicit authority.
+pub fn transcript_cohort_under(
+    root: &Path,
+    authority: Authority,
+) -> Result<Vec<crate::transcript::Candidate>, String> {
+    use crate::transcript::{Candidate, Evidence};
+    let root = resolve_root(root)?;
+    let trials: Vec<ValidatedTrial> = if root.join("matrix.json").exists() {
+        matrix_trials(&root, authority)?
+    } else {
+        safe_root(&root)?;
+        let mut names = Vec::new();
+        for entry in std::fs::read_dir(&root).map_err(|_| "cohort root unreadable")? {
+            let entry = entry.map_err(|_| "cohort root unreadable")?;
+            let name = entry
+                .file_name()
+                .into_string()
+                .map_err(|_| "unexpected entry")?;
+            if !generated_id(&name) || !entry.file_type().is_ok_and(|t| t.is_dir()) {
+                return Err("unexpected entry".into());
+            }
+            names.push(name);
+            if names.len() > 4096 {
+                return Err("cohort too large".into());
+            }
+        }
+        names.sort();
+        names
+            .into_iter()
+            .map(|n| trial_under(&root.join(n), authority))
+            .collect::<Result<_, _>>()?
+    };
+    Ok(trials
+        .into_iter()
+        .map(|v| {
+            let evidence = match &v.transcript {
+                TranscriptEvidence::LegacyNotRecorded => Evidence::LegacyNotRecorded,
+                TranscriptEvidence::Recorded(t) if crate::transcript::diagnostic(t) => {
+                    Evidence::Eligible
+                }
+                TranscriptEvidence::Recorded(_) => Evidence::UnavailableOnly,
+            };
+            Candidate {
+                trial_id: v.row.trial_id.clone(),
+                class: (v.row.outcome != Outcome::Pass)
+                    .then_some(v.row.failure_class)
+                    .flatten(),
+                evidence,
+            }
+        })
+        .collect())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1698,153 +1847,4 @@ mod tests {
             .to_string_lossy()
             .into_owned()
     }
-}
-
-// The historical bare-state reader retains its nullable-field tolerance.
-// New envelopes require every key while constructing the same Snapshot type.
-#[derive(Deserialize)]
-#[serde(remote = "crate::state::Event", deny_unknown_fields)]
-struct EventWire {
-    seq: u64,
-    #[serde(deserialize_with = "nullable")]
-    claimed: Option<String>,
-    #[serde(deserialize_with = "nullable")]
-    flow: Option<crate::state::Flow>,
-    action: String,
-    accepted: bool,
-    #[serde(deserialize_with = "nullable")]
-    category: Option<crate::state::FailureClass>,
-}
-#[derive(Deserialize)]
-struct EventItem(#[serde(with = "EventWire")] crate::state::Event);
-fn strict_events<'de, D: serde::Deserializer<'de>>(
-    d: D,
-) -> Result<Vec<crate::state::Event>, D::Error> {
-    Ok(Vec::<EventItem>::deserialize(d)?
-        .into_iter()
-        .map(|e| e.0)
-        .collect())
-}
-#[derive(Deserialize)]
-#[serde(remote = "Snapshot", deny_unknown_fields)]
-struct SnapshotWire {
-    schema_version: u32,
-    trial_id: String,
-    task: String,
-    frozen: bool,
-    identities: Vec<crate::state::IdentityState>,
-    deliveries: Vec<crate::state::Delivery>,
-    #[serde(deserialize_with = "strict_events")]
-    events: Vec<crate::state::Event>,
-}
-fn strict_snapshot(bytes: &[u8]) -> Result<Snapshot, String> {
-    depth(bytes)?;
-    let mut d = serde_json::Deserializer::from_slice(bytes);
-    let s = SnapshotWire::deserialize(&mut d).map_err(|_| "invalid retained snapshot")?;
-    d.end().map_err(|_| "trailing snapshot data")?;
-    Ok(s)
-}
-
-/// All generated matrix/trial leaves share the existing private publication
-/// primitive. `trials` holds the retained leaves; `slots` holds the brokkr
-/// mode's per-trial request and result files (decision 0119); `transcripts`
-/// holds the report's selected value-bearing transcripts (0119 §4).
-pub fn create_private_dir(root: &Path, name: &str) -> Result<PathBuf, String> {
-    safe_root(root)?;
-    if !matches!(name, "trials" | "slots" | "transcripts") && !generated_id(name) {
-        return Err("invalid_generated_identity".into());
-    }
-    crate::runner::create_private_artifact_dir(root, name)
-}
-
-/// The one leaf's transcript, proved and ready to emit: the exact bytes the
-/// metadata binds, read once, verified against the leaf's row and roster.
-/// Refusals are finite labels; nothing of the document travels in them.
-pub fn export_transcript(leaf: &Path) -> Result<Vec<u8>, String> {
-    export_transcript_under(leaf, AUTHORITY)
-}
-/// [`export_transcript`] under an explicit authority.
-pub fn export_transcript_under(leaf: &Path, authority: Authority) -> Result<Vec<u8>, String> {
-    let v = trial_under(leaf, authority)?;
-    match v.transcript {
-        TranscriptEvidence::LegacyNotRecorded => Err("legacy_not_recorded".into()),
-        TranscriptEvidence::Recorded(t) if !crate::transcript::diagnostic(&t) => {
-            Err("transcript_unavailable".into())
-        }
-        // The verifier proved the bytes canonical: this encoding is them.
-        TranscriptEvidence::Recorded(t) => crate::transcript::encode(&t).map_err(String::from),
-    }
-}
-/// `publish-transcript --trial-dir LEAF`: write the proved bytes to `out`
-/// only after the proof passes; otherwise return the named refusal and
-/// write nothing.
-pub fn publish_transcript(
-    trial_dir: &Path,
-    authority: Authority,
-    out: &mut impl std::io::Write,
-) -> Result<(), String> {
-    let bytes = resolve_root(trial_dir).and_then(|r| export_transcript_under(&r, authority))?;
-    out.write_all(&bytes)
-        .and_then(|()| out.flush())
-        .map_err(|_| "stdout_write".into())
-}
-/// The cohort's selection candidates: every committed leaf under `root`,
-/// either a matrix root (validated in one walk of its bound plan, which
-/// also supplies the candidates) or a `trial --artifacts-dir` root whose
-/// children are leaves. A leaf that fails its read refuses the cohort; it
-/// never drops out silently.
-pub fn transcript_cohort(root: &Path) -> Result<Vec<crate::transcript::Candidate>, String> {
-    transcript_cohort_under(root, AUTHORITY)
-}
-/// [`transcript_cohort`] under an explicit authority.
-pub fn transcript_cohort_under(
-    root: &Path,
-    authority: Authority,
-) -> Result<Vec<crate::transcript::Candidate>, String> {
-    use crate::transcript::{Candidate, Evidence};
-    let root = resolve_root(root)?;
-    let trials: Vec<ValidatedTrial> = if root.join("matrix.json").exists() {
-        matrix_trials(&root, authority)?
-    } else {
-        safe_root(&root)?;
-        let mut names = Vec::new();
-        for entry in std::fs::read_dir(&root).map_err(|_| "cohort root unreadable")? {
-            let entry = entry.map_err(|_| "cohort root unreadable")?;
-            let name = entry
-                .file_name()
-                .into_string()
-                .map_err(|_| "unexpected entry")?;
-            if !generated_id(&name) || !entry.file_type().is_ok_and(|t| t.is_dir()) {
-                return Err("unexpected entry".into());
-            }
-            names.push(name);
-            if names.len() > 4096 {
-                return Err("cohort too large".into());
-            }
-        }
-        names.sort();
-        names
-            .into_iter()
-            .map(|n| trial_under(&root.join(n), authority))
-            .collect::<Result<_, _>>()?
-    };
-    Ok(trials
-        .into_iter()
-        .map(|v| {
-            let evidence = match &v.transcript {
-                TranscriptEvidence::LegacyNotRecorded => Evidence::LegacyNotRecorded,
-                TranscriptEvidence::Recorded(t) if crate::transcript::diagnostic(t) => {
-                    Evidence::Eligible
-                }
-                TranscriptEvidence::Recorded(_) => Evidence::UnavailableOnly,
-            };
-            Candidate {
-                trial_id: v.row.trial_id.clone(),
-                class: (v.row.outcome != Outcome::Pass)
-                    .then_some(v.row.failure_class)
-                    .flatten(),
-                evidence,
-            }
-        })
-        .collect())
 }

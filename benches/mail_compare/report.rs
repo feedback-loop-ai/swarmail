@@ -697,7 +697,7 @@ pub struct Figures {
 /// mean.
 fn mean(values: impl Iterator<Item = u64>) -> Option<f64> {
     let (sum, n) = values.fold((0u128, 0u64), |(s, n), v| (s + u128::from(v), n + 1));
-    (n > 0).then(|| sum as f64 / n as f64)
+    (n > 0).then_some(sum as f64 / n as f64)
 }
 
 /// Why a window that was not `measured` gives no figure, in the closed
