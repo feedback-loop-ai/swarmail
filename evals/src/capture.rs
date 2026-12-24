@@ -648,13 +648,16 @@ mod tests {
         }
     }
 
-    /// A stand-in for Swarmail's `/mcp` that answers `ok` and counts.
+    /// A stand-in for Swarmail's `/mcp` that reads the whole request, as
+    /// Swarmail does, then answers `ok` and counts. An answer sent before
+    /// the body is read lets the connection close under a large upload, and
+    /// the forwarder then rightly reports `502` (#510).
     async fn upstream() -> (SocketAddr, Arc<AtomicUsize>) {
         let hits = Arc::new(AtomicUsize::new(0));
         let counted = hits.clone();
         let app = axum::Router::new().route(
             "/mcp",
-            axum::routing::any(move || {
+            axum::routing::any(move |_whole: Bytes| {
                 counted.fetch_add(1, Ordering::SeqCst);
                 async { "ok" }
             }),
