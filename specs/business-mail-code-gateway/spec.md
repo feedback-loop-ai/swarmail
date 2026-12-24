@@ -1,0 +1,71 @@
+# Business-mail code-only gateway
+
+Issues [#447](https://github.com/feedback-loop-ai/swarmail/issues/447) and
+[#448](https://github.com/feedback-loop-ai/swarmail/issues/448) · Baseline `80a5585c` · Draft
+
+Decision: 0160 — [Code-only gateway](../../docs/decisions/0160-business-mail-code-gateway.md)
+(proposed; only the operator accepts).
+
+## What and why
+
+An agent often needs one login code and nothing else from a mailbox. The gateway stands in front of
+an unmodified Swarmail. It checks a signed Handfest permission on every read and every delivery, and
+hands over the code alone. All mail and keys in this slice are synthetic, and all listeners are on
+loopback.
+
+## Requirements
+
+- **G-01 Whole answer.** A permitted read answers with the message ID and one code. Nothing else of
+  the message, of Swarmail's reply or of the permission is in the answer.
+- **G-02 The code.** The code is one that Swarmail stored at ingest: 4 to 10 ASCII digits. The
+  gateway extracts nothing itself. It gives a code only if the message has exactly one distinct code.
+- **G-03 One refusal.** A wrong signer, actor or mailbox, a widened permission, an ended or revoked
+  permission, a used-up limit, an unknown message, a message of another mailbox, and a message with
+  no code or several codes all give the same answer, byte for byte. The records tell them apart.
+- **G-04 Outage.** If Swarmail or the ledger cannot answer, the gateway says `unavailable` and
+  gives no code. A request it cannot parse is a `bad_request`, before any permission is judged.
+- **G-05 Identity.** The caller and its signing root come from the gateway's configuration and the
+  authenticated connection. No name in a request, a mail header or a mail body sets them.
+- **G-06 Narrowing.** A permission can be passed on with less authority. A child that adds a
+  mailbox, an action, time or uses is refused.
+- **G-07 Wait.** A wait is registered before the first look at the mailbox, so a message that
+  arrives in between is not lost. Permission is judged again for each message.
+- **G-08 Revocation of a wait.** After a revocation is stored, no later message is handed over. The
+  wait ends within the configured maximum revocation age, also if no mail arrives.
+- **G-09 Records.** Each decision, permitted or refused, leaves one Handfest record. No record or
+  log line holds a code, a subject, an address from a message or a body.
+- **G-10 Both interfaces.** REST and MCP give the same decisions through one shared path. The
+  gateway offers a read and a wait. It has no list, search, link, body, export or send.
+- **G-11 The only way in.** The agent of the test can reach the gateway and not Swarmail. A test
+  shows that Swarmail's ports refuse it, and that the same request from outside its confinement
+  succeeds, so the refusal is not a broken test.
+- **G-12 Unmodified Swarmail.** No file under `src/` changes, and neither does Swarmail's
+  `Cargo.toml` or `Cargo.lock`. The gateway uses published interfaces only.
+
+## What this does not show
+
+- That a code is genuine, current or unused. The signed-fact contract of #447 answers who attested a
+  code. The gateway does not repeat that check, and says only what Swarmail stored.
+- That an agent with another way to Swarmail is limited. Swarmail does not authenticate callers.
+- Anything about real mailboxes, or the rest of the mail profile `mail.access.v1`.
+- That timing hides everything. A slow reply can hint at how much mail there is.
+
+## Acceptance
+
+- [ ] Every requirement has a test that fails when the gateway is changed to break it.
+- [ ] The Handfest mail cases that concern codes alone run against the gateway, with the cases left
+  out listed and a reason for each.
+- [ ] Witness strings in the sender, subject, text, HTML, links, headers and attachments of each
+  message appear in no answer, record or log.
+- [ ] Swarmail's own gates and the gateway's `fmt`, `clippy`, tests and license check pass.
+
+## Open points
+
+1. **Dependency.** The Handfest crates are new dependencies of the separate workspace. The operator
+   confirms them by name and pinned commit.
+2. **Confinement for G-11.** A network namespace needs rights that CI may not give. If it does not,
+   the test must be reported as not run there, never as passed.
+3. **Code format.** Handfest's mail cases allow letters and 12 characters. Swarmail stores digits
+   alone, so cases with other codes are left out and listed.
+4. **How arrivals are observed.** Swarmail's waits return on an existing match, so a wait must not
+   hand over the same message twice, nor miss the second of two that arrive together.
