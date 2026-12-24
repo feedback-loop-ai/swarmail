@@ -26,6 +26,14 @@
 //! modes), which pulls the ratio toward 1: the margin is a looser bound on
 //! server cost than it reads, and on hosts with more than `SESSIONS` usable
 //! cores the gate itself is never reached here.
+//!
+//! Placement (Linux): the test first narrows its own process to CPUs that
+//! share one L3 cache. Spread over several, the threads pay to move shared
+//! lines between caches, memory mode more than data-file mode (whose threads
+//! often wait for the disk), and the ratio then measures the host's layout:
+//! under coverage instrumentation, whose counters are shared lines, one
+//! unchanged binary measured 1.04-1.08 inside one L3 group and 1.27-1.46
+//! across several (#510). The margin is the same on every host.
 
 mod common;
 
@@ -153,6 +161,50 @@ fn run(server_rt: &tokio::runtime::Runtime, data_file: Option<std::path::PathBuf
     spent * 1000.0 / MAILS as f64
 }
 
+/// The CPUs named by a kernel CPU list such as `8-11,72-75`.
+#[cfg(target_os = "linux")]
+fn cpu_list(text: &str) -> Option<Vec<usize>> {
+    let mut cpus = Vec::new();
+    for part in text.trim().split(',') {
+        let (first, last) = part.split_once('-').unwrap_or((part, part));
+        cpus.extend(first.parse::<usize>().ok()?..=last.parse().ok()?);
+    }
+    Some(cpus)
+}
+
+/// Narrow the calling thread, and so every thread it starts later, to the
+/// allowed CPUs that share an L3 cache with the one it runs on. Returns the
+/// CPUs kept, or `None` with nothing changed where the kernel does not say
+/// what is shared, or where fewer than three CPUs would be left for the
+/// client and the server's two workers.
+#[cfg(target_os = "linux")]
+fn stay_in_one_l3() -> Option<Vec<usize>> {
+    let size = std::mem::size_of::<libc::cpu_set_t>();
+    let mut allowed: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    if unsafe { libc::sched_getaffinity(0, size, &mut allowed) } != 0 {
+        return None;
+    }
+    let here = usize::try_from(unsafe { libc::sched_getcpu() }).ok()?;
+    let shared = std::fs::read_to_string(format!(
+        "/sys/devices/system/cpu/cpu{here}/cache/index3/shared_cpu_list"
+    ))
+    .ok()?;
+    let kept: Vec<usize> = cpu_list(&shared)?
+        .into_iter()
+        .filter(|&cpu| {
+            cpu < libc::CPU_SETSIZE as usize && unsafe { libc::CPU_ISSET(cpu, &allowed) }
+        })
+        .collect();
+    if kept.len() < 3 {
+        return None;
+    }
+    let mut narrowed: libc::cpu_set_t = unsafe { std::mem::zeroed() };
+    for &cpu in &kept {
+        unsafe { libc::CPU_SET(cpu, &mut narrowed) };
+    }
+    (unsafe { libc::sched_setaffinity(0, size, &narrowed) } == 0).then_some(kept)
+}
+
 fn median(mut values: Vec<f64>) -> f64 {
     values.sort_by(|a, b| a.partial_cmp(b).unwrap());
     values[values.len() / 2]
@@ -160,6 +212,9 @@ fn median(mut values: Vec<f64>) -> f64 {
 
 #[test]
 fn concurrent_memory_ingest_costs_no_more_cpu_per_mail_than_data_file_ingest() {
+    // Before the runtimes exist: their threads inherit it.
+    #[cfg(target_os = "linux")]
+    println!("cpus sharing one L3: {:?}", stay_in_one_l3());
     let server_rt = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
