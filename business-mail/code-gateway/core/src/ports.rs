@@ -21,7 +21,8 @@ impl fmt::Debug for Connection {
     }
 }
 
-/// The product behind an interface could not answer. The cause belongs in the adapter's own log.
+/// The product behind an interface could not answer, or gave no usable answer in time. The cause
+/// belongs in the adapter's own log.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Down;
 
@@ -41,7 +42,8 @@ pub enum Judged<T> {
 /// - The hand-over runs at most once, only on a permit, and only after the decision is recorded.
 /// - `open` runs at most once. If it gives nothing, the call is refused.
 /// - Every refusal is recorded too.
-/// - [`Down`] means that no decision is known to be recorded. The hand-over has not run.
+/// - [`Down`] means that the hand-over has not run. Whether a decision is recorded, and a use
+///   charged, is then unknown.
 pub trait Authority {
     /// Names one registered wait.
     type Wait: Copy + Eq;
@@ -77,7 +79,8 @@ pub trait Authority {
     /// it at least once in each maximum revocation age.
     fn check(&mut self) -> Result<(), Down>;
 
-    /// Ends a wait that is no longer needed. It is not an error if it has ended before.
+    /// Ends a wait that is no longer needed. The core calls it for every wait that it registered. It
+    /// is not an error if the wait has ended before.
     fn end(&mut self, wait: Self::Wait);
 }
 

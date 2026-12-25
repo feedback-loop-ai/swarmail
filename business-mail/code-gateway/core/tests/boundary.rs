@@ -27,6 +27,21 @@ fn the_core_depends_on_no_other_crate() {
     );
 }
 
+/// The adapter of the authority alone knows Handfest, and the adapter of the mailbox alone has a client.
+#[test]
+fn each_product_is_behind_its_one_adapter() {
+    let reaches = |package, wanted: &str| {
+        let names = tree(package, "normal,build");
+        names.iter().any(|name| name.starts_with(wanted))
+    };
+    let (authority, mailbox) = (
+        "code-gateway-authority-handfest",
+        "code-gateway-mailbox-swarmail",
+    );
+    assert!(reaches(authority, "handfest-") && !reaches(authority, "reqwest"));
+    assert!(reaches(mailbox, "reqwest") && !reaches(mailbox, "handfest-"));
+}
+
 #[test]
 fn the_check_would_see_a_dependency() {
     let names = tree("code-gateway-core", "all");
