@@ -23,7 +23,9 @@ loopback.
   permission, a used-up limit, an unknown message, a message of another mailbox, and a message with
   no code or several codes all give the same answer, byte for byte. The records tell them apart.
 - **G-04 Outage.** If Swarmail or the ledger cannot answer, the gateway says `unavailable` and
-  gives no code. A request it cannot parse is a `bad_request`, before any permission is judged.
+  gives no code. A request it cannot parse is a `bad_request`, before any permission is judged. If
+  the ledger fails while a message is offered to a wait, the wait says nothing then and goes on
+  without that message. An answer at that moment would tell that a message has come.
 - **G-05 Identity.** The caller and its signing root come from the gateway's configuration and the
   authenticated connection. No name in a request, a mail header or a mail body sets them.
 - **G-06 Narrowing.** A permission can be passed on with less authority. A child that adds a
@@ -77,12 +79,14 @@ use both have to pass it.
 - Anything about real mailboxes, or the rest of the mail profile `mail.access.v1`.
 - That a wait gives only what was sent after it opened. Mail takes time, and Swarmail shows a message
   a moment after it took it. A code that was on its way when the wait opened counts as the next one.
+- That a wait which ends has missed nothing. A message that came while the ledger failed is passed
+  by, and the wait can still end normally.
 - That timing hides everything. A slow reply can hint at how much mail there is.
 
 ## Acceptance
 
 - [ ] Every requirement has a test that fails when the gateway is changed to break it.
-- [ ] The Handfest mail cases that concern codes alone run against the gateway, with the cases left
+- [x] The Handfest mail cases that concern codes alone run against the gateway, with the cases left
   out listed and a reason for each.
 - [x] Witness strings in the sender, subject, text, HTML, links, headers and attachments of each
   message appear in no answer, record or log.
@@ -98,6 +102,6 @@ use both have to pass it.
 2. **Confinement for G-11.** A network namespace needs rights that CI may not give. If it does not,
    the test must be reported as not run there, never as passed.
 3. **Code format.** Handfest's mail cases allow letters and 12 characters. Swarmail stores digits
-   alone, so cases with other codes are left out and listed.
+   alone, so cases with other codes are left out. `left-out.md` beside the cases lists all of them.
 4. **How arrivals are observed.** Swarmail's waits return on an existing match, so a wait must not
    hand over the same message twice, nor miss the second of two that arrive together.

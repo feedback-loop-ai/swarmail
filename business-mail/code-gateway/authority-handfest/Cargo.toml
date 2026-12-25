@@ -19,6 +19,7 @@ serde_json.workspace = true
 [dev-dependencies]
 code-gateway-contract.workspace = true
 code-gateway-testkit.workspace = true
+serde.workspace = true
 
 [lints]
 workspace = true

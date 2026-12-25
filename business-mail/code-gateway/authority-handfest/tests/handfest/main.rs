@@ -2,6 +2,7 @@
 
 #[cfg(target_os = "linux")]
 mod full_disk;
+mod mail_cases;
 
 use code_gateway_contract::{AuthorityWorld, authority_contract};
 use code_gateway_core::{Authority, Connection, Down, Judged, MailboxName, MessageId};

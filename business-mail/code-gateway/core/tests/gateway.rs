@@ -286,15 +286,17 @@ fn a_wait_survives_an_outage_of_the_mail_server() {
 }
 
 #[test]
-fn a_wait_whose_judgment_fails_is_answered_once() {
+fn a_wait_whose_judgment_fails_says_nothing_and_goes_on() {
     let mut world = world();
     let caller = world.caller("alpha", 5);
     let wait = world.wait(&caller, "alpha");
     world.authority.set_down(true);
     world.mail.accept("alpha", &["3333"]);
-    assert_eq!(world.tick(1), [(wait, Answer::Unavailable)]);
+    assert_eq!(world.tick(1), []);
     world.authority.set_down(false);
-    assert_eq!(world.tick(10), []);
+    assert_eq!(world.tick(2), []);
+    let next = world.mail.accept("alpha", &["4444"]);
+    assert_eq!(world.tick(3), [(wait, code(&next, "4444"))]);
 }
 
 #[test]

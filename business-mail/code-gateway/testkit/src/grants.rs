@@ -21,7 +21,7 @@ use tempfile::TempDir;
 
 pub const START: i64 = 1_795_600_000;
 const VALID_FROM: i64 = 1_700_000_000;
-const VALID_UNTIL: i64 = 4_000_000_000;
+pub const VALID_UNTIL: i64 = 4_000_000_000;
 
 /// Each party has one key, made from its number.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -30,6 +30,10 @@ pub enum Party {
     Agent,
     Helper,
     Stranger,
+    /// The owner of another mailbox, where a policy names one.
+    Neighbour,
+    /// An agent that nobody gives anything.
+    Other,
 }
 
 impl Party {
@@ -44,13 +48,15 @@ impl Party {
             Self::Agent => "agent",
             Self::Helper => "helper",
             Self::Stranger => "stranger",
+            Self::Neighbour => "neighbour",
+            Self::Other => "other",
         }
     }
 
     fn kind(self) -> &'static str {
         match self {
-            Self::Owner | Self::Stranger => "org",
-            Self::Agent | Self::Helper => "agent",
+            Self::Owner | Self::Stranger | Self::Neighbour => "org",
+            Self::Agent | Self::Helper | Self::Other => "agent",
         }
     }
 }
@@ -104,7 +110,7 @@ impl World {
 
     pub fn settings(&self) -> Settings {
         let policy = TrustPolicy::from_json_bytes(policy().as_bytes()).expect("a policy");
-        let callers = [Party::Agent, Party::Helper].map(|party| {
+        let callers = [Party::Agent, Party::Helper, Party::Other].map(|party| {
             let caller = Caller {
                 actor_key: party.key().key_id(),
                 tenant: None,
@@ -158,6 +164,26 @@ impl World {
 
     pub fn child(&self, chain: &[SignedMandate], terms: &str) -> Vec<SignedMandate> {
         self.grant(chain, (Party::Agent, Party::Helper), terms, VALID_UNTIL)
+    }
+
+    /// Records that the party who gave a grant takes it back from this time on.
+    pub fn revoke_grant(&self, by: Party, grant: &SignedMandate, effective: i64) {
+        let kind = match by.kind() {
+            "org" => ActorKind::Org,
+            _ => ActorKind::Agent,
+        };
+        let actor = ActorDecl::new(kind, by.name(), by.key().key_id(), [].into());
+        let id = MandateId::sha256(grant.canonical_words.as_bytes());
+        let target = RevocationTarget::Mandate(id);
+        let ast = RevocationAst::new(actor.expect("an actor"), target, effective, None);
+        let words = render_canonical_revocation(&ast.expect("a revocation"));
+        let (key, anchor) = (by.key(), "local-ed25519");
+        let signed = sign_revocation_with(&key, &words, anchor, VALID_FROM, VALID_UNTIL);
+        let signed = signed.expect("a signature");
+        let verified = verify_revocation(&signed).expect("a valid signature");
+        let mut ledger = SqliteLedger::open(self.path()).expect("the ledger");
+        let recorded = ledger.record_revocation(&verified, &signed.signature_hex);
+        recorded.expect("recorded");
     }
 
     pub fn receipts(&self) -> usize {
@@ -216,24 +242,7 @@ impl AuthorityWorld for World {
     fn revoke(&self, connection: &Connection) {
         let chain: Vec<SignedMandate> =
             serde_json::from_str(&connection.permission).expect("grants");
-        let owner = Party::Owner;
-        let by = ActorDecl::new(
-            ActorKind::Org,
-            owner.name(),
-            owner.key().key_id(),
-            [].into(),
-        );
-        let id = MandateId::sha256(chain[0].canonical_words.as_bytes());
-        let target = RevocationTarget::Mandate(id);
-        let ast = RevocationAst::new(by.expect("an actor"), target, self.time.now_unix(), None);
-        let words = render_canonical_revocation(&ast.expect("a revocation"));
-        let (key, anchor) = (owner.key(), "local-ed25519");
-        let signed = sign_revocation_with(&key, &words, anchor, VALID_FROM, VALID_UNTIL);
-        let signed = signed.expect("a signature");
-        let verified = verify_revocation(&signed).expect("a valid signature");
-        let mut ledger = SqliteLedger::open(self.path()).expect("the ledger");
-        let recorded = ledger.record_revocation(&verified, &signed.signature_hex);
-        recorded.expect("recorded");
+        self.revoke_grant(Party::Owner, &chain[0], self.time.now_unix());
     }
 
     fn records(&self) -> usize {

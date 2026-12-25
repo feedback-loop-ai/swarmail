@@ -141,6 +141,7 @@ dependencies = [
  "handfest-core",
  "handfest-ledger",
  "handfest-pep",
+ "serde",
  "serde_json",
 ]
 

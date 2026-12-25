@@ -248,12 +248,10 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
                     .deliver(registered, &message, open, hand_over)
                 {
                     Ok(Judged::HandedOver(())) => self.close(id),
-                    Ok(Judged::Refused) => {}
-                    // Whether this use was charged is unknown, so it is not tried again.
-                    Err(Down) => {
-                        outlet.send(id, Answer::Unavailable);
-                        self.close(id);
-                    }
+                    // An answer now would tell a caller that a message with a code has come, although
+                    // nobody has judged whether it may know. The wait goes on without this message:
+                    // whether its use was charged is unknown, so it is not tried again.
+                    Ok(Judged::Refused) | Err(Down) => {}
                 }
             }
         }
