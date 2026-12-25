@@ -102,6 +102,10 @@ impl Gateway {
         let _ = self.child.wait();
     }
 
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
+
     /// Everything that it wrote after its first line.
     pub fn log(&self) -> String {
         fs::read_to_string(&self.log).expect("a log")

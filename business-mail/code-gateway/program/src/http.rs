@@ -34,12 +34,20 @@ type Shared = Arc<App>;
 
 pub fn router(app: App) -> Router {
     Router::new()
-        .route("/v1/mailboxes/{mailbox}/messages/{message}/code", get(read))
+        .route(
+            "/v1/mailboxes/{mailbox}/messages/{message}/code",
+            get(read).head(no_head),
+        )
         .route("/v1/mailboxes/{mailbox}/wait", post(wait))
         .route("/mcp", post(mcp::serve))
         .fallback(|| async { StatusCode::NOT_FOUND })
         .layer(DefaultBodyLimit::max(MAX_BODY))
         .with_state(Arc::new(app))
+}
+
+/// Without this a `HEAD` would run the read, use up the permission and give no code.
+async fn no_head() -> impl IntoResponse {
+    (StatusCode::METHOD_NOT_ALLOWED, [(header::ALLOW, "GET")])
 }
 
 /// A caller whose token is right. The body of a request is read after this.

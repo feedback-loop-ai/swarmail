@@ -10,7 +10,9 @@ use axum::extract::State;
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use code_gateway_core::{Answer, Connection};
+use serde::de::IgnoredAny;
 use serde::{Deserialize, Deserializer};
+use serde_json::value::RawValue;
 use serde_json::{Value, json};
 
 use crate::http::{App, By, body};
@@ -24,14 +26,29 @@ const INVALID_PARAMS: i64 = -32602;
 const PARSE_ERROR: i64 = -32700;
 
 #[derive(Deserialize)]
-struct Message {
+struct Message<'a> {
     jsonrpc: String,
     /// None in a notification alone. A null is an ID, and not an accepted one.
     #[serde(default, deserialize_with = "present")]
     id: Option<Value>,
     method: String,
-    #[serde(default)]
-    params: Value,
+    #[serde(borrow)]
+    params: Option<&'a RawValue>,
+}
+
+/// The parameters of a call. A client may add others, such as `_meta`.
+#[derive(Deserialize)]
+struct Call<'a> {
+    name: String,
+    #[serde(borrow)]
+    arguments: Option<&'a RawValue>,
+}
+
+/// Reads one JSON object. The derived readers would take a list of the values as well.
+fn object<'a, T: Deserialize<'a>>(text: &'a str) -> Option<T> {
+    let text = text.trim_ascii_start();
+    text.starts_with('{')
+        .then(|| serde_json::from_str(text).ok())?
 }
 
 fn present<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<Value>, D::Error> {
@@ -53,10 +70,11 @@ struct WaitArguments {
 }
 
 pub async fn serve(State(app): State<Arc<App>>, By(connection): By, text: Bytes) -> Response {
-    let Ok(value) = serde_json::from_slice::<Value>(&text) else {
+    let text = str::from_utf8(&text).unwrap_or_default();
+    if serde_json::from_str::<IgnoredAny>(text).is_err() {
         return failed(&Value::Null, PARSE_ERROR, "not JSON");
-    };
-    let message = serde_json::from_value::<Message>(value).ok();
+    }
+    let message = object::<Message>(text);
     let Some(message) = message.filter(|message| message.jsonrpc == "2.0") else {
         return failed(
             &Value::Null,
@@ -75,11 +93,12 @@ pub async fn serve(State(app): State<Arc<App>>, By(connection): By, text: Bytes)
             "the id is no string or number",
         );
     }
+    let params = message.params.map_or("{}", RawValue::get);
     let result = match message.method.as_str() {
-        "initialize" => initialize(&message.params),
+        "initialize" => initialize(params),
         "ping" => json!({}),
         "tools/list" => json!({"tools": tools()}),
-        "tools/call" => match call(&app.line, connection, &message.params).await {
+        "tools/call" => match call(&app.line, connection, params).await {
             Some(answer) => shown(&answer),
             None => return failed(&id, INVALID_PARAMS, "no such tool"),
         },
@@ -88,7 +107,8 @@ pub async fn serve(State(app): State<Arc<App>>, By(connection): By, text: Bytes)
     reply(&json!({"jsonrpc": "2.0", "id": id, "result": result}))
 }
 
-fn initialize(params: &Value) -> Value {
+fn initialize(params: &str) -> Value {
+    let params: Value = serde_json::from_str(params).unwrap_or_default();
     let asked = params["protocolVersion"].as_str();
     let known = VERSIONS.iter().find(|version| asked == Some(version));
     json!({
@@ -99,20 +119,19 @@ fn initialize(params: &Value) -> Value {
 }
 
 /// Runs one tool, or gives none if there is no tool with this name.
-async fn call(line: &Line, connection: Connection, params: &Value) -> Option<Answer> {
-    let arguments = params["arguments"].clone();
-    let asked = match params["name"].as_str()? {
-        "read_code" => serde_json::from_value(arguments)
+async fn call(line: &Line, connection: Connection, params: &str) -> Option<Answer> {
+    let Call { name, arguments } = object(params)?;
+    let arguments = arguments.map_or("{}", RawValue::get);
+    let asked = match name.as_str() {
+        "read_code" => object(arguments)
             .map(|ReadArguments { mailbox, message }| Asked::Read { mailbox, message }),
-        "wait_for_code" => {
-            serde_json::from_value(arguments).map(|terms: WaitArguments| Asked::Wait {
-                mailbox: terms.mailbox,
-                timeout: Duration::from_secs(terms.timeout_seconds),
-            })
-        }
+        "wait_for_code" => object(arguments).map(|terms: WaitArguments| Asked::Wait {
+            mailbox: terms.mailbox,
+            timeout: Duration::from_secs(terms.timeout_seconds),
+        }),
         _ => return None,
     };
-    let Ok(asked) = asked else {
+    let Some(asked) = asked else {
         return Some(Answer::BadRequest);
     };
     Some(line.ask(connection, asked).await)

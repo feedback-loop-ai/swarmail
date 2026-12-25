@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 use std::convert::Infallible;
 use std::error::Error;
+use std::fmt::Display;
 use std::fs::File;
 use std::io::Read;
 use std::path::PathBuf;
@@ -21,11 +22,12 @@ use handfest_core::receipt::EvidenceBlinding;
 use handfest_core::trust::TrustBinding;
 use handfest_ledger::{LedgerError, SqliteLedger};
 use handfest_pep::{
-    Attempt, Clock, Event, FactProvider, FactQuery, FactsUnavailable, GateCall, GateOutcome,
-    MonotonicClock, NotAttempted, NotRegistered, Operation, Outcome, Registering, ResourceGate,
-    ServerRevocations, ViewUnavailable, WaitGate, Withholding, verify_mandate_envelopes,
+    Attempt, Clock, EndCause, Event, FactProvider, FactQuery, FactsUnavailable, GateCall,
+    GateOutcome, MonotonicClock, NotAttempted, NotRegistered, Operation, Outcome, Registering,
+    ResourceGate, ServerRevocations, ViewUnavailable, WaitGate, WaitLimits, Withholding,
+    verify_mandate_envelopes,
 };
-pub use handfest_pep::{Caller, RegistrationId, WaitLimits};
+pub use handfest_pep::{Caller, RegistrationId};
 
 /// The definition that every accepted grant pins by its digest. It has one action.
 pub const DEFINITION: &[u8] = include_bytes!("mail-code-v1.json");
@@ -46,19 +48,41 @@ pub struct Settings {
     pub policy: TrustBinding,
     /// The signing identity of each caller, by its name in the gateway's configuration.
     pub callers: BTreeMap<String, Caller>,
-    pub limits: WaitLimits,
+    pub limits: Bounds,
 }
+
+/// The bounds of waits. None may be zero.
+#[derive(Debug, Clone, Copy)]
+pub struct Bounds {
+    pub max_open: usize,
+    pub max_open_per_caller: usize,
+    pub max_lifetime_seconds: u64,
+    pub max_revocation_age_seconds: u64,
+}
+
+/// An open wait, until [`Authority::end`]. The gate may have ended it before.
+struct Watched {
+    caller: String,
+    /// The ID that stands for all messages of the mailbox.
+    messages: String,
+}
+
+/// Is told of failures.
+pub type Log = Box<dyn FnMut(&dyn Display)>;
 
 /// Judges with Handfest.
 pub struct HandfestAuthority<C, M> {
     callers: BTreeMap<String, Caller>,
     reads: ResourceGate<Ledger, C>,
     waits: WaitGate<Ledger, C, M>,
-    /// The watched ID of each wait until [`Authority::end`]. The gate may have ended it before.
-    watched: BTreeMap<RegistrationId, String>,
+    limits: Bounds,
+    watched: BTreeMap<RegistrationId, Watched>,
+    /// The wall clock went back and the gate ended every wait. It opens none until the clock has
+    /// passed the old time.
+    clock_went_back: bool,
     random: File,
-    /// Is told of each failure of the ledger. None holds anything of a request or a message.
-    log: Box<dyn FnMut(&LedgerError)>,
+    /// Is told of each failure. None holds anything of a request or a message.
+    log: Log,
 }
 
 /// The reference to [`DEFINITION`], which a grant names in its `PROFILE` line.
@@ -75,24 +99,31 @@ pub fn definition() -> ProfileRef {
 impl<C: Clock + Clone, M: MonotonicClock> HandfestAuthority<C, M> {
     /// # Errors
     ///
-    /// The ledger cannot be opened, or the system gives no random numbers.
+    /// A limit is zero, the ledger cannot be opened, or the system gives no random numbers.
     pub fn open(
         settings: Settings,
         (clock, monotonic): (C, M),
-        log: Box<dyn FnMut(&LedgerError)>,
+        log: Log,
     ) -> Result<Self, Box<dyn Error>> {
+        let limits = settings.limits;
+        let (all, each) = (limits.max_open, limits.max_open_per_caller);
+        let bounds = WaitLimits::new(all, each, limits.max_lifetime_seconds)
+            .and_then(|bounds| bounds.with_max_revocation_age(limits.max_revocation_age_seconds))
+            .map_err(|error| format!("the limits of waits: {error}"))?;
         let reads = resource_gate(&settings, clock.clone())?;
         let waits = WaitGate::new(
             resource_gate(&settings, clock)?,
             monotonic,
-            settings.limits,
+            bounds,
             ServerRevocations::StoredOnly,
         );
         Ok(Self {
             callers: settings.callers,
             reads,
             waits,
+            limits,
             watched: BTreeMap::new(),
+            clock_went_back: false,
             random: File::open("/dev/urandom")?,
             log,
         })
@@ -108,6 +139,23 @@ impl<C: Clock + Clone, M: MonotonicClock> HandfestAuthority<C, M> {
     fn down(&mut self, error: &LedgerError) -> Down {
         (self.log)(error);
         Down
+    }
+
+    /// The first time after the clock went back, says so.
+    fn clock_went_back(&mut self) -> Down {
+        if !std::mem::replace(&mut self.clock_went_back, true) {
+            (self.log)(&"the clock went back: every wait has ended");
+        }
+        Down
+    }
+
+    /// Whether this caller may hold one more wait. A place is taken until the gateway ends the wait.
+    /// The gate frees it as soon as it ends one, and a caller whose limit is used up could see by
+    /// that that a message with a code has come.
+    fn has_room(&self, caller: &str) -> bool {
+        let of_caller = self.watched.values().filter(|wait| wait.caller == caller);
+        self.watched.len() < self.limits.max_open
+            && of_caller.count() < self.limits.max_open_per_caller
     }
 
     /// Records that the permission does not verify.
@@ -158,6 +206,9 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
         mailbox: &MailboxName,
     ) -> Result<Judged<RegistrationId>, Down> {
         let caller = self.caller(connection)?;
+        if !self.has_room(&connection.caller) {
+            return Err(Down);
+        }
         // An ID that ends in a slash stands for all messages below it.
         let operation = operation(messages_of(mailbox));
         let Some(chain) = verified(&connection.permission) else {
@@ -171,15 +222,20 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
         });
         match outcome {
             Ok(id) => {
-                self.watched.insert(id, operation.resource_id);
+                self.clock_went_back = false;
+                let wait = Watched {
+                    caller: connection.caller.clone(),
+                    messages: operation.resource_id,
+                };
+                self.watched.insert(id, wait);
                 Ok(Judged::HandedOver(id))
             }
             Err(NotRegistered::Refused(_)) => Ok(Judged::Refused),
             Err(NotRegistered::LedgerUnknown(error)) => Err(self.down(&error)),
+            Err(NotRegistered::ClockWentBack) => Err(self.clock_went_back()),
             // The permission was not judged and nothing is recorded, so this is no refusal.
             Err(
-                NotRegistered::ClockWentBack
-                | NotRegistered::TooManyOpen
+                NotRegistered::TooManyOpen
                 | NotRegistered::TooManyForCaller
                 | NotRegistered::Revocations(_),
             ) => Err(Down),
@@ -197,7 +253,7 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
             return Ok(Judged::Refused);
         };
         let event = Event {
-            resource_id: &(watched.clone() + message.as_str()),
+            resource_id: &(watched.messages.clone() + message.as_str()),
             blinding: blinding(&mut self.random),
         };
         let view = |_: &Operation| View::open(open);
@@ -208,17 +264,17 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
             Outcome::Used { used: Ok(used), .. } => Ok(Judged::HandedOver(used)),
             Outcome::Refused(_) => Ok(Judged::Refused),
             Outcome::NotAttempted(cause) => match cause {
-                NotAttempted::NotOpen
-                | NotAttempted::Lapsed
-                | NotAttempted::ClockWentBack
-                | NotAttempted::Unwatched => Ok(Judged::Refused),
+                NotAttempted::NotOpen | NotAttempted::Lapsed | NotAttempted::Unwatched => {
+                    Ok(Judged::Refused)
+                }
+                NotAttempted::ClockWentBack => Err(self.clock_went_back()),
                 NotAttempted::Revocations(_) => Err(Down),
             },
             Outcome::Withheld { cause, .. } => match cause {
-                Withholding::Cancelled
-                | Withholding::ClockWentBack
-                | Withholding::Lapsed
-                | Withholding::Judgment(_) => Ok(Judged::Refused),
+                Withholding::ClockWentBack => Err(self.clock_went_back()),
+                Withholding::Cancelled | Withholding::Lapsed | Withholding::Judgment(_) => {
+                    Ok(Judged::Refused)
+                }
                 // The use is charged and the message is lost to this wait. Only a caller with a
                 // permit gets here, so saying so tells nobody of a message they may not know of.
                 Withholding::StaleSourceReading
@@ -232,9 +288,15 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
     fn check(&mut self) -> Result<(), Down> {
         let random = &mut self.random;
         let report = self.waits.check(|_| blinding(random));
-        report
-            .ledger_failure
-            .map_or(Ok(()), |error| Err(self.down(&error)))
+        let mut causes = report.ended.iter().map(|ended| &ended.cause);
+        if causes.any(|cause| matches!(cause, EndCause::ClockWentBack)) {
+            self.clock_went_back();
+        }
+        match report.ledger_failure {
+            Some(error) => Err(self.down(&error)),
+            None if self.clock_went_back => Err(Down),
+            None => Ok(()),
+        }
     }
 
     fn end(&mut self, wait: RegistrationId) {

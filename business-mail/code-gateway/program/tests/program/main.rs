@@ -3,6 +3,7 @@
 
 #[cfg(target_os = "linux")]
 mod confined;
+mod pressure;
 mod setup;
 
 use std::fs;
@@ -207,6 +208,24 @@ fn a_request_without_an_accepted_form_is_judged_by_nobody() {
             "{tool} {arguments}"
         );
     }
+    // A list of the values, or a member that is there twice.
+    let object = format!(r#"{{"mailbox":"alpha","message":"{id}"}}"#);
+    let list = format!(r#"["alpha","{id}"]"#);
+    let twice = format!(r#"{{"mailbox":"bravo","mailbox":"alpha","message":"{id}"}}"#);
+    for arguments in [&list, &twice] {
+        let params = format!(r#"{{"name":"read_code","arguments":{arguments}}}"#);
+        let call = format!(r#"{{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{params}}}"#);
+        let reply = gateway.rpc(&by, &call).body;
+        assert!(reply.contains("bad_request"), "{arguments}: {reply}");
+    }
+    let params = format!(r#"{{"name":"read_code","arguments":{object}}}"#);
+    for call in [
+        format!(r#"["2.0",1,"tools/call",{params}]"#),
+        format!(r#"{{"jsonrpc":"2.0","id":1,"id":2,"method":"tools/call","params":{params}}}"#),
+    ] {
+        let reply = gateway.rpc(&by, &call).body;
+        assert!(reply.contains("-32600"), "{call}: {reply}");
+    }
     assert_eq!(world.records(), 0);
 }
 
@@ -398,7 +417,7 @@ fn an_idle_wait_is_ended_within_the_revocation_age() {
         swarmail: _running,
         world,
     } = setup_with(|configuration| {
-        configuration["max_revocation_age_seconds"] = json!(2);
+        configuration["max_revocation_age_seconds"] = json!(4);
     });
     let by = alpha(&world, 9);
     during(

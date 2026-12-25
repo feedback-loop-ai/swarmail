@@ -54,8 +54,7 @@ impl World {
     fn start(&mut self, caller: &Connection, mailbox: &str, seconds: u64) -> WaitStart {
         let timeout = Duration::from_secs(seconds);
         let request = WaitRequest { mailbox, timeout };
-        self.gateway
-            .wait(caller, request, Duration::ZERO, &mut self.sent)
+        self.gateway.wait(caller, request, Duration::ZERO)
     }
 
     fn wait(&mut self, caller: &Connection, mailbox: &str) -> WaitId {
@@ -67,7 +66,7 @@ impl World {
 
     fn tick(&mut self, seconds: u64) -> Vec<(WaitId, Answer)> {
         let now = Duration::from_secs(seconds);
-        self.gateway.tick(now, &mut self.sent);
+        while self.gateway.tick(now, &mut self.sent) {}
         std::mem::take(&mut self.sent.0)
     }
 }
@@ -238,8 +237,7 @@ fn a_later_wait_does_not_get_an_earlier_message() {
     let first = world.wait(&caller, "alpha");
     let message = world.mail.accept("alpha", &["3333"]);
     let second = world.wait(&caller, "alpha");
-    let sent = std::mem::take(&mut world.sent.0);
-    assert_eq!(sent, [(first, code(&message, "3333"))]);
+    assert_eq!(world.tick(1), [(first, code(&message, "3333"))]);
     assert_eq!(world.tick(10), [(second, Answer::Ended)]);
 }
 
@@ -255,6 +253,38 @@ fn a_wait_that_opens_while_a_message_is_pending_does_not_get_it() {
     world.mail.set_unreadable(false);
     assert_eq!(world.tick(2), [(first, code(&message, "3333"))]);
     assert_eq!(world.tick(10), [(second, Answer::Ended)]);
+}
+
+#[test]
+fn much_mail_is_offered_one_message_at_a_time() {
+    let mut world = world();
+    let caller = world.caller("alpha", 5);
+    let wait = world.wait(&caller, "alpha");
+    world.mail.accept("alpha", &[]);
+    world.mail.accept("bravo", &["1111"]);
+    let message = world.mail.accept("alpha", &["3333"]);
+    let now = Duration::from_secs(1);
+    assert!(world.gateway.tick(now, &mut world.sent));
+    assert_eq!(world.sent.0, []);
+    assert!(!world.gateway.tick(now, &mut world.sent));
+    assert_eq!(world.sent.0, [(wait, code(&message, "3333"))]);
+}
+
+#[test]
+fn a_message_that_cannot_be_read_holds_up_no_other_mailbox() {
+    let mut world = world();
+    let (one, other) = (world.caller("alpha", 5), world.caller("bravo", 5));
+    let (first, second) = (world.wait(&one, "alpha"), world.wait(&other, "bravo"));
+    let bad = world.mail.accept("alpha", &["1111"]);
+    let later = world.mail.accept("alpha", &["2222"]);
+    let good = world.mail.accept("bravo", &["3333"]);
+    world.mail.set_unreadable_message(Some(&bad));
+    assert_eq!(world.tick(1), []);
+    assert_eq!(world.tick(2), [(second, code(&good, "3333"))]);
+    assert_eq!(world.tick(3), [], "the order within a mailbox stays");
+    world.mail.set_unreadable_message(None);
+    assert_eq!(world.tick(4), [(first, code(&bad, "1111"))]);
+    assert_ne!(bad, later);
 }
 
 #[test]

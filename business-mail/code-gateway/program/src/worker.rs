@@ -2,7 +2,9 @@
 //! is judged in the same way and in turn.
 
 use std::collections::HashMap;
+use std::fmt::Display;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, SyncSender, sync_channel};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -19,8 +21,9 @@ use crate::config::Config;
 
 /// How often the waits are looked after.
 const PACE: Duration = Duration::from_millis(20);
-/// How many requests may stand in line. One more is told that the gateway is unavailable.
-const LINE: usize = 64;
+/// How many requests of one caller may stand in line. One more is told that the gateway is
+/// unavailable. The line has room for that many of each caller, so none can fill it for the others.
+const PLACES: usize = 8;
 
 pub enum Asked {
     Read { mailbox: String, message: String },
@@ -31,21 +34,64 @@ struct Request {
     connection: Connection,
     asked: Asked,
     answer: oneshot::Sender<Answer>,
+    _place: Place,
+}
+
+type Standing = Arc<Mutex<HashMap<String, usize>>>;
+
+/// The place of one request in the line, until the thread has served it.
+struct Place {
+    caller: String,
+    standing: Standing,
+}
+
+impl Place {
+    fn take(caller: &str, standing: &Standing) -> Option<Self> {
+        let mut places = lock(standing);
+        let taken = places.entry(caller.into()).or_default();
+        if *taken >= PLACES {
+            return None;
+        }
+        *taken += 1;
+        Some(Self {
+            caller: caller.into(),
+            standing: standing.clone(),
+        })
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        if let Some(taken) = lock(&self.standing).get_mut(&self.caller) {
+            *taken -= 1;
+        }
+    }
+}
+
+fn lock(standing: &Standing) -> MutexGuard<'_, HashMap<String, usize>> {
+    standing.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The way to the gateway from the interfaces.
 #[derive(Clone)]
-pub struct Line(SyncSender<Request>);
+pub struct Line {
+    requests: SyncSender<Request>,
+    standing: Standing,
+}
 
 impl Line {
     pub async fn ask(&self, connection: Connection, asked: Asked) -> Answer {
+        let Some(place) = Place::take(&connection.caller, &self.standing) else {
+            return Answer::Unavailable;
+        };
         let (answer, answered) = oneshot::channel();
         let request = Request {
             connection,
             asked,
             answer,
+            _place: place,
         };
-        if self.0.try_send(request).is_err() {
+        if self.requests.try_send(request).is_err() {
             return Answer::Unavailable;
         }
         answered.await.unwrap_or(Answer::Unavailable)
@@ -54,13 +100,15 @@ impl Line {
 
 /// Starts the thread, and returns once it can serve.
 pub fn start(config: &Config) -> Result<Line, String> {
-    let (line, requests) = sync_channel(LINE);
-    let (settings, limits, swarmail) = (config.authority.clone(), config.limits, config.swarmail);
+    let (line, requests) = sync_channel(PLACES * config.authority.callers.len());
+    let (settings, limits) = (config.authority.clone(), config.limits);
+    let (swarmail, read_time) = (config.swarmail, config.read_time);
     let (started, start) = sync_channel(1);
     let serve = move || {
         let make = || {
-            let mailbox = SwarmailMailbox::connect(swarmail).map_err(|error| error.to_string())?;
-            let log = Box::new(|error: &_| eprintln!("code-gateway: ledger: {error}"));
+            let mailbox = SwarmailMailbox::connect(swarmail, read_time);
+            let mailbox = mailbox.map_err(|error| error.to_string())?;
+            let log = Box::new(|error: &dyn Display| eprintln!("code-gateway: ledger: {error}"));
             let clocks = (SystemClock, SystemMonotonicClock::new());
             let authority = HandfestAuthority::open(settings, clocks, log);
             let authority = authority.map_err(|error| format!("ledger: {error}"))?;
@@ -82,7 +130,10 @@ pub fn start(config: &Config) -> Result<Line, String> {
     let served = start
         .recv()
         .map_err(|_| "the gateway ended at once".to_string())?;
-    served.map(|()| Line(line))
+    served.map(|()| Line {
+        requests: line,
+        standing: Standing::default(),
+    })
 }
 
 /// The callers who wait.
@@ -115,8 +166,8 @@ fn run<A: Authority, M: Mailbox>(mut gateway: Gateway<A, M>, requests: &Receiver
             for (wait, _) in gone {
                 gateway.close(wait);
             }
-            gateway.tick(start.elapsed(), &mut callers);
-            next = start.elapsed() + PACE;
+            let more = gateway.tick(start.elapsed(), &mut callers);
+            next = start.elapsed() + if more { Duration::ZERO } else { PACE };
         }
     }
 }
@@ -132,7 +183,7 @@ fn serve<A: Authority, M: Mailbox>(
         Asked::Read { mailbox, message } => gateway.read(by, ReadRequest { mailbox, message }),
         Asked::Wait { mailbox, timeout } => {
             let timeout = *timeout;
-            match gateway.wait(by, WaitRequest { mailbox, timeout }, now, callers) {
+            match gateway.wait(by, WaitRequest { mailbox, timeout }, now) {
                 WaitStart::Waiting(id) => {
                     callers.0.insert(id, answer);
                     return;

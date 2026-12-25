@@ -18,15 +18,14 @@ use code_gateway_core::{Arrival, Down, Mailbox, MessageId, StoredMessage};
 use reqwest::{Client, StatusCode, redirect};
 use serde::Deserialize;
 use tokio::runtime::{Builder, Runtime};
+use tokio::time::timeout;
 
 use feed::Feed;
 
-/// How long one read of a message may take.
-const READ_TIME: Duration = Duration::from_secs(10);
 /// How long the start may take, until the first scan is complete.
 const START_TIME: Duration = Duration::from_secs(10);
-/// The longest accepted reply for one message. A longer one counts as an outage.
-const MAX_REPLY: usize = 64 << 20;
+/// The longest accepted reply for one message. A message with a longer one has no code here.
+const MAX_REPLY: usize = 8 << 20;
 
 /// Why there is no adapter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,7 +52,8 @@ impl std::error::Error for StartError {}
 
 /// The mailboxes of one Swarmail. Use it outside of an async runtime, since its calls block.
 pub struct SwarmailMailbox {
-    base: String,
+    server: String,
+    read_time: Duration,
     client: Client,
     runtime: Runtime,
     feed: Feed,
@@ -72,19 +72,23 @@ struct Message {
 impl SwarmailMailbox {
     /// Connects to the HTTP address of a Swarmail and waits for its first scan.
     ///
+    /// One read of a message takes at most twice `read_time`. A message that takes longer although
+    /// Swarmail is well has no code here, so that nobody can stop the gateway with one mail.
+    ///
     /// # Errors
     ///
     /// See [`StartError`].
-    pub fn connect(address: SocketAddr) -> Result<Self, StartError> {
+    pub fn connect(address: SocketAddr, read_time: Duration) -> Result<Self, StartError> {
         if !address.ip().is_loopback() {
             return Err(StartError::NotLoopback);
         }
-        let base = format!("http://{address}/api/v1");
+        let server = format!("http://{address}");
         let runtime = Builder::new_current_thread().enable_all().build();
         let runtime = runtime.map_err(|_| StartError::Client)?;
-        let feed = Feed::start(format!("{base}/feed")).ok_or(StartError::Client)?;
+        let feed = Feed::start(format!("{server}/api/v1/feed")).ok_or(StartError::Client)?;
         let mailbox = Self {
-            base,
+            server,
+            read_time,
             client: client().ok_or(StartError::Client)?,
             runtime,
             feed,
@@ -113,17 +117,22 @@ impl SwarmailMailbox {
     }
 
     async fn fetch(&self, id: &MessageId) -> Result<Option<StoredMessage>, Down> {
-        let url = format!("{}/messages/{}", self.base, id.as_str());
+        let url = format!("{}/api/v1/messages/{}", self.server, id.as_str());
         let mut reply = self.client.get(url).send().await.map_err(|_| Down)?;
         match reply.status() {
             StatusCode::OK => {}
             StatusCode::NOT_FOUND => return Ok(None),
             _ => return Err(Down),
         }
+        let too_long = |length: usize| length > MAX_REPLY;
+        let stated = reply.content_length().map(usize::try_from);
+        if stated.is_some_and(|length| length.map_or(true, too_long)) {
+            return Ok(None);
+        }
         let mut body = Vec::new();
         while let Some(chunk) = reply.chunk().await.map_err(|_| Down)? {
-            if body.len() + chunk.len() > MAX_REPLY {
-                return Err(Down);
+            if too_long(body.len() + chunk.len()) {
+                return Ok(None);
             }
             body.extend_from_slice(&chunk);
         }
@@ -135,6 +144,12 @@ impl SwarmailMailbox {
             mailbox: message.inbox,
             codes: message.codes,
         }))
+    }
+
+    /// Whether Swarmail says that it is well.
+    async fn is_well(&self) -> bool {
+        let reply = self.client.get(format!("{}/healthz", self.server)).send();
+        matches!(timeout(self.read_time, reply).await, Ok(Ok(reply)) if reply.status() == StatusCode::OK)
     }
 }
 
@@ -148,9 +163,13 @@ fn client() -> Option<Client> {
 
 impl Mailbox for SwarmailMailbox {
     fn message(&self, id: &MessageId) -> Result<Option<StoredMessage>, Down> {
-        self.runtime
-            .block_on(async { tokio::time::timeout(READ_TIME, self.fetch(id)).await })
-            .unwrap_or(Err(Down))
+        self.runtime.block_on(async {
+            match timeout(self.read_time, self.fetch(id)).await {
+                Ok(result) => result,
+                Err(_) if self.is_well().await => Ok(None),
+                Err(_) => Err(Down),
+            }
+        })
     }
 
     fn arrivals(&mut self) -> Result<Vec<Arrival>, Down> {

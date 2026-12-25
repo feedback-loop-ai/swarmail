@@ -25,7 +25,8 @@ loopback.
 - **G-04 Outage.** If Swarmail or the ledger cannot answer, the gateway says `unavailable` and
   gives no code. A request it cannot parse is a `bad_request`, before any permission is judged. If
   the ledger fails while a message is offered to a wait, the wait says nothing then and goes on
-  without that message. An answer at that moment would tell that a message has come.
+  without that message. An answer at that moment would tell that a message has come. A wait keeps its
+  place until it is answered, even if its permission ended before, for the same reason.
 - **G-05 Identity.** The caller and its signing root come from the gateway's configuration and the
   authenticated connection. No name in a request, a mail header or a mail body sets them.
 - **G-06 Narrowing.** A permission can be passed on with less authority. A child that adds a
@@ -81,6 +82,14 @@ use both have to pass it.
   a moment after it took it. A code that was on its way when the wait opened counts as the next one.
 - That a wait which ends has missed nothing. A message that came while the ledger failed is passed
   by, and the wait can still end normally.
+- That a code in every message is found. A message whose reply from Swarmail is longer than 8 MiB, or
+  takes longer than a tenth of the maximum revocation age (at most 5 seconds) while Swarmail is well,
+  counts as one without a code. Otherwise one mail could stop the gateway for everybody.
+- That a mail server which hangs is noticed at once. A read says `unavailable`. A wait can still end
+  normally until Swarmail has been silent for 20 seconds.
+- That the gateway can always be reached. The number of connections is bounded, and one that sends no
+  request is closed after 5 seconds. A local program without a token can still take those places again
+  and again. New callers then wait, while open waits and the ledger go on.
 - That timing hides everything. A slow reply can hint at how much mail there is.
 
 ## Acceptance

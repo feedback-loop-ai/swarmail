@@ -9,7 +9,7 @@ use std::rc::Rc;
 use std::thread;
 use std::time::Duration;
 
-use code_gateway_authority_handfest::{HandfestAuthority, Settings, WaitLimits};
+use code_gateway_authority_handfest::{Bounds, HandfestAuthority, Settings};
 use code_gateway_contract::AuthorityWorld;
 use code_gateway_core::{
     Answer, Arrival, Connection, Down, Gateway, Limits, Mailbox, MessageId, Outlet, ReadRequest,
@@ -227,10 +227,14 @@ impl Stage {
             r#"{{"schema": "handfest.trust-policy/v1", "tenancy": "single", "rules": [{rules}]}}"#
         );
         let policy = TrustPolicy::from_json_bytes(policy.as_bytes()).expect("a policy");
-        let limits = WaitLimits::new(3, 2, LONGEST.as_secs()).expect("limits");
         let settings = Settings {
             policy: policy.bind(None).expect("one tenant"),
-            limits: limits.with_max_revocation_age(1).expect("an age"),
+            limits: Bounds {
+                max_open: 3,
+                max_open_per_caller: 2,
+                max_lifetime_seconds: LONGEST.as_secs(),
+                max_revocation_age_seconds: 1,
+            },
             ..self.world.settings()
         };
         let clocks = (self.world.time.clone(), self.world.time.clone());
@@ -364,7 +368,7 @@ fn run(stored: &[Row], case: &Case) -> Result<(), String> {
                     timeout: LONGEST,
                 };
                 let by = stage.session(session);
-                match gateway.wait(&by, request, now(&stage), &mut sent) {
+                match gateway.wait(&by, request, now(&stage)) {
                     WaitStart::Waiting(id) => {
                         waits.insert(id, name.clone());
                     }

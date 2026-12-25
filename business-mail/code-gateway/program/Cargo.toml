@@ -14,8 +14,10 @@ code-gateway-core.workspace = true
 code-gateway-mailbox-swarmail.workspace = true
 handfest-core.workspace = true
 handfest-pep.workspace = true
+hyper.workspace = true
+hyper-util.workspace = true
 serde.workspace = true
-serde_json.workspace = true
+serde_json = { workspace = true, features = ["raw_value"] }
 tokio = { workspace = true, features = ["rt-multi-thread"] }
 
 [dev-dependencies]

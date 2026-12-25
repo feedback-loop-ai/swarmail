@@ -2,21 +2,26 @@
 //! each caller. What it holds is refused as a whole if any part of it is not usable.
 
 use std::collections::BTreeMap;
-use std::fs;
+use std::fmt;
+use std::fs::{self, OpenOptions};
 use std::io;
 use std::net::SocketAddr;
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use code_gateway_authority_handfest::{Caller, Settings, WaitLimits};
+use code_gateway_authority_handfest::{Bounds, Caller, Settings};
 use code_gateway_core::Limits;
 use handfest_core::ast::KeyId;
 use handfest_core::trust::{TenantId, TrustPolicy};
-use serde::Deserialize;
+use serde::de::{Error, MapAccess, Visitor};
+use serde::{Deserialize, Deserializer};
 
 /// The shortest accepted token. 32 random bytes in hexadecimal are 64 characters.
 const MIN_TOKEN: usize = 32;
+/// The highest accepted number of open waits. Each is one connection, and the ledger needs open files
+/// too. A process may often open no more than 1024.
+const MAX_WAITS: usize = 512;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -26,11 +31,39 @@ struct Document {
     ledger: PathBuf,
     policy: PathBuf,
     tenant: Option<String>,
+    #[serde(deserialize_with = "each_once")]
     callers: BTreeMap<String, CallerEntry>,
     longest_wait_seconds: u64,
     max_revocation_age_seconds: u64,
     max_waits: usize,
     max_waits_per_caller: usize,
+}
+
+/// The entries of an object that has no name twice. By itself, the last one would win in silence.
+fn each_once<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<BTreeMap<String, CallerEntry>, D::Error> {
+    struct Entries;
+
+    impl<'de> Visitor<'de> for Entries {
+        type Value = BTreeMap<String, CallerEntry>;
+
+        fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+            f.write_str("an object with each caller once")
+        }
+
+        fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Self::Value, A::Error> {
+            let mut entries = BTreeMap::new();
+            while let Some((name, entry)) = map.next_entry()? {
+                if entries.insert(name, entry).is_some() {
+                    return Err(A::Error::custom("a caller is there twice"));
+                }
+            }
+            Ok(entries)
+        }
+    }
+
+    deserializer.deserialize_map(Entries)
 }
 
 #[derive(Deserialize)]
@@ -45,6 +78,9 @@ pub struct Config {
     pub swarmail: SocketAddr,
     pub authority: Settings,
     pub limits: Limits,
+    /// How long one read from the mail server may take.
+    pub read_time: Duration,
+    pub max_connections: usize,
     pub tokens: Tokens,
 }
 
@@ -95,24 +131,35 @@ pub fn load(path: &Path) -> Result<Config, String> {
     let age = document.max_revocation_age_seconds;
     // A wait of the gateway ends by its own clock, and a second later at the latest by Handfest's.
     let lifetime = document.longest_wait_seconds.saturating_add(1);
-    let limits = WaitLimits::new(document.max_waits, document.max_waits_per_caller, lifetime);
-    let limits = limits.and_then(|limits| limits.with_max_revocation_age(age));
     if document.longest_wait_seconds == 0 {
         return Err("longest_wait_seconds: zero".into());
     }
+    if document.max_waits > MAX_WAITS {
+        return Err(format!("max_waits: more than {MAX_WAITS}"));
+    }
+    let ledger = place.join(&document.ledger);
+    keep_private(&ledger).map_err(|error| format!("ledger: {error}"))?;
     Ok(Config {
         listen: document.listen,
         swarmail: document.swarmail,
         limits: Limits {
             longest_wait: Duration::from_secs(document.longest_wait_seconds),
-            // A check that starts late still falls within the age.
+            // A check may have to wait for the reads of one request and of one arrival. Each takes at
+            // most twice the read time, so this still falls within the age.
             check_every: Duration::from_secs(age) / 2,
         },
+        read_time: (Duration::from_secs(age) / 10).min(Duration::from_secs(5)),
+        max_connections: document.max_waits + 128,
         authority: Settings {
-            ledger: place.join(&document.ledger),
+            ledger,
             policy: policy.map_err(|error| format!("policy and tenant: {error}"))?,
             callers: callers.collect(),
-            limits: limits.map_err(|error| format!("the limits of waits: {error}"))?,
+            limits: Bounds {
+                max_open: document.max_waits,
+                max_open_per_caller: document.max_waits_per_caller,
+                max_lifetime_seconds: lifetime,
+                max_revocation_age_seconds: age,
+            },
         },
         tokens,
     })
@@ -127,10 +174,12 @@ fn callers(
     let (mut keys, mut tokens) = (Keys::new(), Vec::<(String, String)>::new());
     for (name, entry) in entries {
         let key = KeyId::parse(&entry.key);
-        keys.insert(
-            name.clone(),
-            key.map_err(|error| format!("key of {name}: {error}"))?,
-        );
+        let key = key.map_err(|error| format!("key of {name}: {error}"))?;
+        // The records name the key. Two callers with one key could not be told apart.
+        if keys.values().any(|other| *other == key) {
+            return Err(format!("key of {name}: another caller has it too"));
+        }
+        keys.insert(name.clone(), key);
         let token = token(&place.join(&entry.token_file));
         let token = token.map_err(|error| format!("token of {name}: {error}"))?;
         if tokens.iter().any(|(_, other)| *other == token) {
@@ -144,10 +193,30 @@ fn callers(
     Ok((keys, Tokens(tokens)))
 }
 
-fn token(path: &Path) -> io::Result<String> {
+fn check_private(path: &Path) -> io::Result<()> {
     if fs::metadata(path)?.mode() & 0o077 != 0 {
         return Err(io::Error::other("others than its owner may use the file"));
     }
+    Ok(())
+}
+
+/// Creates the ledger file for its owner alone, or looks that it is so. The records tell the reasons
+/// that no answer tells.
+fn keep_private(ledger: &Path) -> io::Result<()> {
+    let mut options = OpenOptions::new();
+    match options
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(ledger)
+    {
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists => check_private(ledger),
+        created => created.map(drop),
+    }
+}
+
+fn token(path: &Path) -> io::Result<String> {
+    check_private(path)?;
     let text = fs::read_to_string(path)?;
     let token = text.trim_end_matches('\n');
     let accepted = token.len() >= MIN_TOKEN && token.bytes().all(|byte| byte.is_ascii_graphic());

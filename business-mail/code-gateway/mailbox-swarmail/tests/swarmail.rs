@@ -8,14 +8,17 @@ use std::io::{Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
 use code_gateway_contract::{MailboxWorld, mailbox_contract};
-use code_gateway_core::MessageId;
+use code_gateway_core::{Down, Mailbox, MessageId};
 use code_gateway_mailbox_swarmail::{StartError, SwarmailMailbox};
 use code_gateway_testkit::swarmail::{Swarmail, until};
 
 /// The open connections of a relay, or none while it is cut.
 type Open = Arc<Mutex<Option<Vec<TcpStream>>>>;
+
+const READ_TIME: Duration = Duration::from_secs(5);
 
 struct Relay {
     address: SocketAddr,
@@ -96,7 +99,7 @@ impl MailboxWorld for World {
     type Mailbox = SwarmailMailbox;
 
     fn mailbox(&self) -> SwarmailMailbox {
-        SwarmailMailbox::connect(self.relay.address).expect("swarmail answers")
+        SwarmailMailbox::connect(self.relay.address, READ_TIME).expect("swarmail answers")
     }
 
     fn accept(&self, mailbox: &str, codes: &[&str]) -> MessageId {
@@ -128,6 +131,53 @@ fn the_swarmail_adapter_keeps_the_contract() {
 
 #[test]
 fn only_a_server_on_loopback_is_used() {
-    let error = SwarmailMailbox::connect(([192, 0, 2, 1], 8025).into()).err();
+    let error = SwarmailMailbox::connect(([192, 0, 2, 1], 8025).into(), READ_TIME).err();
     assert_eq!(error, Some(StartError::NotLoopback));
+}
+
+/// A stand-in that answers its health at once if it is well, states a huge length for one message,
+/// and says nothing of another.
+fn stand_in(well: bool) -> SocketAddr {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("a free port");
+    let address = listener.local_addr().expect("an address");
+    let serve = move |mut client: TcpStream| {
+        let mut buffer = [0; 4096];
+        while let Ok(length @ 1..) = client.read(&mut buffer) {
+            let request = String::from_utf8_lossy(&buffer[..length]).into_owned();
+            let reply = if request.contains("/feed ") {
+                "HTTP/1.1 200 OK\r\n\r\nevent: begin\ndata: {}\n\nevent: end\ndata: {}\n\n"
+            } else if request.contains("/healthz ") && well {
+                "HTTP/1.1 200 OK\r\ncontent-length: 0\r\n\r\n"
+            } else if request.contains(HUGE) {
+                "HTTP/1.1 200 OK\r\ncontent-length: 99000000\r\n\r\n{"
+            } else {
+                continue;
+            };
+            if client.write_all(reply.as_bytes()).is_err() {
+                return;
+            }
+        }
+    };
+    thread::spawn(move || {
+        for client in listener.incoming().map_while(Result::ok) {
+            thread::spawn(move || serve(client));
+        }
+    });
+    address
+}
+
+const HUGE: &str = "00000000-0000-7000-8000-000000000001";
+const SLOW: &str = "00000000-0000-7000-8000-000000000002";
+
+#[test]
+fn one_huge_or_slow_message_is_no_outage_and_a_hanging_server_is() {
+    let brief = Duration::from_millis(300);
+    let [huge, slow] = [HUGE, SLOW].map(|id| MessageId::parse(id).expect("an ID"));
+    let well = SwarmailMailbox::connect(stand_in(true), brief).expect("it answers");
+    assert_eq!(well.message(&huge), Ok(None));
+    assert_eq!(well.message(&slow), Ok(None));
+    let hanging = SwarmailMailbox::connect(stand_in(false), brief).expect("it answers");
+    let start = Instant::now();
+    assert_eq!(hanging.message(&slow), Err(Down));
+    assert!(start.elapsed() < 3 * brief, "{:?}", start.elapsed());
 }

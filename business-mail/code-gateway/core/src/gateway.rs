@@ -137,14 +137,12 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
 
     /// Opens a wait for the next code that arrives in a mailbox. `now` is a monotonic time.
     ///
-    /// What the mail server has shown before is offered to the earlier waits first, and never to this
-    /// one. A message that it accepted a moment ago and has not shown yet counts as the next.
+    /// What the mail server has shown before is for the earlier waits, and never for this one. A message that it accepted a moment ago and has not shown yet counts as the next.
     pub fn wait(
         &mut self,
         connection: &Connection,
         request: WaitRequest<'_>,
         now: Duration,
-        outlet: &mut dyn Outlet,
     ) -> WaitStart {
         let timed = !request.timeout.is_zero() && request.timeout <= self.limits.longest_wait;
         let Some(mailbox) = MailboxName::parse(request.mailbox).filter(|_| timed) else {
@@ -153,8 +151,6 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
         if self.take_arrivals().is_err() {
             return WaitStart::Answered(Answer::Unavailable);
         }
-        // A message that is still pending afterwards keeps its mark and passes this wait by.
-        let _ = self.offer(outlet);
         match self.authority.register(connection, &mailbox) {
             Ok(Judged::HandedOver(registered)) => {
                 let id = self.next;
@@ -173,14 +169,17 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
         }
     }
 
-    /// The gateway's regular work: ends what was revoked if a check is due, offers what arrived, and
-    /// answers the waits whose time has passed. Call it often, with a monotonic time.
+    /// The gateway's regular work: ends what was revoked if a check is due, offers one message that
+    /// arrived, and answers the waits whose time has passed. Call it often, with a monotonic time.
+    /// It returns whether more messages are ready to be offered. One call opens no more than one, so
+    /// that much mail for one mailbox holds up neither a check nor another caller.
     ///
     /// A wait that was revoked is answered at its own time and not before. Otherwise the moment of
     /// the answer would tell a caller whose limit is used up that a message with a code has come.
-    pub fn tick(&mut self, now: Duration, outlet: &mut dyn Outlet) {
+    pub fn tick(&mut self, now: Duration, outlet: &mut dyn Outlet) -> bool {
         let checked = self.check(now);
         let offered = self.take_arrivals().and_then(|()| self.offer(outlet));
+        let more = offered.is_ok() && !self.pending.is_empty();
         let healthy = checked.is_ok() && offered.is_ok();
         let due = self.waits.iter().filter(|(_, wait)| wait.deadline <= now);
         for id in due.map(|(id, _)| *id).collect::<Vec<_>>() {
@@ -192,6 +191,7 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
             outlet.send(id, answer);
             self.close(id);
         }
+        more
     }
 
     /// The result of the last check, after a new one if it is due.
@@ -222,21 +222,25 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
         Ok(())
     }
 
-    /// Offers each pending message to the waits of its mailbox. One that the mail server cannot give
-    /// now stays, with all after it.
+    /// Offers the next pending message for which there are waits to each of them. One that the mail
+    /// server cannot give now stays, behind the messages of the other mailboxes.
     fn offer(&mut self, outlet: &mut dyn Outlet) -> Result<(), Down> {
-        while let Some(Pending { arrival, before }) = self.pending.front() {
-            let concerned = self.waits.range(..*before);
+        while let Some(Pending { arrival, before }) = self.pending.pop_front() {
+            let concerned = self.waits.range(..before);
             let concerned = concerned.filter(|(_, wait)| wait.mailbox.as_str() == arrival.mailbox);
             let concerned: Vec<_> = concerned.map(|(id, wait)| (*id, wait.registered)).collect();
-            let code = if concerned.is_empty() {
-                None
-            } else {
-                code_of(&self.mailbox, &arrival.mailbox, &arrival.message)?
+            if concerned.is_empty() {
+                continue;
+            }
+            let code = match code_of(&self.mailbox, &arrival.mailbox, &arrival.message) {
+                Ok(code) => code,
+                Err(Down) => {
+                    self.put_back(Pending { arrival, before });
+                    return Err(Down);
+                }
             };
-            let message = arrival.message.clone();
-            self.pending.pop_front();
-            let Some(code) = code else { continue };
+            let message = arrival.message;
+            let Some(code) = code else { return Ok(()) };
             for (id, registered) in concerned {
                 let hand_over = |code| {
                     let message = message.clone();
@@ -254,8 +258,20 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
                     Ok(Judged::Refused) | Err(Down) => {}
                 }
             }
+            return Ok(());
         }
         Ok(())
+    }
+
+    /// Puts a message and all others of its mailbox behind the rest, in their order.
+    fn put_back(&mut self, first: Pending) {
+        let mailbox = first.arrival.mailbox.clone();
+        let of_mailbox = |pending: &Pending| pending.arrival.mailbox == mailbox;
+        let (same, mut others): (VecDeque<_>, VecDeque<_>) =
+            self.pending.drain(..).partition(of_mailbox);
+        others.push_back(first);
+        others.extend(same);
+        self.pending = others;
     }
 }
 

@@ -14,7 +14,7 @@ use crate::client;
 use crate::frames::{Frame, Frames, Malformed, Row};
 
 /// How long the stream may be silent. Swarmail sends a comment every 15 seconds.
-const SILENCE: Duration = Duration::from_secs(40);
+const SILENCE: Duration = Duration::from_secs(20);
 /// The pause before the next attempt.
 const PAUSE: Duration = Duration::from_millis(200);
 

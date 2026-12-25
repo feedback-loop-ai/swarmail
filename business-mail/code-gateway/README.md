@@ -30,6 +30,12 @@ at its directory.
 
 - `policy` is a Handfest trust policy. It names who may give permission for which mailbox. For a policy
   with several tenants, add `"tenant"`.
+- `max_waits` is at most 512. The gateway takes 128 more connections than that, and each caller may
+  have eight requests in line.
+- `max_revocation_age_seconds` also bounds a read from Swarmail, to a tenth of it. With less than 10
+  a slow Swarmail can make a message count as one without a code.
+- The gateway creates the ledger for its owner alone, and refuses one that others may read: it holds
+  the reasons of each refusal.
 - `key` is the caller's Handfest key ID. `token_file` holds the caller's bearer token, 32 or more
   characters, and only its owner may have access to the file.
 - A grant pins the definition `business-mail.code.v1` and allows `mail.code.read` on

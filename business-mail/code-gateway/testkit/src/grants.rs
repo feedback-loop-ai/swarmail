@@ -2,17 +2,20 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::fs;
+use std::fmt::Display;
+use std::fs::{self, OpenOptions};
+use std::os::unix::fs::OpenOptionsExt;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Duration;
 
-use code_gateway_authority_handfest::{Caller, HandfestAuthority, Settings, WaitLimits};
+use code_gateway_authority_handfest::{Bounds, Caller, HandfestAuthority, Settings};
 use code_gateway_contract::AuthorityWorld;
 use code_gateway_core::{Connection, MailboxName};
 use handfest_anchors::{Ed25519Keypair, SignedMandate, sign_revocation_with, verify_revocation};
 use handfest_core::ActorKind;
 use handfest_core::ast::{ActorDecl, MandateId};
+use handfest_core::receipt::VerdictV2;
 use handfest_core::revocation::{RevocationAst, RevocationTarget, render_canonical_revocation};
 use handfest_core::trust::TrustPolicy;
 use handfest_ledger::SqliteLedger;
@@ -66,6 +69,10 @@ impl Party {
 pub struct Time(Rc<RefCell<u64>>);
 
 impl Time {
+    pub fn back(&self, seconds: u64) {
+        *self.0.borrow_mut() -= seconds;
+    }
+
     pub fn pass(&self, seconds: u64) {
         *self.0.borrow_mut() += seconds;
     }
@@ -100,6 +107,9 @@ impl World {
             kept: RefCell::default(),
             faults: Rc::default(),
         };
+        let mut file = OpenOptions::new();
+        let file = file.write(true).create_new(true).mode(0o600);
+        file.open(world.path()).expect("a new file");
         SqliteLedger::open(world.path()).expect("a new ledger");
         world
     }
@@ -117,12 +127,16 @@ impl World {
             };
             (party.name().to_string(), caller)
         });
-        let limits = WaitLimits::new(4, 2, 600).expect("limits");
         Settings {
             ledger: self.path(),
             policy: policy.bind(None).expect("a policy for one tenant"),
             callers: BTreeMap::from(callers),
-            limits: limits.with_max_revocation_age(60).expect("an age"),
+            limits: Bounds {
+                max_open: 4,
+                max_open_per_caller: 2,
+                max_lifetime_seconds: 600,
+                max_revocation_age_seconds: 60,
+            },
         }
     }
 
@@ -186,6 +200,20 @@ impl World {
         recorded.expect("recorded");
     }
 
+    /// The code of each denial in the records.
+    pub fn denials(&self) -> Vec<String> {
+        let ledger = SqliteLedger::open_read_only(self.path()).expect("the ledger");
+        let decisions = ledger.list_receipts().expect("a sound ledger");
+        let verdicts = decisions.iter().filter_map(|decision| {
+            let receipt = decision.receipt().as_v2()?;
+            match receipt.verdict() {
+                VerdictV2::Permit => None,
+                VerdictV2::Deny(code) => Some(code.name().to_string()),
+            }
+        });
+        verdicts.collect()
+    }
+
     pub fn receipts(&self) -> usize {
         let ledger = SqliteLedger::open_read_only(self.path()).expect("the ledger");
         ledger.list_receipts().expect("a sound ledger").len()
@@ -221,7 +249,7 @@ impl AuthorityWorld for World {
 
     fn authority(&self) -> Self::Authority {
         let faults = self.faults.clone();
-        let log = Box::new(move |error: &_| faults.borrow_mut().push(format!("{error}")));
+        let log = Box::new(move |error: &dyn Display| faults.borrow_mut().push(format!("{error}")));
         let clocks = (self.time.clone(), self.time.clone());
         HandfestAuthority::open(self.settings(), clocks, log).expect("an authority")
     }

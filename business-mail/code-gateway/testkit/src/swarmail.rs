@@ -55,6 +55,12 @@ impl Drop for Swarmail {
 }
 
 impl Swarmail {
+    /// The ID of its process.
+    #[must_use]
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
+
     /// # Panics
     ///
     /// It does not start.

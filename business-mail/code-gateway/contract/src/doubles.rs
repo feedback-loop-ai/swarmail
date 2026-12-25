@@ -175,6 +175,7 @@ struct Shelf {
     messages: Vec<(MessageId, StoredMessage)>,
     down: Cell<bool>,
     unreadable: Cell<bool>,
+    unreadable_message: Option<MessageId>,
 }
 
 /// Keeps messages in memory.
@@ -194,6 +195,11 @@ impl TestMailboxWorld {
         self.0.borrow().unreadable.set(unreadable);
     }
 
+    /// Makes one message unreadable, or none.
+    pub fn set_unreadable_message(&self, id: Option<&MessageId>) {
+        self.0.borrow_mut().unreadable_message = id.cloned();
+    }
+
     /// Removes a message, as a mail server may at any time.
     pub fn remove(&self, id: &MessageId) {
         let mut shelf = self.0.borrow_mut();
@@ -206,7 +212,8 @@ impl TestMailboxWorld {
 impl Mailbox for TestMailbox {
     fn message(&self, id: &MessageId) -> Result<Option<StoredMessage>, Down> {
         let shelf = self.shelf.borrow();
-        if shelf.down.get() || shelf.unreadable.get() {
+        let unreadable = shelf.unreadable.get() || shelf.unreadable_message.as_ref() == Some(id);
+        if shelf.down.get() || unreadable {
             return Err(Down);
         }
         let mut messages = shelf.messages.iter();
