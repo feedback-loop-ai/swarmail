@@ -41,6 +41,30 @@ loopback.
   succeeds, so the refusal is not a broken test.
 - **G-12 Unmodified Swarmail.** No file under `src/` changes, and neither does Swarmail's
   `Cargo.toml` or `Cargo.lock`. The gateway uses published interfaces only.
+- **G-13 Abstractions.** The core of the gateway depends on interfaces that it defines itself, and on
+  neither Handfest nor Swarmail. No type of either appears in the core or in its interfaces. One
+  adapter implements each interface, and only the program that puts them together names both. A test
+  reads the dependency graph and fails if the core reaches a Handfest crate or an HTTP client.
+- **G-14 No open authority.** The gateway does not start without an authority. An authority that
+  permits without checking exists in test code alone, and no release build can select one.
+
+## Structure
+
+| Part | Holds | Depends on |
+| --- | --- | --- |
+| Core | Requests, the one refusal, the choice of a code, the course of a read and a wait, and the two interfaces | Neither product |
+| Authority adapter | The `Authority` interface over Handfest's resource and wait gates | Core, Handfest crates |
+| Mailbox adapter | The `Mailbox` interface over Swarmail's published interfaces | Core, an HTTP client |
+| Program | Configuration, REST and MCP, and the choice of the adapters | All of the above |
+
+- **`Authority`** judges one read, or one event of a registered wait. The core does not get a yes that
+  it could use later. It gives the authority the hand-over as a call that runs at most once, only on
+  a permit, and only after the decision is recorded. Without that rule a revocation could fall
+  between the decision and the use.
+- **`Mailbox`** gives the codes that are stored for one message, and the arrivals in one mailbox.
+
+Each interface has one set of contract tests. The real adapter and the double that the core's tests
+use both have to pass it.
 
 ## What this does not show
 
@@ -61,8 +85,9 @@ loopback.
 
 ## Open points
 
-1. **Dependency.** The Handfest crates are new dependencies of the separate workspace. The operator
-   confirms them by name and pinned commit.
+1. **Dependency.** The authority adapter needs the Handfest crates `handfest-core`,
+   `handfest-ledger` and `handfest-pep`. No other part does. The operator confirms them by name and
+   pinned commit.
 2. **Confinement for G-11.** A network namespace needs rights that CI may not give. If it does not,
    the test must be reported as not run there, never as passed.
 3. **Code format.** Handfest's mail cases allow letters and 12 characters. Swarmail stores digits
