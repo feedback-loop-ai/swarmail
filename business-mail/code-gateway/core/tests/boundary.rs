@@ -6,7 +6,7 @@ use std::process::Command;
 fn tree(package: &str, edges: &str) -> Vec<String> {
     let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
     let output = Command::new(env!("CARGO"))
-        .args(["tree", "--offline", "--locked", "--prefix", "none"])
+        .args(["tree", "--locked", "--prefix", "none"])
         .args(["--target", "all", "--all-features", "--format", "{p}"])
         .args(["--package", package, "--edges", edges])
         .current_dir(workspace)
