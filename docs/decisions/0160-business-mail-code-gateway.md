@@ -1,12 +1,12 @@
 # 0160 — A code-only gateway in front of Swarmail
 
-- **Status:** proposed
+- **Status:** accepted (operator, 2026-12-25)
 - **Date:** 2026-12-24
 - **Scope:** Issues #447 and #448. A separate Cargo workspace under `business-mail/`. No change to
   the `swarmail` crate, its lock file or its release.
 - **Specification:** [Business-mail code-only gateway](../../specs/business-mail-code-gateway/spec.md).
-- **Authority and hold:** 0001, 0002 and 0005 (untouched, no `src/` diff). This record stays
-  proposed until the operator accepts it.
+- **Authority and hold:** 0001, 0002 and 0005 (untouched, no `src/` diff). The
+  operator accepted this record on 2026-12-25.
 
 ## Context
 
@@ -14,7 +14,7 @@ The S03 contract on the pilot line proves a signed code fact through a facade in
 specification rejects a production facade crate. The operator has since asked for a first Handfest
 integration that reads codes only, which needs a program that an agent can call.
 
-## Proposed ruling
+## Ruling
 
 1. The gateway is its own program and workspace. It calls Swarmail's published REST and MCP
    interfaces and is not a dependency of Swarmail.

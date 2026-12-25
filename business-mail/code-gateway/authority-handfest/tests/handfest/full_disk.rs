@@ -6,9 +6,9 @@
 use std::fs;
 use std::process::{Command, id};
 
-use crate::world::{Party, World, connection, terms};
 use code_gateway_contract::AuthorityWorld;
 use code_gateway_core::{Authority, Connection, Judged, MailboxName, MessageId};
+use code_gateway_testkit::grants::{Party, World, connection, terms};
 
 const INSIDE: &str = "CODE_GATEWAY_FULL_DISK";
 
@@ -44,7 +44,7 @@ fn a_full_disk_stops_it_only_while_it_is_full() {
         assert!(text.contains("1 passed"), "{text}");
         return;
     }
-    let world = World::new();
+    let world = World::create();
     let by = connection(Party::Agent, &world.root(&terms("alpha", 900)));
     let mut authority = world.authority();
     let mailbox = MailboxName::parse("alpha").expect("a name");

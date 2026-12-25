@@ -1,0 +1,22 @@
+[package]
+name = "code-gateway-testkit"
+description = "Real grants and a real Swarmail for the tests of the adapters and of the program."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+code-gateway-authority-handfest.workspace = true
+code-gateway-contract.workspace = true
+code-gateway-core.workspace = true
+handfest-anchors.workspace = true
+handfest-core.workspace = true
+handfest-ledger.workspace = true
+handfest-pep.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

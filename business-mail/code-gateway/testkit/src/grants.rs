@@ -37,7 +37,8 @@ impl Party {
         Ed25519Keypair::from_secret_bytes([self as u8; 32])
     }
 
-    fn name(self) -> &'static str {
+    #[must_use]
+    pub fn name(self) -> &'static str {
         match self {
             Self::Owner => "owner",
             Self::Agent => "agent",
@@ -85,7 +86,7 @@ pub struct World {
 }
 
 impl World {
-    pub fn new() -> Self {
+    pub fn create() -> Self {
         let dir = tempfile::tempdir().expect("a directory");
         let world = Self {
             dir,
@@ -102,13 +103,7 @@ impl World {
     }
 
     pub fn settings(&self) -> Settings {
-        let owner = Party::Owner.key().key_id();
-        let policy = format!(
-            r#"{{"schema": "handfest.trust-policy/v1", "tenancy": "single", "rules": [{{
-                "resource_kind": "message", "resource_pattern": "mailbox/*",
-                "actions": ["mail.code.read"], "owners": ["{owner}"], "require": []}}]}}"#
-        );
-        let policy = TrustPolicy::from_json_bytes(policy.as_bytes()).expect("a policy");
+        let policy = TrustPolicy::from_json_bytes(policy().as_bytes()).expect("a policy");
         let callers = [Party::Agent, Party::Helper].map(|party| {
             let caller = Caller {
                 actor_key: party.key().key_id(),
@@ -171,6 +166,18 @@ impl World {
     }
 }
 
+/// The owner alone may give permission, for every mailbox.
+#[must_use]
+pub fn policy() -> String {
+    let owner = Party::Owner.key().key_id();
+    format!(
+        r#"{{"schema": "handfest.trust-policy/v1", "tenancy": "single", "rules": [{{
+            "resource_kind": "message", "resource_pattern": "mailbox/*",
+            "actions": ["mail.code.read"], "owners": ["{owner}"], "require": []}}]}}"#
+    )
+}
+
+#[must_use]
 pub fn terms(mailbox: &str, uses: u32) -> String {
     let calls = if uses == 1 { "call" } else { "calls" };
     format!("ALLOW mail.code.read\nON message \"mailbox/{mailbox}/*\"\nLIMIT {uses} {calls}")

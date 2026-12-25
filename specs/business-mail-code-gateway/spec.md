@@ -4,7 +4,7 @@ Issues [#447](https://github.com/feedback-loop-ai/swarmail/issues/447) and
 [#448](https://github.com/feedback-loop-ai/swarmail/issues/448) · Baseline `80a5585c` · Draft
 
 Decision: 0160 — [Code-only gateway](../../docs/decisions/0160-business-mail-code-gateway.md)
-(proposed; only the operator accepts).
+(accepted 2026-12-25).
 
 ## What and why
 
@@ -58,6 +58,7 @@ loopback.
 | Authority adapter | The `Authority` interface over Handfest's resource and wait gates | Core, Handfest crates |
 | Mailbox adapter | The `Mailbox` interface over Swarmail's published interfaces | Core, an HTTP client |
 | Program | Configuration, REST and MCP, and the choice of the adapters | All of the above |
+| Test kit | Real grants and a real Swarmail for the tests. Only development dependencies name it | Authority adapter, Handfest crates |
 
 - **`Authority`** judges one read, or one event of a registered wait. The core does not get a yes that
   it could use later. It gives the authority the hand-over as a call that runs at most once, only on
@@ -74,6 +75,8 @@ use both have to pass it.
   code. The gateway does not repeat that check, and says only what Swarmail stored.
 - That an agent with another way to Swarmail is limited. Swarmail does not authenticate callers.
 - Anything about real mailboxes, or the rest of the mail profile `mail.access.v1`.
+- That a wait gives only what was sent after it opened. Mail takes time, and Swarmail shows a message
+  a moment after it took it. A code that was on its way when the wait opened counts as the next one.
 - That timing hides everything. A slow reply can hint at how much mail there is.
 
 ## Acceptance
@@ -81,8 +84,9 @@ use both have to pass it.
 - [ ] Every requirement has a test that fails when the gateway is changed to break it.
 - [ ] The Handfest mail cases that concern codes alone run against the gateway, with the cases left
   out listed and a reason for each.
-- [ ] Witness strings in the sender, subject, text, HTML, links, headers and attachments of each
+- [x] Witness strings in the sender, subject, text, HTML, links, headers and attachments of each
   message appear in no answer, record or log.
+- [x] A confined agent gets its code through the gateway, and Swarmail's ports refuse it.
 - [ ] Swarmail's own gates and the gateway's `fmt`, `clippy`, tests and license check pass.
 
 ## Open points

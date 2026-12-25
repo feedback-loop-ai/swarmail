@@ -68,11 +68,21 @@ struct Pending {
     before: WaitId,
 }
 
+/// The operator's limits.
+#[derive(Debug, Clone, Copy)]
+pub struct Limits {
+    pub longest_wait: Duration,
+    /// How long after one check for revocations the next is due. At most the maximum revocation age.
+    pub check_every: Duration,
+}
+
 /// The gateway over one authority and one mailbox. There is none without an authority (G-14).
 pub struct Gateway<A: Authority, M> {
     authority: A,
     mailbox: M,
-    longest_wait: Duration,
+    limits: Limits,
+    /// When the authority was last asked for revocations, and whether it answered.
+    checked: Option<(Duration, Result<(), Down>)>,
     next: WaitId,
     waits: BTreeMap<WaitId, Waiting<A::Wait>>,
     pending: VecDeque<Pending>,
@@ -84,12 +94,13 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
     /// # Errors
     ///
     /// The mail server could not answer.
-    pub fn new(authority: A, mut mailbox: M, longest_wait: Duration) -> Result<Self, Down> {
+    pub fn new(authority: A, mut mailbox: M, limits: Limits) -> Result<Self, Down> {
         mailbox.arrivals()?;
         Ok(Self {
             authority,
             mailbox,
-            longest_wait,
+            limits,
+            checked: None,
             next: WaitId(0),
             waits: BTreeMap::new(),
             pending: VecDeque::new(),
@@ -126,7 +137,8 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
 
     /// Opens a wait for the next code that arrives in a mailbox. `now` is a monotonic time.
     ///
-    /// What arrived before is offered to the earlier waits first, and never to this one.
+    /// What the mail server has shown before is offered to the earlier waits first, and never to this
+    /// one. A message that it accepted a moment ago and has not shown yet counts as the next.
     pub fn wait(
         &mut self,
         connection: &Connection,
@@ -134,7 +146,7 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
         now: Duration,
         outlet: &mut dyn Outlet,
     ) -> WaitStart {
-        let timed = !request.timeout.is_zero() && request.timeout <= self.longest_wait;
+        let timed = !request.timeout.is_zero() && request.timeout <= self.limits.longest_wait;
         let Some(mailbox) = MailboxName::parse(request.mailbox).filter(|_| timed) else {
             return WaitStart::Answered(Answer::BadRequest);
         };
@@ -161,13 +173,13 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
         }
     }
 
-    /// The gateway's regular work: ends what was revoked, offers what arrived, and answers the waits
-    /// whose time has passed.
+    /// The gateway's regular work: ends what was revoked if a check is due, offers what arrived, and
+    /// answers the waits whose time has passed. Call it often, with a monotonic time.
     ///
     /// A wait that was revoked is answered at its own time and not before. Otherwise the moment of
     /// the answer would tell a caller whose limit is used up that a message with a code has come.
     pub fn tick(&mut self, now: Duration, outlet: &mut dyn Outlet) {
-        let checked = self.authority.check();
+        let checked = self.check(now);
         let offered = self.take_arrivals().and_then(|()| self.offer(outlet));
         let healthy = checked.is_ok() && offered.is_ok();
         let due = self.waits.iter().filter(|(_, wait)| wait.deadline <= now);
@@ -179,6 +191,19 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
             };
             outlet.send(id, answer);
             self.close(id);
+        }
+    }
+
+    /// The result of the last check, after a new one if it is due.
+    fn check(&mut self, now: Duration) -> Result<(), Down> {
+        let due = |last: Duration| now.saturating_sub(last) >= self.limits.check_every;
+        match self.checked {
+            Some((last, result)) if !due(last) => result,
+            _ => {
+                let result = self.authority.check();
+                self.checked = Some((now, result));
+                result
+            }
         }
     }
 

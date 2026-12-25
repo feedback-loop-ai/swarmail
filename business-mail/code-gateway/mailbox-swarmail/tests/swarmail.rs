@@ -6,85 +6,13 @@
 use std::cell::RefCell;
 use std::io::{Read, Write};
 use std::net::{Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
-use std::process::{Child, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::{Duration, Instant};
 
 use code_gateway_contract::{MailboxWorld, mailbox_contract};
 use code_gateway_core::MessageId;
 use code_gateway_mailbox_swarmail::{StartError, SwarmailMailbox};
-
-const BOUND: Duration = Duration::from_secs(30);
-
-fn until(what: &str, mut done: impl FnMut() -> bool) {
-    let deadline = Instant::now() + BOUND;
-    while !done() {
-        assert!(Instant::now() < deadline, "not in time: {what}");
-        thread::sleep(Duration::from_millis(5));
-    }
-}
-
-/// An address on loopback that was free a moment ago.
-fn free() -> SocketAddr {
-    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).expect("a free port");
-    listener.local_addr().expect("an address")
-}
-
-struct Swarmail {
-    child: Child,
-    http: SocketAddr,
-}
-
-impl Drop for Swarmail {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
-}
-
-impl Swarmail {
-    fn start() -> Self {
-        let program = std::env::var_os("SWARMAIL_BIN");
-        let program = program.expect("SWARMAIL_BIN has to name the swarmail program");
-        let http = free();
-        let child = Command::new(program)
-            .env_clear()
-            .args(["serve", "--http-listen", &http.to_string()])
-            .args(["--smtp-listen", "127.0.0.1:0"])
-            .args(["--pop3-listen", "127.0.0.1:0"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .expect("swarmail starts");
-        let mut swarmail = Self { child, http };
-        until("swarmail listens", || {
-            let ended = swarmail.child.try_wait().expect("a child");
-            assert!(ended.is_none(), "swarmail ended at once");
-            TcpStream::connect(http).is_ok()
-        });
-        swarmail
-    }
-
-    fn seed(&self, mailbox: &str, text: &str) -> MessageId {
-        let body = format!(r#"{{"to":"agent@example.org","text":"{text}"}}"#);
-        let mut stream = TcpStream::connect(self.http).expect("swarmail listens");
-        write!(
-            stream,
-            "POST /api/v1/inboxes/{mailbox}/seed HTTP/1.1\r\nhost: {}\r\nconnection: close\r\n\
-             content-type: application/json\r\ncontent-length: {}\r\n\r\n{body}",
-            self.http,
-            body.len()
-        )
-        .expect("sent");
-        let mut reply = String::new();
-        stream.read_to_string(&mut reply).expect("a reply");
-        assert!(reply.starts_with("HTTP/1.1 200"), "{reply}");
-        let (_, rest) = reply.split_once(r#""id":""#).expect("an ID");
-        MessageId::parse(&rest[..36]).expect("an ID in the accepted form")
-    }
-}
+use code_gateway_testkit::swarmail::{Swarmail, until};
 
 /// The open connections of a relay, or none while it is cut.
 type Open = Arc<Mutex<Option<Vec<TcpStream>>>>;

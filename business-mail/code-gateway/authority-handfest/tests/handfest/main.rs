@@ -2,13 +2,12 @@
 
 #[cfg(target_os = "linux")]
 mod full_disk;
-mod world;
 
 use code_gateway_contract::{AuthorityWorld, authority_contract};
 use code_gateway_core::{Authority, Connection, Down, Judged, MailboxName, MessageId};
+use code_gateway_testkit::grants::{Party, START, World, connection, terms};
 use handfest_anchors::SignedMandate;
 use handfest_pep::RegistrationId;
-use world::{Party, START, World, connection, terms};
 
 fn mailbox(name: &str) -> MailboxName {
     MailboxName::parse(name).expect("a mailbox name")
@@ -45,7 +44,7 @@ fn wait(authority: &mut impl Authority<Wait = RegistrationId>, by: &Connection) 
 
 #[test]
 fn keeps_the_rules_of_an_authority() {
-    authority_contract(World::new);
+    authority_contract(World::create);
 }
 
 /// Reads once and expects one record for the answer.
@@ -58,7 +57,7 @@ fn assert_read(world: &World, by: &Connection, name: &str, expected: Answer) {
 
 #[test]
 fn a_permission_can_be_passed_on_with_less_and_not_with_more() {
-    let world = World::new();
+    let world = World::create();
     let root = world.root(&terms("alpha", 3));
     let helper = |chain: &[SignedMandate]| connection(Party::Helper, chain);
     let narrower = world.child(&root, &terms("alpha", 1));
@@ -97,7 +96,7 @@ fn a_permission_can_be_passed_on_with_less_and_not_with_more() {
 
 #[test]
 fn only_the_owner_gives_and_only_the_named_caller_uses() {
-    let world = World::new();
+    let world = World::create();
     let terms = terms("alpha", 5);
     let good = world.root(&terms);
     let stranger = (Party::Stranger, Party::Agent);
@@ -109,7 +108,7 @@ fn only_the_owner_gives_and_only_the_named_caller_uses() {
 
 #[test]
 fn a_permission_that_is_no_list_of_grants_is_a_recorded_refusal() {
-    let world = World::new();
+    let world = World::create();
     let good = connection(Party::Agent, &world.root(&terms("alpha", 5)));
     let padded = good.permission.clone() + &" ".repeat(64 * 1024);
     for permission in ["", "[]", "{}", "null", "[null]", padded.as_str()] {
@@ -123,7 +122,7 @@ fn a_permission_that_is_no_list_of_grants_is_a_recorded_refusal() {
 
 #[test]
 fn a_caller_that_is_not_configured_gets_nothing() {
-    let world = World::new();
+    let world = World::create();
     let mut by = connection(Party::Agent, &world.root(&terms("alpha", 5)));
     by.caller = "nobody".into();
     let mut authority = world.authority();
@@ -134,7 +133,7 @@ fn a_caller_that_is_not_configured_gets_nothing() {
 
 #[test]
 fn a_grant_reaches_no_mailbox_with_a_similar_name() {
-    let world = World::new();
+    let world = World::create();
     for (granted, others) in [
         ("alpha", ["alpha2", "alph", "a.alpha", "alpha."]),
         (
@@ -157,7 +156,7 @@ fn a_grant_reaches_no_mailbox_with_a_similar_name() {
 
 #[test]
 fn an_expired_permission_reads_nothing_and_ends_its_wait() {
-    let world = World::new();
+    let world = World::create();
     let parties = (Party::Owner, Party::Agent);
     let chain = world.grant(&[], parties, &terms("alpha", 5), START + 30);
     let by = connection(Party::Agent, &chain);
@@ -173,7 +172,7 @@ fn an_expired_permission_reads_nothing_and_ends_its_wait() {
 
 #[test]
 fn a_check_ends_a_revoked_wait_with_one_record_and_no_mail() {
-    let world = World::new();
+    let world = World::create();
     let by = connection(Party::Agent, &world.root(&terms("alpha", 5)));
     let mut authority = world.authority();
     let waiting = wait(&mut authority, &by);
@@ -188,7 +187,7 @@ fn a_check_ends_a_revoked_wait_with_one_record_and_no_mail() {
 
 #[test]
 fn a_full_house_is_an_outage_and_an_ended_wait_makes_room() {
-    let world = World::new();
+    let world = World::create();
     let by = connection(Party::Agent, &world.root(&terms("alpha", 5)));
     let mut authority = world.authority();
     let first = wait(&mut authority, &by);
@@ -200,7 +199,7 @@ fn a_full_house_is_an_outage_and_an_ended_wait_makes_room() {
 
 #[test]
 fn the_ledger_serves_again_after_an_outage() {
-    let world = World::new();
+    let world = World::create();
     let by = connection(Party::Agent, &world.root(&terms("alpha", 9)));
     let mut authority = world.authority();
     let waiting = wait(&mut authority, &by);
@@ -221,7 +220,7 @@ fn the_ledger_serves_again_after_an_outage() {
 #[test]
 fn no_record_and_no_fault_holds_what_was_handed_over() {
     const WITNESS: &str = "witness-93517";
-    let world = World::new();
+    let world = World::create();
     let by = connection(Party::Agent, &world.root(&terms("alpha", 9)));
     let mut authority = world.authority();
     let waiting = wait(&mut authority, &by);

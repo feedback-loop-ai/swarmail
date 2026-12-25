@@ -16,6 +16,7 @@ tokio.workspace = true
 
 [dev-dependencies]
 code-gateway-contract.workspace = true
+code-gateway-testkit.workspace = true
 
 [lints]
 workspace = true

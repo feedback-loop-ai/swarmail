@@ -4,11 +4,14 @@ use code_gateway_contract::{
     AuthorityWorld, MailboxWorld, TestAuthority, TestAuthorityWorld, TestMailbox, TestMailboxWorld,
 };
 use code_gateway_core::{
-    Answer, Code, Connection, Gateway, MailboxName, MessageId, Outlet, ReadRequest, WaitId,
+    Answer, Code, Connection, Gateway, Limits, MailboxName, MessageId, Outlet, ReadRequest, WaitId,
     WaitRequest, WaitStart,
 };
 
-const LONGEST: Duration = Duration::from_secs(60);
+const LIMITS: Limits = Limits {
+    longest_wait: Duration::from_secs(60),
+    check_every: Duration::from_secs(1),
+};
 
 #[derive(Default)]
 struct Sent(Vec<(WaitId, Answer)>);
@@ -28,7 +31,7 @@ struct World {
 
 fn world() -> World {
     let (authority, mail) = (TestAuthorityWorld::default(), TestMailboxWorld::default());
-    let gateway = Gateway::new(authority.authority(), mail.mailbox(), LONGEST).expect("up");
+    let gateway = Gateway::new(authority.authority(), mail.mailbox(), LIMITS).expect("up");
     let sent = Sent::default();
     World {
         authority,
@@ -198,7 +201,7 @@ fn an_outage_is_unavailable_and_gives_no_code() {
     assert_eq!(start, WaitStart::Answered(Answer::Unavailable));
     let (authority, mail) = (world.authority.authority(), world.mail.mailbox());
     world.mail.set_down(true);
-    assert!(Gateway::new(authority, mail, LONGEST).is_err());
+    assert!(Gateway::new(authority, mail, LIMITS).is_err());
 }
 
 #[test]
@@ -319,4 +322,19 @@ fn debug_forms_show_no_code_and_no_permission() {
         ..caller
     };
     assert!(!format!("{caller:?}").contains("witness"));
+}
+
+#[test]
+fn revocations_are_looked_for_as_often_as_configured() {
+    let mut world = world();
+    let caller = world.caller("alpha", 5);
+    world.wait(&caller, "alpha");
+    let mut tick = |millis| {
+        let now = Duration::from_millis(millis);
+        world.gateway.tick(now, &mut world.sent);
+        world.authority.open_waits()
+    };
+    assert_eq!(tick(100), 1);
+    world.authority.revoke(&caller);
+    assert_eq!((tick(1099), tick(1100)), (1, 0));
 }
