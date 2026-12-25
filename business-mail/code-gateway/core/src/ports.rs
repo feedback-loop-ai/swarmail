@@ -80,8 +80,9 @@ pub trait Authority {
     fn check(&mut self) -> Result<(), Down>;
 
     /// Ends a wait that is no longer needed. The core calls it for every wait that it registered. It
-    /// is not an error if the wait has ended before.
-    fn end(&mut self, wait: Self::Wait);
+    /// is not an error if the wait has ended before, unless a fault of the authority ended it: then
+    /// the wait may have missed a message, and this says so.
+    fn end(&mut self, wait: Self::Wait) -> Result<(), Down>;
 }
 
 /// What a mailbox has stored for one message, as far as the core needs it.

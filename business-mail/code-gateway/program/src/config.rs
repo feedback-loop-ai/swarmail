@@ -22,6 +22,10 @@ const MIN_TOKEN: usize = 32;
 /// The highest accepted number of open waits. Each is one connection, and the ledger needs open files
 /// too. A process may often open no more than 1024.
 const MAX_WAITS: usize = 512;
+/// The highest accepted `longest_wait_seconds`: a day.
+const LONGEST_WAIT: u64 = 24 * 60 * 60;
+/// How much longer a wait may last while mail that came for it is still to be looked at.
+const OVERTIME: Duration = Duration::from_secs(5);
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -129,11 +133,13 @@ pub fn load(path: &Path) -> Result<Config, String> {
         TrustPolicy::from_json_bytes(&policy).map_err(|error| format!("policy: {error}"))?;
     let policy = policy.bind(tenant.clone());
     let age = document.max_revocation_age_seconds;
-    // A wait of the gateway ends by its own clock, and a second later at the latest by Handfest's.
-    let lifetime = document.longest_wait_seconds.saturating_add(1);
-    if document.longest_wait_seconds == 0 {
-        return Err("longest_wait_seconds: zero".into());
+    if !(1..=LONGEST_WAIT).contains(&document.longest_wait_seconds) {
+        return Err(format!(
+            "longest_wait_seconds: not from 1 to {LONGEST_WAIT}"
+        ));
     }
+    // A wait of the gateway ends by its own clock, and a second later at the latest by Handfest's.
+    let lifetime = document.longest_wait_seconds + OVERTIME.as_secs() + 1;
     if document.max_waits > MAX_WAITS {
         return Err(format!("max_waits: more than {MAX_WAITS}"));
     }
@@ -147,6 +153,7 @@ pub fn load(path: &Path) -> Result<Config, String> {
             // A check may have to wait for the reads of one request and of one arrival. Each takes at
             // most twice the read time, so this still falls within the age.
             check_every: Duration::from_secs(age) / 2,
+            overtime: OVERTIME,
         },
         read_time: (Duration::from_secs(age) / 10).min(Duration::from_secs(5)),
         max_connections: document.max_waits + 128,

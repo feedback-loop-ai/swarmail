@@ -52,6 +52,10 @@ loopback.
   reads the dependency graph and fails if the core reaches a Handfest crate or an HTTP client.
 - **G-14 No open authority.** The gateway does not start without an authority. An authority that
   permits without checking exists in test code alone, and no release build can select one.
+- **G-15 Turns.** Callers have their turns, and so have mailboxes, so many requests or much mail of
+  one do not keep the others waiting. A wait whose time is over lasts up to 5 seconds longer while
+  mail that came for it is still to be looked at. If some is left then, the answer is `unavailable`
+  and not `ended`. That holds for every wait of the mailbox, whether the mail has a code or not.
 
 ## Structure
 
@@ -81,15 +85,15 @@ use both have to pass it.
 - That a wait gives only what was sent after it opened. Mail takes time, and Swarmail shows a message
   a moment after it took it. A code that was on its way when the wait opened counts as the next one.
 - That a wait which ends has missed nothing. A message that came while the ledger failed is passed
-  by, and the wait can still end normally.
+  by, and the wait can still end normally. The same holds for one that Swarmail has not shown yet.
 - That a code in every message is found. A message whose reply from Swarmail is longer than 8 MiB, or
   takes longer than a tenth of the maximum revocation age (at most 5 seconds) while Swarmail is well,
   counts as one without a code. Otherwise one mail could stop the gateway for everybody.
 - That a mail server which hangs is noticed at once. A read says `unavailable`. A wait can still end
   normally until Swarmail has been silent for 20 seconds.
 - That the gateway can always be reached. The number of connections is bounded, and one that sends no
-  request is closed after 5 seconds. A local program without a token can still take those places again
-  and again. New callers then wait, while open waits and the ledger go on.
+  whole request is closed after at most 10 seconds. A local program without a token can still take
+  those places again and again. New callers then wait, while open waits and the ledger go on.
 - That timing hides everything. A slow reply can hint at how much mail there is.
 
 ## Acceptance

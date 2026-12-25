@@ -332,6 +332,7 @@ fn run(stored: &[Row], case: &Case) -> Result<(), String> {
     let limits = Limits {
         longest_wait: LONGEST,
         check_every: Duration::ZERO,
+        overtime: Duration::ZERO,
     };
     let mut gateway = Gateway::new(stage.authority(), mail, limits).expect("a gateway");
     let mut waits: BTreeMap<WaitId, String> = BTreeMap::new();

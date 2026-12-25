@@ -194,7 +194,7 @@ fn a_full_house_is_an_outage_and_an_ended_wait_makes_room() {
     let first = wait(&mut authority, &by);
     let _second = wait(&mut authority, &by);
     assert_eq!(authority.register(&by, &mailbox("alpha")), Err(Down));
-    authority.end(first);
+    assert_eq!(authority.end(first), Ok(()));
     let _third = wait(&mut authority, &by);
 }
 
@@ -209,7 +209,7 @@ fn a_wait_keeps_its_place_until_the_gateway_ends_it() {
     assert_eq!(deliver(&mut authority, first), REFUSED);
     assert_eq!(deliver(&mut authority, second), REFUSED);
     assert_eq!(authority.register(&by, &mailbox("alpha")), Err(Down));
-    authority.end(first);
+    assert_eq!(authority.end(first), Ok(()));
     let _third = wait(&mut authority, &by);
 }
 
@@ -219,16 +219,18 @@ fn a_clock_that_goes_back_is_an_outage_and_is_logged_once() {
     world.time.pass(500);
     let by = connection(Party::Agent, &world.root(&terms("alpha", 9)));
     let mut authority = world.authority();
-    let open = wait(&mut authority, &by);
+    let (lost, also_lost) = (wait(&mut authority, &by), wait(&mut authority, &by));
     world.time.back(100);
-    assert_eq!(authority.check(), Err(Down));
-    assert_eq!(authority.check(), Err(Down));
+    assert_eq!(authority.check(), Ok(()));
+    assert_eq!(deliver(&mut authority, lost), REFUSED);
     assert_eq!(authority.register(&by, &mailbox("alpha")), Err(Down));
     assert_eq!(world.faults.borrow().len(), 1, "{:?}", world.faults);
-    authority.end(open);
+    assert_eq!(authority.end(lost), Err(Down));
     world.time.pass(101);
-    let _open = wait(&mut authority, &by);
-    assert_eq!(authority.check(), Ok(()));
+    let open = wait(&mut authority, &by);
+    // The wait that the clock ended stays lost, although the gate opens others again.
+    assert_eq!(authority.end(also_lost), Err(Down));
+    assert_eq!(authority.end(open), Ok(()));
 }
 
 #[test]
@@ -243,7 +245,7 @@ fn the_ledger_serves_again_after_an_outage() {
     assert_eq!(deliver(&mut authority, waiting), Err(Down));
     assert!(world.faults.borrow().len() >= 3, "each failure is logged");
     // As the core does after an outage of a delivery.
-    authority.end(waiting);
+    assert_eq!(authority.end(waiting), Ok(()));
     world.set_down(false);
     assert_eq!(read(&mut authority, &by, "alpha"), GIVEN);
     let waiting = wait(&mut authority, &by);

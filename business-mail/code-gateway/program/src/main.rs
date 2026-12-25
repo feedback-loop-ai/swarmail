@@ -21,9 +21,9 @@ use tokio::net::TcpListener;
 use tokio::sync::Semaphore;
 use tokio::time::{sleep, timeout};
 
-/// How long a caller may take to send the head of its request.
-const HEAD_TIME: Duration = Duration::from_secs(5);
-/// How much longer than the longest wait a connection may last.
+/// How long a caller may take to send the head of its request, and then as long again for the body.
+const SEND_TIME: Duration = Duration::from_secs(5);
+/// How much longer than the longest wait a connection may last. Of these a wait may take five.
 const GRACE: Duration = Duration::from_secs(10);
 
 fn main() -> ExitCode {
@@ -80,7 +80,7 @@ async fn accept(
         let service = TowerToHyperService::new(router.clone());
         let mut http = http1::Builder::new();
         http.timer(TokioTimer::new())
-            .header_read_timeout(HEAD_TIME)
+            .header_read_timeout(SEND_TIME)
             .keep_alive(false);
         let connection = http.serve_connection(TokioIo::new(stream), service);
         tokio::spawn(async move {

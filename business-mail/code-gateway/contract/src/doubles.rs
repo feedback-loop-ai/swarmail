@@ -20,6 +20,8 @@ struct Book {
     waits: Vec<Option<(String, String)>>,
     records: usize,
     down: bool,
+    /// So many of the first waits ended by a fault.
+    lost: usize,
 }
 
 /// Keeps grants in memory and verifies nothing. A permission is the number of a grant.
@@ -116,12 +118,21 @@ impl Authority for TestAuthority {
         Ok(())
     }
 
-    fn end(&mut self, wait: usize) {
-        self.0.borrow_mut().waits[wait] = None;
+    fn end(&mut self, wait: usize) -> Result<(), Down> {
+        let mut book = self.0.borrow_mut();
+        book.waits[wait] = None;
+        if wait < book.lost { Err(Down) } else { Ok(()) }
     }
 }
 
 impl TestAuthorityWorld {
+    /// Ends every open wait by a fault of the authority.
+    pub fn lose_waits(&self) {
+        let mut book = self.0.0.borrow_mut();
+        book.lost = book.waits.len();
+        book.waits.fill(None);
+    }
+
     /// How many waits are registered and have not ended.
     #[must_use]
     pub fn open_waits(&self) -> usize {

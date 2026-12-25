@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::body::Bytes;
-use axum::extract::State;
+use axum::extract::{FromRequest, Request, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use code_gateway_core::{Answer, Connection};
@@ -14,7 +14,9 @@ use serde::de::IgnoredAny;
 use serde::{Deserialize, Deserializer};
 use serde_json::value::RawValue;
 use serde_json::{Value, json};
+use tokio::time::timeout;
 
+use crate::SEND_TIME;
 use crate::http::{App, By, body};
 use crate::worker::{Asked, Line};
 
@@ -69,7 +71,21 @@ struct WaitArguments {
     timeout_seconds: u64,
 }
 
-pub async fn serve(State(app): State<Arc<App>>, By(connection): By, text: Bytes) -> Response {
+/// The whole body, if it came in time. A caller who sends half a body would keep its connection.
+pub struct Sent(Bytes);
+
+impl<S: Send + Sync> FromRequest<S> for Sent {
+    type Rejection = Response;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, Response> {
+        match timeout(SEND_TIME, Bytes::from_request(request, state)).await {
+            Ok(body) => body.map(Self).map_err(IntoResponse::into_response),
+            Err(_) => Err(StatusCode::REQUEST_TIMEOUT.into_response()),
+        }
+    }
+}
+
+pub async fn serve(State(app): State<Arc<App>>, By(connection): By, Sent(text): Sent) -> Response {
     let text = str::from_utf8(&text).unwrap_or_default();
     if serde_json::from_str::<IgnoredAny>(text).is_err() {
         return failed(&Value::Null, PARSE_ERROR, "not JSON");

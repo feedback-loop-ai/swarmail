@@ -142,8 +142,8 @@ fn ended_wait_hands_nothing_over<W: AuthorityWorld>(world: &W) {
     let mut authority = world.authority();
     let wait = registered(&mut authority, &caller, &alpha);
     let other = registered(&mut authority, &caller, &alpha);
-    authority.end(wait);
-    authority.end(wait);
+    assert_eq!(authority.end(wait), Ok(()));
+    assert_eq!(authority.end(wait), Ok(()));
     let sent = authority.deliver(wait, &message(1), || Some(()), |()| never());
     assert_eq!(sent, Ok(Judged::Refused));
     let sent = authority.deliver(other, &message(1), || Some(()), |()| ());

@@ -1,5 +1,5 @@
 //! The one thread that holds the gateway. Every request of both interfaces goes through it, so each
-//! is judged in the same way and in turn.
+//! is judged in the same way. The callers have their turns, however many requests one of them makes.
 
 use std::collections::HashMap;
 use std::fmt::Display;
@@ -10,8 +10,8 @@ use std::time::{Duration, Instant};
 
 use code_gateway_authority_handfest::HandfestAuthority;
 use code_gateway_core::{
-    Answer, Authority, Connection, Gateway, Mailbox, Outlet, ReadRequest, WaitId, WaitRequest,
-    WaitStart,
+    Answer, Authority, Connection, Gateway, Mailbox, Outlet, ReadRequest, Turns, WaitId,
+    WaitRequest, WaitStart,
 };
 use code_gateway_mailbox_swarmail::SwarmailMailbox;
 use handfest_pep::{SystemClock, SystemMonotonicClock};
@@ -34,7 +34,7 @@ struct Request {
     connection: Connection,
     asked: Asked,
     answer: oneshot::Sender<Answer>,
-    _place: Place,
+    place: Place,
 }
 
 type Standing = Arc<Mutex<HashMap<String, usize>>>;
@@ -89,7 +89,7 @@ impl Line {
             connection,
             asked,
             answer,
-            _place: place,
+            place,
         };
         if self.requests.try_send(request).is_err() {
             return Answer::Unavailable;
@@ -150,13 +150,22 @@ impl Outlet for Callers {
 
 fn run<A: Authority, M: Mailbox>(mut gateway: Gateway<A, M>, requests: &Receiver<Request>) {
     let (start, mut callers) = (Instant::now(), Callers::default());
-    let mut next = Duration::ZERO;
+    let (mut next, mut line) = (Duration::ZERO, Turns::default());
+    let stand = |line: &mut Turns<Request>, request: Request| {
+        line.push(&request.place.caller.clone(), request)
+    };
     loop {
-        let request = match requests.recv_timeout(next.saturating_sub(start.elapsed())) {
-            Ok(request) => Some(request),
-            Err(RecvTimeoutError::Timeout) => None,
-            Err(RecvTimeoutError::Disconnected) => return,
-        };
+        if line.is_empty() {
+            match requests.recv_timeout(next.saturating_sub(start.elapsed())) {
+                Ok(request) => stand(&mut line, request),
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => return,
+            }
+        }
+        while let Ok(request) = requests.try_recv() {
+            stand(&mut line, request);
+        }
+        let request = line.take().map(|(_, request)| request);
         // A caller who has gone gets nothing, so nothing is judged or charged for it.
         if let Some(request) = request.filter(|request| !request.answer.is_closed()) {
             serve(&mut gateway, &mut callers, request, start.elapsed());

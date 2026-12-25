@@ -200,6 +200,83 @@ fn a_flood_of_one_caller_leaves_the_others_their_places() {
 }
 
 #[test]
+fn slow_reads_of_one_caller_take_turns_with_the_others() {
+    let Setup {
+        gateway,
+        swarmail,
+        world,
+    } = setup();
+    let id = swarmail.seed("alpha", "Your code is 3333.");
+    let by = alpha(&world, 9);
+    let root = world.root(&terms("default", 9999));
+    let slow = connection(Party::Helper, &world.child(&root, &terms("default", 9999)));
+    let text = "Hello, a long mail.\n".repeat(200_000);
+    let reply = during(
+        || gateway.wait(&slow, "default", 30),
+        || {
+            swarmail.send(
+                "a@example.org",
+                &format!("Subject: x\n\nYour code is 4444.\n{text}"),
+            )
+        },
+    );
+    let huge = reply.json()["message"].as_str().expect("an ID").to_string();
+    let timed = |by, mailbox, id| {
+        let start = Instant::now();
+        (gateway.read(by, mailbox, id).status, start.elapsed())
+    };
+    let (status, one) = timed(&slow, "default", &huge);
+    assert_eq!(status, 200);
+    let over = AtomicBool::new(false);
+    thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(|| {
+                while !over.load(Ordering::Relaxed) {
+                    timed(&slow, "default", &huge);
+                }
+            });
+        }
+        thread::sleep(4 * one);
+        let (status, took) = timed(&by, "alpha", id.as_str());
+        over.store(true, Ordering::Relaxed);
+        // It stands behind the read that is served and one more, and not behind all eight.
+        assert_eq!(status, 200);
+        assert!(took < 5 * one, "{took:?}, and one slow read takes {one:?}");
+    });
+}
+
+#[test]
+fn half_a_request_keeps_its_connection_for_a_short_time_only() {
+    let Setup {
+        gateway,
+        swarmail,
+        world,
+    } = setup();
+    let id = swarmail.seed("alpha", "Your code is 3333.");
+    let by = alpha(&world, 9);
+    let head = format!(
+        "POST /mcp HTTP/1.1\r\nHost: x\r\n{}Content-Length: 100\r\n\r\n{{",
+        headers(&world.unverified())
+    );
+    let halves: Vec<_> = (0..200)
+        .map(|_| {
+            let mut stream = TcpStream::connect(gateway.address).expect("it listens");
+            stream.write_all(head.as_bytes()).expect("sent");
+            stream
+        })
+        .collect();
+    let start = Instant::now();
+    assert_eq!(gateway.read(&by, "alpha", id.as_str()).status, 200);
+    // All places are taken twice, for five seconds each.
+    assert!(
+        start.elapsed() < Duration::from_secs(15),
+        "{:?}",
+        start.elapsed()
+    );
+    drop(halves);
+}
+
+#[test]
 fn asking_for_the_head_uses_nothing() {
     let Setup {
         gateway,

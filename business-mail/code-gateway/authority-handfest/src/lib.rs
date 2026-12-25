@@ -65,6 +65,8 @@ struct Watched {
     caller: String,
     /// The ID that stands for all messages of the mailbox.
     messages: String,
+    /// The wall clock went back and the gate ended the wait.
+    lost: bool,
 }
 
 /// Is told of failures.
@@ -77,8 +79,7 @@ pub struct HandfestAuthority<C, M> {
     waits: WaitGate<Ledger, C, M>,
     limits: Bounds,
     watched: BTreeMap<RegistrationId, Watched>,
-    /// The wall clock went back and the gate ended every wait. It opens none until the clock has
-    /// passed the old time.
+    /// The wall clock went back and has not passed the old time, as far as is known.
     clock_went_back: bool,
     random: File,
     /// Is told of each failure. None holds anything of a request or a message.
@@ -141,8 +142,10 @@ impl<C: Clock + Clone, M: MonotonicClock> HandfestAuthority<C, M> {
         Down
     }
 
-    /// The first time after the clock went back, says so.
+    /// The gate has ended every wait, and opens none until the clock has passed the old time. The
+    /// first time, says so.
     fn clock_went_back(&mut self) -> Down {
+        self.watched.values_mut().for_each(|wait| wait.lost = true);
         if !std::mem::replace(&mut self.clock_went_back, true) {
             (self.log)(&"the clock went back: every wait has ended");
         }
@@ -226,6 +229,7 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
                 let wait = Watched {
                     caller: connection.caller.clone(),
                     messages: operation.resource_id,
+                    lost: false,
                 };
                 self.watched.insert(id, wait);
                 Ok(Judged::HandedOver(id))
@@ -294,14 +298,16 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
         }
         match report.ledger_failure {
             Some(error) => Err(self.down(&error)),
-            None if self.clock_went_back => Err(Down),
             None => Ok(()),
         }
     }
 
-    fn end(&mut self, wait: RegistrationId) {
+    fn end(&mut self, wait: RegistrationId) -> Result<(), Down> {
         let _ = self.waits.canceller().cancel_by_server(wait);
-        self.watched.remove(&wait);
+        match self.watched.remove(&wait) {
+            Some(Watched { lost: true, .. }) => Err(Down),
+            _ => Ok(()),
+        }
     }
 }
 

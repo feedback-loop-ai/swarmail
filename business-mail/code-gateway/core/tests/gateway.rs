@@ -11,6 +11,7 @@ use code_gateway_core::{
 const LIMITS: Limits = Limits {
     longest_wait: Duration::from_secs(60),
     check_every: Duration::from_secs(1),
+    overtime: Duration::from_secs(3),
 };
 
 #[derive(Default)]
@@ -268,6 +269,71 @@ fn much_mail_is_offered_one_message_at_a_time() {
     assert_eq!(world.sent.0, []);
     assert!(!world.gateway.tick(now, &mut world.sent));
     assert_eq!(world.sent.0, [(wait, code(&message, "3333"))]);
+}
+
+#[test]
+fn much_mail_for_one_mailbox_does_not_delay_another() {
+    let mut world = world();
+    let (one, other) = (world.caller("alpha", 5), world.caller("bravo", 5));
+    let (_first, second) = (world.wait(&one, "alpha"), world.wait(&other, "bravo"));
+    for _ in 0..100 {
+        world.mail.accept("alpha", &[]);
+    }
+    let message = world.mail.accept("bravo", &["3333"]);
+    for _ in 0..2 {
+        assert!(world.gateway.tick(Duration::from_secs(1), &mut world.sent));
+    }
+    assert_eq!(world.sent.0, [(second, code(&message, "3333"))]);
+}
+
+#[test]
+fn a_wait_lasts_longer_while_mail_that_came_in_time_is_still_to_be_offered() {
+    let mut world = world();
+    let (caller, other) = (world.caller("alpha", 5), world.caller("bravo", 5));
+    let (first, second) = (world.wait(&caller, "alpha"), world.wait(&other, "bravo"));
+    for _ in 0..5 {
+        world.mail.accept("alpha", &[]);
+    }
+    let message = world.mail.accept("alpha", &["3333"]);
+    let mut once = |seconds| {
+        world
+            .gateway
+            .tick(Duration::from_secs(seconds), &mut world.sent);
+        std::mem::take(&mut world.sent.0)
+    };
+    assert_eq!(once(10), [(second, Answer::Ended)]);
+    for _ in 0..4 {
+        assert_eq!(once(11), []);
+    }
+    assert_eq!(once(12), [(first, code(&message, "3333"))]);
+
+    let wait = world.wait(&caller, "alpha");
+    for _ in 0..9 {
+        world.mail.accept("alpha", &[]);
+    }
+    let mut once = |seconds| {
+        world
+            .gateway
+            .tick(Duration::from_secs(seconds), &mut world.sent);
+        std::mem::take(&mut world.sent.0)
+    };
+    assert_eq!(once(12), []);
+    assert_eq!(
+        once(13),
+        [(wait, Answer::Unavailable)],
+        "it did not see all"
+    );
+}
+
+#[test]
+fn a_wait_that_a_fault_of_the_authority_ended_does_not_say_that_nothing_came() {
+    let mut world = world();
+    let caller = world.caller("alpha", 5);
+    let lost = world.wait(&caller, "alpha");
+    world.authority.lose_waits();
+    let sound = world.wait(&caller, "alpha");
+    let expected = [(lost, Answer::Unavailable), (sound, Answer::Ended)];
+    assert_eq!(world.tick(10), expected);
 }
 
 #[test]

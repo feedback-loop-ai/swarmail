@@ -597,7 +597,7 @@ fn it_does_not_start_on_a_configuration_that_it_cannot_keep() {
     write_private(&dir.join("open.token"), &token("open"));
     let open = std::os::unix::fs::PermissionsExt::from_mode(0o640);
     fs::set_permissions(dir.join("open.token"), open).expect("set");
-    let changes: [(&str, &str, Value); 14] = [
+    let changes: [(&str, &str, Value); 15] = [
         ("/listen", "listen: not a loopback", json!("0.0.0.0:0")),
         ("/swarmail", "not on loopback", json!("192.0.2.1:8025")),
         ("/policy", "policy: ", json!("none.json")),
@@ -624,8 +624,13 @@ fn it_does_not_start_on_a_configuration_that_it_cannot_keep() {
         ),
         (
             "/longest_wait_seconds",
-            "longest_wait_seconds: zero",
+            "longest_wait_seconds: not from 1 to 86400",
             json!(0),
+        ),
+        (
+            "/longest_wait_seconds",
+            "longest_wait_seconds: not from 1 to 86400",
+            json!(u64::MAX),
         ),
         (
             "/max_revocation_age_seconds",
