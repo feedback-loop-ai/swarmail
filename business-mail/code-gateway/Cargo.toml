@@ -1,0 +1,21 @@
+# Its own workspace and lock file: Swarmail's manifest, lock and gates gain nothing (decision 0160).
+[workspace]
+resolver = "3"
+members = ["core", "contract"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+code-gateway-core = { path = "core" }
+code-gateway-contract = { path = "contract" }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }

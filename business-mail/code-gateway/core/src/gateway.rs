@@ -1,0 +1,244 @@
+//! The course of a read and of a wait.
+
+use std::cell::Cell;
+use std::collections::{BTreeMap, VecDeque};
+use std::time::Duration;
+
+use crate::names::{Code, MailboxName, MessageId};
+use crate::ports::{Arrival, Authority, Connection, Down, Judged, Mailbox};
+
+/// Everything that a caller can be told. One value has one form on each interface.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Answer {
+    Code {
+        message: MessageId,
+        code: Code,
+    },
+    /// The one refusal, whatever the reason (G-03).
+    Refused,
+    /// The mail server or the authority could not answer (G-04).
+    Unavailable,
+    /// The request has no accepted form. Nothing was judged.
+    BadRequest,
+    /// A wait passed without a code for this caller.
+    Ended,
+}
+
+/// A read as the request states it, unchecked.
+#[derive(Debug, Clone, Copy)]
+pub struct ReadRequest<'a> {
+    pub mailbox: &'a str,
+    pub message: &'a str,
+}
+
+/// A wait as the request states it, unchecked.
+#[derive(Debug, Clone, Copy)]
+pub struct WaitRequest<'a> {
+    pub mailbox: &'a str,
+    pub timeout: Duration,
+}
+
+/// Names one waiting request, in the order in which they opened.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct WaitId(u64);
+
+/// What a request to wait gets at once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WaitStart {
+    /// The answer follows through the [`Outlet`].
+    Waiting(WaitId),
+    Answered(Answer),
+}
+
+/// The connections of the callers who wait. What it is given has left the gateway.
+pub trait Outlet {
+    fn send(&mut self, wait: WaitId, answer: Answer);
+}
+
+struct Waiting<W> {
+    registered: W,
+    mailbox: MailboxName,
+    deadline: Duration,
+}
+
+/// An arrival that is still to be offered to the waits which opened before it.
+struct Pending {
+    arrival: Arrival,
+    /// The first wait that opened after it was taken.
+    before: WaitId,
+}
+
+/// The gateway over one authority and one mailbox. There is none without an authority (G-14).
+pub struct Gateway<A: Authority, M> {
+    authority: A,
+    mailbox: M,
+    longest_wait: Duration,
+    next: WaitId,
+    waits: BTreeMap<WaitId, Waiting<A::Wait>>,
+    pending: VecDeque<Pending>,
+}
+
+impl<A: Authority, M: Mailbox> Gateway<A, M> {
+    /// Starts to observe the mailbox, so that no wait opens before that.
+    ///
+    /// # Errors
+    ///
+    /// The mail server could not answer.
+    pub fn new(authority: A, mut mailbox: M, longest_wait: Duration) -> Result<Self, Down> {
+        mailbox.arrivals()?;
+        Ok(Self {
+            authority,
+            mailbox,
+            longest_wait,
+            next: WaitId(0),
+            waits: BTreeMap::new(),
+            pending: VecDeque::new(),
+        })
+    }
+
+    /// Answers one read.
+    pub fn read(&mut self, connection: &Connection, request: ReadRequest<'_>) -> Answer {
+        let names = MailboxName::parse(request.mailbox).zip(MessageId::parse(request.message));
+        let Some((mailbox, message)) = names else {
+            return Answer::BadRequest;
+        };
+        let down = Cell::new(false);
+        let open = || match code_of(&self.mailbox, mailbox.as_str(), &message) {
+            Ok(code) => code,
+            Err(Down) => {
+                down.set(true);
+                None
+            }
+        };
+        let hand_over = |code| Answer::Code {
+            message: message.clone(),
+            code,
+        };
+        let judged = self
+            .authority
+            .read(connection, &mailbox, &message, open, hand_over);
+        match judged {
+            Ok(Judged::HandedOver(answer)) => answer,
+            Ok(Judged::Refused) if !down.get() => Answer::Refused,
+            Ok(Judged::Refused) | Err(Down) => Answer::Unavailable,
+        }
+    }
+
+    /// Opens a wait for the next code that arrives in a mailbox. `now` is a monotonic time.
+    ///
+    /// What arrived before is offered to the earlier waits first, and never to this one.
+    pub fn wait(
+        &mut self,
+        connection: &Connection,
+        request: WaitRequest<'_>,
+        now: Duration,
+        outlet: &mut dyn Outlet,
+    ) -> WaitStart {
+        let timed = !request.timeout.is_zero() && request.timeout <= self.longest_wait;
+        let Some(mailbox) = MailboxName::parse(request.mailbox).filter(|_| timed) else {
+            return WaitStart::Answered(Answer::BadRequest);
+        };
+        if self.take_arrivals().is_err() {
+            return WaitStart::Answered(Answer::Unavailable);
+        }
+        // A message that is still pending afterwards keeps its mark and passes this wait by.
+        let _ = self.offer(outlet);
+        match self.authority.register(connection, &mailbox) {
+            Ok(Judged::HandedOver(registered)) => {
+                let id = self.next;
+                self.next = WaitId(id.0 + 1);
+                let deadline = now.saturating_add(request.timeout);
+                let waiting = Waiting {
+                    registered,
+                    mailbox,
+                    deadline,
+                };
+                self.waits.insert(id, waiting);
+                WaitStart::Waiting(id)
+            }
+            Ok(Judged::Refused) => WaitStart::Answered(Answer::Refused),
+            Err(Down) => WaitStart::Answered(Answer::Unavailable),
+        }
+    }
+
+    /// The gateway's regular work: ends what was revoked, offers what arrived, and answers the waits
+    /// whose time has passed.
+    ///
+    /// A wait that was revoked is answered at its own time and not before. Otherwise the moment of
+    /// the answer would tell a caller whose limit is used up that a message with a code has come.
+    pub fn tick(&mut self, now: Duration, outlet: &mut dyn Outlet) {
+        let checked = self.authority.check();
+        let offered = self.take_arrivals().and_then(|()| self.offer(outlet));
+        let healthy = checked.is_ok() && offered.is_ok();
+        let due = self.waits.iter().filter(|(_, wait)| wait.deadline <= now);
+        for id in due.map(|(id, _)| *id).collect::<Vec<_>>() {
+            let answer = if healthy {
+                Answer::Ended
+            } else {
+                Answer::Unavailable
+            };
+            outlet.send(id, answer);
+            self.close(id);
+        }
+    }
+
+    /// Ends a wait whose caller has gone.
+    pub fn close(&mut self, id: WaitId) {
+        if let Some(wait) = self.waits.remove(&id) {
+            self.authority.end(wait.registered);
+        }
+    }
+
+    fn take_arrivals(&mut self) -> Result<(), Down> {
+        let before = self.next;
+        let arrivals = self.mailbox.arrivals()?.into_iter();
+        self.pending
+            .extend(arrivals.map(|arrival| Pending { arrival, before }));
+        Ok(())
+    }
+
+    /// Offers each pending message to the waits of its mailbox. One that the mail server cannot give
+    /// now stays, with all after it.
+    fn offer(&mut self, outlet: &mut dyn Outlet) -> Result<(), Down> {
+        while let Some(Pending { arrival, before }) = self.pending.front() {
+            let concerned = self.waits.range(..*before);
+            let concerned = concerned.filter(|(_, wait)| wait.mailbox.as_str() == arrival.mailbox);
+            let concerned: Vec<_> = concerned.map(|(id, wait)| (*id, wait.registered)).collect();
+            let code = if concerned.is_empty() {
+                None
+            } else {
+                code_of(&self.mailbox, &arrival.mailbox, &arrival.message)?
+            };
+            let message = arrival.message.clone();
+            self.pending.pop_front();
+            let Some(code) = code else { continue };
+            for (id, registered) in concerned {
+                let hand_over = |code| {
+                    let message = message.clone();
+                    outlet.send(id, Answer::Code { message, code });
+                };
+                let open = || Some(code.clone());
+                match self
+                    .authority
+                    .deliver(registered, &message, open, hand_over)
+                {
+                    Ok(Judged::HandedOver(())) => self.close(id),
+                    Ok(Judged::Refused) => {}
+                    // Whether this use was charged is unknown, so it is not tried again.
+                    Err(Down) => {
+                        outlet.send(id, Answer::Unavailable);
+                        self.close(id);
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The one code of a message, if the message is in this mailbox.
+fn code_of(store: &impl Mailbox, mailbox: &str, message: &MessageId) -> Result<Option<Code>, Down> {
+    let stored = store.message(message)?;
+    let stored = stored.filter(|stored| stored.mailbox == mailbox);
+    Ok(stored.and_then(|stored| Code::only(&stored.codes)))
+}

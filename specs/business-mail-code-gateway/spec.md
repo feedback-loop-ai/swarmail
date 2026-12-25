@@ -31,7 +31,9 @@ loopback.
 - **G-07 Wait.** A wait is registered before the first look at the mailbox, so a message that
   arrives in between is not lost. Permission is judged again for each message.
 - **G-08 Revocation of a wait.** After a revocation is stored, no later message is handed over. The
-  wait ends within the configured maximum revocation age, also if no mail arrives.
+  registered wait ends within the configured maximum revocation age, also if no mail arrives. The
+  caller hears of it at the time that it asked to wait for, and not before: an earlier answer would
+  tell a caller whose limit is used up that a message with a code has come.
 - **G-09 Records.** Each decision, permitted or refused, leaves one Handfest record. No record or
   log line holds a code, a subject, an address from a message or a body.
 - **G-10 Both interfaces.** REST and MCP give the same decisions through one shared path. The
@@ -85,9 +87,8 @@ use both have to pass it.
 
 ## Open points
 
-1. **Dependency.** The authority adapter needs the Handfest crates `handfest-core`,
-   `handfest-ledger` and `handfest-pep`. No other part does. The operator confirms them by name and
-   pinned commit.
+1. **Dependency.** The operator confirmed `handfest-core`, `handfest-ledger` and `handfest-pep` for
+   the authority adapter on 2026-12-25, pinned to Handfest `b70e4a03`. No other part uses them.
 2. **Confinement for G-11.** A network namespace needs rights that CI may not give. If it does not,
    the test must be reported as not run there, never as passed.
 3. **Code format.** Handfest's mail cases allow letters and 12 characters. Swarmail stores digits
