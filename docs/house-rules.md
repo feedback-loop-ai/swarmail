@@ -59,6 +59,10 @@ cargo build --locked --bin swarmail    # the candidate's binary the eval suite r
 cd evals && cargo fmt --all -- --check
 cd evals && cargo clippy --all-targets --locked -- -D warnings
 cd evals && SWARMAIL_BIN=<the candidate's swarmail> cargo test --locked
+cd business-mail/code-gateway && cargo fmt --all -- --check          # on Linux, with bwrap
+cd business-mail/code-gateway && cargo clippy --workspace --all-targets --locked -- -D warnings
+cd business-mail/code-gateway && SWARMAIL_BIN=<the candidate's swarmail> cargo test --workspace --locked
+cd business-mail/code-gateway && cargo deny check licenses
 (for r in .brokkr/recipes/*/; do brokkr library compile --bundle "${r%/}" || exit 1; done)   # every recipe directory, as CI and the verify seat do; the brokkr pinned in .brokkr/recipes/self/tooling.json
 bash scripts/coverage-gate.sh          # the floor may rise, never fall
 bash scripts/coverage-gate.sh selftest # the gate's verdict is untrusted without it
@@ -108,6 +112,11 @@ artifact record of `cargo build --locked --bin swarmail`, never the harness's
 build-when-unset fallback) — CI on ubuntu and macOS, inside the `test` jobs
 (issue #201). The root `cargo deny` does not read `evals/Cargo.lock`; the
 harness's boundary test pins every foreign package there instead.
+
+`business-mail/code-gateway/` is a standalone, unpublished workspace as well (accepted 0160), outside
+the root coverage denominator. CI runs its gates on ubuntu inside the `test` and `deny` jobs. The
+RustSec job does not read its lockfile yet: Handfest pins `curve25519-dalek` 4, to which
+RUSTSEC-2026-0620 applies, and replaces it after its first release.
 
 This is the one gate inventory: CI and the verify seat both run all of it,
 plus a fail-closed proof that `native-tls` is absent from the tree. The absence

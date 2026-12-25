@@ -123,6 +123,7 @@ jobs:
           workspaces: |
             . -> target
             evals -> target
+            business-mail/code-gateway -> target
       - run: cargo test --workspace --locked
       # The eval harness (decision 0055, issue #201) is its own `[workspace]`,
       # so nothing above reaches it: its fmt, clippy and tests run here, on
@@ -150,6 +151,31 @@ jobs:
       - name: evals test
         working-directory: evals
         run: cargo test --locked
+      # The code-only gateway (accepted 0160) is its own `[workspace]` too. Its
+      # tests need the candidate's `swarmail`, and `bwrap` for the agent that
+      # reaches the gateway and not Swarmail. That test and the gateway are for
+      # Linux. The runner forbids a network namespace without rights until told
+      # otherwise; a test that cannot make one fails and is never skipped.
+      - name: Allow the confined agent its own network (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --dev-bind / / --unshare-net true
+      - name: code-gateway fmt
+        if: runner.os == 'Linux'
+        working-directory: business-mail/code-gateway
+        run: cargo fmt --all -- --check
+      - name: code-gateway clippy
+        if: runner.os == 'Linux'
+        working-directory: business-mail/code-gateway
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: code-gateway test
+        if: runner.os == 'Linux'
+        working-directory: business-mail/code-gateway
+        run: cargo test --workspace --locked
       # The portless bridge's real port-80 exchange (issue #133, decision
       # 0047 §4) is ignored by default — binding 127.0.0.1:80 is privileged —
       # and run here explicitly: Linux lowers the unprivileged port floor
@@ -280,6 +306,9 @@ jobs:
         with:
           tool: cargo-deny
       - run: cargo deny check licenses
+      - name: code-gateway licenses
+        working-directory: business-mail/code-gateway
+        run: cargo deny check licenses
       - name: Prove native-tls absent (fail closed)
         run: |
           set +e
