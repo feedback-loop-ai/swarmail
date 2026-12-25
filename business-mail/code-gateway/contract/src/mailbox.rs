@@ -40,6 +40,8 @@ fn stored_messages_are_given_as_stored<W: MailboxWorld>(world: &W) {
 fn each_arrival_is_given_once_in_order<W: MailboxWorld>(world: &W) {
     world.accept("alpha", &["111111"]);
     let mut store = world.mailbox();
+    world.accept("alpha", &["555555"]);
+    world.settle(&mut store);
     assert_eq!(store.arrivals(), Ok(Vec::new()), "nothing older is given");
     let sent = [
         ("alpha", "222222"),

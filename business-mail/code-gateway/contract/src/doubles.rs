@@ -174,6 +174,7 @@ impl AuthorityWorld for TestAuthorityWorld {
 struct Shelf {
     messages: Vec<(MessageId, StoredMessage)>,
     down: Cell<bool>,
+    unreadable: Cell<bool>,
 }
 
 /// Keeps messages in memory.
@@ -188,6 +189,11 @@ pub struct TestMailbox {
 pub struct TestMailboxWorld(Rc<RefCell<Shelf>>);
 
 impl TestMailboxWorld {
+    /// Makes the messages unreadable while the arrivals are still told, or readable again.
+    pub fn set_unreadable(&self, unreadable: bool) {
+        self.0.borrow().unreadable.set(unreadable);
+    }
+
     /// Removes a message, as a mail server may at any time.
     pub fn remove(&self, id: &MessageId) {
         let mut shelf = self.0.borrow_mut();
@@ -200,7 +206,7 @@ impl TestMailboxWorld {
 impl Mailbox for TestMailbox {
     fn message(&self, id: &MessageId) -> Result<Option<StoredMessage>, Down> {
         let shelf = self.shelf.borrow();
-        if shelf.down.get() {
+        if shelf.down.get() || shelf.unreadable.get() {
             return Err(Down);
         }
         let mut messages = shelf.messages.iter();

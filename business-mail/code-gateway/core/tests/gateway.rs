@@ -241,6 +241,20 @@ fn a_later_wait_does_not_get_an_earlier_message() {
 }
 
 #[test]
+fn a_wait_that_opens_while_a_message_is_pending_does_not_get_it() {
+    let mut world = world();
+    let caller = world.caller("alpha", 5);
+    let first = world.wait(&caller, "alpha");
+    let message = world.mail.accept("alpha", &["3333"]);
+    world.mail.set_unreadable(true);
+    let second = world.wait(&caller, "alpha");
+    assert_eq!(world.tick(1), []);
+    world.mail.set_unreadable(false);
+    assert_eq!(world.tick(2), [(first, code(&message, "3333"))]);
+    assert_eq!(world.tick(10), [(second, Answer::Ended)]);
+}
+
+#[test]
 fn a_revoked_wait_is_answered_at_its_own_time() {
     let mut world = world();
     let caller = world.caller("alpha", 5);
