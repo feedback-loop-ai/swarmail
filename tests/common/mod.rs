@@ -39,7 +39,24 @@ pub async fn start_with(override_cfg: impl FnOnce(Config) -> Config) -> RunningS
         dns_policy: None,
         link_reachability: swarmail::deliverability::LinkReachability::Off,
     });
-    swarmail::run_on(&cfg).await.unwrap()
+    // Another test in this process may be starting a child process. Until that
+    // child has replaced itself with its program it holds a copy of every open
+    // file, a just-stopped server's data-file lock included, so a restart on
+    // the same file can find it in use for a moment. Wait for that to pass; a
+    // lock that is never released still fails, at the deadline.
+    let deadline = tokio::time::Instant::now() + HELPER_DEADLINE;
+    loop {
+        match swarmail::run_on(&cfg).await {
+            Err(e)
+                if cfg.data_file.is_some()
+                    && e.to_string().contains("already in use by another server")
+                    && tokio::time::Instant::now() < deadline =>
+            {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            started => return started.unwrap(),
+        }
+    }
 }
 
 /// Minimal raw-SMTP client: returns the final reply line of the session,

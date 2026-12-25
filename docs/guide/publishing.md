@@ -7,7 +7,7 @@ uploaded, and nothing in CI uploads one. Three things ship: the container image
 (`ghcr.io/feedback-loop-ai/swarmail`, one multi-platform image for
 `linux/amd64` and `linux/arm64`, so an Apple-silicon Mac or an arm64 node
 runs it natively; the `v0.4.0` and earlier tags are `linux/amd64` only),
-the OCI Helm chart and, starting with the next release, ready-to-run
+the OCI Helm chart and, starting with v0.7.0, ready-to-run
 [binaries on the GitHub release](#release-binaries) (v0.6.0 and earlier
 have none); from source,
 install with `cargo install --locked --path .` from a checkout. The
@@ -46,7 +46,7 @@ and the batch that made it.
 ## Release binaries
 
 A `v*` tag that is exactly `v<Cargo.toml version>` puts five files on the
-tag's GitHub release (issue #522, proposed decision
+tag's GitHub release (issue #522, accepted decision
 [0159](../decisions/0159-release-binaries.md)): one
 `swarmail-<version>-<target>.tar.gz` for each of
 `x86_64-unknown-linux-musl`, `aarch64-unknown-linux-musl`,

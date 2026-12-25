@@ -98,18 +98,18 @@ zero frontend dependencies. More in the [overview](docs/guide/overview.md).
 One binary, three ports, no config:
 
 ```
-docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.6.0
+docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.7.0
 ```
 
-That is the v0.6.0 release ([notes](docs/releases/v0.6.0.md)). For the
+That is the v0.7.0 release ([notes](docs/releases/v0.7.0.md)). For the
 newest change instead, use the continuous build `:main`, which moves with
 every change to the main branch ([quickstart](docs/guide/quickstart.md)).
 From source: `cargo run -- serve`, or `cargo install --locked --path .` from
 a checkout — the crate is not published on crates.io.
 
-**Without Docker or Rust:** ready-to-run binaries start with the next
-release; v0.6.0 and earlier have none. From then on, take the archive for
-your machine (Linux or macOS, x86_64 or arm64) and `SHA256SUMS` from the
+**Without Docker or Rust:** ready-to-run binaries start with v0.7.0;
+v0.6.0 and earlier have none. Take the archive for your machine (Linux or
+macOS, x86_64 or arm64) and `SHA256SUMS` from the
 [Releases page](https://github.com/feedback-loop-ai/swarmail/releases) into
 one directory. Check it, unpack it and run it, with the release's version
 in place of `<version>`:
@@ -205,7 +205,7 @@ tests are ([details](docs/guide/overview.md#the-guarantees)).
 
 One replica, no configuration language of its own
 ([decision 0008](docs/decisions/0008-kubernetes-deployment-contract.md),
-*accepted*). The published chart `0.6.0` runs the `:0.6.0` image
+*accepted*). The published chart `0.7.0` runs the `:0.7.0` image
 ([kubernetes.md](docs/guide/kubernetes.md)). To run the continuous build
 `:main` instead, install from a checkout:
 

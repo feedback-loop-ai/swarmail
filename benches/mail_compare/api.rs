@@ -733,7 +733,7 @@ pub fn stats(ran: &Ran, cpu_usec: Option<u64>) -> CellStats {
         p95_ns: nearest_rank(&exact, 95),
         p99_ns: nearest_rank(&exact, 99),
         inexact_ns: inexact,
-        exact_per_second: (window > 0).then(|| exact.len() as f64 / (window as f64 / 1e9)),
+        exact_per_second: (window > 0).then_some(exact.len() as f64 / (window as f64 / 1e9)),
         cpu_us_per_started: cpu_usec
             .filter(|_| ran.started > 0)
             .map(|u| u as f64 / f64::from(ran.started)),

@@ -274,7 +274,7 @@
 
 <header id="top">
   <div class="wrap">
-    <div class="kicker"><span class="dot"></span> v0.6.0 · lossless by construction</div>
+    <div class="kicker"><span class="dot"></span> v0.7.0 · lossless by construction</div>
     <h1>Email that<br><span class="grad">never loses a letter</span></h1>
     <p class="tagline">
       Most mail mocks are built for a human looking at a web UI. Swarmail is built for a program waiting on mail.
@@ -286,8 +286,8 @@
       and hands it back with every link and OTP code already extracted.
     </p>
     <div class="install">
-      <code><span class="p">$</span> docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.6.0</code>
-      <button class="copy-btn" data-copy="docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.6.0">copy</button>
+      <code><span class="p">$</span> docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.7.0</code>
+      <button class="copy-btn" data-copy="docker run --rm --stop-timeout 30 -p 1025:1025 -p 1110:1110 -p 8025:8025 ghcr.io/feedback-loop-ai/swarmail:0.7.0">copy</button>
       <code><span class="p">$</span> helm install swarmail ./charts/swarmail --set image.tag=main --set image.pullPolicy=Always   <span class="p"># from a checkout</span></code>
       <button class="copy-btn" data-copy="helm install swarmail ./charts/swarmail --set image.tag=main --set image.pullPolicy=Always">copy</button>
     </div>
@@ -340,7 +340,7 @@
   <div class="wrap">
     <div class="sec-label">Ready to run</div>
     <h2>No Docker, no Rust</h2>
-    <p class="sub">Ready-to-run binaries for Linux and macOS, on x86_64 and arm64, start with the next release; v0.6.0 and earlier have none. From then on, take the archive for your machine and <code>SHA256SUMS</code> from the <a href="https://github.com/feedback-loop-ai/swarmail/releases" style="color:var(--amber)">Releases page</a> into one directory, then check, unpack and run it, with the release's version in place of <code>&lt;version&gt;</code>.</p>
+    <p class="sub">Ready-to-run binaries for Linux and macOS, on x86_64 and arm64, start with v0.7.0; v0.6.0 and earlier have none. Take the archive for your machine and <code>SHA256SUMS</code> from the <a href="https://github.com/feedback-loop-ai/swarmail/releases" style="color:var(--amber)">Releases page</a> into one directory, then check, unpack and run it, with the release's version in place of <code>&lt;version&gt;</code>.</p>
     <div class="duo">
       <div class="codeblock">
         <div class="cb-bar"><span>Linux</span></div>
@@ -521,7 +521,7 @@
     </div>
     <div class="legal">
       <svg width="18" height="18" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="none" stroke="#6b7484" stroke-width="2"/><path d="M6 11l10 7 10-7" stroke="#6b7484" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>© 2026 feedback-loop-ai · Swarmail v0.6.0 · dual licensed <a href="https://github.com/feedback-loop-ai/swarmail/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/feedback-loop-ai/swarmail/blob/main/LICENSE-APACHE">Apache-2.0</a>, at your option (SPDX: MIT OR Apache-2.0)</span>
+      <span>© 2026 feedback-loop-ai · Swarmail v0.7.0 · dual licensed <a href="https://github.com/feedback-loop-ai/swarmail/blob/main/LICENSE-MIT">MIT</a> or <a href="https://github.com/feedback-loop-ai/swarmail/blob/main/LICENSE-APACHE">Apache-2.0</a>, at your option (SPDX: MIT OR Apache-2.0)</span>
     </div>
   </div>
 </footer>
