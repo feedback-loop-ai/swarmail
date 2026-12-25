@@ -4,11 +4,16 @@
 mod full_disk;
 mod mail_cases;
 
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+use code_gateway_authority_handfest::HandfestAuthority;
 use code_gateway_contract::{AuthorityWorld, authority_contract};
 use code_gateway_core::{Authority, Connection, Down, Judged, MailboxName, MessageId};
 use code_gateway_testkit::grants::{Party, START, World, connection, terms};
 use handfest_anchors::SignedMandate;
-use handfest_pep::RegistrationId;
+use handfest_pep::{Clock, MonotonicClock, RegistrationId};
 
 fn mailbox(name: &str) -> MailboxName {
     MailboxName::parse(name).expect("a mailbox name")
@@ -231,6 +236,50 @@ fn a_clock_that_goes_back_is_an_outage_and_is_logged_once() {
     // The wait that the clock ended stays lost, although the gate opens others again.
     assert_eq!(authority.end(also_lost), Err(Down));
     assert_eq!(authority.end(open), Ok(()));
+}
+
+/// Goes back by a second after so many readings.
+#[derive(Clone, Default)]
+struct Steps(Rc<Cell<Option<u32>>>);
+
+impl Clock for Steps {
+    fn now_unix(&self) -> i64 {
+        let left = self.0.get();
+        self.0.set(left.map(|left| left.saturating_sub(1)));
+        START + 500 - i64::from(left.is_some_and(|left| left <= 1))
+    }
+}
+
+impl MonotonicClock for Steps {
+    fn monotonic_now(&self) -> Duration {
+        Duration::from_secs(9)
+    }
+}
+
+#[test]
+fn a_clock_step_inside_a_call_is_told_to_every_wait_that_it_ends() {
+    let mut ended = 0;
+    for readings in 1..6 {
+        let world = World::create();
+        let [used, good] = [1, 9].map(|uses| {
+            let root = world.root(&terms("alpha", uses));
+            connection(Party::Agent, &root)
+        });
+        let clock = Steps::default();
+        let clocks = (clock.clone(), clock.clone());
+        let authority = HandfestAuthority::open(world.settings(), clocks, Box::new(|_| {}));
+        let mut authority = authority.expect("an authority");
+        let (first, second) = (wait(&mut authority, &used), wait(&mut authority, &good));
+        assert_eq!(read(&mut authority, &used, "alpha"), GIVEN);
+        clock.0.set(Some(readings));
+        let _ = deliver(&mut authority, first);
+        let _ = authority.check();
+        if deliver(&mut authority, second) != GIVEN {
+            ended += 1;
+            assert_eq!(authority.end(second), Err(Down), "{readings} readings");
+        }
+    }
+    assert!(ended >= 3, "{ended}");
 }
 
 #[test]

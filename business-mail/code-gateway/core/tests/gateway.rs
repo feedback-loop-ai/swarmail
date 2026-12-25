@@ -12,6 +12,7 @@ const LIMITS: Limits = Limits {
     longest_wait: Duration::from_secs(60),
     check_every: Duration::from_secs(1),
     overtime: Duration::from_secs(3),
+    backlog: 200,
 };
 
 #[derive(Default)]
@@ -323,6 +324,25 @@ fn a_wait_lasts_longer_while_mail_that_came_in_time_is_still_to_be_offered() {
         [(wait, Answer::Unavailable)],
         "it did not see all"
     );
+}
+
+#[test]
+fn a_backlog_has_a_limit_and_a_wait_that_missed_a_message_says_so() {
+    let mut world = world();
+    let (one, other) = (world.caller("alpha", 5), world.caller("bravo", 5));
+    let (first, second) = (world.wait(&one, "alpha"), world.wait(&other, "bravo"));
+    for _ in 0..200 {
+        world.mail.accept("alpha", &[]);
+    }
+    world.mail.accept("alpha", &["1111"]);
+    assert_eq!(world.tick(1), []);
+    let third = world.wait(&one, "alpha");
+    let expected = [
+        (first, Answer::Unavailable),
+        (second, Answer::Ended),
+        (third, Answer::Ended),
+    ];
+    assert_eq!(world.tick(10), expected);
 }
 
 #[test]

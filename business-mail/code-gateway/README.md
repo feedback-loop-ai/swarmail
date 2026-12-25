@@ -30,6 +30,8 @@ at its directory.
 
 - `policy` is a Handfest trust policy. It names who may give permission for which mailbox. For a policy
   with several tenants, add `"tenant"`.
+- `longest_wait_seconds` is at most 86400, a day. An answer can come 5 seconds later than the caller
+  asked, while mail is still to be looked at.
 - `max_waits` is at most 512. The gateway takes 128 more connections than that, and each caller may
   have eight requests in line.
 - `max_revocation_age_seconds` also bounds a read from Swarmail, to a tenth of it. With less than 10

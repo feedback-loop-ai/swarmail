@@ -60,6 +60,8 @@ struct Waiting<W> {
     registered: W,
     mailbox: MailboxName,
     deadline: Duration,
+    /// A message that came for it was left out.
+    missed: bool,
 }
 
 /// An arrival that is still to be offered to the waits which opened before it.
@@ -77,6 +79,9 @@ pub struct Limits {
     pub check_every: Duration,
     /// How much longer a wait may last while messages that came for it are still to be offered.
     pub overtime: Duration,
+    /// How many messages of one mailbox may stand in line for its waits. Further ones are left out,
+    /// and a wait that ends without a code then says `unavailable`.
+    pub backlog: usize,
 }
 
 /// The gateway over one authority and one mailbox. There is none without an authority (G-14).
@@ -164,6 +169,7 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
                     registered,
                     mailbox,
                     deadline,
+                    missed: false,
                 };
                 self.waits.insert(id, waiting);
                 WaitStart::Waiting(id)
@@ -194,7 +200,7 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
             let unseen = messages.any(|pending| *id < pending.before);
             let last = wait.deadline.saturating_add(self.limits.overtime);
             if !healthy || !unseen || last <= now {
-                over.push((*id, healthy && !unseen));
+                over.push((*id, healthy && !unseen && !wait.missed));
             }
         }
         for (id, saw_all) in over {
@@ -237,11 +243,11 @@ impl<A: Authority, M: Mailbox> Gateway<A, M> {
         let before = self.next;
         for Arrival { mailbox, message } in self.mailbox.arrivals()? {
             // A message for which nobody waits needs no turn.
-            if self
-                .waits
-                .values()
-                .any(|wait| wait.mailbox.as_str() == mailbox)
-            {
+            let waits = self.waits.values_mut();
+            let mut concerned = waits.filter(|wait| wait.mailbox.as_str() == mailbox);
+            if self.pending.count(&mailbox) >= self.limits.backlog {
+                concerned.for_each(|wait| wait.missed = true);
+            } else if concerned.next().is_some() {
                 self.pending.push(&mailbox, Pending { message, before });
             }
         }

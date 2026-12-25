@@ -16,11 +16,15 @@ use code_gateway_core::{
 use code_gateway_mailbox_swarmail::SwarmailMailbox;
 use handfest_pep::{SystemClock, SystemMonotonicClock};
 use tokio::sync::oneshot;
+use tokio::time::timeout;
 
+use crate::GRACE;
 use crate::config::Config;
 
 /// How often the waits are looked after.
 const PACE: Duration = Duration::from_millis(20);
+/// How long messages are offered between two requests, if there are many.
+const ROUND: Duration = Duration::from_millis(50);
 /// How many requests of one caller may stand in line. One more is told that the gateway is
 /// unavailable. The line has room for that many of each caller, so none can fill it for the others.
 const PLACES: usize = 8;
@@ -77,6 +81,8 @@ fn lock(standing: &Standing) -> MutexGuard<'_, HashMap<String, usize>> {
 pub struct Line {
     requests: SyncSender<Request>,
     standing: Standing,
+    /// How long a request may take.
+    patience: Duration,
 }
 
 impl Line {
@@ -94,7 +100,10 @@ impl Line {
         if self.requests.try_send(request).is_err() {
             return Answer::Unavailable;
         }
-        answered.await.unwrap_or(Answer::Unavailable)
+        let answer = timeout(self.patience, answered).await;
+        answer.map_or(Answer::Unavailable, |answer| {
+            answer.unwrap_or(Answer::Unavailable)
+        })
     }
 }
 
@@ -133,6 +142,7 @@ pub fn start(config: &Config) -> Result<Line, String> {
     served.map(|()| Line {
         requests: line,
         standing: Standing::default(),
+        patience: limits.longest_wait + GRACE,
     })
 }
 
@@ -175,7 +185,11 @@ fn run<A: Authority, M: Mailbox>(mut gateway: Gateway<A, M>, requests: &Receiver
             for (wait, _) in gone {
                 gateway.close(wait);
             }
-            let more = gateway.tick(start.elapsed(), &mut callers);
+            let round = start.elapsed() + ROUND;
+            let mut more = true;
+            while more && start.elapsed() < round {
+                more = gateway.tick(start.elapsed(), &mut callers);
+            }
             next = start.elapsed() + if more { Duration::ZERO } else { PACE };
         }
     }

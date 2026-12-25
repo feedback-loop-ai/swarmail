@@ -175,6 +175,11 @@ fn one_huge_or_slow_message_is_no_outage_and_a_hanging_server_is() {
     let [huge, slow] = [HUGE, SLOW].map(|id| MessageId::parse(id).expect("an ID"));
     let well = SwarmailMailbox::connect(stand_in(true), brief).expect("it answers");
     assert_eq!(well.message(&huge), Ok(None));
+    let start = Instant::now();
+    for _ in 0..1000 {
+        assert_eq!(well.message(&huge), Ok(None));
+    }
+    assert!(start.elapsed() < brief / 10, "it is asked for again");
     assert_eq!(well.message(&slow), Ok(None));
     let hanging = SwarmailMailbox::connect(stand_in(false), brief).expect("it answers");
     let start = Instant::now();

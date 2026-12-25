@@ -23,8 +23,11 @@ use tokio::time::{sleep, timeout};
 
 /// How long a caller may take to send the head of its request, and then as long again for the body.
 const SEND_TIME: Duration = Duration::from_secs(5);
-/// How much longer than the longest wait a connection may last. Of these a wait may take five.
-const GRACE: Duration = Duration::from_secs(10);
+/// How much longer than the longest wait a request may take. It is then answered `unavailable`,
+/// however many stand before it. Of these a wait may take five.
+const GRACE: Duration = Duration::from_secs(8);
+/// How much longer than the longest wait a connection may last.
+const CLOSE: Duration = Duration::from_secs(10);
 
 fn main() -> ExitCode {
     let mut arguments = std::env::args_os().skip(1);
@@ -52,7 +55,7 @@ fn serve(path: &Path) -> Result<(), String> {
         let address = listener.local_addr().map_err(|error| error.to_string())?;
         println!("code-gateway: listening on http://{address}");
         let router = http::router(http::App { line, tokens });
-        let longest = config.limits.longest_wait + GRACE;
+        let longest = config.limits.longest_wait + CLOSE;
         accept(&listener, router, config.max_connections, longest).await
     })
 }
@@ -73,7 +76,7 @@ async fn accept(
             Ok((stream, _)) => stream,
             Err(error) => {
                 eprintln!("code-gateway: accept: {error}");
-                sleep(GRACE / 50).await;
+                sleep(CLOSE / 50).await;
                 continue;
             }
         };

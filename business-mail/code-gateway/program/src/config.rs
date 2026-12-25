@@ -26,6 +26,8 @@ const MAX_WAITS: usize = 512;
 const LONGEST_WAIT: u64 = 24 * 60 * 60;
 /// How much longer a wait may last while mail that came for it is still to be looked at.
 const OVERTIME: Duration = Duration::from_secs(5);
+/// How many messages of one mailbox may stand in line for its waits.
+const BACKLOG: usize = 4096;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -154,6 +156,7 @@ pub fn load(path: &Path) -> Result<Config, String> {
             // most twice the read time, so this still falls within the age.
             check_every: Duration::from_secs(age) / 2,
             overtime: OVERTIME,
+            backlog: BACKLOG,
         },
         read_time: (Duration::from_secs(age) / 10).min(Duration::from_secs(5)),
         max_connections: document.max_waits + 128,

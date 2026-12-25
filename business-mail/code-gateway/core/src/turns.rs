@@ -36,6 +36,12 @@ impl<T> Turns<T> {
         self.0.is_empty()
     }
 
+    #[must_use]
+    pub fn count(&self, owner: &str) -> usize {
+        let lane = self.0.iter().find(|(name, _)| name == owner);
+        lane.map_or(0, |(_, items)| items.len())
+    }
+
     pub fn of(&self, owner: &str) -> impl Iterator<Item = &T> {
         let lane = self.0.iter().find(|(name, _)| name == owner);
         lane.into_iter().flat_map(|(_, items)| items)

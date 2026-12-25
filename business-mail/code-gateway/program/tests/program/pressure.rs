@@ -246,6 +246,76 @@ fn slow_reads_of_one_caller_take_turns_with_the_others() {
 }
 
 #[test]
+fn slow_reads_do_not_hold_back_the_mail_for_a_wait() {
+    let Setup {
+        gateway,
+        swarmail,
+        world,
+    } = setup();
+    let root = world.root(&terms("default", 9999));
+    let slow = connection(Party::Helper, &world.child(&root, &terms("default", 9999)));
+    let (by, over) = (alpha(&world, 9), AtomicBool::new(false));
+    let text = "Hello, a long mail.\n".repeat(200_000);
+    let content = format!("Subject: x\n\nYour code is 4444.\n{text}");
+    let reply = during(
+        || gateway.wait(&slow, "default", 30),
+        || swarmail.send("a@example.org", &content),
+    );
+    let long = reply.json()["message"].as_str().expect("an ID").to_string();
+    let read = || {
+        let start = Instant::now();
+        gateway.read(&slow, "default", &long);
+        start.elapsed()
+    };
+    let one = read();
+    thread::scope(|scope| {
+        let waiting = scope.spawn(|| gateway.wait(&by, "alpha", 60).body);
+        // It has to be open before the mail comes, so it does not stand behind a slow read.
+        thread::sleep(Duration::from_millis(500));
+        for _ in 0..8 {
+            scope.spawn(|| {
+                while !over.load(Ordering::Relaxed) {
+                    read();
+                }
+            });
+        }
+        thread::sleep(Duration::from_secs(1));
+        for _ in 0..60 {
+            let _ = swarmail.seed("alpha", "Hello.");
+        }
+        let start = Instant::now();
+        let id = swarmail.seed("alpha", "Your code is 3333.");
+        let body = waiting.join().expect("an answer");
+        let took = start.elapsed();
+        over.store(true, Ordering::Relaxed);
+        assert_eq!(body, code(id.as_str(), "3333"));
+        // One message after each read would take sixty of them.
+        assert!(took < 20 * one, "{took:?}, and one slow read takes {one:?}");
+    });
+}
+
+#[test]
+fn each_request_in_line_is_answered_while_the_mail_server_hangs() {
+    let Setup {
+        gateway,
+        swarmail,
+        world,
+    } = setup_with(|configuration| configuration["longest_wait_seconds"] = json!(2));
+    let by = alpha(&world, 99);
+    let id = swarmail.seed("alpha", "Your code is 3333.");
+    signal("STOP", swarmail.pid());
+    let read = || gateway.read(&by, "alpha", id.as_str()).body;
+    let replies = thread::scope(|scope| {
+        let reads = [(); 8].map(|()| scope.spawn(read));
+        reads.map(std::thread::ScopedJoinHandle::join)
+    });
+    signal("CONT", swarmail.pid());
+    for reply in replies {
+        assert_eq!(reply.expect("an answer"), UNAVAILABLE);
+    }
+}
+
+#[test]
 fn half_a_request_keeps_its_connection_for_a_short_time_only() {
     let Setup {
         gateway,

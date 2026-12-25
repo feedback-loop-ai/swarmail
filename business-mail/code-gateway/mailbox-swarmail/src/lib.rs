@@ -10,6 +10,8 @@
 mod feed;
 mod frames;
 
+use std::cell::RefCell;
+use std::collections::VecDeque;
 use std::fmt;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
@@ -26,6 +28,8 @@ use feed::Feed;
 const START_TIME: Duration = Duration::from_secs(10);
 /// The longest accepted reply for one message. A message with a longer one has no code here.
 const MAX_REPLY: usize = 8 << 20;
+/// How many messages with a longer reply are remembered, so that nobody has them read again and again.
+const REMEMBERED: usize = 256;
 
 /// Why there is no adapter.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,6 +62,7 @@ pub struct SwarmailMailbox {
     runtime: Runtime,
     feed: Feed,
     started: bool,
+    too_long: RefCell<VecDeque<MessageId>>,
 }
 
 /// What is kept of one message.
@@ -93,6 +98,7 @@ impl SwarmailMailbox {
             runtime,
             feed,
             started: false,
+            too_long: RefCell::default(),
         };
         let deadline = Instant::now() + START_TIME;
         while !mailbox.is_connected() {
@@ -127,11 +133,13 @@ impl SwarmailMailbox {
         let too_long = |length: usize| length > MAX_REPLY;
         let stated = reply.content_length().map(usize::try_from);
         if stated.is_some_and(|length| length.map_or(true, too_long)) {
+            self.remember(id);
             return Ok(None);
         }
         let mut body = Vec::new();
         while let Some(chunk) = reply.chunk().await.map_err(|_| Down)? {
             if too_long(body.len() + chunk.len()) {
+                self.remember(id);
                 return Ok(None);
             }
             body.extend_from_slice(&chunk);
@@ -144,6 +152,12 @@ impl SwarmailMailbox {
             mailbox: message.inbox,
             codes: message.codes,
         }))
+    }
+
+    fn remember(&self, id: &MessageId) {
+        let mut known = self.too_long.borrow_mut();
+        known.truncate(REMEMBERED - 1);
+        known.push_front(id.clone());
     }
 
     /// Whether Swarmail says that it is well.
@@ -163,6 +177,9 @@ fn client() -> Option<Client> {
 
 impl Mailbox for SwarmailMailbox {
     fn message(&self, id: &MessageId) -> Result<Option<StoredMessage>, Down> {
+        if self.too_long.borrow().contains(id) {
+            return Ok(None);
+        }
         self.runtime.block_on(async {
             match timeout(self.read_time, self.fetch(id)).await {
                 Ok(result) => result,

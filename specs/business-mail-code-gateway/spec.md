@@ -53,9 +53,12 @@ loopback.
 - **G-14 No open authority.** The gateway does not start without an authority. An authority that
   permits without checking exists in test code alone, and no release build can select one.
 - **G-15 Turns.** Callers have their turns, and so have mailboxes, so many requests or much mail of
-  one do not keep the others waiting. A wait whose time is over lasts up to 5 seconds longer while
-  mail that came for it is still to be looked at. If some is left then, the answer is `unavailable`
-  and not `ended`. That holds for every wait of the mailbox, whether the mail has a code or not.
+  one do not keep the others waiting for long. Between two requests the gateway looks at mail for up
+  to 50 milliseconds, so slow requests delay a code and do not hide it. A wait whose time is over
+  lasts up to 5 seconds longer while mail that came for it is still to be looked at. If some is left
+  then, the answer is `unavailable` and not `ended`. At most 4,096 messages of one mailbox stand in
+  line. A wait that misses one because of that limit ends as `unavailable` too. That holds for every
+  wait of the mailbox, whether the mail has a code or not.
 
 ## Structure
 
@@ -94,11 +97,13 @@ use both have to pass it.
 - That the gateway can always be reached. The number of connections is bounded, and one that sends no
   whole request is closed after at most 10 seconds. A local program without a token can still take
   those places again and again. New callers then wait, while open waits and the ledger go on.
+- That every request is served. One that stands in line for 8 seconds more than the longest wait is
+  answered `unavailable`, for example behind seven others while Swarmail hangs.
 - That timing hides everything. A slow reply can hint at how much mail there is.
 
 ## Acceptance
 
-- [ ] Every requirement has a test that fails when the gateway is changed to break it.
+- [x] Every requirement has a test that fails when the gateway is changed to break it.
 - [x] The Handfest mail cases that concern codes alone run against the gateway, with the cases left
   out listed and a reason for each.
 - [x] Witness strings in the sender, subject, text, HTML, links, headers and attachments of each

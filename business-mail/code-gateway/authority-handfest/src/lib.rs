@@ -22,7 +22,7 @@ use handfest_core::receipt::EvidenceBlinding;
 use handfest_core::trust::TrustBinding;
 use handfest_ledger::{LedgerError, SqliteLedger};
 use handfest_pep::{
-    Attempt, Clock, EndCause, Event, FactProvider, FactQuery, FactsUnavailable, GateCall,
+    Attempt, Clock, EndCause, Ended, Event, FactProvider, FactQuery, FactsUnavailable, GateCall,
     GateOutcome, MonotonicClock, NotAttempted, NotRegistered, Operation, Outcome, Registering,
     ResourceGate, ServerRevocations, ViewUnavailable, WaitGate, WaitLimits, Withholding,
     verify_mandate_envelopes,
@@ -152,6 +152,14 @@ impl<C: Clock + Clone, M: MonotonicClock> HandfestAuthority<C, M> {
         Down
     }
 
+    /// Handfest reports each ending once, with the result of the call that noticed it.
+    fn note(&mut self, ended: &[Ended]) {
+        let by_clock = |ended: &Ended| matches!(ended.cause, EndCause::ClockWentBack);
+        if ended.iter().any(by_clock) {
+            self.clock_went_back();
+        }
+    }
+
     /// Whether this caller may hold one more wait. A place is taken until the gateway ends the wait.
     /// The gate frees it as soon as it ends one, and a caller whose limit is used up could see by
     /// that that a message with a code has come.
@@ -217,12 +225,13 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
         let Some(chain) = verified(&connection.permission) else {
             return self.refuse(&caller, &operation);
         };
-        let Registering { outcome, .. } = self.waits.register(GateCall {
+        let Registering { outcome, ended } = self.waits.register(GateCall {
             chain: &chain,
             caller: &caller,
             operation: &operation,
             blinding: blinding(&mut self.random),
         });
+        self.note(&ended);
         match outcome {
             Ok(id) => {
                 self.clock_went_back = false;
@@ -261,9 +270,10 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
             blinding: blinding(&mut self.random),
         };
         let view = |_: &Operation| View::open(open);
-        let Attempt { outcome, .. } = self
+        let Attempt { outcome, ended } = self
             .waits
             .deliver(wait, event, view, |view, _| view.hand_over(hand_over));
+        self.note(&ended);
         match outcome {
             Outcome::Used { used: Ok(used), .. } => Ok(Judged::HandedOver(used)),
             Outcome::Refused(_) => Ok(Judged::Refused),
@@ -292,10 +302,7 @@ impl<C: Clock + Clone, M: MonotonicClock> Authority for HandfestAuthority<C, M> 
     fn check(&mut self) -> Result<(), Down> {
         let random = &mut self.random;
         let report = self.waits.check(|_| blinding(random));
-        let mut causes = report.ended.iter().map(|ended| &ended.cause);
-        if causes.any(|cause| matches!(cause, EndCause::ClockWentBack)) {
-            self.clock_went_back();
-        }
+        self.note(&report.ended);
         match report.ledger_failure {
             Some(error) => Err(self.down(&error)),
             None => Ok(()),
