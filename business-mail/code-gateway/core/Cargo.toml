@@ -1,0 +1,17 @@
+[package]
+name = "code-gateway-core"
+description = "The core of the code-only mail gateway. It knows neither Handfest nor Swarmail."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# No dependency. tests/boundary.rs reads the graph and fails on one (G-13).
+[dependencies]
+
+[dev-dependencies]
+code-gateway-contract.workspace = true
+
+[lints]
+workspace = true

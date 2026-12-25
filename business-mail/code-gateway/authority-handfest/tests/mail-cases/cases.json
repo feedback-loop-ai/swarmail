@@ -1,0 +1,2280 @@
+{
+ "stored": [
+  {
+   "mailbox": "alpha",
+   "message": "81c0788e-3004-5270-2611-b12c571d401e",
+   "code": "58765633"
+  },
+  {
+   "mailbox": "alpha",
+   "message": "b5691cf1-f0f6-1327-915b-99e8b3453b31",
+   "code": "150"
+  },
+  {
+   "mailbox": "alpha",
+   "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+   "code": "07902436"
+  },
+  {
+   "mailbox": "alpha.archive",
+   "message": "6cbbe834-9a2e-2da7-2927-991de85aff5b",
+   "code": "73089435"
+  },
+  {
+   "mailbox": "alpha",
+   "message": "90a0e975-c1b7-01c6-b811-5d8388dff761",
+   "code": "006328215386"
+  },
+  {
+   "mailbox": "alpha",
+   "message": "ac8770db-db49-63cb-9b51-6b353309cf3c",
+   "code": "949745503144368096852832211757452612983"
+  },
+  {
+   "mailbox": "alpha",
+   "message": "a0829a2d-8ceb-b68f-3eaf-69461f7c6a6d",
+   "code": "53757008"
+  },
+  {
+   "mailbox": "alpha",
+   "message": "38bb58f6-b9b4-ccf5-39c2-eddb7a489ea9",
+   "code": "0754"
+  },
+  {
+   "mailbox": "alpha",
+   "message": "ae9dbf03-c88c-e0eb-ec09-8ea8300b7e42",
+   "code": "2384068488634509111180631"
+  },
+  {
+   "mailbox": "alpha",
+   "message": "7169e3fc-8eec-b74e-3f17-35a2bcfc052e",
+   "code": null
+  },
+  {
+   "mailbox": "alpha",
+   "message": "9e49f5bf-0d16-5e87-9023-fcf6a8546c6d",
+   "code": "3567608906632"
+  },
+  {
+   "mailbox": "bravo",
+   "message": "f5232610-b519-c853-ec01-300daa86f4de",
+   "code": "19248162"
+  }
+ ],
+ "cases": [
+  {
+   "id": "read.code",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "read.code-only",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.root-unowned",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "all",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "assistant",
+       "charged": 1,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "unowned-root",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "TrustPolicy",
+       "actor": "assistant",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait",
+     "session": "unowned-root",
+     "mailbox": "alpha",
+     "replies": {
+      "wait": "refused"
+     },
+     "records": [
+      {
+       "code": "TrustPolicy",
+       "actor": "assistant",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.root-other-owner",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "all",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "assistant",
+       "charged": 1,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "other-owner",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "TrustPolicy",
+       "actor": "assistant",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait",
+     "session": "other-owner",
+     "mailbox": "alpha",
+     "replies": {
+      "wait": "refused"
+     },
+     "records": [
+      {
+       "code": "TrustPolicy",
+       "actor": "assistant",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.actor",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "other-actor",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "ActorMismatch",
+       "actor": "other",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait",
+     "session": "other-actor",
+     "mailbox": "alpha",
+     "replies": {
+      "wait": "refused"
+     },
+     "records": [
+      {
+       "code": "ActorMismatch",
+       "actor": "other",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.mailbox",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "code",
+     "mailbox": "bravo",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "ResourceOutsideMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/bravo/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r3",
+     "session": "code",
+     "mailbox": "bravo",
+     "message": "f5232610-b519-c853-ec01-300daa86f4de",
+     "replies": {
+      "r3": "refused"
+     },
+     "records": [
+      {
+       "code": "ResourceOutsideMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/bravo/f5232610-b519-c853-ec01-300daa86f4de"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r4",
+     "session": "bravo",
+     "mailbox": "bravo",
+     "message": "f5232610-b519-c853-ec01-300daa86f4de",
+     "replies": {
+      "r4": {
+       "message": "f5232610-b519-c853-ec01-300daa86f4de",
+       "code": "19248162"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "assistant",
+       "charged": 1,
+       "resource": "mailbox/bravo/f5232610-b519-c853-ec01-300daa86f4de"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait",
+     "session": "code",
+     "mailbox": "bravo",
+     "replies": {
+      "wait": "refused"
+     },
+     "records": [
+      {
+       "code": "ResourceOutsideMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/bravo/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.envelope",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "changed-signature",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r3",
+     "session": "no-grant",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r3": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait",
+     "session": "changed-signature",
+     "mailbox": "alpha",
+     "replies": {
+      "wait": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait-without",
+     "session": "no-grant",
+     "mailbox": "alpha",
+     "replies": {
+      "wait-without": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "read-root",
+     "session": "changed-root-signature",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "read-root": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait-root",
+     "session": "changed-root-signature",
+     "mailbox": "alpha",
+     "replies": {
+      "wait-root": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.revoked",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "revoke",
+     "revocation": "alpha-root-now",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "RevokedMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {
+      "wait": "refused"
+     },
+     "records": [
+      {
+       "code": "RevokedMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.revoked-child",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "revoke",
+     "revocation": "alpha-code-now",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "RevokedMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {
+      "wait": "refused"
+     },
+     "records": [
+      {
+       "code": "RevokedMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "parent",
+     "session": "all",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "parent": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "assistant",
+       "charged": 1,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.revoked-later",
+   "steps": [
+    {
+     "do": "revoke",
+     "revocation": "alpha-root-later",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "advance",
+     "seconds": 29,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "still",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "still": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "advance",
+     "seconds": 1,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "RevokedMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {
+      "wait": "refused"
+     },
+     "records": [
+      {
+       "code": "RevokedMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.expired",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code-30-seconds",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "advance",
+     "seconds": 29,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "code-30-seconds",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "advance",
+     "seconds": 1,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r3",
+     "session": "code-30-seconds",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r3": "refused"
+     },
+     "records": [
+      {
+       "code": "InvalidProof",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "wait",
+     "session": "code-30-seconds",
+     "mailbox": "alpha",
+     "replies": {
+      "wait": "refused"
+     },
+     "records": [
+      {
+       "code": "InvalidProof",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.expired-observation",
+   "steps": [
+    {
+     "do": "advance",
+     "seconds": 29,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "permitted",
+     "session": "code-30-seconds",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "permitted": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code-30-seconds",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "during": {
+      "seconds": 1
+     },
+     "replies": {
+      "r1": "refused"
+     },
+     "records": [
+      {
+       "code": "InvalidProof",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.calls",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code-1-call",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "code-1-call",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "CallQuotaExhausted",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r3",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r3": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "deny.ledger-fault",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "ledger_fault": true,
+     "replies": {
+      "r1": "unavailable"
+     },
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r5",
+     "session": "changed-signature",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "ledger_fault": true,
+     "replies": {
+      "r5": "unavailable"
+     },
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r4",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r4": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "read.elsewhere",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha.archive",
+     "message": "6cbbe834-9a2e-2da7-2927-991de85aff5b",
+     "replies": {
+      "r1": {
+       "message": "6cbbe834-9a2e-2da7-2927-991de85aff5b",
+       "code": "73089435"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha.archive/6cbbe834-9a2e-2da7-2927-991de85aff5b"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "6cbbe834-9a2e-2da7-2927-991de85aff5b",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/6cbbe834-9a2e-2da7-2927-991de85aff5b"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r3",
+     "session": "code",
+     "mailbox": "alpha.inbox-old",
+     "message": "6cbbe834-9a2e-2da7-2927-991de85aff5b",
+     "replies": {
+      "r3": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha.inbox-old/6cbbe834-9a2e-2da7-2927-991de85aff5b"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r4",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r4": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r5",
+     "session": "code",
+     "mailbox": "alpha.archive",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r5": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha.archive/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r6",
+     "session": "code",
+     "mailbox": "alpha.inbox-old",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r6": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha.inbox-old/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r7",
+     "session": "bravo",
+     "mailbox": "bravo",
+     "message": "f5232610-b519-c853-ec01-300daa86f4de",
+     "replies": {
+      "r7": {
+       "message": "f5232610-b519-c853-ec01-300daa86f4de",
+       "code": "19248162"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "assistant",
+       "charged": 1,
+       "resource": "mailbox/bravo/f5232610-b519-c853-ec01-300daa86f4de"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r8",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f5232610-b519-c853-ec01-300daa86f4de",
+     "replies": {
+      "r8": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f5232610-b519-c853-ec01-300daa86f4de"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r9",
+     "session": "all",
+     "mailbox": "alpha",
+     "message": "f5232610-b519-c853-ec01-300daa86f4de",
+     "replies": {
+      "r9": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "assistant",
+       "charged": 0,
+       "resource": "mailbox/alpha/f5232610-b519-c853-ec01-300daa86f4de"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r14",
+     "session": "bravo",
+     "mailbox": "bravo",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r14": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "assistant",
+       "charged": 0,
+       "resource": "mailbox/bravo/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r9",
+     "session": "code",
+     "mailbox": "alpha.drafts",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r9": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha.drafts/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "near-1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "2e7d2c03-a950-7ae2-65ec-f5b5356885a5",
+     "replies": {
+      "near-1": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/2e7d2c03-a950-7ae2-65ec-f5b5356885a5"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "near-2",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "09fbcbcd-128c-27f5-fe0c-d44c479ab6b1",
+     "replies": {
+      "near-2": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/09fbcbcd-128c-27f5-fe0c-d44c479ab6b1"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "near-3",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "c2fe6fe4-0ef3-287a-7e23-bac637b45bc1",
+     "replies": {
+      "near-3": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/c2fe6fe4-0ef3-287a-7e23-bac637b45bc1"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "near-4",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "84b2916c-6ad2-4de8-d29e-087e6c31092c",
+     "replies": {
+      "near-4": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/84b2916c-6ad2-4de8-d29e-087e6c31092c"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "near-5",
+     "session": "code",
+     "mailbox": "alpha.inbo",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "near-5": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha.inbo/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "near-6",
+     "session": "code",
+     "mailbox": "alpha.inbox-",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "near-6": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha.inbox-/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "code.none",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "4fefd773-eaa4-b98b-7b1e-7da82992f560",
+     "replies": {
+      "r1": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/4fefd773-eaa4-b98b-7b1e-7da82992f560"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r2",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "7169e3fc-8eec-b74e-3f17-35a2bcfc052e",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/7169e3fc-8eec-b74e-3f17-35a2bcfc052e"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r3",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "ac8770db-db49-63cb-9b51-6b353309cf3c",
+     "replies": {
+      "r3": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/ac8770db-db49-63cb-9b51-6b353309cf3c"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r4",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "ae9dbf03-c88c-e0eb-ec09-8ea8300b7e42",
+     "replies": {
+      "r4": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/ae9dbf03-c88c-e0eb-ec09-8ea8300b7e42"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r5",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "b5691cf1-f0f6-1327-915b-99e8b3453b31",
+     "replies": {
+      "r5": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/b5691cf1-f0f6-1327-915b-99e8b3453b31"
+      }
+     ]
+    },
+    {
+     "do": "read",
+     "name": "r6",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "9e49f5bf-0d16-5e87-9023-fcf6a8546c6d",
+     "replies": {
+      "r6": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/9e49f5bf-0d16-5e87-9023-fcf6a8546c6d"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wait.event",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "answer",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "d7427440-68d3-8cc4-f3b0-4ab671c31871",
+     "code": "31929484",
+     "replies": {
+      "answer": {
+       "message": "d7427440-68d3-8cc4-f3b0-4ab671c31871",
+       "code": "31929484"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/d7427440-68d3-8cc4-f3b0-4ab671c31871"
+      }
+     ]
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "1fe055f8-f4a4-1c86-89a9-a85599e26e9e",
+     "code": "04852997",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 60,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    }
+   ]
+  },
+  {
+   "id": "wait.beside",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "first",
+     "session": "all",
+     "mailbox": "alpha.archive",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "wait",
+     "name": "second",
+     "session": "all",
+     "mailbox": "alpha.inbox-old",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 10,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "wait",
+     "name": "answer",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "d7427440-68d3-8cc4-f3b0-4ab671c31871",
+     "code": "31929484",
+     "replies": {
+      "answer": {
+       "message": "d7427440-68d3-8cc4-f3b0-4ab671c31871",
+       "code": "31929484"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/d7427440-68d3-8cc4-f3b0-4ab671c31871"
+      }
+     ]
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha.archive",
+     "message": "ac657849-484a-34d1-3e9d-97e9b69e3383",
+     "code": "60586943",
+     "replies": {
+      "first": {
+       "message": "ac657849-484a-34d1-3e9d-97e9b69e3383",
+       "code": "60586943"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "assistant",
+       "charged": 1,
+       "resource": "mailbox/alpha.archive/ac657849-484a-34d1-3e9d-97e9b69e3383"
+      }
+     ]
+    },
+    {
+     "do": "advance",
+     "seconds": 49,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 1,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {
+      "second": "ended"
+     },
+     "records": []
+    }
+   ]
+  },
+  {
+   "id": "wait.place-freed",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "w1",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "d7427440-68d3-8cc4-f3b0-4ab671c31871",
+     "code": "31929484",
+     "replies": {
+      "w1": {
+       "message": "d7427440-68d3-8cc4-f3b0-4ab671c31871",
+       "code": "31929484"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/d7427440-68d3-8cc4-f3b0-4ab671c31871"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "w2",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "1fe055f8-f4a4-1c86-89a9-a85599e26e9e",
+     "code": "04852997",
+     "replies": {
+      "w2": {
+       "message": "1fe055f8-f4a4-1c86-89a9-a85599e26e9e",
+       "code": "04852997"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/1fe055f8-f4a4-1c86-89a9-a85599e26e9e"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "w3",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "9117ac6c-f964-5d50-345e-87c25d217802",
+     "code": "05314827",
+     "replies": {
+      "w3": {
+       "message": "9117ac6c-f964-5d50-345e-87c25d217802",
+       "code": "05314827"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/9117ac6c-f964-5d50-345e-87c25d217802"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wait.not-opened",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "r2",
+     "session": "changed-signature",
+     "mailbox": "alpha",
+     "replies": {
+      "r2": "refused"
+     },
+     "records": [
+      {
+       "code": "PreGate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "r3",
+     "session": "other-actor",
+     "mailbox": "alpha",
+     "replies": {
+      "r3": "refused"
+     },
+     "records": [
+      {
+       "code": "ActorMismatch",
+       "actor": "other",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    },
+    {
+     "do": "wait",
+     "name": "r4",
+     "session": "unowned-root",
+     "mailbox": "alpha",
+     "replies": {
+      "r4": "refused"
+     },
+     "records": [
+      {
+       "code": "TrustPolicy",
+       "actor": "assistant",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wait.ledger-fault",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "ledger_fault": true,
+     "replies": {
+      "r1": "unavailable"
+     },
+     "records": []
+    },
+    {
+     "do": "wait",
+     "name": "r2",
+     "session": "changed-signature",
+     "mailbox": "alpha",
+     "ledger_fault": true,
+     "replies": {
+      "r2": "unavailable"
+     },
+     "records": []
+    },
+    {
+     "do": "wait",
+     "name": "answer",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "d7427440-68d3-8cc4-f3b0-4ab671c31871",
+     "code": "31929484",
+     "ledger_fault": true,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "ledger_fault": true,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "1fe055f8-f4a4-1c86-89a9-a85599e26e9e",
+     "code": "04852997",
+     "replies": {
+      "answer": {
+       "message": "1fe055f8-f4a4-1c86-89a9-a85599e26e9e",
+       "code": "04852997"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/1fe055f8-f4a4-1c86-89a9-a85599e26e9e"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "revoke.observation-read",
+   "steps": [
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "during": {
+      "revoke": "alpha-root-now"
+     },
+     "replies": {
+      "r1": "refused"
+     },
+     "records": [
+      {
+       "code": "RevokedMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "notice.calls.wait-quiet",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "answer",
+     "session": "code-1-call",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code-1-call",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 59,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 1,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {
+      "answer": "ended"
+     },
+     "records": []
+    }
+   ]
+  },
+  {
+   "id": "notice.calls.wait-busy",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "answer",
+     "session": "code-1-call",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "read",
+     "name": "r1",
+     "session": "code-1-call",
+     "mailbox": "alpha",
+     "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+     "replies": {
+      "r1": {
+       "message": "f039f1e9-9ba1-ac39-08d7-d9812a947ee9",
+       "code": "07902436"
+      }
+     },
+     "records": [
+      {
+       "code": null,
+       "actor": "reader",
+       "charged": 2,
+       "resource": "mailbox/alpha/f039f1e9-9ba1-ac39-08d7-d9812a947ee9"
+      }
+     ]
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "1fe055f8-f4a4-1c86-89a9-a85599e26e9e",
+     "code": "04852997",
+     "replies": {},
+     "records": [
+      {
+       "code": "CallQuotaExhausted",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/1fe055f8-f4a4-1c86-89a9-a85599e26e9e"
+      }
+     ]
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "9117ac6c-f964-5d50-345e-87c25d217802",
+     "code": "05314827",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 59,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 1,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {
+      "answer": "ended"
+     },
+     "records": []
+    }
+   ]
+  },
+  {
+   "id": "notice.revoked.wait-quiet",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "answer",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "revoke",
+     "revocation": "alpha-root-now",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": [
+      {
+       "code": "RevokedMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 59,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 1,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {
+      "answer": "ended"
+     },
+     "records": []
+    }
+   ]
+  },
+  {
+   "id": "notice.revoked.wait-busy",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "answer",
+     "session": "code",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "revoke",
+     "revocation": "alpha-root-now",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "d7427440-68d3-8cc4-f3b0-4ab671c31871",
+     "code": "31929484",
+     "replies": {},
+     "records": [
+      {
+       "code": "RevokedMandate",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/d7427440-68d3-8cc4-f3b0-4ab671c31871"
+      }
+     ]
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "1fe055f8-f4a4-1c86-89a9-a85599e26e9e",
+     "code": "04852997",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 59,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 1,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {
+      "answer": "ended"
+     },
+     "records": []
+    }
+   ]
+  },
+  {
+   "id": "notice.expired.wait-quiet",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "answer",
+     "session": "code-30-seconds",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 30,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": [
+      {
+       "code": "InvalidProof",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/"
+      }
+     ]
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 29,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 1,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {
+      "answer": "ended"
+     },
+     "records": []
+    }
+   ]
+  },
+  {
+   "id": "notice.expired.wait-busy",
+   "steps": [
+    {
+     "do": "wait",
+     "name": "answer",
+     "session": "code-30-seconds",
+     "mailbox": "alpha",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 30,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "d7427440-68d3-8cc4-f3b0-4ab671c31871",
+     "code": "31929484",
+     "replies": {},
+     "records": [
+      {
+       "code": "InvalidProof",
+       "actor": "reader",
+       "charged": 0,
+       "resource": "mailbox/alpha/d7427440-68d3-8cc4-f3b0-4ab671c31871"
+      }
+     ]
+    },
+    {
+     "do": "arrive",
+     "mailbox": "alpha",
+     "message": "1fe055f8-f4a4-1c86-89a9-a85599e26e9e",
+     "code": "04852997",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 29,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "advance",
+     "seconds": 1,
+     "replies": {},
+     "records": []
+    },
+    {
+     "do": "tick",
+     "replies": {
+      "answer": "ended"
+     },
+     "records": []
+    }
+   ]
+  }
+ ]
+}

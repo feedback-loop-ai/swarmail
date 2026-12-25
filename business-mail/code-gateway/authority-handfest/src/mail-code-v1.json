@@ -1,0 +1,17 @@
+{
+  "schema": "handfest.domain-profile/v1",
+  "id": "business-mail.code.v1",
+  "actions": {
+    "mail.code.read": {
+      "meaning": "Read the one-time code that one stored message carries, and nothing else of it.",
+      "resource_kinds": ["message"]
+    }
+  },
+  "resources": {
+    "message": {
+      "meaning": "One stored message: mailbox/<mailbox name>/<message ID>. The name is the one that the mail server uses.",
+      "id_scope": "mailbox/*"
+    }
+  },
+  "facts": {}
+}
