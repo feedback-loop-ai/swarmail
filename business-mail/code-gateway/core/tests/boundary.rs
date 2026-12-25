@@ -42,6 +42,16 @@ fn each_product_is_behind_its_one_adapter() {
     assert!(reaches(mailbox, "reqwest") && !reaches(mailbox, "handfest-"));
 }
 
+/// The authority that permits without checking, and the test kit, are in no program.
+#[test]
+fn the_program_holds_nothing_that_is_for_tests() {
+    let names = tree("code-gateway", "normal,build");
+    assert!(names.iter().any(|name| name == "code-gateway-core"));
+    for test_code in ["code-gateway-contract", "code-gateway-testkit"] {
+        assert!(!names.iter().any(|name| name == test_code), "{test_code}");
+    }
+}
+
 #[test]
 fn the_check_would_see_a_dependency() {
     let names = tree("code-gateway-core", "all");

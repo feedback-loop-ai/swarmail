@@ -103,7 +103,8 @@ use both have to pass it.
 
 ## Acceptance
 
-- [x] Every requirement has a test that fails when the gateway is changed to break it.
+- [x] Every requirement but G-12 has a test, and each fault that was put in on purpose made one fail.
+  G-12 is about the change that brings the gateway, and its diff shows it.
 - [x] The Handfest mail cases that concern codes alone run against the gateway, with the cases left
   out listed and a reason for each.
 - [x] Witness strings in the sender, subject, text, HTML, links, headers and attachments of each
