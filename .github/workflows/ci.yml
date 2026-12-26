@@ -336,8 +336,9 @@ jobs:
   # after reporting "No vulnerabilities were found", so a clean audit could
   # still turn the job red. Run directly, the job's exit is cargo-audit's own: a
   # vulnerability fails it, while informational warnings (unmaintained,
-  # unsound) are printed and do not. It needs no write permission. Both
-  # lockfiles are audited: the evals workspace ships a lockfile of its own.
+  # unsound) are printed and do not. It needs no write permission. All three
+  # lockfiles are audited: the evals workspace and the code-only gateway each
+  # ship a lockfile of their own.
   dependency-audit:
     name: RustSec dependency audit
     runs-on: ubuntu-latest
@@ -353,6 +354,8 @@ jobs:
         run: cargo audit --file Cargo.lock
       - name: Audit evals/Cargo.lock
         run: cargo audit --file evals/Cargo.lock
+      - name: Audit business-mail/code-gateway/Cargo.lock
+        run: cargo audit --file business-mail/code-gateway/Cargo.lock
 
   # The delivery constitution is compiled by the *recorded* brokkr, not by
   # whatever `cargo install` would resolve today — two 0.12.0 binaries have

@@ -115,9 +115,10 @@ use both have to pass it.
 ## Open points
 
 1. **Dependency.** The operator confirmed `handfest-core`, `handfest-ledger`, `handfest-pep` and
-   `handfest-anchors` for the authority adapter on 2026-12-25, pinned to Handfest `b70e4a03`. No other
-   part uses them. The last one checks the signature of a stored revocation: without it every call
-   fails once a revocation is stored.
+   `handfest-anchors` for the authority adapter on 2026-12-25, pinned to Handfest `b70e4a03`. The pin
+   moved to `32123d8f` on 2026-12-26, for the fix of RUSTSEC-2026-0620. No other part uses them. The
+   last one checks the signature of a stored revocation: without it every call fails once a revocation
+   is stored.
 2. **Confinement for G-11.** A network namespace needs rights that CI may not give. If it does not,
    the test must be reported as not run there, never as passed.
 3. **Code format.** Handfest's mail cases allow letters and 12 characters. Swarmail stores digits
