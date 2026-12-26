@@ -16,11 +16,11 @@ code-gateway-testkit = { path = "testkit" }
 code-gateway-contract = { path = "contract" }
 code-gateway-authority-handfest = { path = "authority-handfest" }
 code-gateway-mailbox-swarmail = { path = "mailbox-swarmail" }
-# Pinned to one commit until a Handfest release exists. The authority adapter alone uses them.
-handfest-anchors = { git = "https://github.com/feedback-loop-ai/handfest", rev = "b70e4a031f6f7a1281fdde1d97cea2d5bb2755d3" }
-handfest-core = { git = "https://github.com/feedback-loop-ai/handfest", rev = "b70e4a031f6f7a1281fdde1d97cea2d5bb2755d3" }
-handfest-ledger = { git = "https://github.com/feedback-loop-ai/handfest", rev = "b70e4a031f6f7a1281fdde1d97cea2d5bb2755d3" }
-handfest-pep = { git = "https://github.com/feedback-loop-ai/handfest", rev = "b70e4a031f6f7a1281fdde1d97cea2d5bb2755d3" }
+# Pinned to one commit after Handfest v0.1.0, which still locks the curve25519-dalek of RUSTSEC-2026-0620. The authority adapter alone uses them.
+handfest-anchors = { git = "https://github.com/feedback-loop-ai/handfest", rev = "32123d8f74c9b94bc6ebcc3e46848edb543ea817" }
+handfest-core = { git = "https://github.com/feedback-loop-ai/handfest", rev = "32123d8f74c9b94bc6ebcc3e46848edb543ea817" }
+handfest-ledger = { git = "https://github.com/feedback-loop-ai/handfest", rev = "32123d8f74c9b94bc6ebcc3e46848edb543ea817" }
+handfest-pep = { git = "https://github.com/feedback-loop-ai/handfest", rev = "32123d8f74c9b94bc6ebcc3e46848edb543ea817" }
 # Each of these is in Swarmail's own lock file too.
 reqwest = { version = "0.12.28", default-features = false }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }

@@ -115,8 +115,7 @@ harness's boundary test pins every foreign package there instead.
 
 `business-mail/code-gateway/` is a standalone, unpublished workspace as well (accepted 0160), outside
 the root coverage denominator. CI runs its gates on ubuntu inside the `test` and `deny` jobs. The
-RustSec job does not read its lockfile yet: Handfest pins `curve25519-dalek` 4, to which
-RUSTSEC-2026-0620 applies, and replaces it after its first release.
+RustSec job audits its lockfile as well.
 
 This is the one gate inventory: CI and the verify seat both run all of it,
 plus a fail-closed proof that `native-tls` is absent from the tree. The absence
